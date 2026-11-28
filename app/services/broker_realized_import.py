@@ -8,12 +8,29 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
+import threading
 from typing import Any, Mapping
 
 
 GENERAL = "general"
 IPO = "ipo"
 DEFAULT_IPO_SUBSCRIPTION_FEE_KRW = 2000
+
+
+def create_broker_import_locks() -> dict[str, object]:
+    # Allocate each broker lock once per application initialization.
+    _NH_IMPORT_LOCK = threading.RLock()
+    _KIS_IMPORT_LOCK = threading.RLock()
+    _KIWOOM_IMPORT_LOCK = threading.RLock()
+    _KB_IMPORT_LOCK = threading.RLock()
+    _TOSS_WTS_INCOME_IMPORT_LOCK = threading.RLock()
+    return {
+        "_NH_IMPORT_LOCK": _NH_IMPORT_LOCK,
+        "_KIS_IMPORT_LOCK": _KIS_IMPORT_LOCK,
+        "_KIWOOM_IMPORT_LOCK": _KIWOOM_IMPORT_LOCK,
+        "_KB_IMPORT_LOCK": _KB_IMPORT_LOCK,
+        "_TOSS_WTS_INCOME_IMPORT_LOCK": _TOSS_WTS_INCOME_IMPORT_LOCK,
+    }
 
 
 class BrokerRealizedImportError(ValueError):
