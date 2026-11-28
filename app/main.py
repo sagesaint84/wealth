@@ -8,7 +8,6 @@ import re
 import secrets
 import sys
 import time
-import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -130,8 +129,10 @@ from app.services.broker_realized_import import (
     BrokerRealizedImportError,
     apply_wealth_import_preferences,
     compute_wealth_import_items_hash,
+    create_broker_import_locks,
     has_wealth_import_preferences,
 )
+from app.routers.broker_realized import create_broker_import_http_helpers
 import logging
 from app.logging_security import install_credential_log_redaction
 
@@ -143,37 +144,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 STATIC_DIR = ROOT_DIR / "app" / "static"
 WEALTH_ENV = os.getenv("WEALTH_ENV", "production").strip().lower()
 TESTING = WEALTH_ENV == "test"
-_NH_IMPORT_LOCK = threading.RLock()
-_KIS_IMPORT_LOCK = threading.RLock()
-_KIWOOM_IMPORT_LOCK = threading.RLock()
-_KB_IMPORT_LOCK = threading.RLock()
-_TOSS_WTS_INCOME_IMPORT_LOCK = threading.RLock()
-
-
-def _broker_import_items_hash(provider_hash: str, selected_items: list[dict[str, Any]]) -> str:
-    if not has_wealth_import_preferences(selected_items):
-        return provider_hash
-    try:
-        return compute_wealth_import_items_hash(provider_hash, selected_items)
-    except BrokerRealizedImportError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": str(exc), "message": "Broker import accounting selection is invalid"},
-        ) from exc
-
-
-def _apply_broker_import_preferences(
-    result: dict[str, Any], selected_items: list[dict[str, Any]],
-) -> dict[str, Any]:
-    if not has_wealth_import_preferences(selected_items):
-        return result
-    try:
-        return apply_wealth_import_preferences(result, selected_items)
-    except BrokerRealizedImportError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": str(exc), "message": "Broker import accounting selection is invalid"},
-        ) from exc
+globals().update(create_broker_import_locks())
+globals().update(create_broker_import_http_helpers(sys.modules[__name__]))
 
 
 from app.services.app_startup import create_app_startup
