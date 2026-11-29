@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-
-from tests.test_broker_realized_ipo_frontend import FEATURE, broker_function
 import shutil
 import subprocess
 import unittest
+
+from tests.test_broker_realized_ipo_frontend import FEATURE, broker_function
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,6 @@ class ForeignRealizedPnlFrontendTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         if not shutil.which("node"):
             raise unittest.SkipTest("node runtime is not available")
-        cls.source = WEALTH_JS.read_text(encoding="utf-8")
 
     def run_summary_helper(self, summary: dict, records: list[dict], prefer_canonical: bool = True) -> dict:
         script = r"""
@@ -90,15 +89,16 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         self.assertEqual(view["completenessNote"], "")
 
     def test_renderers_use_backend_summary_and_do_not_zero_fill_raw_pnl(self) -> None:
-        render_start = self.source.index("function renderSummary")
-        render_end = self.source.index("\nfunction ", render_start + 20)
-        render_body = self.source[render_start:render_end]
+        dashboard = WEALTH_JS.with_name("wealth-dashboard-controller.js").read_text(encoding="utf-8")
+        render_start = dashboard.index("function renderSummary")
+        render_end = dashboard.index("\n    function render(data)", render_start)
+        render_body = dashboard[render_start:render_end]
         model = OWNER_MODEL.read_text(encoding="utf-8")
         view = WEALTH_JS.with_name("wealth-investment-summary-view.js").read_text(encoding="utf-8")
         summary_body = model[model.index("function buildDashboardSummary"):model.index("window.WealthDashboardOwnerModel")]
-        overview_start = self.source.index("async function updateOverviewCardsAllTime")
-        overview_end = self.source.index("\nconst dashboardOwnerModel", overview_start)
-        overview_body = self.source[overview_start:overview_end]
+        overview_start = dashboard.index("async function updateOverviewCardsAllTime")
+        overview_end = dashboard.index("\n    function renderWithOwner", overview_start)
+        overview_body = dashboard[overview_start:overview_end]
         self.assertIn("dashboardOwnerModel.buildDashboardSummary(", render_body)
         self.assertIn("buildRealizedPnlDisplaySummary(curRealized, pnlRecords", summary_body)
         self.assertNotIn("Number(r.pnl_krw || 0)", summary_body)
@@ -121,7 +121,7 @@ const fs = require('fs');
 const vm = require('vm');
 const source = fs.readFileSync(process.argv[1], 'utf8');
 const start = source.indexOf('const dashboardOwnerModel =');
-const end = source.indexOf('\nconst appShell =', start);
+const end = source.indexOf('\nconst dashboardController =', start);
 if (start < 0 || end < 0) throw new Error('renderWithOwner not found');
 const sandbox = {
   rawDashboard: null,
@@ -139,7 +139,12 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), sandbox);
-vm.runInContext(source.slice(start, end) + '\nthis.run = renderWithOwner;', sandbox);
+vm.runInContext(fs.readFileSync(process.argv[3], 'utf8'), sandbox);
+vm.runInContext(source.slice(start, end) + `
+  this.run = window.WealthDashboardController.create({
+    dashboardOwnerModel, dashboardInputs, rawDashboard, dashboard, currentOwner,
+    render, loadAssetRecords, loadLedger, isLedgerViewActive,
+  }).renderWithOwner;`, sandbox);
 const data = {
   accounts: [{id: 'a', owner: 'A'}, {id: 'b', owner: 'B'}],
   holdings: [{id: 'ha', account_id: 'a'}, {id: 'hb', account_id: 'b'}],
@@ -151,7 +156,8 @@ process.stdout.write(JSON.stringify({
 }));
 """
         result = subprocess.run(
-            ["node", "-e", script, str(WEALTH_JS), str(OWNER_MODEL)],
+            ["node", "-e", script, str(WEALTH_JS), str(OWNER_MODEL),
+             str(WEALTH_JS.with_name("wealth-dashboard-controller.js"))],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -165,7 +171,8 @@ process.stdout.write(JSON.stringify({
         self.assertIn("function renderKbFeedTable()", FEATURE)
         self.assertIn("function initKbRealizedUI()", FEATURE)
         self.assertIn("initKbRealizedUI();", broker_function(FEATURE, "bindEvents"))
-        self.assertIn("brokerImports.bindEvents();", self.source)
+        shell = WEALTH_JS.with_name("wealth-app-shell-controller.js").read_text(encoding="utf-8")
+        self.assertIn("brokerImports.bindEvents();", shell)
 
 
 if __name__ == "__main__":

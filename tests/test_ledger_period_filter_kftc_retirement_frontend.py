@@ -88,11 +88,14 @@ class LedgerPeriodFilterAndKftcRetirementFrontendTests(unittest.TestCase):
             self.assertNotIn(marker, self.loader_js)
 
     def test_dormant_backend_and_callback_notifications_are_preserved(self) -> None:
-        self.assertIn("kftc_connected", self.wealth_js)
-        self.assertIn("kftc_error", self.wealth_js)
-        self.assertNotIn("/api/kftc", self.wealth_js)
-        self.assertNotIn("/api/user/kftc", self.wealth_js)
-        routes = (ROOT / "app/main.py").read_text(encoding="utf-8")
+        shell = (ROOT / "app/static/wealth-app-shell-controller.js").read_text(encoding="utf-8")
+        self.assertIn("bindOpenBankingResult(() => toast)", self.wealth_js)
+        self.assertIn("kftc_connected", shell)
+        self.assertIn("kftc_error", shell)
+        for source in (self.wealth_js, shell):
+            self.assertNotIn("/api/kftc", source)
+            self.assertNotIn("/api/user/kftc", source)
+        routes = (ROOT / "app/routers/kftc_openbanking.py").read_text(encoding="utf-8")
         self.assertIn('/api/kftc/openbanking/oauth/callback', routes)
         self.assertIn('/api/user/kftc-openbanking-config', routes)
 

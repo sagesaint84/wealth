@@ -53,8 +53,17 @@ def startup_transport_code(source, *, modern=True):
     return api_client_code(source) + controller + '\n' + wiring
 
 
+def dashboard_controller_source(*exports):
+    controller = (STATIC / 'wealth-dashboard-controller.js').read_text(encoding='utf-8')
+    bindings = ", ".join(f"{name}: dashboardController.{name}" for name in exports)
+    return controller + f"""
+const dashboardController = window.WealthDashboardController.create(globalThis);
+Object.assign(globalThis, {{{bindings}}});
+"""
+
+
 def startup_code(source, *, modern=True):
-    dashboard = fragment(source, 'async function loadDashboard(recordSnapshots = false) {', '\nfunction normalizeYear')
+    dashboard = dashboard_controller_source('loadDashboard') if modern else fragment(source, 'async function loadDashboard(recordSnapshots = false) {', '\nfunction normalizeYear')
     if not modern:
         auth = fragment(source, 'async function initAuthSession() {', '\nasync function handleForcePasswordSubmit')
     else:

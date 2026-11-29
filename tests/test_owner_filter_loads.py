@@ -3,7 +3,7 @@
 import subprocess
 from pathlib import Path
 
-from tests.test_startup_performance_p0 import ledger_feature_source, run
+from tests.test_startup_performance_p0 import dashboard_controller_source, ledger_feature_source, run
 
 
 STATIC = Path(__file__).resolve().parents[1] / "app/static"
@@ -12,16 +12,11 @@ SOURCE = STATIC / "wealth.js"
 
 def _run_owner_script(mode: str) -> None:
     source = SOURCE.read_text(encoding="utf-8")
-    fragments = (
-        ("function selectOwner(owner) {", "\n// ── 핵심 요약"),
-        ("const dashboardOwnerModel =", "\nconst appShell ="),
-        ("async function loadDashboard(recordSnapshots = false) {", "\nfunction normalizeYear"),
-    )
+    inputs = source.split("const dashboardOwnerModel =", 1)[1].split("\nconst dashboardController =", 1)[0]
     owner_model = (STATIC / "wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
-    code = ledger_feature_source() + "\n" + owner_model + "\n" + "\n".join(
-        start + source.split(start, 1)[1].split(end, 1)[0]
-        for start, end in fragments
-    )
+    code = ledger_feature_source() + "\n" + owner_model + "\nconst dashboardOwnerModel =" + inputs
+    code += "\nObject.assign(globalThis, {dashboardOwnerModel, dashboardInputs});\n"
+    code += dashboard_controller_source("selectOwner", "renderWithOwner", "loadDashboard")
     feature = (STATIC / "wealth-investment-feature-controller.js").read_text(encoding="utf-8")
     loader = "async function loadAssetRecords(owner) {"
     code += "\nconst app = globalThis;\n" + loader + feature.split(loader, 1)[1].split("\n    function openImport", 1)[0]

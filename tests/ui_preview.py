@@ -69,6 +69,8 @@ ALLOWED.update({
     'wealth-asset-records-screen-controller.js',
     'wealth-admin-users-view.js',
     'wealth-app-shell-controller.js',
+    'wealth-dashboard-controller.js',
+    'wealth-market-controller.js',
     'wealth-api-client.js',
     'wealth-startup-read-controller.js',
     'wealth-global-action-controller.js',

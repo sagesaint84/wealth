@@ -181,14 +181,18 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.button.compact,', overrides)  # Still used outside the pilot.
 
     def test_m1_buttons_keep_existing_action_requests_and_busy_lifecycle(self):
-        source = (STATIC / 'wealth.js').read_text(encoding='utf-8')
-        for button in ('refreshButton', 'syncAccountsButton'):
+        source = (STATIC / 'wealth-global-action-controller.js').read_text(encoding='utf-8')
+        feedback = (STATIC / 'wealth-operation-feedback.js').read_text(encoding='utf-8')
+        main = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        for button in ('refreshButton', 'refreshMarketButton', 'syncAccountsButton'):
             self.assertEqual(source.count(f'$("#{button}")?.addEventListener("click"'), 1)
         self.assertIn('api("/api/sync/all", { method: "POST" })', source)
         self.assertIn('api("/api/refresh-prices", { method: "POST" })', source)
-        self.assertIn('button.disabled = enabled;', source)
-        self.assertIn('button.textContent = enabled ? "처리 중…" : button.dataset.label;', source)
-        self.assertIn('finally {\n    busy(button, false);', source)
+        self.assertIn('dataActions.bindPortfolioRefresh(dataOperations)', main)
+        self.assertIn('return operationFeedback.action(button, request, after)', main)
+        self.assertIn('button.disabled = enabled;', feedback)
+        self.assertIn('button.textContent = enabled ? "처리 중…" : button.dataset.label;', feedback)
+        self.assertRegex(feedback, r'finally \{\s+busy\(button, false\);')
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
