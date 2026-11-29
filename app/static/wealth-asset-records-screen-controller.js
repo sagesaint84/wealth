@@ -2,24 +2,38 @@
   'use strict';
 
   function create({ document, $, stockRecordsView, renderTaxAccountHoldings }) {
-    function render(records, currentRecordPeriod, currentRecordView, currentOwner) {
+    function enterTaxMode() {
+      $("#recordsPanel")?.classList.add("is-tax-view");
+      const sideSummary = document.querySelector(".record-side-summary");
+      if (sideSummary) sideSummary.style.display = "none";
+    }
+
+    function updateTaxToolbar(groupCount, filterBadgeName) {
+      const count = $("#recordCount");
+      if (count) count.textContent = `${groupCount}개 종목 (${filterBadgeName})`;
+      const snapshot = $("#snapshotButton");
+      if (snapshot) snapshot.style.display = "none";
+      const add = $("#addRecordButton");
+      if (add) add.style.display = "none";
+      const periods = $("#recordPeriodTabs");
+      if (periods) periods.style.opacity = "0.4";
+    }
+
+    function applyMode(taxView) {
       const recordsEyebrow = document.getElementById('recordsEyebrow');
       const recordsHeading = document.getElementById('recordsHeadingText');
-      const taxView = currentRecordView === 'tax_accounts';
       if (recordsEyebrow) recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS';
       if (recordsHeading) recordsHeading.textContent = taxView ? '절세계좌' : '주식기록';
 
       if (taxView) {
         if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.display = "none";
         if ($("#recordCount")) $("#recordCount").style.display = "none";
-        renderTaxAccountHoldings(currentOwner);
         return;
       }
 
-      // 전체주식 콤보 차트 뷰 툴바 및 레이아웃 복원
       $("#recordsPanel")?.classList.remove("is-tax-view");
-      const sideSummaryEl = document.querySelector(".record-side-summary");
-      if (sideSummaryEl) sideSummaryEl.style.display = "";
+      const sideSummary = document.querySelector(".record-side-summary");
+      if (sideSummary) sideSummary.style.display = "";
       if ($("#snapshotButton")) $("#snapshotButton").style.display = "";
       if ($("#addRecordButton")) $("#addRecordButton").style.display = "";
       if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.display = "";
@@ -27,7 +41,15 @@
       if ($("#recordCount")) $("#recordCount").style.display = "";
       const sideSummarySmall = document.querySelector(".record-side-summary small");
       if (sideSummarySmall) sideSummarySmall.textContent = "저장된 날짜별 자산 추이";
+    }
 
+    function render(records, currentRecordPeriod, currentRecordView, currentOwner) {
+      const taxView = currentRecordView === 'tax_accounts';
+      applyMode(taxView);
+      if (taxView) {
+        renderTaxAccountHoldings(currentOwner);
+        return;
+      }
       stockRecordsView.render(records, currentRecordPeriod, currentRecordView);
     }
 
@@ -54,7 +76,7 @@
       $("#assetRecordDialog")?.showModal();
     }
 
-    return Object.freeze({ render, openRecordDialog });
+    return Object.freeze({ render, openRecordDialog, enterTaxMode, updateTaxToolbar });
   }
 
   window.WealthAssetRecordsScreenController = Object.freeze({ create });

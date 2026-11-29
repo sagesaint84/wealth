@@ -132,7 +132,65 @@ function renderTooltip(tooltipEl, display, position) {
   tooltipEl.style.top = position.top;
 }
 
-    return { renderCardMode, renderLegend, renderTreemap, renderTooltip };
+    function bindInteractions(container, { onSelect, getPeriod, getSelectedRate, periodLabels, money, number }) {
+      const tooltipEl = document.getElementById("heatmapTooltip");
+      if (!container || !tooltipEl) return;
+
+      // 중복 이벤트 리스너 방지 플래그
+      if (container._heatmapBound) return;
+      container._heatmapBound = true;
+
+      container.addEventListener("mousemove", (e) => {
+        const tile = e.target.closest(".heatmap-tile");
+        if (!tile || !tile.dataset.info) {
+          renderTooltip(tooltipEl, null);
+          return;
+        }
+        try {
+          const rawInfo = tile.dataset.info.startsWith("%") ? decodeURIComponent(tile.dataset.info) : tile.dataset.info;
+          const info = JSON.parse(rawInfo);
+          const period = info.period || getPeriod() || "1D";
+          const selRate = getSelectedRate(info, period);
+          const sign = selRate >= 0 ? "+" : "";
+          const rateColor = selRate >= 0 ? "#f43f5e" : "#38bdf8";
+          const totalRateColor = (info.rate || 0) >= 0 ? "#f43f5e" : "#38bdf8";
+          const periodLabel = periodLabels[period] || period;
+
+          const x = Math.min(Math.max(140, e.clientX), window.innerWidth - 140);
+          const y = Math.max(70, e.clientY);
+          renderTooltip(tooltipEl, {
+            name: info.name, code: info.code, market: info.market || 'KRX',
+            valueText: money(info.value), weightText: number(info.weight, 1),
+            periodLabel, rateColor, sign, selectedRateText: number(selRate, 2),
+            totalRateColor, totalSign: (info.rate || 0) >= 0 ? "+" : "",
+            totalRateText: number(info.rate, 2),
+            profitSign: (info.profit || 0) >= 0 ? "+" : "", profitText: money(info.profit),
+          }, { left: x + "px", top: y + "px" });
+        } catch (err) {
+          console.warn("Tooltip info parse error:", err);
+          renderTooltip(tooltipEl, null);
+        }
+      });
+
+      container.addEventListener("mouseleave", () => {
+        if (tooltipEl) renderTooltip(tooltipEl, null);
+      });
+
+      container.addEventListener("click", (e) => {
+        const tile = e.target.closest(".heatmap-tile");
+        if (!tile || !tile.dataset.symbol) return;
+        onSelect(tile.dataset.symbol);
+      });
+      container.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const tile = e.target.closest(".heatmap-tile");
+        if (!tile || !tile.dataset.symbol) return;
+        e.preventDefault();
+        onSelect(tile.dataset.symbol);
+      });
+    }
+
+    return { renderCardMode, renderLegend, renderTreemap, renderTooltip, bindInteractions };
   }
 
   window.WealthHeatmapView = { create };
