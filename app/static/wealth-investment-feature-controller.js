@@ -288,60 +288,13 @@
 
     // ── 히트맵 툴팁 바인딩 ──
     function bindHeatmapInteractions(container) {
-      const tooltipEl = document.getElementById("heatmapTooltip");
-      if (!container || !tooltipEl) return;
-
-      // 중복 이벤트 리스너 방지 플래그
-      if (container._heatmapBound) return;
-      container._heatmapBound = true;
-
-      container.addEventListener("mousemove", (e) => {
-        const tile = e.target.closest(".heatmap-tile");
-        if (!tile || !tile.dataset.info) {
-          heatmapView.renderTooltip(tooltipEl, null);
-          return;
-        }
-        try {
-          const rawInfo = tile.dataset.info.startsWith("%") ? decodeURIComponent(tile.dataset.info) : tile.dataset.info;
-          const info = JSON.parse(rawInfo);
-          const period = info.period || heatmapPeriod || "1D";
-          const selRate = Number(info.selected_rate != null ? info.selected_rate : (period === "TOTAL" ? info.rate : (info.period_changes?.[period] || info.day_change_rate || 0)));
-          const sign = selRate >= 0 ? "+" : "";
-          const rateColor = selRate >= 0 ? "#f43f5e" : "#38bdf8";
-          const totalRateColor = (info.rate || 0) >= 0 ? "#f43f5e" : "#38bdf8";
-          const periodLabel = PERIOD_LABELS[period] || period;
-
-          const x = Math.min(Math.max(140, e.clientX), window.innerWidth - 140);
-          const y = Math.max(70, e.clientY);
-          heatmapView.renderTooltip(tooltipEl, {
-            name: info.name, code: info.code, market: info.market || 'KRX',
-            valueText: app.money(info.value), weightText: app.number(info.weight, 1),
-            periodLabel, rateColor, sign, selectedRateText: app.number(selRate, 2),
-            totalRateColor, totalSign: (info.rate || 0) >= 0 ? "+" : "",
-            totalRateText: app.number(info.rate, 2),
-            profitSign: (info.profit || 0) >= 0 ? "+" : "", profitText: app.money(info.profit),
-          }, { left: x + "px", top: y + "px" });
-        } catch (err) {
-          console.warn("Tooltip info parse error:", err);
-          heatmapView.renderTooltip(tooltipEl, null);
-        }
-      });
-
-      container.addEventListener("mouseleave", () => {
-        if (tooltipEl) heatmapView.renderTooltip(tooltipEl, null);
-      });
-
-      container.addEventListener("click", (e) => {
-        const tile = e.target.closest(".heatmap-tile");
-        if (!tile || !tile.dataset.symbol) return;
-        openHeatmapHolding(tile.dataset.symbol);
-      });
-      container.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        const tile = e.target.closest(".heatmap-tile");
-        if (!tile || !tile.dataset.symbol) return;
-        e.preventDefault();
-        openHeatmapHolding(tile.dataset.symbol);
+      heatmapView.bindInteractions(container, {
+        onSelect: openHeatmapHolding,
+        getPeriod: () => heatmapPeriod,
+        getSelectedRate: (info, period) => Number(info.selected_rate != null ? info.selected_rate : (period === "TOTAL" ? info.rate : (info.period_changes?.[period] || info.day_change_rate || 0))),
+        periodLabels: PERIOD_LABELS,
+        money: value => app.money(value),
+        number: (value, digits) => app.number(value, digits),
       });
     }
 
@@ -435,7 +388,7 @@
     const taxAccountsView = window.WealthTaxAccountsView.create({ html: app.html, number: app.number, signClass: app.signClass, holdingRows });
 
     function renderTaxAccountHoldings(owner = app.currentOwner) {
-      taxAccountsView.enterScreen(app.$, document);
+      assetRecordsScreenController.enterTaxMode();
       const o = owner || app.currentOwner || '모두';
       const curData = app.dashboard || app.rawDashboard || {};
       const allAccounts = curData.accounts || [];
@@ -632,8 +585,9 @@
       const filteredStats = calcHoldingStats(filteredHoldings);
       const filteredTotalMarket = filteredStats.market + currentFilterCash;
 
+      assetRecordsScreenController.updateTaxToolbar(sortedGroups.length, filterBadgeName);
       const chartWrap = taxAccountsView.prepareScreen(app.$, {
-        o, groupCount: sortedGroups.length, filterBadgeName, empty: !taxHoldings.length && allCash === 0,
+        o, empty: !taxHoldings.length && allCash === 0,
       });
       if (!chartWrap) return;
 
