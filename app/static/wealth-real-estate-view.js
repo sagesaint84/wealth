@@ -324,10 +324,9 @@
 
     function bindFormInputs({ updateRealEstateTypeFields, calcRealEstatePreview }) {
       $("#reTypeSelect")?.addEventListener("change", updateRealEstateTypeFields);
-      ["rePurchasePrice", "reCurrentPrice", "reDepositAmount", "reLinkedLoansSelect"].forEach(id => {
-        document.getElementById(id)?.addEventListener("input", calcRealEstatePreview);
-        document.getElementById(id)?.addEventListener("change", calcRealEstatePreview);
-      });
+      const inputs = ["rePurchasePrice", "reCurrentPrice", "reDepositAmount", "reLinkedLoansSelect"]
+        .map(id => document.getElementById(id));
+      window.WealthDialogShell.bindInputChanges(inputs, calcRealEstatePreview);
     }
 
     return Object.freeze({ renderPreview, renderJointOwnershipRows, appendJointOwnershipRow, renderJointTotalRatio, renderKbPriceDetail, updateFormTypeFields, showJointOwnershipFields, bindFormInputs, updateSummary, emptySold, soldCard, propertyCard, emptyProperties, title });

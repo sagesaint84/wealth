@@ -163,26 +163,20 @@
       updateSavingTypeFields();
       calcSavingInterestPreview();
     };
-    savingForm.addEventListener("input", event => {
+    window.WealthDialogShell.bindInputChanges(savingForm, event => {
       // The maturity checkbox also emits change for the same toggle.
       if (event.target.id !== "savingNoMaturityCheck") refresh();
-    });
-    savingForm.addEventListener("change", refresh);
-  }
-
-  function bindPreviewInputs(ids, preview) {
-    ids.forEach(id => {
-      document.getElementById(id)?.addEventListener("input", preview);
-      document.getElementById(id)?.addEventListener("change", preview);
-    });
+    }, refresh);
   }
 
   function bindBankInputs(calcBankMinusPreview) {
-    bindPreviewInputs(["bankBalanceInput", "bankLimitAmount", "bankInterestRate"], calcBankMinusPreview);
+    const inputs = ["bankBalanceInput", "bankLimitAmount", "bankInterestRate"].map(id => document.getElementById(id));
+    window.WealthDialogShell.bindInputChanges(inputs, calcBankMinusPreview);
   }
 
   function bindLoanInputs(calcLoanPreview, refreshLoanOverdraftBankOptions) {
-    bindPreviewInputs(["loanCurrentBalance", "loanInterestRate", "loanRepaymentType"], calcLoanPreview);
+    const inputs = ["loanCurrentBalance", "loanInterestRate", "loanRepaymentType"].map(id => document.getElementById(id));
+    window.WealthDialogShell.bindInputChanges(inputs, calcLoanPreview);
     document.getElementById("loanTypeSelect")?.addEventListener("change", (e) => {
       const isMinus = e.target.value === "minus";
       const limitLabel = document.getElementById("loanLimitLabel");
