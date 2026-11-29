@@ -1,4 +1,4 @@
-/* Shared holding rows only: no data selection, aggregation, DOM access or event registration. */
+/* Shared holding rows and table presentation. Selection, aggregation and events stay with the feature controller. */
 (() => {
   'use strict';
 
@@ -46,7 +46,27 @@
     `;
     }
 
-    return Object.freeze({ renderRow, renderAccountDetail });
+    function renderTable({ document, $, items, sortField, sortOrder, getAccountDetails }) {
+      document.querySelectorAll('.sortable-th').forEach(th => {
+        th.classList.remove('sort-asc', 'sort-desc');
+        if (th.dataset.sort === sortField) {
+          th.classList.add(sortOrder === 'asc' ? 'sort-asc' : 'sort-desc');
+        }
+      });
+
+      const tbody = $("#holdingsBody");
+      if (!tbody) return;
+
+      tbody.innerHTML = items.map((item) => {
+        const accounts = getAccountDetails(item).map(detail => renderAccountDetail(detail)).join("");
+        return renderRow(item, { accounts });
+      }).join("");
+
+      $("#emptyHoldings") && ($("#emptyHoldings").hidden = items.length > 0);
+      $(".table-wrap") && ($(".table-wrap").hidden = items.length === 0);
+    }
+
+    return Object.freeze({ renderRow, renderAccountDetail, renderTable });
   }
 
   window.WealthHoldingsRowView = Object.freeze({ create });
