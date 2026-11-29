@@ -189,8 +189,14 @@ def run(script, *args):
 def test_income_filter_install_is_lazy_and_active_reads_remain_scoped(late_install):
     source = SOURCE.read_text(encoding='utf-8')
     shared_api = api_client_code(source)
-    core = (ROOT/'app/static/wealth-period-filter-core.js').read_text(encoding='utf-8')
-    filters = (ROOT/'app/static/wealth-income-period-broker-filter.js').read_text(encoding='utf-8')
+    core = "\n".join((ROOT/'app/static'/asset).read_text(encoding='utf-8') for asset in (
+        'wealth-format.js', 'wealth-period-filter-core.js',
+    ))
+    filters = "\n".join((ROOT/'app/static'/asset).read_text(encoding='utf-8') for asset in (
+        'wealth-dividend-period-broker-filter.js',
+        'wealth-realized-pnl-broker-filter.js',
+        'wealth-income-period-broker-filter.js',
+    ))
     run(r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 const late=process.argv[4]==='True',calls=[],renders=[],nodes={},guardChecks=[],errors=[];
