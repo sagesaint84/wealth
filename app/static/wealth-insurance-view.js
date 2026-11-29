@@ -162,8 +162,7 @@
         updateYellowUmbrellaFields();
         updatePensionPayoutFields();
       };
-      insForm.addEventListener("input", handleInsuranceFormChange);
-      insForm.addEventListener("change", handleInsuranceFormChange);
+      window.WealthDialogShell.bindInputChanges(insForm, handleInsuranceFormChange);
 
       $("#insuranceTypeSelect")?.addEventListener("change", (e) => {
         if (e.target.value === "national_pension") {

@@ -39,7 +39,14 @@
     dialog.showModal();
   }
 
-  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, ensure({id, labelledBy, onClose}) {
+  function bindInputChanges(targets, onInput, onChange = onInput) {
+    for (const target of Array.isArray(targets) ? targets : [targets]) {
+      target?.addEventListener("input", onInput);
+      target?.addEventListener("change", onChange);
+    }
+  }
+
+  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, bindInputChanges, ensure({id, labelledBy, onClose}) {
     let dialog = document.getElementById(id);
     if (!dialog) {
       dialog = create({id, labelledBy});
