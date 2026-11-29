@@ -1024,20 +1024,11 @@
     }
 
     function bindBankForms() {
-      document.querySelectorAll('.bank-category-switcher').forEach(sel => {
-        sel.addEventListener('change', (e) => {
-          const nextType = e.target.value;
-          app.closeDialog('bankAccountDialog');
-          app.closeDialog('savingAccountDialog');
-          app.closeDialog('loanAccountDialog');
-          if (nextType === 'savings') {
-            openSavingAccountDialog();
-          } else if (nextType === 'loans') {
-            openLoanAccountDialog();
-          } else {
-            openBankAccountDialog();
-          }
-        });
+      window.WealthSavingsDialogController.bindCategorySwitchers({
+        closeDialog: id => app.closeDialog(id),
+        openSavingAccountDialog,
+        openLoanAccountDialog,
+        openBankAccountDialog,
       });
 
       const savingForm = app.$("#savingAccountForm");
@@ -1454,6 +1445,7 @@
     }
 
     function bindAccountImport(runtime) {
+      if (runtime === undefined) runtime = app;
       document.getElementById("accountImportBtn")?.addEventListener("click", () => {
         document.getElementById("accountImportDialog")?.showModal();
       });
@@ -1473,6 +1465,7 @@
     }
 
     function bindAccountCash(runtime) {
+      if (runtime === undefined) runtime = app;
       runtime.$("#accountCashForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
