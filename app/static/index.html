@@ -38,10 +38,14 @@
             : (Object.hasOwn(views, requested) ? requested : 'home');
           return { requested, key, homeTab, incomeTab: moneyLogTabs[requested] || 'calendar' };
         };
+        const selectPage = (node, key) => {
+          const hidden = node.dataset.wealthPage !== key;
+          if (node.hidden !== hidden) node.hidden = hidden;
+        };
         const select = (node, incomeTab) => {
           const route = resolve();
           if (incomeTab) node.classList.toggle('wealth-income-hidden', incomeTab !== route.incomeTab);
-          else node.hidden = node.dataset.wealthPage !== route.key;
+          else selectPage(node, route.key);
         };
         const selectHome = node => { node.hidden = node.dataset.homePanel !== resolve().homeTab; };
         const syncHome = () => {
@@ -54,7 +58,7 @@
             button.classList.toggle('active', active);
           });
         };
-        const sync = () => {
+        const sync = (layout = null) => {
           const route = resolve();
           document.querySelectorAll('.wealth-nav [data-wealth-view]').forEach(node => {
             if (node.dataset.wealthView === route.key) {
@@ -76,6 +80,7 @@
             if (workspace.dataset.incomeTab !== route.incomeTab) workspace.dataset.incomeTab = route.incomeTab;
           }
           syncHome();
+          layout?.querySelectorAll('[data-wealth-page]').forEach(node => selectPage(node, route.key));
           return route;
         };
         window.WealthWorkspaceRoute = { views, resolve, select, selectHome, syncHome, sync };
@@ -3491,8 +3496,8 @@
     <script src="/static/wealth-settings-surface.js?v=2.1.9-toss-session1"></script>
     <script src="/static/wealth-donut-chart.js?v=2.1.9-common-donut1"></script>
     <script src="/static/wealth-format.js?v=2.1.20-shared-ui1"></script>
-    <script src="/static/wealth-income-tabs-controller.js?v=2.1.22-ui1"></script>
-    <script src="/static/wealth-layout.js?v=2.1.22-ui1"></script>
+    <script src="/static/wealth-income-tabs-controller.js?v=2.1.23-navigation-owner1"></script>
+    <script src="/static/wealth-layout.js?v=2.1.23-navigation-owner1"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=2.1.9-full-integration1"></script>

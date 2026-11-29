@@ -5,13 +5,17 @@
     tabs.forEach(button => {
       const active = button.dataset[key] === selected;
       button.classList.toggle('active', active);
-      if (updateAria) button.setAttribute('aria-selected', String(active));
+      if (updateAria && button.getAttribute('aria-selected') !== String(active)) {
+        button.setAttribute('aria-selected', String(active));
+      }
     });
   }
 
   function applySelection(document, currentIncomeTab, showPanels) {
     const workspace = document.querySelector?.('.wealth-workspace');
-    if (workspace) workspace.dataset.incomeTab = currentIncomeTab;
+    if (workspace && workspace.dataset.incomeTab !== currentIncomeTab) {
+      workspace.dataset.incomeTab = currentIncomeTab;
+    }
     if (showPanels) {
       document.getElementById('calendarPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'calendar');
       document.getElementById('realizedPnlPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'pnl');

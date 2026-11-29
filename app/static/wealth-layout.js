@@ -192,8 +192,7 @@
   });
   let activeView = null;
   function navigate(focus = false) {
-    const { requested, key, incomeTab } = routeState.sync();
-    layout.querySelectorAll('[data-wealth-page]').forEach(node => { node.hidden = node.dataset.wealthPage !== key; });
+    const { requested, key, incomeTab } = routeState.sync(layout);
     if (focus && activeView !== key) {
       document.getElementById('wealthPageTitle').focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'instant' });
