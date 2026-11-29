@@ -1486,6 +1486,47 @@
       });
     }
 
+    function bindAccountImport(runtime) {
+      document.getElementById("accountImportBtn")?.addEventListener("click", () => {
+        document.getElementById("accountImportDialog")?.showModal();
+      });
+      runtime.$("#accountImportForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const file = runtime.$("#accountImportFile")?.files[0];
+        if (!file) return;
+        const formData = new FormData(); formData.append("file", file);
+        try {
+          const result = await runtime.api("/api/import-accounts", { method: "POST", body: formData });
+          form.closest("dialog")?.close(); form.reset();
+          runtime.toast(`증권계좌 ${result.created || 0}개를 추가했습니다.${result.duplicates ? ` 중복 ${result.duplicates}건은 건너뛰었습니다.` : ""}`);
+          await runtime.loadDashboard();
+        } catch (error) { runtime.toast(error.message, true); }
+      });
+    }
+
+    function bindAccountCash(runtime) {
+      runtime.$("#accountCashForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const accountId = form.dataset.accountId;
+        const cashKrw = Number(form.cash_krw.value || 0);
+        const cashUsd = Number(form.cash_usd.value || 0);
+        try {
+          const res = await runtime.api(`/api/accounts/${accountId}/cash`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cash_krw: cashKrw, cash_usd: cashUsd })
+          });
+          form.closest("dialog")?.close();
+          runtime.toast(res.message);
+          await runtime.loadDashboard();
+        } catch (err) {
+          runtime.toast(err.message, true);
+        }
+      });
+    }
+
     return {
       publicActions: {
         renderAccounts,
@@ -1517,6 +1558,8 @@
         bindLoanForm,
         bindAccountList,
         bindSaveButtons,
+        bindAccountCash,
+        bindAccountImport,
         openAccountAddDialog,
         editAccountFromRow,
         editLoanAccount,

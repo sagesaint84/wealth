@@ -9,7 +9,7 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
-        cls.main = (root / "app/static/wealth.js").read_text(encoding="utf-8")
+        cls.dashboard = (root / "app/static/wealth-dashboard-controller.js").read_text(encoding="utf-8")
         cls.owner_model = (root / "app/static/wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
         cls.summary_view = (root / "app/static/wealth-investment-summary-view.js").read_text(encoding="utf-8")
         cls.planning = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
@@ -35,10 +35,10 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         self.assertIn("setSigned('wealthAssetPropertyExpected', s.propertyExpected,", self.layout)
         self.assertIn("setSigned('wealthAssetStockExpected', s.stockExpected,", self.layout)
 
-        render_start = self.main.index("function renderSummary(data)")
-        render_end = self.main.index("\nfunction ", render_start + 1)
-        render = self.main[render_start:render_end]
-        calculate = render.index("const { card, home } = dashboardOwnerModel.buildDashboardSummary(data, owner,")
+        render_start = self.dashboard.index("function renderSummary(data)")
+        render_end = self.dashboard.index("\n    function render(data)", render_start + 1)
+        render = self.dashboard[render_start:render_end]
+        calculate = render.index("const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner,")
         display = render.index("investmentSummaryView.renderSummary(card)")
         publish = render.index("window.dispatchEvent(new CustomEvent('wealth:summary', { detail: {")
         self.assertLess(calculate, display)

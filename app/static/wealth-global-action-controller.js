@@ -410,5 +410,95 @@
     });
   }
 
-  window.WealthGlobalActionController = { bind };
+  function bindPortfolioRefresh(app) {
+    const { $ } = app;
+    $("#syncAccountsButton")?.addEventListener("click", (e) => app.action(e.currentTarget, async () => {
+      window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
+      try {
+        const result = await app.api("/api/sync/all", { method: "POST" });
+        await app.loadDashboard();
+        const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
+        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
+          state: hasPartial || result.errors?.length ? 'partial' : result.synced > 0 ? 'success' : 'empty',
+          message: result.message,
+          brokers: result.brokers || [],
+        }}));
+        return result;
+      } catch (error) {
+        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
+        throw error;
+      }
+    }, async () => { await app.loadMarkets(); }));
+    const refreshPrices = (e) => app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => { await app.loadDashboard(); await app.loadMarkets(); });
+    $("#refreshButton")?.addEventListener("click", refreshPrices);
+    $("#refreshMarketButton")?.addEventListener("click", refreshPrices);
+  }
+
+  function bindDemo(app) {
+    const { $ } = app;
+    $("#demoButton")?.addEventListener("click", (e) => app.action(e.currentTarget, () => app.api("/api/demo", { method: "POST" })));
+  }
+
+  function bindClear(app) {
+    const { $ } = app;
+    $("#clearButton")?.addEventListener("click", () => {
+      if (confirm("저장된 보유내역을 모두 지울까요?")) {
+        app.action($("#clearButton"), () => app.api("/api/clear", { method: "POST" }));
+      }
+    });
+  }
+
+  function bindBackup(app) {
+    document.getElementById('exportButton')?.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/api/export', { credentials: 'include' });
+        if (!response.ok) throw new Error('백업 데이터를 다운로드하지 못했습니다.');
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `wealth_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        app.toast('백업 파일을 다운로드했습니다.');
+      } catch (err) {
+        app.toast(err.message, true);
+      }
+    });
+
+    document.getElementById('importBackupBtn')?.addEventListener('click', () => {
+      document.getElementById('importBackupFile')?.click();
+    });
+
+    document.getElementById('importBackupFile')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!confirm(`'${file.name}' 파일로 데이터를 복원할까요?\n현재 데이터는 덮어쓰입니다.`)) {
+        e.target.value = '';
+        return;
+      }
+      const btn = document.getElementById('importBackupBtn');
+      btn && (btn.disabled = true);
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const result = await app.api('/api/import-backup', { method: 'POST', body: formData });
+        app.toast(result.message || '데이터를 복원했습니다.');
+        await app.loadDashboard();
+        await app.loadAssetRecords(app.currentOwner);
+        if (typeof app.loadLedger === 'function') {
+          await app.loadLedger();
+        }
+      } catch (err) {
+        app.toast(err.message, true);
+      } finally {
+        e.target.value = '';
+        btn && (btn.disabled = false);
+      }
+    });
+  }
+
+  window.WealthGlobalActionController = { bind, bindPortfolioRefresh, bindDemo, bindClear, bindBackup };
 })();

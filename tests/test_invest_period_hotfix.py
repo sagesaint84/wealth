@@ -53,13 +53,18 @@ const sandbox={Date:Clock,Intl:input.intlFailure?{...Intl,DateTimeFormat:()=>{th
  CustomEvent:class{constructor(type,init){this.detail=init.detail;}},
  window:{dispatchEvent:e=>{sandbox.summary=e.detail;}}};
 vm.createContext(sandbox);
-for (const asset of ['wealth-date-helper.js', 'wealth-format.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js']) {
+for (const asset of ['wealth-date-helper.js', 'wealth-format.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js', 'wealth-dashboard-controller.js']) {
   vm.runInContext(fs.readFileSync(path.join(staticDir, asset), 'utf8'), sandbox);
 }
 sandbox.getKstYearMonth=sandbox.window.WealthDateHelper.getKstYearMonth;
 vm.runInContext(source.slice(source.indexOf('const number ='),source.indexOf('function formatKoreanMoneyFriendly')),sandbox);
-vm.runInContext(source.slice(source.indexOf('const dashboardOwnerModel ='),source.indexOf('function renderWithOwner')),sandbox);
+vm.runInContext(source.slice(source.indexOf('const dashboardOwnerModel ='),source.indexOf('const dashboardController =')),sandbox);
 vm.runInContext(source.slice(source.indexOf('const investmentSummaryView ='),source.indexOf('function maskBrokerAccountNo')),sandbox);
+sandbox.renderSummary = vm.runInContext(`
+  window.WealthDashboardController.create({
+    $, money, currentOwner, dashboardOwnerModel, dashboardInputs, getKstYearMonth, investmentSummaryView,
+  }).renderSummary
+`, sandbox);
 sandbox.renderSummary({realized_pnl_records:input.rows,realized_pnl_summary:input.canonical});
 process.stdout.write(JSON.stringify({summary:sandbox.summary,elements}));
 '''

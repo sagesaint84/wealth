@@ -3,6 +3,8 @@
 import subprocess
 from pathlib import Path
 
+from tests.test_startup_performance_p0 import dashboard_controller_source
+
 
 STATIC = Path(__file__).resolve().parents[1] / "app/static"
 ACCESS = (STATIC / "wealth-user-access-feature-controller.js").read_text(encoding="utf-8")
@@ -16,8 +18,6 @@ Object.assign(globalThis, window.WealthUserAccessFeatureController.create({
 
 
 def test_initial_dashboard_renders_without_waiting_for_asset_records():
-    source = (Path(__file__).resolve().parents[1] / "app/static/wealth.js").read_text(encoding="utf-8")
-    dashboard_fn = source.split("async function loadDashboard(recordSnapshots = false) {", 1)[1].split("\nfunction normalizeYear", 1)[0]
     script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -67,7 +67,7 @@ vm.runInContext(source, context);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
     functions = (
-        "async function loadDashboard(recordSnapshots = false) {" + dashboard_fn
+        dashboard_controller_source("loadDashboard")
         + "\nasync function loadAssetRecords(owner) {\n"
         + "  const allRes = await api('/api/asset-records'); allAssetRecords = allRes.records || [];\n}\n"
         + ACCESS + ACCESS_SETUP
