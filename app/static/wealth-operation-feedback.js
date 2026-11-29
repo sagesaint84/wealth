@@ -48,6 +48,18 @@
     app.toast(error.message || fallback, true);
   }
 
+  async function confirmAndDelete(app, { confirmMessage, request, successMessage, afterSuccess, errorFallback = '삭제 실패' }) {
+    if (!confirm(confirmMessage)) return;
+    try {
+      await request();
+      app.toast(successMessage);
+      await app.loadDashboard();
+      if (afterSuccess) await afterSuccess();
+    } catch (error) {
+      app.toast(error.message || errorFallback, true);
+    }
+  }
+
   function setButtonPending(button, pending, label) {
     button.disabled = pending;
     if (label !== undefined) button.textContent = label;
@@ -70,5 +82,5 @@
     container.replaceChildren(empty);
   }
 
-  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError });
+  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError, confirmAndDelete });
 })();

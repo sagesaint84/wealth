@@ -797,16 +797,12 @@
       const sid = soldDelBtn.dataset.soldReDel;
       const soldItem = rawSoldRealEstates.find(s => s.id === sid);
       const sName = soldItem ? (soldItem.clean_name || soldItem.name || '부동산') : '이 부동산 매도';
-      if (confirm(`'${sName}'의 매도 실현손익 기록을 삭제하시겠습니까?`)) {
-        try {
-          await app.api(`/api/realized-pnl/${sid}`, { method: 'DELETE' });
-          app.toast('부동산 매도 실현손익 기록이 삭제되었습니다.');
-          await app.loadDashboard();
-          await app.loadRealizedPnl(app.currentOwner);
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: `'${sName}'의 매도 실현손익 기록을 삭제하시겠습니까?`,
+        request: () => app.api(`/api/realized-pnl/${sid}`, { method: 'DELETE' }),
+        successMessage: '부동산 매도 실현손익 기록이 삭제되었습니다.',
+        afterSuccess: () => app.loadRealizedPnl(app.currentOwner),
+      });
     }
 
     async function refreshRealEstateKbPrice(reKbRefreshBtn) {
@@ -839,15 +835,11 @@
       const rid = reDelBtn.dataset.reDelId;
       const reItem = rawRealEstates.find(r => r.id === rid);
       const reName = reItem ? reItem.name : '이 부동산 자산';
-      if (confirm(`'${reName}'을(를) 삭제하시겠습니까?\n(연결된 대출과의 링크도 함께 해제됩니다.)`)) {
-        try {
-          await app.api(`/api/real-estates/${rid}`, { method: 'DELETE' });
-          app.toast('부동산 자산이 삭제되었습니다.');
-          await app.loadDashboard();
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: `'${reName}'을(를) 삭제하시겠습니까?\n(연결된 대출과의 링크도 함께 해제됩니다.)`,
+        request: () => app.api(`/api/real-estates/${rid}`, { method: 'DELETE' }),
+        successMessage: '부동산 자산이 삭제되었습니다.',
+      });
     }
 
     return {
