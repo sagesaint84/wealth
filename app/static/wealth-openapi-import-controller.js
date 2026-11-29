@@ -14,6 +14,10 @@
       syncBrokerRowImportOptions,
     } = shared;
 
+    function formatOpenApiNumber(value, digits = 0) {
+      return window.WealthFormat.fixedNumberKoKr(value, digits);
+    }
+
     function refreshBrokerImportedResults() {
       if (typeof loadPnlRecords === 'function') loadPnlRecords();
       if (typeof loadDashboard === 'function') loadDashboard();
@@ -131,7 +135,7 @@
     const nhScreenController = window.WealthBrokerRealizedScreenController.create({
       ...brokerRealizedScreenDependencies, state: nhRealizedState, prefix: 'nh',
       statusButtonId: 'btnCheckNhStatus', fetchButtonId: 'btnFetchNhFeed', importButtonId: 'btnNhImportSelected',
-      formatNumber: nhNumber, pnlDigits: 2, defaultCurrency: '',
+      formatNumber: formatOpenApiNumber, pnlDigits: 2, defaultCurrency: '',
       populateDestinationAccounts: populateNhDestinationAccounts, updateCommitButton: updateNhCommitButton,
     });
 
@@ -199,7 +203,7 @@
         errorText: nhSafeError, errorFallback: 'NH 실현손익 조회에 실패했습니다.',
       });
     }
-    function nhNumber(value, digits = 0) { return window.WealthFormat.fixedNumberKoKr(value, digits); }
+    function nhNumber(value, digits = 0) { return formatOpenApiNumber(value, digits); }
     function renderNhFeedTable() {
       return nhScreenController.renderFeedTable();
     }
@@ -233,7 +237,7 @@
     const kiwoomScreenController = window.WealthBrokerRealizedScreenController.create({
       ...brokerRealizedScreenDependencies, state: kiwoomRealizedState, prefix: 'kiwoom',
       statusButtonId: 'btnCheckKiwoomStatus', fetchButtonId: 'btnFetchKiwoomFeed', importButtonId: 'btnKiwoomImportSelected',
-      formatNumber: kiwoomNumber, pnlDigits: 2, defaultCurrency: '',
+      formatNumber: formatOpenApiNumber, pnlDigits: 2, defaultCurrency: '',
       populateDestinationAccounts: populateKiwoomDestinationAccounts, updateCommitButton: updateKiwoomCommitButton,
     });
 
@@ -308,7 +312,7 @@
         errorText: kiwoomSafeError, errorFallback: '키움 실현손익 조회에 실패했습니다.',
       });
     }
-    function kiwoomNumber(value, digits = 0) { return window.WealthFormat.fixedNumberKoKr(value, digits); }
+    function kiwoomNumber(value, digits = 0) { return formatOpenApiNumber(value, digits); }
     function renderKiwoomFeedTable() {
       return kiwoomScreenController.renderFeedTable();
     }
@@ -353,7 +357,7 @@
     const kbScreenController = window.WealthBrokerRealizedScreenController.create({
       ...brokerRealizedScreenDependencies, state: kbRealizedState, prefix: 'kb',
       statusButtonId: 'btnCheckKbStatus', fetchButtonId: 'btnFetchKbFeed', importButtonId: 'btnKbImportSelected',
-      formatNumber: kbNumber, pnlDigits: 0, defaultCurrency: 'KRW',
+      formatNumber: formatOpenApiNumber, pnlDigits: 0, defaultCurrency: 'KRW',
       populateDestinationAccounts: populateKbDestinationAccounts, updateCommitButton: updateKbCommitButton,
     });
 
@@ -431,7 +435,7 @@
         errorText: kbSafeError, errorFallback: 'KB 실현손익 조회에 실패했습니다.',
       });
     }
-    function kbNumber(value, digits = 0) { return window.WealthFormat.fixedNumberKoKr(value, digits); }
+    function kbNumber(value, digits = 0) { return formatOpenApiNumber(value, digits); }
     function renderKbFeedTable() {
       return kbScreenController.renderFeedTable();
     }

@@ -6,6 +6,12 @@
     let currentUserProfile = null;
     const adminUsersView = window.WealthAdminUsersView.create({ document, html });
 
+    function preventForcedDialogDismissal(event) {
+      if (event.type === 'cancel' || (event.key === 'Escape' && !event.isComposing)) {
+        event.preventDefault();
+      }
+    }
+
     async function initAuthSession() {
       try {
         const me = await api('/api/auth/me');
@@ -21,10 +27,14 @@
 
           const forceModal = document.getElementById('forcePasswordModal');
           if (forceModal) {
+            // Older browsers may ignore closedby or send a non-cancelable cancel event.
+            if (!('closedBy' in forceModal)) {
+              forceModal.addEventListener('keydown', preventForcedDialogDismissal, true);
+              forceModal.addEventListener('cancel', preventForcedDialogDismissal);
+            }
             if (!forceModal.open) {
               try { forceModal.showModal(); } catch (e) { forceModal.setAttribute('open', ''); }
             }
-            forceModal.addEventListener('cancel', (e) => e.preventDefault()); // ESC 닫기 방지
           }
           return false; // 비밀번호 변경 전에는 자산/관리 데이터 로드 중단
         }

@@ -99,7 +99,7 @@
         return;
       }
       const dialog = control.closest('dialog');
-      if (dialog && dialog !== dismissed && dialog.id !== 'forcePasswordModal') closeDialog(dialog);
+      if (dialog && dialog !== dismissed) closeDialog(dialog);
     }
 
     function bindMoneyHints() {
@@ -107,6 +107,7 @@
     }
 
     function closeDialog(idOrEl) {
+      if (idOrEl === 'forcePasswordModal' || idOrEl?.id === 'forcePasswordModal') return;
       window.WealthDialogShell.close(idOrEl, document);
     }
 
