@@ -241,7 +241,7 @@ const accountFeature = window.WealthAccountFeatureController.create({
   $,
   accountYearlyView,
   action,
-  api,
+  get api() { return api; },
   busy,
   calculateOwnerYearPensionTaxBenefits: pensionTaxModel.calculateOwnerYearPensionTaxBenefits,
   closeDialog,
@@ -249,7 +249,7 @@ const accountFeature = window.WealthAccountFeatureController.create({
   get dashboard() { return dashboard; },
   html,
   isAccountTaxDeductible: pensionTaxModel.isAccountTaxDeductible,
-  loadDashboard,
+  get loadDashboard() { return loadDashboard; },
   maskBrokerAccountNo,
   normalizeYear,
   number,
@@ -257,7 +257,7 @@ const accountFeature = window.WealthAccountFeatureController.create({
   refreshDialogKoreanHints,
   renderWithOwner,
   signClass,
-  toast,
+  get toast() { return toast; },
 });
 const {
   renderAccounts,
@@ -562,11 +562,11 @@ incomeFeature.actions.bindAccountSelects();
 // 11. 폼 서브밋 핸들러들
 investmentFeature.actions.bindHoldingForms();
 
-accountFeature.actions.bindAccountImport(dataOperations);
+accountFeature.actions.bindAccountImport();
 
 investmentFeature.actions.bindAssetRecordForm();
 
-accountFeature.actions.bindAccountCash(dataOperations);
+accountFeature.actions.bindAccountCash();
 
 accountFeature.actions.bindSaveButtons();
 
