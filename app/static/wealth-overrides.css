@@ -156,18 +156,7 @@
   margin-top: 2px;
 }
 
-.overview-right .classification-list {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
 
-.account-subrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 12px 10px 20px; border-bottom: 1px solid #1c2742; }
-.account-subrow:last-child { border-bottom: none; }
-.account-subrow-info { min-width: 0; }
-.account-subrow-info .account-name { display: block; font-weight: 600; color: #e4e9f7; font-size: 13px; }
-.account-subrow-detail { display: block; color: #8fa0c5; font-size: 11px; margin-top: 3px; }
 .account-group-cash { display: block; font-size: 12px; font-weight: 600; color: #38bdf8; margin-top: 4px; }
 .account-actions { display: flex; gap: 4px; align-items: center; }
 .account-actions .icon-button { font-size: 13px; padding: 2px 4px; border-radius: 4px; transition: background 0.15s; }
@@ -390,9 +379,6 @@
 }
 
 @media (max-width: 900px) {
-  .overview-layout {
-    grid-template-columns: 1fr;
-  }
   .heatmap-container {
     min-height: 360px;
   }
@@ -730,23 +716,7 @@
   box-shadow: 0 2px 8px rgba(118, 83, 235, 0.4);
 }
 
-.heatmap-theme-picker select {
-  background: #111a33;
-  color: #d8e2ff;
-  border: 1px solid #27365c;
-  border-radius: 8px;
-  padding: 7px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.16s ease;
-}
 
-.heatmap-theme-picker select:hover,
-.heatmap-theme-picker select:focus {
-  border-color: #7957e8;
-}
 
 /* 동적 범례 바 스타일 */
 .legend-bar.theme-kr {
@@ -778,10 +748,6 @@
   .heatmap-tab {
     flex: 1 1 auto;
     padding: 6px 7px;
-    font-size: 11px;
-  }
-  .heatmap-theme-picker select {
-    padding: 6px 8px;
     font-size: 11px;
   }
 }

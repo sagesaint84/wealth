@@ -11,8 +11,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
-    <meta name="application-version" content="2.1.20" />
-    <meta name="application-assets-revision" content="2.1.3-p0" />
+    <meta name="application-version" content="2.1.21" />
+    <meta name="application-assets-revision" content="2.1.21-ui1" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -89,10 +89,10 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
     <link rel="stylesheet" href="/static/fonts/pretendard/1.3.9/pretendardvariable.css?v=1.3.9" />
-    <link rel="stylesheet" href="/static/wealth.css?v=2.1.20-shared-ui1" />
+    <link rel="stylesheet" href="/static/wealth.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.20-shared-ui1" />
+    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=10.9r6" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
@@ -2693,7 +2693,7 @@
     </div>
     <div style="text-align:center;">
       <p id="updatedAt" class="muted" style="margin:0;font-size:12px;opacity:0.75;">데이터를 불러오는 중입니다.</p>
-      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:12px;opacity:0.65;">앱 버전 v2.1.20</p>
+      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:12px;opacity:0.65;">앱 버전 v2.1.21</p>
     </div>
   </footer>
 
@@ -3378,7 +3378,7 @@
     </dialog>
 
     <!-- 1) 최초 로그인/초기화 시 비밀번호 변경 강제 모달 -->
-    <dialog id="forcePasswordModal" class="dialog dialog--compact" style="position:fixed;inset:0;margin:auto;border:1px solid #7c65dc;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.4);z-index:99999;padding:24px;">
+    <dialog id="forcePasswordModal" closedby="none" class="dialog dialog--compact" style="position:fixed;inset:0;margin:auto;border:1px solid #7c65dc;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.4);z-index:99999;padding:24px;">
       <form id="forcePasswordForm" onsubmit="handleForcePasswordSubmit(event); return false;">
         <div class="dialog-head" style="margin-bottom:12px;">
           <h2 style="color:#c4b5fd;font-size:18px;display:flex;align-items:center;gap:8px;margin:0;">⚠️ 초기 비밀번호 변경 필수</h2>
@@ -3544,7 +3544,7 @@
     <script src="/static/wealth-ledger-feature-controller.js?v=2.1.9-ledger-feature1"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.1.20-broker-boundaries1"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.1.20-broker-boundaries1"></script>
-    <script src="/static/wealth-openapi-import-controller.js?v=2.1.20-broker-boundaries1"></script>
+    <script src="/static/wealth-openapi-import-controller.js?v=2.1.21-ui1"></script>
     <script src="/static/wealth-broker-import-feature-controller.js?v=2.1.20-broker-boundaries1"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
     <script src="/static/wealth-account-feature-controller.js?v=2.1.20-app-composition1"></script>
@@ -3555,9 +3555,9 @@
     <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.1.20-income-boundaries1"></script>
     <script src="/static/wealth-income-feature-controller.js?v=2.1.20-income-boundaries1"></script>
     <script src="/static/wealth-investment-feature-controller.js?v=2.1.20-shared-ui1"></script>
-    <script src="/static/wealth-user-access-feature-controller.js?v=2.1.10-user-access1"></script>
+    <script src="/static/wealth-user-access-feature-controller.js?v=2.1.21-ui1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.10-user-access1"></script>
-    <script src="/static/wealth-app-shell-controller.js?v=2.1.20-shared-ui1"></script>
+    <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
     <script src="/static/wealth-global-action-controller.js?v=2.1.20-app-composition1"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
     <script src="/static/wealth-api-client.js?v=2.1.13-api-startup1"></script>
