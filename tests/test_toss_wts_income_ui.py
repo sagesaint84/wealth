@@ -9,6 +9,7 @@ from tests.test_broker_realized_ipo_frontend import APP, FEATURE as JS, broker_f
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+APP_SHELL = (ROOT / "app/static/wealth-app-shell-controller.js").read_text(encoding="utf-8")
 
 
 class TossWtsIncomeUiTests(unittest.TestCase):
@@ -95,7 +96,7 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         ):
             self.assertIn(value, JS)
         self.assertIn("initTossWtsIncomeUI();", broker_function(JS, "initTossWtsUI"))
-        self.assertIn("brokerImports.bindEvents();", APP)
+        self.assertIn("brokerImports.bindEvents();", APP_SHELL)
         preview = broker_function(JS, "openTossWtsIncomeImportPreview")
         commit = broker_function(JS, "commitTossWtsIncomeImport")
         for body in (preview, commit):

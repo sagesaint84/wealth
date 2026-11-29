@@ -10,7 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
 STATIC = ROOT / "app" / "static"
 APP = (STATIC / "wealth.js").read_text(encoding="utf-8")
-FEATURE = (STATIC / "wealth-broker-import-feature-controller.js").read_text(encoding="utf-8")
+FEATURE = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in (
+    "wealth-broker-import-feature-controller.js",
+    "wealth-toss-wts-import-controller.js",
+    "wealth-kis-import-controller.js",
+    "wealth-openapi-import-controller.js",
+))
 UI = (STATIC / "wealth-broker-ui.js").read_text(encoding="utf-8")
 FEED = (STATIC / "wealth-broker-realized-feed-controller.js").read_text(encoding="utf-8")
 SCREEN = (STATIC / "wealth-broker-realized-screen-controller.js").read_text(encoding="utf-8")

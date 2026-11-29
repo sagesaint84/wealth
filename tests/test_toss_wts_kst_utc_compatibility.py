@@ -19,7 +19,7 @@ from app.services.toss_wts_adapter import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURE_JS = ROOT / "app" / "static" / "wealth-broker-import-feature-controller.js"
+FEATURE_JS = ROOT / "app" / "static" / "wealth-toss-wts-import-controller.js"
 INDEX_HTML = ROOT / "app" / "static" / "index.html"
 MAIN_PY = ROOT / "app" / "main.py"
 
@@ -170,6 +170,13 @@ const brokerUI = {
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('app/static/wealth-broker-realized-feed-controller.js','utf8'), sandbox);
 vm.runInContext(fs.readFileSync(process.argv[1],'utf8'), sandbox);
+for (const asset of [
+  'wealth-kis-import-controller.js',
+  'wealth-openapi-import-controller.js',
+  'wealth-broker-import-feature-controller.js',
+]) {
+  vm.runInContext(fs.readFileSync('app/static/' + asset, 'utf8'), sandbox);
+}
 const feature = sandbox.WealthBrokerImportFeatureController.create({
   window: sandbox, document: sandbox.document, brokerUI, html: sandbox.html,
   number: String, getDashboard: () => null,

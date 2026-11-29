@@ -60,7 +60,13 @@ const sandbox = {document: {}};
 sandbox.window = sandbox;
 sandbox.WealthBrokerRealizedScreenController = {create: () => ({})};
 vm.createContext(sandbox);
-for (const asset of ["wealth-broker-realized-feed-controller.js", "wealth-broker-import-feature-controller.js"]) {
+for (const asset of [
+  "wealth-broker-realized-feed-controller.js",
+  "wealth-toss-wts-import-controller.js",
+  "wealth-kis-import-controller.js",
+  "wealth-openapi-import-controller.js",
+  "wealth-broker-import-feature-controller.js",
+]) {
   vm.runInContext(fs.readFileSync("app/static/" + asset, "utf8"), sandbox);
 }
 const { maskAccountDisplayLabel } = sandbox.WealthBrokerImportFeatureController.create({
