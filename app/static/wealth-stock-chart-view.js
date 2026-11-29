@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  function create({ $, api, money, number, signClass, html, document }) {
+  function create({ $, api, money, number, signClass, document }) {
 let currentStockChartCode = '';
 let currentStockChartName = '';
 let currentStockChartPrice = 0;
@@ -35,13 +35,13 @@ async function openStockChart(code, name, price, currency = 'KRW') {
 async function loadStockChartData() {
   const container = $("#stockChartContainer");
   if (!container) return;
-  container.innerHTML = '<div class="empty">차트 데이터를 불러오는 중입니다…</div>';
+  window.WealthOperationFeedback.renderEmpty(container, '차트 데이터를 불러오는 중입니다…', { markState: false });
 
   try {
     const res = await api(`/api/stock-chart/${encodeURIComponent(currentStockChartCode)}?period=${currentStockChartPeriod}`);
     const candles = res?.candles || [];
     if (!candles.length) {
-      container.innerHTML = '<div class="empty">조회 가능한 캔들 차트 데이터가 없습니다.</div>';
+      window.WealthOperationFeedback.renderEmpty(container, '조회 가능한 캔들 차트 데이터가 없습니다.', { markState: false });
       return;
     }
 
@@ -113,7 +113,7 @@ async function loadStockChartData() {
       </div>
     `;
   } catch (err) {
-    container.innerHTML = `<div class="empty">차트 로드 실패: ${html(err.message)}</div>`;
+    window.WealthOperationFeedback.renderEmpty(container, `차트 로드 실패: ${err.message ?? ''}`, { markState: false });
   }
 }
 

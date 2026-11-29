@@ -38,10 +38,10 @@
     return Object.freeze({ toast, busy, action });
   }
 
-  function renderEmpty(container, message, { fullWidth = false } = {}) {
+  function renderEmpty(container, message, { fullWidth = false, markState = true } = {}) {
     const empty = container.ownerDocument.createElement("div");
     empty.className = "empty";
-    empty.dataset.ui = "empty-state";
+    if (markState) empty.dataset.ui = "empty-state";
     if (fullWidth) empty.setAttribute("style", "grid-column:1/-1;");
     empty.textContent = message;
     container.replaceChildren(empty);

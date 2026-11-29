@@ -318,7 +318,9 @@
         return insuranceView.productCard(insuranceView.productStart({ ins, isYU, typeKey, typeLabel, statusKey, statusLabel, periodText, yuTaxBox }), typeKey === 'national_pension' ? nationalPensionHistoryMarkup(ins) : '', insuranceView.productEnd({ ins, isYU }));
       }).join('');
 
-      grid.innerHTML = (pensionCardsHtml + insuranceCardsHtml) || '<div class="empty">등록된 보험/연금 상품이 없습니다.</div>';
+      const cards = pensionCardsHtml + insuranceCardsHtml;
+      if (cards) grid.innerHTML = cards;
+      else window.WealthOperationFeedback.renderEmpty(grid, '등록된 보험/연금 상품이 없습니다.', { markState: false });
     }
 
     function updatePensionPayoutFields() {

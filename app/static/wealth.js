@@ -355,7 +355,6 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
   }
 
   const isKnownTab = ['calendar', 'pnl', 'dividend', 'ledger', 'ipo'].includes(tab);
-  const _legacyCheck = ['pnl', 'dividend', 'ledger'].includes(tab);
   currentIncomeTab = isKnownTab ? tab : 'calendar';
   ui.applySelection(document, currentIncomeTab, true);
   if (preparedDividend && !window.WealthUnifiedTimeseries.commitDividend(preparedDividend)) {

@@ -6,6 +6,10 @@
     return Math.round(value).toLocaleString('ko-KR');
   }
 
+  function formatWon(value) {
+    return `${roundGroupedKoKr(value)}원`;
+  }
+
   function formatMoney(num) {
     if (num === null || num === undefined || isNaN(num)) return '—';
     return roundGroupedKoKr(num);
@@ -42,5 +46,5 @@
     return value ? escapeHtml(value) : '';
   }
 
-  window.WealthFormat = Object.freeze({ formatMoney, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeOptionalHtml });
+  window.WealthFormat = Object.freeze({ formatMoney, formatWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeOptionalHtml });
 })();

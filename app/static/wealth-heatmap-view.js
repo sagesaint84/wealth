@@ -81,7 +81,7 @@ function renderLegend({ cap, theme, maxCap, periodLabel }) {
 
 function renderTreemap(container, tiles, height) {
   if (!tiles.length) {
-    container.innerHTML = '<div class="empty">평가금액이 있는 보유종목이 없습니다.</div>';
+    window.WealthOperationFeedback.renderEmpty(container, '평가금액이 있는 보유종목이 없습니다.', { markState: false });
     return;
   }
   container.style.position = "relative";

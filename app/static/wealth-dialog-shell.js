@@ -8,7 +8,22 @@
     if (labelledBy) dialog.setAttribute('aria-labelledby', labelledBy);
     return dialog;
   }
-  window.WealthDialogShell = Object.freeze({create, ensure({id, labelledBy, onClose}) {
+  function close(idOrEl, root = document) {
+    try {
+      const el = typeof idOrEl === 'string' ? root.getElementById(idOrEl) : idOrEl;
+      if (!el) return;
+      if (typeof el.close === 'function') {
+        el.close();
+      } else {
+        el.removeAttribute('open');
+        el.style.display = 'none';
+      }
+    } catch (err) {
+      console.error('[DIALOG] closeDialog error:', err);
+    }
+  }
+
+  window.WealthDialogShell = Object.freeze({create, close, ensure({id, labelledBy, onClose}) {
     let dialog = document.getElementById(id);
     if (!dialog) {
       dialog = create({id, labelledBy});
