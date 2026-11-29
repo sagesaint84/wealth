@@ -174,14 +174,16 @@
     });
   }
 
-  function bindSavingInputs({ $, savingForm, updateSavingTypeFields, calcSavingInterestPreview }) {
+  function bindSavingInputs({ savingForm, updateSavingTypeFields, calcSavingInterestPreview }) {
     const refresh = () => {
       updateSavingTypeFields();
       calcSavingInterestPreview();
     };
-    savingForm.addEventListener("input", refresh);
+    savingForm.addEventListener("input", event => {
+      // The maturity checkbox also emits change for the same toggle.
+      if (event.target.id !== "savingNoMaturityCheck") refresh();
+    });
     savingForm.addEventListener("change", refresh);
-    $("#savingNoMaturityCheck")?.addEventListener("change", refresh);
   }
 
   function bindPreviewInputs(ids, preview) {
