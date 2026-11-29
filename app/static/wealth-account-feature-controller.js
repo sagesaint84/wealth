@@ -1042,17 +1042,8 @@
 
       const savingForm = app.$("#savingAccountForm");
       if (savingForm) {
-        savingForm.addEventListener("input", () => {
-          updateSavingTypeFields();
-          calcSavingInterestPreview();
-        });
-        savingForm.addEventListener("change", () => {
-          updateSavingTypeFields();
-          calcSavingInterestPreview();
-        });
-        app.$("#savingNoMaturityCheck")?.addEventListener("change", () => {
-          updateSavingTypeFields();
-          calcSavingInterestPreview();
+        window.WealthSavingsDialogController.bindSavingInputs({
+          savingForm, updateSavingTypeFields, calcSavingInterestPreview,
         });
 
         savingForm.addEventListener("submit", async (e) => {
@@ -1129,10 +1120,7 @@
           }
         });
 
-        ["bankBalanceInput", "bankLimitAmount", "bankInterestRate"].forEach(id => {
-          document.getElementById(id)?.addEventListener("input", calcBankMinusPreview);
-          document.getElementById(id)?.addEventListener("change", calcBankMinusPreview);
-        });
+        window.WealthSavingsDialogController.bindBankInputs(calcBankMinusPreview);
       }
     }
 
@@ -1193,20 +1181,7 @@
           }
         });
 
-        ["loanCurrentBalance", "loanInterestRate", "loanRepaymentType"].forEach(id => {
-          document.getElementById(id)?.addEventListener("input", calcLoanPreview);
-          document.getElementById(id)?.addEventListener("change", calcLoanPreview);
-        });
-
-        document.getElementById("loanTypeSelect")?.addEventListener("change", (e) => {
-          const isMinus = e.target.value === "minus";
-          const limitLabel = document.getElementById("loanLimitLabel");
-          if (limitLabel) limitLabel.style.display = isMinus ? "" : "none";
-          refreshLoanOverdraftBankOptions();
-        });
-        document.getElementById("loanOwnerSelect")?.addEventListener("change", () => {
-          refreshLoanOverdraftBankOptions();
-        });
+        window.WealthSavingsDialogController.bindLoanInputs(calcLoanPreview, refreshLoanOverdraftBankOptions);
       }
     }
 
