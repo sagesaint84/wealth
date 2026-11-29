@@ -31,20 +31,22 @@
     }
     function loadVisible(preparedDividend = null) {
       if (!canRead()) return;
+      const panels = ['marketGrid','recordsPanel','ledgerSectionPanel','dividendPanel','realizedPnlPanel','summaryRealizedPnl'].map(visible);
       const scope = JSON.stringify([app.startupReadEpoch, app.currentOwner, app.selectedDividendYear, app.selectedPnlYear,
         app.currentPnlTradeType, app.currentDividendMode, app.ledgerFeature.getYear(), app.ledgerFeature.getMonth(), app.ledgerFeature.isAnnualView(),
-        ['marketGrid','recordsPanel','ledgerSectionPanel','dividendPanel','realizedPnlPanel','summaryRealizedPnl'].map(visible)]);
+        panels]);
+      const [showMarkets, showRecords, showLedger, showDividends, showRealizedPnl, showIncomeSummary] = panels;
       if (scope !== visibleScope) { visibleScope = scope; visibleRevision++; }
       const key = `${visibleRevision}:${scope}`;
       if (visiblePending.has(key)) return visiblePending.get(key);
       const jobs = [];
-      if (visible('marketGrid')) jobs.push(app.loadMarkets());
-      if (visible('recordsPanel')) jobs.push(app.loadAssetRecords(app.currentOwner));
-      if (visible('ledgerSectionPanel')) jobs.push(app.loadLedger());
-      if (visible('dividendPanel')) jobs.push(app.currentDividendMode === 'estimated'
+      if (showMarkets) jobs.push(app.loadMarkets());
+      if (showRecords) jobs.push(app.loadAssetRecords(app.currentOwner));
+      if (showLedger) jobs.push(app.loadLedger());
+      if (showDividends) jobs.push(app.currentDividendMode === 'estimated'
         ? app.loadDividends(app.currentOwner, {reuse:true}) : app.loadActualDividends(app.currentOwner, app.selectedDividendYear, preparedDividend));
-      if (visible('realizedPnlPanel')) jobs.push(app.loadRealizedPnl(app.currentOwner, app.selectedPnlYear, app.currentPnlTradeType));
-      if (visible('summaryRealizedPnl')) jobs.push(app.updateOverviewCardsAllTime(app.currentOwner));
+      if (showRealizedPnl) jobs.push(app.loadRealizedPnl(app.currentOwner, app.selectedPnlYear, app.currentPnlTradeType));
+      if (showIncomeSummary) jobs.push(app.updateOverviewCardsAllTime(app.currentOwner));
       const pending = Promise.allSettled(jobs).finally(() => {
         if (visiblePending.get(key) === pending) visiblePending.delete(key);
       });

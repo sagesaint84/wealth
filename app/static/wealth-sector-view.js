@@ -17,7 +17,7 @@ function renderAllocationDonut(items, emptyMsg = "투자자산 데이터가 없�
 
   const validItems = (items || []).filter(s => s.market_value_krw > 0);
   if (!validItems.length) {
-    wrap.innerHTML = `<div class="empty">${html(emptyMsg)}</div>`;
+    window.WealthOperationFeedback.renderEmpty(wrap, emptyMsg, { markState: false });
     return;
   }
 
@@ -101,7 +101,11 @@ function renderClassifications(items) {
 
     const sectors = dashboard?.sector_classifications || rawDashboard?.sector_classifications || [];
     renderAllocationDonut(sectors, '섹터별 투자자산 데이터가 없습니다.');
-    list.innerHTML = sectors.length ? sectors.map((item,index) => `
+    if (!sectors.length) {
+      window.WealthOperationFeedback.renderEmpty(list, '섹터별 투자자산 데이터가 없습니다.', { markState: false });
+      return;
+    }
+    list.innerHTML = sectors.map((item,index) => `
       <div class="classification-row clickable-sector-row" data-sector-filter="${html(item.name)}" data-color-key="${html(window.WealthColorPreferences.keyFor('stock_category_colors',item))}" style="cursor:pointer;--classification-color:${window.WealthColorPreferences.register('stock_category_colors',item,SECTOR_COLORS[index % SECTOR_COLORS.length])};" title="🔍 클릭하여 '${html(item.name)}' 보유종목 보기">
         <div class="classification-title">
           <strong>${html(item.name)}</strong>
@@ -113,7 +117,7 @@ function renderClassifications(items) {
         </div>
         <div class="bar"><i style="width:${Math.min(item.weight, 100)}%"></i></div>
       </div>
-    `).join("") : '<div class="empty">섹터별 투자자산 데이터가 없습니다.</div>';
+    `).join("");
 
 }
 
