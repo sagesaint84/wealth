@@ -738,11 +738,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
             });
-            app.toast("부동산 자산 정보가 저장되었습니다.");
-            app.closeDialog("realEstateDialog");
-            await app.loadDashboard();
+            await window.WealthOperationFeedback.finishFormSave(app, "realEstateDialog", "부동산 자산 정보가 저장되었습니다.");
           } catch (err) {
-            app.toast(err.message || "부동산 자산 저장 실패", true);
+            window.WealthOperationFeedback.reportFormSaveError(app, err, "부동산 자산 저장 실패");
           }
         });
 

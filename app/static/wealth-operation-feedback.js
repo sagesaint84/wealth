@@ -38,6 +38,16 @@
     return Object.freeze({ toast, busy, action });
   }
 
+  function finishFormSave(app, dialogId, message) {
+    app.toast(message);
+    app.closeDialog(dialogId);
+    return app.loadDashboard();
+  }
+
+  function reportFormSaveError(app, error, fallback) {
+    app.toast(error.message || fallback, true);
+  }
+
   function setButtonPending(button, pending, label) {
     button.disabled = pending;
     if (label !== undefined) button.textContent = label;
@@ -52,5 +62,5 @@
     container.replaceChildren(empty);
   }
 
-  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending });
+  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError });
 })();
