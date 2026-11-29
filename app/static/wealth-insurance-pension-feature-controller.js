@@ -132,7 +132,7 @@
       return JSON.stringify(readNationalPensionHistoryRows()) !== JSON.stringify(nationalPensionHistoryOriginal);
     }
 
-    const insuranceView = window.WealthInsuranceView.create({ html: app.html, number: app.number });
+    const insuranceView = window.WealthInsuranceView.create({ $: app.$, html: app.html, number: app.number });
 
     function renderInsurance(insuranceList, owner = '모두') {
       rawInsuranceAccounts = insuranceList || [];
@@ -148,10 +148,7 @@
       const totalPaid = filtered.reduce((sum, i) => sum + (Number(i.total_paid_amount) || 0), 0);
       const totalExpected = filtered.reduce((sum, i) => sum + (Number(i.expected_amount) || 0), 0);
 
-      if (app.$("#totalInsuranceMonthlyVal")) app.$("#totalInsuranceMonthlyVal").textContent = `₩${app.number(totalMonthly, 0)}`;
-      if (app.$("#totalInsurancePaidVal")) app.$("#totalInsurancePaidVal").textContent = `₩${app.number(totalPaid, 0)}`;
-      if (app.$("#totalInsuranceExpectedVal")) app.$("#totalInsuranceExpectedVal").textContent = `₩${app.number(totalExpected, 0)}`;
-
+      insuranceView.updateContributionSummary({ totalMonthly, totalPaid, totalExpected });
 
       const grid = app.$("#insuranceGrid");
       if (!grid) return;
@@ -191,13 +188,7 @@
 
       const grandTotalTax = yuTaxSaved + pensionTaxSaved;
       const grandCumulativeTax = totalCumulativeYuTaxSaved + totalCumulativePensionTaxSaved;
-      if (app.$("#grandTotalTaxBenefitVal")) {
-        if (grandCumulativeTax > grandTotalTax) {
-          app.$("#grandTotalTaxBenefitVal").innerHTML = `₩${app.number(grandTotalTax, 0)} <span style="font-size:12px;color:#a78bfa;font-weight:600;">(누적 ₩${app.number(grandCumulativeTax, 0)})</span>`;
-        } else {
-          app.$("#grandTotalTaxBenefitVal").textContent = `₩${app.number(grandTotalTax, 0)}`;
-        }
-      }
+      insuranceView.updateTaxSummary({ grandTotalTax, grandCumulativeTax });
 
       // 증권 계좌 연금저축 & IRP 카드 생성
       const secPensionAccounts = (app.dashboard?.accounts || []).filter(a => {

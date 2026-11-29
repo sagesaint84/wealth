@@ -1,7 +1,23 @@
 /* Insurance/pension presentation only. Tax calculations and national history validation stay caller-owned. */
 (() => {
   'use strict';
-  function create({ html, number }) {
+  function create({ $, html, number }) {
+    function updateContributionSummary({ totalMonthly, totalPaid, totalExpected }) {
+      if ($("#totalInsuranceMonthlyVal")) $("#totalInsuranceMonthlyVal").textContent = `₩${number(totalMonthly, 0)}`;
+      if ($("#totalInsurancePaidVal")) $("#totalInsurancePaidVal").textContent = `₩${number(totalPaid, 0)}`;
+      if ($("#totalInsuranceExpectedVal")) $("#totalInsuranceExpectedVal").textContent = `₩${number(totalExpected, 0)}`;
+    }
+
+    function updateTaxSummary({ grandTotalTax, grandCumulativeTax }) {
+      if ($("#grandTotalTaxBenefitVal")) {
+        if (grandCumulativeTax > grandTotalTax) {
+          $("#grandTotalTaxBenefitVal").innerHTML = `₩${number(grandTotalTax, 0)} <span style="font-size:12px;color:#a78bfa;font-weight:600;">(누적 ₩${number(grandCumulativeTax, 0)})</span>`;
+        } else {
+          $("#grandTotalTaxBenefitVal").textContent = `₩${number(grandTotalTax, 0)}`;
+        }
+      }
+    }
+
     function pensionYearRow({ yYear, yDep, yDeductible, ySaved }) {
       return `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-radius:4px;font-size:11.5px;margin-bottom:3px;">
@@ -162,7 +178,7 @@
       });
     }
 
-    return Object.freeze({ bindFormInputs, productStart, productEnd, productCard, pensionYearRow, pensionCard, umbrellaYearRow });
+    return Object.freeze({ updateContributionSummary, updateTaxSummary, bindFormInputs, productStart, productEnd, productCard, pensionYearRow, pensionCard, umbrellaYearRow });
   }
   window.WealthInsuranceView = Object.freeze({ create });
 })();

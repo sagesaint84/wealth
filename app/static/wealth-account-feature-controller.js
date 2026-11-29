@@ -126,58 +126,14 @@
       const totalPureLoanInterest = filteredLoans.reduce((sum, l) => sum + (Number(l.monthly_interest) || Number(l.calc?.monthly_interest) || 0), 0);
       const totalLoanInterest = totalPureLoanInterest + totalMinusInterest;
 
-      // 상단 요약 카드 집계
-      if (app.$("#totalBankBalanceVal")) app.$("#totalBankBalanceVal").textContent = `₩${app.number(totalPositiveBank, 0)}`;
-      if (app.$("#totalSavingsPaidVal")) app.$("#totalSavingsPaidVal").textContent = `₩${app.number(totalPaid, 0)}`;
-      if (app.$("#totalSavingsMaturityVal")) app.$("#totalSavingsMaturityVal").textContent = `₩${app.number(totalMaturity, 0)}`;
-      if (app.$("#totalLoanBalanceVal")) app.$("#totalLoanBalanceVal").textContent = `₩${app.number(totalCombinedDebt, 0)}`;
-      if (app.$("#totalLoanInterestSub")) {
-        const activeMinusCount = minusDebtBanks.length;
-        const minusNote = activeMinusCount > 0 ? ` (마통 ${activeMinusCount}건 사용 중)` : '';
-        app.$("#totalLoanInterestSub").textContent = `월 예상 이자: ₩${app.number(totalLoanInterest, 0)}${minusNote}`;
-      }
-
       const totalLoanListCount = filteredLoans.length + minusOrCreditLineBanks.length;
       const totalBankAllCount = filteredBanks.length + filteredSavings.length + totalLoanListCount;
-      if (app.$("#allBankCount")) app.$("#allBankCount").textContent = totalBankAllCount;
-      if (app.$("#banksCount")) app.$("#banksCount").textContent = filteredBanks.length;
-      if (app.$("#savingsCount")) app.$("#savingsCount").textContent = filteredSavings.length;
-      if (app.$("#loansCount")) app.$("#loansCount").textContent = totalLoanListCount;
-
-      // 서브탭 표시 상태 동기화
-      const isAll = currentSavingsSubtab === 'all';
-      const isBanks = currentSavingsSubtab === 'banks';
-      const isSavings = currentSavingsSubtab === 'savings';
-      const isLoans = currentSavingsSubtab === 'loans';
-
-      const secFree = app.$("#bankSectionFree");
-      const secSavings = app.$("#bankSectionSavings");
-      const secLoans = app.$("#bankSectionLoans");
-      const titleFree = app.$("#bankTitleFree");
-      const titleSavings = app.$("#bankTitleSavings");
-      const titleLoans = app.$("#bankTitleLoans");
-
-      if (secFree) secFree.style.display = (isAll || isBanks) ? 'block' : 'none';
-      if (secSavings) secSavings.style.display = (isAll || isSavings) ? 'block' : 'none';
-      if (secLoans) secLoans.style.display = (isAll || isLoans) ? 'block' : 'none';
-
-      if (titleFree) {
-        titleFree.style.display = isAll ? 'flex' : 'none';
-        titleFree.innerHTML = `<span>🏦 자유입출금 통장 (${filteredBanks.length}건)</span>`;
-      }
-      if (titleSavings) {
-        titleSavings.style.display = isAll ? 'flex' : 'none';
-        titleSavings.innerHTML = `<span>💰 예·적금 상품 (${filteredSavings.length}건)</span>`;
-      }
-      if (titleLoans) {
-        titleLoans.style.display = isAll ? 'flex' : 'none';
-        titleLoans.innerHTML = `<span>💳 대출 · 마이너스통장 (${totalLoanListCount}건)</span>`;
-      }
-
-      if (app.$("#banksListWrap")) app.$("#banksListWrap").style.display = (isAll || isBanks) ? 'block' : 'none';
-      if (app.$("#savingsGrid")) app.$("#savingsGrid").style.display = (isAll || isSavings) ? 'grid' : 'none';
-      if (app.$("#loansGrid")) app.$("#loansGrid").style.display = (isAll || isLoans) ? 'grid' : 'none';
-      window.WealthIncomeTabsController.applyTabSelection(document.querySelectorAll('.savings-subtab'), 'subtab', currentSavingsSubtab, false);
+      bankingView.updateSummary({
+        totalPositiveBank, totalPaid, totalMaturity, totalCombinedDebt, totalLoanInterest,
+        activeMinusCount: minusDebtBanks.length, totalBankAllCount,
+        bankCount: filteredBanks.length, savingsCount: filteredSavings.length,
+        totalLoanListCount, currentSavingsSubtab,
+      });
 
       // 은행 계좌 매핑 사전 (출금/입금 통장 표시용)
       const bankMap = new Map();
