@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = PROJECT_ROOT / "app" / "static" / "wealth-income-period-broker-filter.js"
+SCRIPT_PATH = PROJECT_ROOT / "app" / "static" / "wealth-realized-pnl-broker-filter.js"
 
 
 def _source() -> str:
