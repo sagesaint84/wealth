@@ -1115,7 +1115,10 @@
       ["accountAddForm", "accountEditForm"].forEach(id => {
         const f = document.getElementById(id);
         if (f) {
-          f.addEventListener("input", () => updateAccountTaxBenefitFields(f));
+          f.addEventListener("input", (e) => {
+            // Income-level changes refresh after any yearly rows are updated.
+            if (!e.target.matches("select.pension-income-level")) updateAccountTaxBenefitFields(f);
+          });
           f.addEventListener("change", (e) => {
             if (e.target && e.target.matches(".pension-income-level")) {
               const newInc = e.target.value || "low";
