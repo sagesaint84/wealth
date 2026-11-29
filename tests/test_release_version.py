@@ -11,14 +11,14 @@ STATIC_DIR = ROOT / "app" / "static"
 class ReleaseVersionTests(unittest.TestCase):
     def test_fastapi_app_version(self):
         main = _import_main_without_loading_real_env()
-        self.assertEqual(getattr(main, "APP_VERSION", None), "2.1.22")
-        self.assertEqual(main.app.version, "2.1.22")
+        self.assertEqual(getattr(main, "APP_VERSION", None), "2.1.23")
+        self.assertEqual(main.app.version, "2.1.23")
 
     def test_index_html_version_metadata_and_cache_busting(self):
         html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta name="application-version" content="2.1.22" />', html)
+        self.assertIn('<meta name="application-version" content="2.1.23" />', html)
         self.assertIn('id="appVersionDisplay"', html)
-        self.assertIn("앱 버전 v2.1.22", html)
+        self.assertIn("앱 버전 v2.1.23", html)
 
         main = _import_main_without_loading_real_env()
         self.assertIn(f'<meta name="application-version" content="{main.APP_VERSION}" />', html)
@@ -48,12 +48,12 @@ class ReleaseVersionTests(unittest.TestCase):
 
     def test_service_worker_cache_name(self):
         sw = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
-        self.assertIn('const CACHE_NAME = "wealth-cache-v2.1.22-ui1";', sw)
+        self.assertIn('const CACHE_NAME = "wealth-cache-v2.1.23-ui1";', sw)
 
     def test_documentation_version_sync(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("마지막으로 운영 확인된 버전은 v2.1.9", readme)
-        self.assertIn("최신 개발 후보는 **v2.1.22**", readme)
+        self.assertIn("최신 개발 후보는 **v2.1.23**", readme)
         self.assertIn("Wealth v2.1.9 후보", readme)
         self.assertIn("# Wealth 사용 설명서", readme)
         self.assertIn("## 1. 처음 시작하는 순서", readme)
@@ -68,6 +68,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("**Wealth v2.1.0**", archived)
 
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## Wealth v2.1.23 —", changelog)
         self.assertIn("## Wealth v2.1.22 —", changelog)
         self.assertIn("## Wealth v2.1.21 —", changelog)
         self.assertIn("## Wealth v2.1.20 —", changelog)
@@ -84,7 +85,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("## Wealth v2.1.9 —", changelog)
         for name in ("ROADMAP.md", "PROJECT_STATE.md"):
             current = (ROOT / "docs" / name).read_text(encoding="utf-8")
-            candidate = "v2.1.22" if name == "PROJECT_STATE.md" else "v2.1.20"
+            candidate = "v2.1.23" if name == "PROJECT_STATE.md" else "v2.1.20"
             self.assertIn(f"{candidate} 개발 후보", current)
             self.assertIn("## v2.1.19 —", current)
             self.assertIn("## v2.1.18 —", current)
