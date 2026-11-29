@@ -7,7 +7,9 @@
       if (!listContainer) return;
 
       if (!cards || cards.length === 0) {
-        listContainer.innerHTML = `<div class="empty" style="grid-column:1/-1;padding:24px 0;"><p style="margin:0;font-size:12.5px;color:#94a3b8;">등록된 신용카드가 없습니다. 아래 폼에서 카드를 추가해 보세요!</p></div>`;
+        window.WealthOperationFeedback.renderEmpty(listContainer, "등록된 신용카드가 없습니다. 아래 폼에서 카드를 추가해 보세요!", {
+          fullWidth: true, markState: false, padding: "24px 0", paragraphStyle: "margin:0;font-size:12.5px;color:#94a3b8;",
+        });
         return;
       }
 

@@ -37,7 +37,9 @@
       const container = document.getElementById("ledgerCategoryContainer");
       if (!container) return;
       if (!cats || cats.length === 0) {
-        container.innerHTML = `<div class="empty" style="padding:30px 0;"><p style="margin:0;font-size:12.5px;">이번 달 지출 내역이 없습니다.</p></div>`;
+        window.WealthOperationFeedback.renderEmpty(container, "이번 달 지출 내역이 없습니다.", {
+          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:12.5px;",
+        });
         return;
       }
 
@@ -61,7 +63,9 @@
       const container = document.getElementById("ledgerTrendContainer");
       if (!container) return;
       if (!trend || trend.length === 0) {
-        container.innerHTML = `<div class="empty" style="padding:30px 0;"><p style="margin:0;font-size:12.5px;">추이 데이터가 없습니다.</p></div>`;
+        window.WealthOperationFeedback.renderEmpty(container, "추이 데이터가 없습니다.", {
+          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:12.5px;",
+        });
         return;
       }
 
