@@ -177,7 +177,7 @@
       if (app.$("#banksListWrap")) app.$("#banksListWrap").style.display = (isAll || isBanks) ? 'block' : 'none';
       if (app.$("#savingsGrid")) app.$("#savingsGrid").style.display = (isAll || isSavings) ? 'grid' : 'none';
       if (app.$("#loansGrid")) app.$("#loansGrid").style.display = (isAll || isLoans) ? 'grid' : 'none';
-      document.querySelectorAll('.savings-subtab').forEach(b => b.classList.toggle('active', b.dataset.subtab === currentSavingsSubtab));
+      window.WealthIncomeTabsController.applyTabSelection(document.querySelectorAll('.savings-subtab'), 'subtab', currentSavingsSubtab, false);
 
       // 은행 계좌 매핑 사전 (출금/입금 통장 표시용)
       const bankMap = new Map();
@@ -1343,9 +1343,7 @@
     }
 
     function selectSavingsSubtab(subtabBtn) {
-      const subtab = subtabBtn.dataset.subtab;
-      currentSavingsSubtab = subtab;
-      document.querySelectorAll('.savings-subtab').forEach(b => b.classList.toggle('active', b.dataset.subtab === subtab));
+      currentSavingsSubtab = subtabBtn.dataset.subtab;
       renderSavingsWithOwner(app.currentOwner);
     }
 

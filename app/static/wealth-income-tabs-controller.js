@@ -1,11 +1,11 @@
 (() => {
   'use strict';
 
-  function applyTabSelection(tabs, key, selected) {
+  function applyTabSelection(tabs, key, selected, updateAria = true) {
     tabs.forEach(button => {
       const active = button.dataset[key] === selected;
       button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', String(active));
+      if (updateAria) button.setAttribute('aria-selected', String(active));
     });
   }
 
