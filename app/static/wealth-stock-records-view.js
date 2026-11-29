@@ -13,7 +13,7 @@ function render(records, currentRecordPeriod, currentRecordView) {
   const wrap = useUnifiedStock ? null : $("#assetChart");
 
   if (!filtered.length) {
-    if (wrap) wrap.innerHTML = '<div class="empty">선택한 기간의 주식기록이 없습니다.</div>';
+    if (wrap) window.WealthOperationFeedback.renderEmpty(wrap, '선택한 기간의 주식기록이 없습니다.', { markState: false });
     $("#assetRecordList") && ($("#assetRecordList").innerHTML = "");
     $("#recordCount") && ($("#recordCount").textContent = "0개 기록");
     if (useUnifiedStock) unifiedStock();

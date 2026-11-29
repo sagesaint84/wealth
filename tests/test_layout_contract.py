@@ -196,7 +196,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.9-ui-foundation1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.20-shared-ui1'), 1)
         self.assertIn('<meta name="application-version" content="2.1.20" />', source)
 
 
@@ -272,7 +272,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.9-ui-foundation1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.20-shared-ui1'), 1)
         self.assertIn('<meta name="application-version" content="2.1.20" />', source)
 
 

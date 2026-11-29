@@ -83,11 +83,11 @@
   const assetPanels = {securities:'catPanelSecurities',banking:'catPanelBanking',insurance:'catPanelInsurance',real_estate:'catPanelRealEstate',tax:'catPanelTax'};
   const taxPanel=document.createElement('section');taxPanel.id='catPanelTax';taxPanel.setAttribute('role','tabpanel');
   taxPanel.setAttribute('aria-label','세금 정보');document.getElementById('accountsPanel').append(taxPanel);
-  assetCategoryTabs.querySelectorAll('button').forEach(button => {
-    const active = button.dataset.cat === (window.WealthAssetCategoryState?.current() || 'securities');
+  const assetButtons = assetCategoryTabs.querySelectorAll('button');
+  assetButtons.forEach(button => {
     button.setAttribute('role','tab'); button.setAttribute('aria-controls',assetPanels[button.dataset.cat]);
-    button.setAttribute('aria-selected',String(active)); button.classList.toggle('active',active);
   });
+  window.WealthIncomeTabsController.applyTabSelection(assetButtons, 'cat', window.WealthAssetCategoryState?.current() || 'securities');
   page('assets').prepend(assetCategoryTabs);
   const revealAssetTab = button => {
     if (!button || !assetCategoryTabs.getClientRects().length) return;
@@ -114,11 +114,7 @@
     <button type="button" class="income-tab" data-income="ipo" role="tab" aria-selected="false">🔔 공모주</button>`;
   // Select detached tabs before insertion; the core reuses this same route state.
   const initialIncomeTab = routeState.resolve().incomeTab;
-  incomeTabs.querySelectorAll('[data-income]').forEach(button => {
-    const active = button.dataset.income === initialIncomeTab;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-selected', String(active));
-  });
+  window.WealthIncomeTabsController.applyTabSelection(incomeTabs.querySelectorAll('[data-income]'), 'income', initialIncomeTab);
   page('income').prepend(incomeTabs);
   const revealIncomeTab = () => {
     if (page('income').hidden) return;
@@ -217,7 +213,7 @@
     document.getElementById('wealthPageTitle').focus();
   });
   navigate();
-  const won = value => `${window.WealthFormat.roundGroupedKoKr(value)}원`;
+  const won = value => window.WealthFormat.formatWon(value);
   const signedWon = value => `${Number(value) >= 0 ? '+' : ''}${won(Number(value) || 0)}`;
   const pct = value => `${Number(value) >= 0 ? '+' : ''}${Number(value || 0).toFixed(2)}%`;
   const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };

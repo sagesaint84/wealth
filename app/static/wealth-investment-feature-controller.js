@@ -196,7 +196,7 @@
       if (container.closest('[data-wealth-page="invest"]')?.hidden) return;
 
       if (!holdings.length) {
-        container.innerHTML = '<div class="empty">보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.</div>';
+        window.WealthOperationFeedback.renderEmpty(container, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.', { markState: false });
         return;
       }
 
@@ -426,7 +426,7 @@
     function syncHoldingSignalsContext() { return holdingSignals.syncHoldingSignalsContext(); }
     async function loadHoldingSignals() { return holdingSignals.loadHoldingSignals(); }
 
-    const stockChartView = window.WealthStockChartView.create({ $: app.$, api: app.api, money: app.money, number: app.number, signClass: app.signClass, html: app.html, document });
+    const stockChartView = window.WealthStockChartView.create({ $: app.$, api: app.api, money: app.money, number: app.number, signClass: app.signClass, document });
     async function openStockChart(code, name, price, currency = 'KRW') {
       return stockChartView.openStockChart(code, name, price, currency);
     }

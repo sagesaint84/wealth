@@ -163,14 +163,6 @@
   justify-content: space-between;
 }
 
-.dashboard-grid.single-panel {
-  grid-template-columns: 1fr;
-}
-
-.dashboard-grid.single-panel .account-panel {
-  grid-column: 1 / -1;
-}
-
 .account-subrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 12px 10px 20px; border-bottom: 1px solid #1c2742; }
 .account-subrow:last-child { border-bottom: none; }
 .account-subrow-info { min-width: 0; }
@@ -954,8 +946,7 @@
 
 [style*="display:none"],
 [style*="display: none"],
-[hidden],
-.is-hidden {
+[hidden] {
   display: none !important;
 }
 
@@ -1265,37 +1256,6 @@
 #classificationList::-webkit-scrollbar-thumb:hover,
 .sector-legend-list::-webkit-scrollbar-thumb:hover {
   background: rgba(142, 112, 250, 0.65);
-}
-
-/* 5. 자산기록 월별 막대 차트 뷰 */
-.monthly-records-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 10px;
-  padding: 10px;
-}
-.monthly-bar-card {
-  background: #090e1d;
-  border: 1px solid #1a2542;
-  border-radius: 8px;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.monthly-bar-card .month-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #aebbd7;
-}
-.monthly-bar-card .month-val {
-  font-size: 13px;
-  font-weight: 800;
-  color: #f3f5ff;
-}
-.monthly-bar-card .month-delta {
-  font-size: 11px;
-  font-weight: 700;
 }
 
 /* 6. 히트맵 카드형 뷰 스타일 (와이드 카드) */
@@ -1978,7 +1938,6 @@ dialog.dialog .dialog-actions {
 }
 
 [data-theme="oled"] .market-card,
-[data-theme="oled"] .summary-card,
 [data-theme="oled"] .panel,
 [data-theme="oled"] .record-chart-wrap,
 [data-theme="oled"] .record-chart-meta div,
@@ -2074,7 +2033,6 @@ dialog.dialog .dialog-actions {
 }
 
 /* 메인 패널 및 컨테이너 */
-[data-theme="white"] .summary-card,
 [data-theme="white"] .panel,
 [data-theme="white"] .dialog,
 [data-theme="white"] .theme-switcher-wrap {
@@ -2211,9 +2169,7 @@ dialog.dialog .dialog-actions {
 }
 
 [data-theme="white"] .record-chart-meta strong,
-[data-theme="white"] .record-side-summary strong,
-[data-theme="white"] .record-row-main strong,
-[data-theme="white"] .record-row-values b {
+[data-theme="white"] .record-side-summary strong {
   color: #0f172a !important;
 }
 
@@ -2221,7 +2177,6 @@ dialog.dialog .dialog-actions {
 [data-theme="white"] .record-chart-meta small,
 [data-theme="white"] .record-side-summary span,
 [data-theme="white"] .record-side-summary small,
-[data-theme="white"] .record-row-main span,
 [data-theme="white"] .record-row small {
   color: #64748b !important;
 }

@@ -62,14 +62,44 @@
     let deferredInstallPrompt = null;
     let currentModule = "wealth"; // "wealth" | "ledger"
 
+    let handlesDialogCancel = false;
+    let handlesDialogControls = false;
+    let dialogClickBound = false;
+
+    function bindDialogClick() {
+      if (dialogClickBound) return;
+      document.addEventListener('click', handleDialogClick);
+      dialogClickBound = true;
+    }
+
     function bindDialogCancel() {
-      // 다이얼로그 닫기 버튼 공통 처리
-      document.addEventListener("click", (event) => {
-        const button = event.target.closest(".dialog .close, .dialog .dialog-actions button[value='cancel']");
-        if (!button) return;
-        event.preventDefault();
-        button.closest("dialog")?.close();
-      });
+      handlesDialogCancel = true;
+      bindDialogClick();
+    }
+
+    function handleDialogClick(event) {
+      let dismissed = null;
+      if (handlesDialogCancel) {
+        const cancel = event.target.closest(".dialog .close, .dialog .dialog-actions button[value='cancel']");
+        if (cancel) {
+          event.preventDefault();
+          dismissed = cancel.closest('dialog');
+          if (dismissed) closeDialog(dismissed);
+        }
+      }
+
+      if (!handlesDialogControls) return;
+      const control = event.target.closest('[data-close-dialog], .close, .dialog-close-btn, [aria-label="닫기"]');
+      if (!control) return;
+
+      const targetId = control.getAttribute('data-close-dialog');
+      if (targetId) {
+        const dialog = document.getElementById(targetId);
+        if (dialog !== dismissed) closeDialog(dialog);
+        return;
+      }
+      const dialog = control.closest('dialog');
+      if (dialog && dialog !== dismissed && dialog.id !== 'forcePasswordModal') closeDialog(dialog);
     }
 
     function bindMoneyHints() {
@@ -77,38 +107,12 @@
     }
 
     function closeDialog(idOrEl) {
-      try {
-        const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
-        if (!el) return;
-        if (typeof el.close === 'function') {
-          el.close();
-        } else {
-          el.removeAttribute('open');
-          el.style.display = 'none';
-        }
-      } catch (err) {
-        console.error('[DIALOG] closeDialog error:', err);
-      }
+      window.WealthDialogShell.close(idOrEl, document);
     }
 
     function bindDialogControls() {
-      // 다이얼로그 닫기 버튼 위임 (※ 팝업 외 배경 클릭 시에는 닫히지 않도록 보호)
-      document.addEventListener('click', (e) => {
-        // 닫기 버튼 클릭 처리 (.close, [data-close-dialog], .dialog-close-btn, [aria-label="닫기"] 등)
-        const closeBtn = e.target.closest('[data-close-dialog], .close, .dialog-close-btn, [aria-label="닫기"]');
-        if (closeBtn) {
-          const targetId = closeBtn.getAttribute('data-close-dialog');
-          if (targetId) {
-            closeDialog(targetId);
-            return;
-          }
-          const dialog = closeBtn.closest('dialog');
-          if (dialog && dialog.id !== 'forcePasswordModal') {
-            closeDialog(dialog);
-            return;
-          }
-        }
-      });
+      handlesDialogControls = true;
+      bindDialogClick();
 
       // 다이얼로그 내부 입력창에서 Enter 키 누를 때 화면이 닫히지 않고 [저장] 버튼 자동 실행
       document.addEventListener('keydown', (e) => {
