@@ -505,11 +505,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
             });
-            app.toast("보험/연금/공제 상품이 저장되었습니다.");
-            app.closeDialog("insuranceAccountDialog");
-            await app.loadDashboard();
+            await window.WealthOperationFeedback.finishFormSave(app, "insuranceAccountDialog", "보험/연금/공제 상품이 저장되었습니다.");
           } catch (err) {
-            app.toast(err.message || "보험/연금 상품 저장 실패", true);
+            window.WealthOperationFeedback.reportFormSaveError(app, err, "보험/연금 상품 저장 실패");
           }
         });
 

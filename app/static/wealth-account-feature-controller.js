@@ -1069,11 +1069,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
             });
-            app.toast("예·적금 상품이 저장되었습니다.");
-            app.closeDialog("savingAccountDialog");
-            await app.loadDashboard();
+            await window.WealthOperationFeedback.finishFormSave(app, "savingAccountDialog", "예·적금 상품이 저장되었습니다.");
           } catch (err) {
-            app.toast(err.message || "예·적금 저장 실패", true);
+            window.WealthOperationFeedback.reportFormSaveError(app, err, "예·적금 저장 실패");
           }
         });
       }
@@ -1103,11 +1101,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
             });
-            app.toast("자유입출금 통장(마통) 정보가 저장되었습니다.");
-            app.closeDialog("bankAccountDialog");
-            await app.loadDashboard();
+            await window.WealthOperationFeedback.finishFormSave(app, "bankAccountDialog", "자유입출금 통장(마통) 정보가 저장되었습니다.");
           } catch (err) {
-            app.toast(err.message || "통장 저장 실패", true);
+            window.WealthOperationFeedback.reportFormSaveError(app, err, "통장 저장 실패");
           }
         });
 
@@ -1164,11 +1160,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
             });
-            app.toast("대출·마이너스통장이 저장되었습니다.");
-            app.closeDialog("loanAccountDialog");
-            await app.loadDashboard();
+            await window.WealthOperationFeedback.finishFormSave(app, "loanAccountDialog", "대출·마이너스통장이 저장되었습니다.");
           } catch (err) {
-            app.toast(err.message || "대출·마이너스통장 저장 실패", true);
+            window.WealthOperationFeedback.reportFormSaveError(app, err, "대출·마이너스통장 저장 실패");
           }
         });
 
