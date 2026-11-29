@@ -1,5 +1,5 @@
 // Wealth Service Worker - MDN Progressive Web App Standard
-const CACHE_NAME = "wealth-cache-v2.1.22-ui1";
+const CACHE_NAME = "wealth-cache-v2.1.23-ui1";
 const PRECACHE_RESOURCES = [
   "/",
   "/dashboard",

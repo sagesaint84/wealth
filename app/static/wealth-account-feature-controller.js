@@ -1214,7 +1214,6 @@
       app.$("#accountList")?.addEventListener("click", async (e) => {
         const toggleTaxBtn = e.target.closest("[data-toggle-tax-account-id]");
         const cashBtn = e.target.closest("[data-cash-id]");
-        const editBtn = e.target.closest("[data-account-edit-id]");
         const delBtn = e.target.closest("[data-account-del-id]");
 
         if (toggleTaxBtn) {
@@ -1263,11 +1262,6 @@
         if (cashBtn) {
           const acct = (app.dashboard?.accounts || []).find(a => a.id === cashBtn.dataset.cashId) || (app.rawDashboard?.accounts || []).find(a => a.id === cashBtn.dataset.cashId);
           if (acct) openAccountCashDialog(acct);
-          return;
-        }
-        if (editBtn) {
-          const acct = (app.dashboard?.accounts || []).find(a => a.id === editBtn.dataset.accountEditId) || (app.rawDashboard?.accounts || []).find(a => a.id === editBtn.dataset.accountEditId);
-          if (acct) openAccountEditDialog(acct);
           return;
         }
         if (delBtn && confirm("이 계좌를 삭제할까요? 연결된 보유종목도 함께 삭제됩니다.")) {
