@@ -343,7 +343,7 @@ class LayoutContractTests(unittest.TestCase):
         density = (STATIC / 'wealth-ui-density.css').read_text(encoding='utf-8')
         self.assertIn('#realizedPnlPanel .div-summary-card {', density)
         pnl_view = (STATIC / 'wealth-realized-pnl-view.js').read_text(encoding='utf-8')
-        income = (STATIC / 'wealth-income-feature-controller.js').read_text(encoding='utf-8')
+        income = (STATIC / 'wealth-dividend-feature-controller.js').read_text(encoding='utf-8')
         main = (STATIC / 'wealth.js').read_text(encoding='utf-8')
         self.assertIn('const totalEl = $("#pnlTotal");', pnl_view)
         self.assertIn('app.$("#divTotalAnnual").textContent = app.money(totalAnnual)', income)
