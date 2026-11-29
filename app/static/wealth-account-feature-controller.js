@@ -1244,15 +1244,11 @@
 
     async function deleteLoanAccount(loanDelBtn) {
       const lid = loanDelBtn.dataset.loanDelId;
-      if (confirm('이 대출·마이너스통장 항목을 삭제하시겠습니까?')) {
-        try {
-          await app.api(`/api/loan-accounts/${lid}`, { method: 'DELETE' });
-          app.toast('대출·마이너스통장이 삭제되었습니다.');
-          await app.loadDashboard();
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: '이 대출·마이너스통장 항목을 삭제하시겠습니까?',
+        request: () => app.api(`/api/loan-accounts/${lid}`, { method: 'DELETE' }),
+        successMessage: '대출·마이너스통장이 삭제되었습니다.',
+      });
     }
 
     function selectSavingsSubtab(subtabBtn) {
@@ -1268,15 +1264,11 @@
 
     async function deleteSavingAccount(savingDelBtn) {
       const sid = savingDelBtn.dataset.savingDelId;
-      if (confirm('이 예·적금 상품을 삭제하시겠습니까?')) {
-        try {
-          await app.api(`/api/savings-accounts/${sid}`, { method: 'DELETE' });
-          app.toast('예·적금 상품이 삭제되었습니다.');
-          await app.loadDashboard();
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: '이 예·적금 상품을 삭제하시겠습니까?',
+        request: () => app.api(`/api/savings-accounts/${sid}`, { method: 'DELETE' }),
+        successMessage: '예·적금 상품이 삭제되었습니다.',
+      });
     }
 
     function editBankAccount(bankEditBtn) {
@@ -1287,15 +1279,11 @@
 
     async function deleteBankAccount(bankDelBtn) {
       const bid = bankDelBtn.dataset.bankDelId;
-      if (confirm('이 은행 계좌를 삭제하시겠습니까?')) {
-        try {
-          await app.api(`/api/bank-accounts/${bid}`, { method: 'DELETE' });
-          app.toast('은행 계좌가 삭제되었습니다.');
-          await app.loadDashboard();
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: '이 은행 계좌를 삭제하시겠습니까?',
+        request: () => app.api(`/api/bank-accounts/${bid}`, { method: 'DELETE' }),
+        successMessage: '은행 계좌가 삭제되었습니다.',
+      });
     }
 
     function bindSecuritiesYearlyForm() {

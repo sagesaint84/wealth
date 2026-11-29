@@ -581,15 +581,11 @@
 
     async function deleteInsuranceAccount(insDelBtn) {
       const iid = insDelBtn.dataset.insuranceDelId;
-      if (confirm('이 보험/연금 상품을 삭제하시겠습니까?')) {
-        try {
-          await app.api(`/api/insurance-accounts/${iid}`, { method: 'DELETE' });
-          app.toast('보험/연금 상품이 삭제되었습니다.');
-          await app.loadDashboard();
-        } catch (err) {
-          app.toast(err.message || '삭제 실패', true);
-        }
-      }
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: '이 보험/연금 상품을 삭제하시겠습니까?',
+        request: () => app.api(`/api/insurance-accounts/${iid}`, { method: 'DELETE' }),
+        successMessage: '보험/연금 상품이 삭제되었습니다.',
+      });
     }
 
     return {
