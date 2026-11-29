@@ -321,13 +321,9 @@
     function openRealEstateDialog(reItem = null) {
       const dialog = app.$("#realEstateDialog");
       const form = app.$("#realEstateForm");
-      if (!dialog || !form) return;
-      form.reset();
-      form.querySelector("[name='id']").value = reItem ? reItem.id : "";
+      if (!window.WealthDialogShell.prepareForm(dialog, form, reItem ? reItem.id : "")) return;
 
-      if (app.$("#realEstateDialogTitle")) {
-        app.$("#realEstateDialogTitle").textContent = reItem ? "부동산 자산 수정" : "부동산 자산 추가";
-      }
+      window.WealthDialogShell.setTitle(app.$("#realEstateDialogTitle"), reItem ? "부동산 자산 수정" : "부동산 자산 추가");
 
       const loanSelect = app.$("#reLinkedLoansSelect");
       if (loanSelect) {
@@ -374,8 +370,7 @@
       if (kbBox) kbBox.style.display = "none";
 
       updateRealEstateTypeFields();
-      app.refreshDialogKoreanHints(dialog);
-      dialog.showModal();
+      window.WealthDialogShell.openForm(dialog, element => app.refreshDialogKoreanHints(element));
     }
 
     let currentKbTypes = [];

@@ -393,12 +393,8 @@
     function openInsuranceAccountDialog(item = null) {
       const dialog = app.$("#insuranceAccountDialog");
       const form = app.$("#insuranceAccountForm");
-      if (!dialog || !form) return;
-      form.reset();
-      form.querySelector("[name='id']").value = item ? item.id : "";
-      if (app.$("#insuranceAccountDialogTitle")) {
-        app.$("#insuranceAccountDialogTitle").textContent = item ? "보험 / 연금 / 공제 상품 수정" : "보험 / 연금 / 공제 상품 추가";
-      }
+      if (!window.WealthDialogShell.prepareForm(dialog, form, item ? item.id : "")) return;
+      window.WealthDialogShell.setTitle(app.$("#insuranceAccountDialogTitle"), item ? "보험 / 연금 / 공제 상품 수정" : "보험 / 연금 / 공제 상품 추가");
       if (item) {
         const initial = window.WealthInsuranceFormModel.editValues(item);
         for (const [name, value] of Object.entries(initial.fields)) {
@@ -441,8 +437,7 @@
         };
         form.append(entry);
       }
-      app.refreshDialogKoreanHints(dialog);
-      dialog.showModal();
+      window.WealthDialogShell.openForm(dialog, element => app.refreshDialogKoreanHints(element));
     }
 
     function bindForm(bindSecuritiesYearlyForm) {
