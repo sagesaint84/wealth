@@ -3,6 +3,61 @@
   'use strict';
 
   function create({ $, document, html, number, maskBrokerAccountNo, getSavingsContributions }) {
+    function updateSummary({
+      totalPositiveBank, totalPaid, totalMaturity, totalCombinedDebt, totalLoanInterest,
+      activeMinusCount, totalBankAllCount, bankCount, savingsCount,
+      totalLoanListCount, currentSavingsSubtab,
+    }) {
+      if ($("#totalBankBalanceVal")) $("#totalBankBalanceVal").textContent = `₩${number(totalPositiveBank, 0)}`;
+      if ($("#totalSavingsPaidVal")) $("#totalSavingsPaidVal").textContent = `₩${number(totalPaid, 0)}`;
+      if ($("#totalSavingsMaturityVal")) $("#totalSavingsMaturityVal").textContent = `₩${number(totalMaturity, 0)}`;
+      if ($("#totalLoanBalanceVal")) $("#totalLoanBalanceVal").textContent = `₩${number(totalCombinedDebt, 0)}`;
+      if ($("#totalLoanInterestSub")) {
+        const minusNote = activeMinusCount > 0 ? ` (마통 ${activeMinusCount}건 사용 중)` : '';
+        $("#totalLoanInterestSub").textContent = `월 예상 이자: ₩${number(totalLoanInterest, 0)}${minusNote}`;
+      }
+
+      if ($("#allBankCount")) $("#allBankCount").textContent = totalBankAllCount;
+      if ($("#banksCount")) $("#banksCount").textContent = bankCount;
+      if ($("#savingsCount")) $("#savingsCount").textContent = savingsCount;
+      if ($("#loansCount")) $("#loansCount").textContent = totalLoanListCount;
+
+      // 서브탭 표시 상태 동기화
+      const isAll = currentSavingsSubtab === 'all';
+      const isBanks = currentSavingsSubtab === 'banks';
+      const isSavings = currentSavingsSubtab === 'savings';
+      const isLoans = currentSavingsSubtab === 'loans';
+
+      const secFree = $("#bankSectionFree");
+      const secSavings = $("#bankSectionSavings");
+      const secLoans = $("#bankSectionLoans");
+      const titleFree = $("#bankTitleFree");
+      const titleSavings = $("#bankTitleSavings");
+      const titleLoans = $("#bankTitleLoans");
+
+      if (secFree) secFree.style.display = (isAll || isBanks) ? 'block' : 'none';
+      if (secSavings) secSavings.style.display = (isAll || isSavings) ? 'block' : 'none';
+      if (secLoans) secLoans.style.display = (isAll || isLoans) ? 'block' : 'none';
+
+      if (titleFree) {
+        titleFree.style.display = isAll ? 'flex' : 'none';
+        titleFree.innerHTML = `<span>🏦 자유입출금 통장 (${bankCount}건)</span>`;
+      }
+      if (titleSavings) {
+        titleSavings.style.display = isAll ? 'flex' : 'none';
+        titleSavings.innerHTML = `<span>💰 예·적금 상품 (${savingsCount}건)</span>`;
+      }
+      if (titleLoans) {
+        titleLoans.style.display = isAll ? 'flex' : 'none';
+        titleLoans.innerHTML = `<span>💳 대출 · 마이너스통장 (${totalLoanListCount}건)</span>`;
+      }
+
+      if ($("#banksListWrap")) $("#banksListWrap").style.display = (isAll || isBanks) ? 'block' : 'none';
+      if ($("#savingsGrid")) $("#savingsGrid").style.display = (isAll || isSavings) ? 'grid' : 'none';
+      if ($("#loansGrid")) $("#loansGrid").style.display = (isAll || isLoans) ? 'grid' : 'none';
+      window.WealthIncomeTabsController.applyTabSelection(document.querySelectorAll('.savings-subtab'), 'subtab', currentSavingsSubtab, false);
+    }
+
     function renderSavingPreview({ principal, preTax, tax, maturity }) {
       if ($("#prevTotalPrincipal")) $("#prevTotalPrincipal").textContent = `₩${number(principal, 0)}`;
       if ($("#prevPreTaxInterest")) $("#prevPreTaxInterest").textContent = `₩${number(preTax, 0)}`;
@@ -324,7 +379,7 @@
     }
     }
 
-    return Object.freeze({ renderSavings, renderBanks, renderLoans, renderSavingPreview, renderBankMinusPreview, renderLoanPreview });
+    return Object.freeze({ updateSummary, renderSavings, renderBanks, renderLoans, renderSavingPreview, renderBankMinusPreview, renderLoanPreview });
   }
   window.WealthBankingView = Object.freeze({ create });
 })();
