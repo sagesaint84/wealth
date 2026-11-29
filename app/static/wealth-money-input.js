@@ -3,6 +3,9 @@
 
   const ATTRIBUTE = 'data-korean-currency';
   const USD_ATTRIBUTE = 'data-auto-usd-preview';
+  const KRW_HINT = 'korean-currency-hint';
+  const USD_HINT = 'usd-currency-hint';
+  const PREVIEW_LAYOUT = 'margin-top:4px;display:flex;align-items:center;gap:6px;line-height:1.35;flex-wrap:wrap;transition:all 0.15s ease;';
   const CONTEXTUAL_KRW_IDS = new Set([
     'divFormAmount',
     'pnlFormAmount',
@@ -51,6 +54,19 @@
     return parts.join(' ');
   }
 
+  function formatKoreanChunks(integer, format) {
+    const units = ['', '만', '억', '조', '경'];
+    const chunks = [];
+    let amount = integer;
+    for (const unit of units) {
+      if (!(amount > 0)) break;
+      const chunk = amount % 10000;
+      if (chunk) chunks.unshift(format(chunk) + unit);
+      amount = Math.floor(amount / 10000);
+    }
+    return chunks.join(' ');
+  }
+
   function formatKoreanAmount(value) {
     const parsed = parseAmount(value);
     if (parsed === null || parsed === 0) return '';
@@ -58,17 +74,7 @@
     const integer = Math.abs(Math.round(parsed));
     if (!integer) return '';
 
-    const units = ['', '만', '억', '조', '경'];
-    const chunks = [];
-    let unitIndex = 0;
-    let amount = integer;
-    while (amount > 0 && unitIndex < units.length) {
-      const chunk = amount % 10000;
-      if (chunk) chunks.unshift(`${formatChunk(chunk)}${units[unitIndex]}`);
-      amount = Math.floor(amount / 10000);
-      unitIndex += 1;
-    }
-    const joined = chunks.join(' ');
+    const joined = formatKoreanChunks(integer, formatChunk);
     const rendered = integer % 10000 ? `${joined}원` : `${joined} 원`;
     return negative ? `-${rendered} (마이너스)` : rendered;
   }
@@ -119,61 +125,117 @@
     return String(input.name || '').toLowerCase() === 'cash_usd';
   }
 
-  function findHint(input) {
+  function findHint(input, className) {
     const parent = input.parentElement;
-    if (!parent) return null;
-    const existing = [...parent.children].find(child => child.classList?.contains('korean-currency-hint'));
-    return existing || null;
+    return parent ? [...parent.children].find(child => child.classList?.contains(className)) || null : null;
   }
 
-  function ensureHint(input) {
-    let hint = findHint(input);
-    if (!hint) {
-      hint = document.createElement('div');
-      hint.className = 'korean-currency-hint';
-      input.parentElement?.appendChild(hint);
-    }
-    hint.dataset.moneyPreview = 'true';
-    hint.style.cssText = 'font-size:11.5px;font-weight:700;color:#38bdf8;margin-top:4px;display:flex;align-items:center;gap:6px;line-height:1.35;flex-wrap:wrap;transition:all 0.15s ease;';
+  function createHint(input, className) {
+    const hint = document.createElement('div');
+    hint.className = className;
+    input.parentElement?.appendChild(hint);
     return hint;
   }
 
-  function findUsdHint(input) {
-    const parent = input.parentElement;
-    if (!parent) return null;
-    const existing = [...parent.children].find(child => child.classList?.contains('usd-currency-hint'));
-    return existing || null;
-  }
-
-  function ensureUsdHint(input) {
-    let hint = findUsdHint(input);
-    if (!hint) {
-      hint = document.createElement('div');
-      hint.className = 'usd-currency-hint';
-      input.parentElement?.appendChild(hint);
-    }
-    hint.dataset.usdMoneyPreview = 'true';
-    hint.style.cssText = 'font-size:11.5px;font-weight:700;color:#60a5fa;margin-top:4px;display:flex;align-items:center;gap:6px;line-height:1.35;flex-wrap:wrap;transition:all 0.15s ease;';
+  function ensurePreview(input, className, marker, color) {
+    const hint = findHint(input, className) || createHint(input, className);
+    hint.dataset[marker] = 'true';
+    hint.style.cssText = `font-size:11.5px;font-weight:700;color:${color};${PREVIEW_LAYOUT}`;
     return hint;
   }
 
-  function hideHint(input) {
-    const hint = findHint(input);
-    if (hint?.dataset?.moneyPreview === 'true') hint.style.display = 'none';
+  function hidePreview(input, className, marker) {
+    const hint = findHint(input, className);
+    if (hint?.dataset?.[marker] === 'true') hint.style.display = 'none';
   }
 
-  function hideUsdHint(input) {
-    const hint = findUsdHint(input);
-    if (hint?.dataset?.usdMoneyPreview === 'true') hint.style.display = 'none';
+  function formatKoreanMoneyFriendly(val) {
+    if (val === null || val === undefined || val === '') return '';
+    const num = Number(val);
+    if (isNaN(num) || num === 0) return '';
+
+    const isNegative = num < 0;
+    const rawNum = Math.abs(Math.round(num));
+    if (rawNum === 0) return '';
+
+    if (rawNum < 10000) {
+      return `${isNegative ? '-' : ''}${rawNum.toLocaleString()}원`;
+    }
+
+    let result = formatKoreanChunks(rawNum, chunk => {
+      if (chunk >= 1000 && chunk % 1000 === 0) return `${chunk / 1000}천`;
+      if (chunk >= 100 && chunk % 100 === 0 && chunk < 1000) return `${chunk / 100}백`;
+      return chunk.toLocaleString();
+    }) + ' 원';
+
+    // 1,000만 ~ 9,999만 또는 1억 ~ 9.9억일 때 상세 한글 독음 (예: "1,500만 원 (1천 5백만 원)")
+    if (rawNum >= 10000000 && rawNum < 100000000) {
+      const cheon = Math.floor(rawNum / 10000000);
+      const baek = Math.floor((rawNum % 10000000) / 1000000);
+      let spoken = `${cheon}천`;
+      if (baek > 0) spoken += ` ${baek}백`;
+      spoken += '만 원';
+      if (!result.includes(spoken)) {
+        result += ` (${spoken})`;
+      }
+    } else if (rawNum >= 100000000 && rawNum < 1000000000) {
+      const eok = Math.floor(rawNum / 100000000);
+      const cheon = Math.floor((rawNum % 100000000) / 10000000);
+      const baek = Math.floor((rawNum % 10000000) / 1000000);
+      let spoken = `${eok}억`;
+      if (cheon > 0) spoken += ` ${cheon}천`;
+      if (baek > 0) spoken += ` ${baek}백`;
+      spoken += '만 원';
+      if (!result.includes(spoken)) {
+        result += ` (${spoken})`;
+      }
+    }
+
+    return isNegative ? `-${result} (마이너스)` : result;
+  }
+
+  function updateKoreanCurrencyHint(input, format) {
+    if (!input) return;
+    // Imperative callers keep the legacy icon and reading layout until a preview refresh.
+    const existing = input.parentElement?.querySelector('.' + KRW_HINT);
+    const hintEl = existing || createHint(input, KRW_HINT);
+    if (!existing) {
+      hintEl.style.cssText = 'font-size:11.5px;font-weight:700;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:4px;line-height:1.3;transition:all 0.15s ease;';
+    }
+
+    const val = input.value;
+    const formatted = (format === undefined ? formatKoreanMoneyFriendly : format)(val);
+    if (formatted) {
+      const isMinus = Number(val) < 0;
+      hintEl.style.display = 'flex';
+      hintEl.style.color = isMinus ? '#fb7185' : '#38bdf8';
+      hintEl.innerHTML = `<span style="font-size:11px;">💬</span> <span>${formatted}</span>`;
+    } else {
+      hintEl.style.display = 'none';
+      hintEl.innerHTML = '';
+    }
+  }
+
+  function refreshDialogKoreanHints(dialogEl, update) {
+    if (!dialogEl) return;
+    const render = update === undefined ? updateKoreanCurrencyHint : update;
+    dialogEl.querySelectorAll('[' + ATTRIBUTE + ']').forEach(input => render(input));
   }
 
   function renderHint(input) {
+    renderKrwHint(input);
+  }
+
+  function renderKrwHint(input, legacyFallback = false) {
     if (!isKrwMoneyInput(input)) {
-      hideHint(input);
+      if (legacyFallback && input.hasAttribute(ATTRIBUTE)) {
+        updateKoreanCurrencyHint(input, window.formatKoreanMoneyFriendly);
+      }
+      hidePreview(input, KRW_HINT, 'moneyPreview');
       return;
     }
     const parsed = parseAmount(input.value);
-    const hint = ensureHint(input);
+    const hint = ensurePreview(input, KRW_HINT, 'moneyPreview', '#38bdf8');
     if (parsed === null || parsed === 0) {
       hint.style.display = 'none';
       hint.replaceChildren();
@@ -199,11 +261,11 @@
 
   function renderUsdHint(input) {
     if (!isUsdMoneyInput(input)) {
-      hideUsdHint(input);
+      hidePreview(input, USD_HINT, 'usdMoneyPreview');
       return;
     }
     const parsed = parseAmount(input.value);
-    const hint = ensureUsdHint(input);
+    const hint = ensurePreview(input, USD_HINT, 'usdMoneyPreview', '#60a5fa');
     if (parsed === null || parsed === 0) {
       hint.style.display = 'none';
       hint.replaceChildren();
@@ -238,15 +300,25 @@
     root?.querySelectorAll?.('input[type="number"]').forEach(renderMoneyHints);
   }
 
-  function refreshForm(form) {
-    form?.querySelectorAll?.('input[type="number"]').forEach(renderMoneyHints);
-  }
-
   function setUsdKrwRate(value) {
     const parsed = Number(value);
     usdKrwRate = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
     if (typeof document !== 'undefined') scan(document);
     return usdKrwRate;
+  }
+
+  let inputEventsBound = false;
+  function bindInputEvents() {
+    if (inputEventsBound || typeof document === 'undefined') return;
+    document.addEventListener('input', event => {
+      const target = event.target;
+      if (target?.tagName !== 'INPUT') return;
+      // Non-number marked inputs still use the legacy layout.
+      // Eligible inputs only render the final preview once.
+      renderKrwHint(target, true);
+      renderUsdHint(target);
+    });
+    inputEventsBound = true;
   }
 
   const api = {
@@ -260,20 +332,21 @@
     renderUsdHint,
     setUsdKrwRate,
     scan,
+    formatKoreanMoneyFriendly,
+    updateKoreanCurrencyHint,
+    refreshDialogKoreanHints,
+    bindInputEvents,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.WealthMoneyInput = api;
   if (typeof document === 'undefined') return;
 
-  document.addEventListener('input', event => {
-    const target = event.target;
-    if (target?.tagName === 'INPUT') renderMoneyHints(target);
-  });
+  bindInputEvents();
   document.addEventListener('change', event => {
     const target = event.target;
     if (target?.tagName === 'SELECT' && (target.name === 'currency' || target.id === 'divFormCurrency' || target.id === 'pnlFormCurrency')) {
-      refreshForm(target.form);
+      scan(target.form);
     }
   });
   document.addEventListener('focusin', event => {

@@ -29,7 +29,6 @@
     document.getElementById('savingContributionSave').textContent = '납입 기록 저장';
     document.getElementById('savingContributionCancelEdit').hidden = true;
     window.WealthMoneyInput?.scan(form());
-    window.WealthMoneyInput?.renderHint(input('amount'));
   }
   function render() {
     const rows = [...(saving.contributions || [])].sort((a,b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));

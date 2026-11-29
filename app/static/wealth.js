@@ -82,7 +82,7 @@ const dashboardController = window.WealthDashboardController.create({
 var { selectOwner, updateOverviewCardsAllTime, renderWithOwner, renderSummary, render, loadDashboard } = dashboardController;
 
 const appShell = window.WealthAppShellController.create({
-  window, document, updateKoreanCurrencyHint, loadLedger: () => loadLedger(),
+  window, document, loadLedger: () => loadLedger(),
 });
 Object.assign(window, {
   closeDialog: appShell.closeDialog,
@@ -114,8 +114,6 @@ function updateKoreanCurrencyHint(input) {
 function refreshDialogKoreanHints(dialogEl) {
   return window.WealthAppShellController.refreshDialogKoreanHints(dialogEl, updateKoreanCurrencyHint);
 }
-
-appShell.bindMoneyHints();
 
 const html = window.WealthFormat.escapeHtml;
 const escapeHtml = html;
