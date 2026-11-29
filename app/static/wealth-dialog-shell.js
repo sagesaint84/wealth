@@ -23,7 +23,23 @@
     }
   }
 
-  window.WealthDialogShell = Object.freeze({create, close, ensure({id, labelledBy, onClose}) {
+  function prepareForm(dialog, form, editId) {
+    if (!dialog || !form) return false;
+    form.reset();
+    form.querySelector("[name='id']").value = editId;
+    return true;
+  }
+
+  function setTitle(element, title) {
+    if (element) element.textContent = title;
+  }
+
+  function openForm(dialog, refreshHints) {
+    refreshHints(dialog);
+    dialog.showModal();
+  }
+
+  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, ensure({id, labelledBy, onClose}) {
     let dialog = document.getElementById(id);
     if (!dialog) {
       dialog = create({id, labelledBy});

@@ -7,9 +7,7 @@
   }) {
     const dialog = $("#bankAccountDialog");
     const form = $("#bankAccountForm");
-    if (!dialog || !form) return;
-    form.reset();
-    form.querySelector("[name='id']").value = account ? account.id : "";
+    if (!window.WealthDialogShell.prepareForm(dialog, form, account ? account.id : "")) return;
 
     const typeRow = form.querySelector(".bank-type-select-row");
     const switcher = form.querySelector(".bank-category-switcher");
@@ -17,13 +15,10 @@
     if (switcher) switcher.value = "free";
 
     const isMinus = isMinusAccount();
-    if ($("#bankAccountDialogTitle")) {
-      if (account) {
-        $("#bankAccountDialogTitle").textContent = isMinus ? "자유연동 마이너스통장 수정" : "자유입출금 통장 수정";
-      } else {
-        $("#bankAccountDialogTitle").textContent = fromLoan ? "마이너스통장 (자유연동) 추가" : "자유입출금 통장 추가";
-      }
-    }
+    const title = account
+      ? (isMinus ? "자유연동 마이너스통장 수정" : "자유입출금 통장 수정")
+      : (fromLoan ? "마이너스통장 (자유연동) 추가" : "자유입출금 통장 추가");
+    window.WealthDialogShell.setTitle($("#bankAccountDialogTitle"), title);
 
     if (account) {
       form.querySelector("[name='bank_name']").value = account.bank_name || "";
@@ -40,8 +35,7 @@
     }
 
     calcBankMinusPreview();
-    refreshDialogKoreanHints(dialog);
-    dialog.showModal();
+    window.WealthDialogShell.openForm(dialog, refreshDialogKoreanHints);
   }
 
   function openSaving({
@@ -50,18 +44,14 @@
   }) {
     const dialog = $("#savingAccountDialog");
     const form = $("#savingAccountForm");
-    if (!dialog || !form) return;
-    form.reset();
-    form.querySelector("[name='id']").value = saving ? saving.id : "";
+    if (!window.WealthDialogShell.prepareForm(dialog, form, saving ? saving.id : "")) return;
 
     const typeRow = form.querySelector(".bank-type-select-row");
     const switcher = form.querySelector(".bank-category-switcher");
     if (typeRow) typeRow.style.display = saving ? "none" : "block";
     if (switcher) switcher.value = "savings";
 
-    if ($("#savingAccountDialogTitle")) {
-      $("#savingAccountDialogTitle").textContent = saving ? "예·적금 상품 수정" : "예·적금 상품 추가";
-    }
+    window.WealthDialogShell.setTitle($("#savingAccountDialogTitle"), saving ? "예·적금 상품 수정" : "예·적금 상품 추가");
 
     const withdrawSel = $("#savingWithdrawAccountSelect");
     const depositSel = $("#savingDepositAccountSelect");
@@ -101,8 +91,7 @@
       ? saving.auto_contribution_debit_balance : true;
     updateSavingTypeFields();
     calcSavingInterestPreview();
-    refreshDialogKoreanHints(dialog);
-    dialog.showModal();
+    window.WealthDialogShell.openForm(dialog, refreshDialogKoreanHints);
   }
 
   function openLoan({
@@ -111,18 +100,14 @@
   }) {
     const dialog = $("#loanAccountDialog");
     const form = $("#loanAccountForm");
-    if (!dialog || !form) return;
-    form.reset();
-    form.querySelector("[name='id']").value = loan ? loan.id : "";
+    if (!window.WealthDialogShell.prepareForm(dialog, form, loan ? loan.id : "")) return;
 
     const typeRow = form.querySelector(".bank-type-select-row");
     const switcher = form.querySelector(".bank-category-switcher");
     if (typeRow) typeRow.style.display = loan ? "none" : "block";
     if (switcher) switcher.value = "loans";
 
-    if ($("#loanAccountDialogTitle")) {
-      $("#loanAccountDialogTitle").textContent = loan ? "대출 · 마이너스통장 수정" : "대출 · 마이너스통장 추가";
-    }
+    window.WealthDialogShell.setTitle($("#loanAccountDialogTitle"), loan ? "대출 · 마이너스통장 수정" : "대출 · 마이너스통장 추가");
 
     const select = $("#loanLinkedAccountSelect");
     if (select) {
@@ -148,8 +133,7 @@
     }
 
     calcLoanPreview();
-    refreshDialogKoreanHints(dialog);
-    dialog.showModal();
+    window.WealthDialogShell.openForm(dialog, refreshDialogKoreanHints);
   }
 
   function openCategory(type, { openBankAccountDialog, openSavingAccountDialog, openLoanAccountDialog }) {
