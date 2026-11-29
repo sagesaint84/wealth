@@ -2,6 +2,66 @@
 (() => {
   'use strict';
   function create({ $, html, number }) {
+    function renderPreview({ netEquity, profit, profitRate, pType }) {
+      if ($("#rePreviewEquity")) $("#rePreviewEquity").textContent = `₩${number(netEquity, 0)}`;
+      if ($("#rePreviewProfitWrap")) {
+        $("#rePreviewProfitWrap").style.display = pType !== 'lease' ? "block" : "none";
+        if (pType !== 'lease') {
+          const pSign = profit >= 0 ? "+" : "";
+          if ($("#rePreviewProfit")) {
+            $("#rePreviewProfit").textContent = `${pSign}₩${number(profit, 0)} (${pSign}${profitRate}%)`;
+            $("#rePreviewProfit").style.color = profit >= 0 ? "#42d5a3" : "#f43f5e";
+          }
+        }
+      }
+    }
+
+    function jointOwnershipRowContent(r, members) {
+      return `
+      <select class="re-joint-owner-select" style="flex:1;">
+        ${members.map(m => `<option value="${html(m)}" ${m === r.owner ? 'selected' : ''}>${html(m)}</option>`).join('')}
+      </select>
+      <div style="display:flex;align-items:center;gap:4px;width:110px;">
+        <input type="number" class="re-joint-ratio-input" value="${html(r.ratio)}" min="1" max="100" step="1" style="width:70px;text-align:right;" />
+        <span style="font-size:12px;color:#94a3b8;">%</span>
+      </div>
+      <button type="button" class="mini-delete-button re-joint-del-btn" title="삭제" style="padding:2px 6px;">×</button>
+  `;
+    }
+
+    function renderJointOwnershipRows(container, rows, members) {
+      container.innerHTML = rows.map(row => `
+    <div class="re-joint-row" style="display:flex;align-items:center;gap:8px;">${jointOwnershipRowContent(row, members)}
+    </div>
+  `).join('');
+    }
+
+    function appendJointOwnershipRow(container, row, members) {
+      const element = container.ownerDocument.createElement("div");
+      element.className = "re-joint-row";
+      element.style.cssText = "display:flex;align-items:center;gap:8px;";
+      element.innerHTML = jointOwnershipRowContent(row, members);
+      container.appendChild(element);
+    }
+
+    function renderJointTotalRatio(sum) {
+      const totalEl = $("#reJointTotalRatio");
+      if (totalEl) {
+        totalEl.textContent = `지분율 합계: ${sum}%`;
+        totalEl.style.color = sum === 100 ? "#38bdf8" : "#fb7185";
+      }
+    }
+
+    function renderKbPriceDetail(resultDetail, name, matched) {
+      if (!resultDetail) return;
+      resultDetail.innerHTML = `
+          <strong>단지</strong>: ${html(name)}\x20
+          <span style="color:#facc15;">[${html(matched.type_display)}]</span><br/>
+          <strong>KB 매매 일반평균가</strong>: <span style="font-size:13px;font-weight:700;color:#38bdf8;">₩${number(matched.deal_avg, 0)}</span><br/>
+          <small style="color:#94a3b8;">하한가 ₩${number(matched.deal_low, 0)} ~ 상한가 ₩${number(matched.deal_high, 0)} · 전세 ₩${number(matched.lease_avg, 0)}</small>
+        `;
+    }
+
     function updateSummary({ o, totalREVal, ownList, rentalList, totalPurchaseVal, totalTenantDeposit, totalProfit, totalProfitRate, totalREDebt, totalLinkedLoanBalance, totalLandlordDeposit, totalSoldPnl, totalSoldPurch, soldProfitRate, filteredSold, filtered, leaseList, currentRealEstateSubtab }) {
   if ($("#totalRealEstateVal")) $("#totalRealEstateVal").textContent = `₩${number(totalREVal, 0)}`;
   if ($("#totalRealEstateCountSub")) {
@@ -270,7 +330,7 @@
       });
     }
 
-    return Object.freeze({ updateFormTypeFields, showJointOwnershipFields, bindFormInputs, updateSummary, emptySold, soldCard, propertyCard, emptyProperties, title });
+    return Object.freeze({ renderPreview, renderJointOwnershipRows, appendJointOwnershipRow, renderJointTotalRatio, renderKbPriceDetail, updateFormTypeFields, showJointOwnershipFields, bindFormInputs, updateSummary, emptySold, soldCard, propertyCard, emptyProperties, title });
   }
   window.WealthRealEstateView = Object.freeze({ create });
 })();

@@ -397,25 +397,12 @@
         return holdingSortOrder === 'asc' ? valA - valB : valB - valA;
       });
 
-      document.querySelectorAll('.sortable-th').forEach(th => {
-        th.classList.remove('sort-asc', 'sort-desc');
-        if (th.dataset.sort === holdingSortField) {
-          th.classList.add(holdingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc');
-        }
-      });
-
-      const tbody = app.$("#holdingsBody");
-      if (!tbody) return;
-
-      tbody.innerHTML = sorted.map((item) => {
-        const accounts = item.items.map(detail => holdingRows.renderAccountDetail({
+      holdingRows.renderTable({
+        document, $: app.$, items: sorted, sortField: holdingSortField, sortOrder: holdingSortOrder,
+        getAccountDetails: item => item.items.map(detail => ({
           broker: detail.broker, accountName: detail.account_name, quantity: detail.quantity, id: detail.id,
-        })).join("");
-        return holdingRows.renderRow(item, { accounts });
-      }).join("");
-
-      app.$("#emptyHoldings") && (app.$("#emptyHoldings").hidden = sorted.length > 0);
-      app.$(".table-wrap") && (app.$(".table-wrap").hidden = sorted.length === 0);
+        })),
+      });
     }
 
     const holdingSignals = window.WealthHoldingSignals.create({

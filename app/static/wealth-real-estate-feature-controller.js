@@ -285,17 +285,7 @@
         netEquity = dep - loanBal;
       }
 
-      if (app.$("#rePreviewEquity")) app.$("#rePreviewEquity").textContent = `₩${app.number(netEquity, 0)}`;
-      if (app.$("#rePreviewProfitWrap")) {
-        app.$("#rePreviewProfitWrap").style.display = pType !== 'lease' ? "block" : "none";
-        if (pType !== 'lease') {
-          const pSign = profit >= 0 ? "+" : "";
-          if (app.$("#rePreviewProfit")) {
-            app.$("#rePreviewProfit").textContent = `${pSign}₩${app.number(profit, 0)} (${pSign}${profitRate}%)`;
-            app.$("#rePreviewProfit").style.color = profit >= 0 ? "#42d5a3" : "#f43f5e";
-          }
-        }
-      }
+      realEstateView.renderPreview({ netEquity, profit, profitRate, pType });
     }
 
     function updateRealEstateTypeFields() {
@@ -316,18 +306,7 @@
         { owner: members[1] || '엄마', ratio: 50 }
       ];
 
-      container.innerHTML = rows.map(r => `
-    <div class="re-joint-row" style="display:flex;align-items:center;gap:8px;">
-      <select class="re-joint-owner-select" style="flex:1;">
-        ${members.map(m => `<option value="${m}" ${m === r.owner ? 'selected' : ''}>${m}</option>`).join('')}
-      </select>
-      <div style="display:flex;align-items:center;gap:4px;width:110px;">
-        <input type="number" class="re-joint-ratio-input" value="${r.ratio}" min="1" max="100" step="1" style="width:70px;text-align:right;" />
-        <span style="font-size:12px;color:#94a3b8;">%</span>
-      </div>
-      <button type="button" class="mini-delete-button re-joint-del-btn" title="삭제" style="padding:2px 6px;">×</button>
-    </div>
-  `).join('');
+      realEstateView.renderJointOwnershipRows(container, rows, members);
 
       updateJointTotalRatio();
     }
@@ -336,11 +315,7 @@
       const inputs = document.querySelectorAll('.re-joint-ratio-input');
       let sum = 0;
       inputs.forEach(inp => sum += Number(inp.value || 0));
-      const totalEl = app.$("#reJointTotalRatio");
-      if (totalEl) {
-        totalEl.textContent = `지분율 합계: ${sum}%`;
-        totalEl.style.color = sum === 100 ? "#38bdf8" : "#fb7185";
-      }
+      realEstateView.renderJointTotalRatio(sum);
     }
 
     function openRealEstateDialog(reItem = null) {
@@ -441,14 +416,7 @@
         if (resultBox) resultBox.style.display = "block";
 
         if (matched) {
-          if (resultDetail) {
-            resultDetail.innerHTML = `
-          <strong>단지</strong>: ${app.html(res.complex_info?.name || name)}\x20
-          <span style="color:#facc15;">[${app.html(matched.type_display)}]</span><br/>
-          <strong>KB 매매 일반평균가</strong>: <span style="font-size:13px;font-weight:700;color:#38bdf8;">₩${app.number(matched.deal_avg, 0)}</span><br/>
-          <small style="color:#94a3b8;">하한가 ₩${app.number(matched.deal_low, 0)} ~ 상한가 ₩${app.number(matched.deal_high, 0)} · 전세 ₩${app.number(matched.lease_avg, 0)}</small>
-        `;
-          }
+          realEstateView.renderKbPriceDetail(resultDetail, res.complex_info?.name || name, matched);
           // 현재 시세에 자동 적용
           const currInput = app.$("#reCurrentPrice");
           if (currInput && (!currInput.value || Number(currInput.value) === 0 || confirm(`조회된 KB 일반평균가(₩${app.number(matched.deal_avg, 0)})를 현재 시세에 적용할까요?`))) {
@@ -771,23 +739,13 @@
           const selType = currentKbTypes[idx];
           const resultDetail = document.getElementById("reKbResultDetail");
           const name = document.getElementById("reNameInput")?.value || "";
-          if (selType && resultDetail) {
-            resultDetail.innerHTML = `
-          <strong>단지</strong>: ${app.html(name)}\x20
-          <span style="color:#facc15;">[${app.html(selType.type_display)}]</span><br/>
-          <strong>KB 매매 일반평균가</strong>: <span style="font-size:13px;font-weight:700;color:#38bdf8;">₩${app.number(selType.deal_avg, 0)}</span><br/>
-          <small style="color:#94a3b8;">하한가 ₩${app.number(selType.deal_low, 0)} ~ 상한가 ₩${app.number(selType.deal_high, 0)} · 전세 ₩${app.number(selType.lease_avg, 0)}</small>
-        `;
-          }
+          if (selType) realEstateView.renderKbPriceDetail(resultDetail, name, selType);
         });
 
         // 공동명의 체크박스 토글 리스너
         document.getElementById("reIsJointCheck")?.addEventListener("change", (e) => {
           const checked = e.target.checked;
-          const singleWrap = document.getElementById("reSingleOwnerWrap");
-          const jointWrap = document.getElementById("reJointOwnershipWrap");
-          if (singleWrap) singleWrap.style.display = checked ? "none" : "block";
-          if (jointWrap) jointWrap.style.display = checked ? "block" : "none";
+          realEstateView.showJointOwnershipFields(checked);
           if (checked) {
             const rows = document.querySelectorAll("#reJointRows .re-joint-row");
             if (!rows.length) renderJointOwnershipRows();
@@ -801,20 +759,7 @@
           const members = (typeof familyMembers !== 'undefined' && familyMembers && familyMembers.length)
             ? familyMembers
             : ['아빠', '엄마', '자녀'];
-          const div = document.createElement("div");
-          div.className = "re-joint-row";
-          div.style.cssText = "display:flex;align-items:center;gap:8px;";
-          div.innerHTML = `
-        <select class="re-joint-owner-select" style="flex:1;">
-          ${members.map(m => `<option value="${m}">${m}</option>`).join('')}
-        </select>
-        <div style="display:flex;align-items:center;gap:4px;width:110px;">
-          <input type="number" class="re-joint-ratio-input" value="50" min="1" max="100" step="1" style="width:70px;text-align:right;" />
-          <span style="font-size:12px;color:#94a3b8;">%</span>
-        </div>
-        <button type="button" class="mini-delete-button re-joint-del-btn" title="삭제" style="padding:2px 6px;">×</button>
-      `;
-          container.appendChild(div);
+          realEstateView.appendJointOwnershipRow(container, { ratio: 50 }, members);
           updateJointTotalRatio();
         });
 
