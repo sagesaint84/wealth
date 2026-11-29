@@ -10,12 +10,7 @@
       if (recordsHeading) recordsHeading.textContent = taxView ? '절세계좌' : '주식기록';
 
       if (taxView) {
-        $("#recordsPanel")?.classList.add("is-tax-view");
-        const sideSummaryEl = document.querySelector(".record-side-summary");
-        if (sideSummaryEl) sideSummaryEl.style.display = "none";
         if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.display = "none";
-        if ($("#snapshotButton")) $("#snapshotButton").style.display = "none";
-        if ($("#addRecordButton")) $("#addRecordButton").style.display = "none";
         if ($("#recordCount")) $("#recordCount").style.display = "none";
         renderTaxAccountHoldings(currentOwner);
         return;

@@ -649,7 +649,6 @@
 
       // 상단 사이드 요약 업데이트 (전체변화 카드는 절세계좌 탭에서 제외)
       if (app.$("#recordCount")) app.$("#recordCount").textContent = `${sortedGroups.length}개 종목 (${filterBadgeName})`;
-      if (sideSummaryEl) sideSummaryEl.style.display = "none";
 
       // 스냅샷/추가 버튼 숨김/표시
       if (app.$("#snapshotButton")) app.$("#snapshotButton").style.display = "none";
@@ -798,7 +797,6 @@
       } else {
         filtered = allAssetRecords.filter(r => (r.owner || '모두') === o);
       }
-      assetRecords = filtered;
       renderAssetRecords(filtered);
     }
 
