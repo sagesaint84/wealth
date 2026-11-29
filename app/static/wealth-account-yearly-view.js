@@ -2,6 +2,35 @@
   "use strict";
 
   function create({ html, number }) {
+    function setTaxBenefitVisibility(form, visible) {
+      const group = form.querySelector(".pension-tax-benefit-group");
+      if (group) group.style.display = visible ? "block" : "none";
+    }
+
+    function renderTaxBenefit(form, { isDeductible, isaTarget, annualDep, rate, refund }) {
+      const target = form.querySelector(".pension-deduction-target-text");
+      const refundElement = form.querySelector(".pension-tax-refund-text");
+      if (target) target.textContent = isaTarget > 0 ? ` (ISA 추가 ₩${number(isaTarget, 0)})` : '';
+      if (!refundElement) return;
+      if (isDeductible) {
+        refundElement.textContent = `₩${number(refund, 0)} (${rate}%)`;
+      } else {
+        refundElement.innerHTML = isaTarget > 0
+          ? `+₩${number(refund, 0)} <span style="font-size:11px;color:#a7f3d0;">(원금 ₩${number(annualDep, 0)} 비과세)</span>`
+          : `<span style="color:#a7f3d0;font-size:12px;">₩0 (원금 비과세 인출 대상)</span>`;
+      }
+    }
+
+    function renderYearlyButton(button, { editing, year }) {
+      if (!button) return;
+      button.innerHTML = editing
+        ? `<span>✏️</span> <span>[${year}년] 수정 반영</span>`
+        : `<span>➕</span> <span>연도 추가 / 반영</span>`;
+      button.style.background = editing
+        ? "linear-gradient(135deg, #059669, #10b981)"
+        : "linear-gradient(135deg, #0284c7, #0ea5e9)";
+    }
+
     function deleteButton(idx, className, style) {
       return `<button type="button" class="${className}" data-index="${idx}" style="${style}" title="삭제">✕</button>`;
     }
@@ -69,7 +98,7 @@
       if (cumEl) cumEl.textContent = `₩${number(cumulativeSaved, 0)}`;
     }
 
-    return Object.freeze({ render, renderYellowUmbrella });
+    return Object.freeze({ render, renderYellowUmbrella, setTaxBenefitVisibility, renderTaxBenefit, renderYearlyButton });
   }
   window.WealthAccountYearlyView = Object.freeze({ create });
 })();

@@ -435,9 +435,7 @@
     const taxAccountsView = window.WealthTaxAccountsView.create({ html: app.html, number: app.number, signClass: app.signClass, holdingRows });
 
     function renderTaxAccountHoldings(owner = app.currentOwner) {
-      app.$("#recordsPanel")?.classList.add("is-tax-view");
-      const sideSummaryEl = document.querySelector(".record-side-summary");
-      if (sideSummaryEl) sideSummaryEl.style.display = "none";
+      taxAccountsView.enterScreen(app.$, document);
       const o = owner || app.currentOwner || '모두';
       const curData = app.dashboard || app.rawDashboard || {};
       const allAccounts = curData.accounts || [];
@@ -634,31 +632,16 @@
       const filteredStats = calcHoldingStats(filteredHoldings);
       const filteredTotalMarket = filteredStats.market + currentFilterCash;
 
-      // 상단 사이드 요약 업데이트 (전체변화 카드는 절세계좌 탭에서 제외)
-      if (app.$("#recordCount")) app.$("#recordCount").textContent = `${sortedGroups.length}개 종목 (${filterBadgeName})`;
-
-      // 스냅샷/추가 버튼 숨김/표시
-      if (app.$("#snapshotButton")) app.$("#snapshotButton").style.display = "none";
-      if (app.$("#addRecordButton")) app.$("#addRecordButton").style.display = "none";
-      if (app.$("#recordPeriodTabs")) app.$("#recordPeriodTabs").style.opacity = "0.4";
-
-      const chartWrap = app.$("#assetChart");
+      const chartWrap = taxAccountsView.prepareScreen(app.$, {
+        o, groupCount: sortedGroups.length, filterBadgeName, empty: !taxHoldings.length && allCash === 0,
+      });
       if (!chartWrap) return;
 
-      if (!taxHoldings.length && allCash === 0) {
-        chartWrap.innerHTML = taxAccountsView.emptyAccounts({ o });
-        if (app.$("#assetRecordList")) app.$("#assetRecordList").innerHTML = "";
-        return;
-      }
-
-      // 우측 종목 리스트 렌더링 (기존보유종목과 동일한 테이블 구조 및 보유계좌 나열)
-      let holdingsHtml = '';
-      if (!sortedGroups.length && currentFilterCash <= 0) {
-        holdingsHtml = taxAccountsView.emptyFilter({ filterTitle });
-      } else {
-        let cashRowHtml = '';
+      let cashAccountLabel;
+      let holdingRowsData;
+      if (!(!sortedGroups.length && currentFilterCash <= 0)) {
         if (currentFilterCash > 0) {
-          let cashAccountLabel = '절세계좌 합산';
+          cashAccountLabel = '절세계좌 합산';
           if (currentTaxAccountFilter === 'isa') cashAccountLabel = `ISA (${isaAccounts.length}개 계좌)`;
           else if (currentTaxAccountFilter === 'irp') cashAccountLabel = `IRP (${irpAccounts.length}개 계좌)`;
           else if (currentTaxAccountFilter === 'pension_savings') cashAccountLabel = `연금저축 (${pensionAccounts.length}개 계좌)`;
@@ -667,16 +650,9 @@
             const targetAcc = taxAccountMap.get(accId);
             if (targetAcc) cashAccountLabel = `${targetAcc.broker || ''} ${targetAcc.name}`;
           }
-
-          cashRowHtml = taxAccountsView.cashRow({ cashAccountLabel, currentFilterCash });
         }
 
-        let emptyStockNotice = '';
-        if (!sortedGroups.length && currentFilterCash > 0) {
-          emptyStockNotice = taxAccountsView.emptyStocksWithCash({ currentFilterCash });
-        }
-
-        const holdingRowsData = sortedGroups.map((item) => {
+        holdingRowsData = sortedGroups.map((item) => {
           const accounts = item.items.map((detail) => {
             const acct = detail._matchedAccount || taxAccountMap.get(detail.account_id) || {};
             const acctName = acct.name || detail.account_name || '절세계좌';
@@ -692,8 +668,6 @@
 
           return { item, accounts };
         });
-
-        holdingsHtml = taxAccountsView.holdingsTable({ taxHoldingSortField, taxHoldingSortOrder, cashRowHtml, emptyStockNotice, holdingRowsData });
       }
 
       // 현재 필터(전체 / 카테고리 / 개별 계좌)의 누적 절세액 산출
@@ -726,34 +700,36 @@
         }
       }
 
-      taxAccountsView.chartContent(chartWrap, { filterTitle, sortedGroups, filterSubtitle, filteredTotalMarket, filteredStats, currentFilterCash, taxBenefit, holdingsHtml });
-
-      // 3. 좌측 사이드 패널: 절세계좌 카드 목록 렌더링
-      const recordListEl = app.$("#assetRecordList");
-      if (!recordListEl) return;
-
-      const accountCards = taxAccounts.map(acct => {
-        const acctHoldings = taxHoldings.filter(h => h._matchedAccountId === acct.id);
-        const acctStats = calcHoldingStats(acctHoldings);
-        const acctCash = getAccountCash(acct);
-        const acctTotalMarket = acctStats.market + acctCash;
-        const cat = app.getTaxCategory(acct);
-        const isDed = app.isAccountTaxDeductible(acct);
-        const isAcctActive = currentTaxAccountFilter === `acc_${acct.id}`;
-        const acctSavedTax = app.calcAccountCumulativeTaxSaved(acct, taxAccounts);
-
-        const taxRow = cat === 'isa' ? 'isa'
-          : !isDed ? 'nonDeductible' : acctSavedTax > 0 ? 'deductible' : 'zero';
-
-        return { isAcctActive, acct, cat, isDed, acctTotalMarket, acctStats, acctHoldings, acctCash, acctSavedTax, taxRow };
+      taxAccountsView.renderChart(chartWrap, {
+        filterTitle, sortedGroups, filterSubtitle, filteredTotalMarket, filteredStats, currentFilterCash, taxBenefit,
+        taxHoldingSortField, taxHoldingSortOrder, cashAccountLabel, holdingRowsData,
       });
 
-      taxAccountsView.cardList(recordListEl, {
-        all: { isAllActive: currentTaxAccountFilter === 'all', taxHoldings, taxAccounts, allTotalMarket, allStats, allCash, allCumulativeTaxSaved },
-        isa: { isIsaActive: currentTaxAccountFilter === 'isa', isaHoldings, isaAccounts, isaTotalMarket, isaStats, isaCash },
-        irp: { isIrpActive: currentTaxAccountFilter === 'irp', irpHoldings, irpAccounts, irpTotalMarket, irpStats, irpCash, irpCumulativeTaxSaved },
-        pension: { isPensionActive: currentTaxAccountFilter === 'pension_savings', pensionHoldings, pensionAccounts, pensionTotalMarket, pensionStats, pensionCash, pensionCumulativeTaxSaved },
-        accountCards,
+      // 3. 좌측 사이드 패널: 절세계좌 카드 목록 렌더링
+      taxAccountsView.renderCards(app.$, () => {
+        const accountCards = taxAccounts.map(acct => {
+          const acctHoldings = taxHoldings.filter(h => h._matchedAccountId === acct.id);
+          const acctStats = calcHoldingStats(acctHoldings);
+          const acctCash = getAccountCash(acct);
+          const acctTotalMarket = acctStats.market + acctCash;
+          const cat = app.getTaxCategory(acct);
+          const isDed = app.isAccountTaxDeductible(acct);
+          const isAcctActive = currentTaxAccountFilter === `acc_${acct.id}`;
+          const acctSavedTax = app.calcAccountCumulativeTaxSaved(acct, taxAccounts);
+
+          const taxRow = cat === 'isa' ? 'isa'
+            : !isDed ? 'nonDeductible' : acctSavedTax > 0 ? 'deductible' : 'zero';
+
+          return { isAcctActive, acct, cat, isDed, acctTotalMarket, acctStats, acctHoldings, acctCash, acctSavedTax, taxRow };
+        });
+
+        return {
+          all: { isAllActive: currentTaxAccountFilter === 'all', taxHoldings, taxAccounts, allTotalMarket, allStats, allCash, allCumulativeTaxSaved },
+          isa: { isIsaActive: currentTaxAccountFilter === 'isa', isaHoldings, isaAccounts, isaTotalMarket, isaStats, isaCash },
+          irp: { isIrpActive: currentTaxAccountFilter === 'irp', irpHoldings, irpAccounts, irpTotalMarket, irpStats, irpCash, irpCumulativeTaxSaved },
+          pension: { isPensionActive: currentTaxAccountFilter === 'pension_savings', pensionHoldings, pensionAccounts, pensionTotalMarket, pensionStats, pensionCash, pensionCumulativeTaxSaved },
+          accountCards,
+        };
       });
     }
 

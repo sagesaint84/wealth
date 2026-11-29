@@ -2,6 +2,49 @@
 (() => {
   'use strict';
   function create({ html, number, signClass, holdingRows }) {
+    function enterScreen($, document) {
+      $("#recordsPanel")?.classList.add("is-tax-view");
+      const sideSummary = document.querySelector(".record-side-summary");
+      if (sideSummary) sideSummary.style.display = "none";
+    }
+
+    function prepareScreen($, { o, groupCount, filterBadgeName, empty }) {
+      const count = $("#recordCount");
+      if (count) count.textContent = `${groupCount}개 종목 (${filterBadgeName})`;
+      const snapshot = $("#snapshotButton");
+      if (snapshot) snapshot.style.display = "none";
+      const add = $("#addRecordButton");
+      if (add) add.style.display = "none";
+      const periods = $("#recordPeriodTabs");
+      if (periods) periods.style.opacity = "0.4";
+
+      const chart = $("#assetChart");
+      if (!chart) return null;
+      if (!empty) return chart;
+
+      chart.innerHTML = emptyAccounts({ o });
+      const recordList = $("#assetRecordList");
+      if (recordList) recordList.innerHTML = "";
+      return null;
+    }
+
+    function renderChart(container, { taxHoldingSortField, taxHoldingSortOrder, cashAccountLabel, holdingRowsData, ...summary }) {
+      const { filterTitle, currentFilterCash } = summary;
+      const holdingsHtml = holdingRowsData
+        ? holdingsTable({
+            taxHoldingSortField, taxHoldingSortOrder, holdingRowsData,
+            cashRowHtml: currentFilterCash > 0 ? cashRow({ cashAccountLabel, currentFilterCash }) : '',
+            emptyStockNotice: !holdingRowsData.length && currentFilterCash > 0 ? emptyStocksWithCash({ currentFilterCash }) : '',
+          })
+        : emptyFilter({ filterTitle });
+      chartContent(container, { ...summary, holdingsHtml });
+    }
+
+    function renderCards($, getCards) {
+      const recordList = $("#assetRecordList");
+      if (recordList) cardList(recordList, getCards());
+    }
+
     function emptyAccounts({ o }) {
       return `
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;color:#94a3b8;text-align:center;">
@@ -452,7 +495,7 @@
     function emptyAccountList() {
       return '<div style="color:#94a3b8;font-size:12px;padding:8px;">등록된 절세계좌가 없습니다.</div>';
     }
-    return Object.freeze({ emptyAccountList, emptyAccounts, emptyFilter, cashRow, emptyStocksWithCash, holdingsTable, allTaxBenefit, irpTaxBenefit, pensionTaxBenefit, isaTaxBenefit, accountIsaBenefit, accountTaxBenefit, accountNonDeductibleBenefit, accountZeroBenefit, chartContent, allCard, isaCard, irpCard, pensionCard, isaAccountTaxRow, deductibleAccountTaxRow, nonDeductibleAccountTaxRow, zeroAccountTaxRow, accountCard, cardList, isaTypeBadge, irpTypeBadge, pensionTypeBadge, renderAccountDetail, renderHoldingRow });
+    return Object.freeze({ enterScreen, prepareScreen, renderChart, renderCards, emptyAccountList, emptyAccounts, emptyFilter, cashRow, emptyStocksWithCash, holdingsTable, allTaxBenefit, irpTaxBenefit, pensionTaxBenefit, isaTaxBenefit, accountIsaBenefit, accountTaxBenefit, accountNonDeductibleBenefit, accountZeroBenefit, chartContent, allCard, isaCard, irpCard, pensionCard, isaAccountTaxRow, deductibleAccountTaxRow, nonDeductibleAccountTaxRow, zeroAccountTaxRow, accountCard, cardList, isaTypeBadge, irpTypeBadge, pensionTypeBadge, renderAccountDetail, renderHoldingRow });
   }
   window.WealthTaxAccountsView = Object.freeze({ create });
 })();

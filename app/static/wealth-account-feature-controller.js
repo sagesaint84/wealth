@@ -521,9 +521,8 @@
     function updateAccountTaxBenefitFields(form) {
       if (!form) return;
       const accType = form.querySelector(".account-type-select")?.value || "general";
-      const taxGroup = form.querySelector(".pension-tax-benefit-group");
       const isPension = accType === "pension_savings" || accType === "irp";
-      if (taxGroup) taxGroup.style.display = isPension ? "block" : "none";
+      app.accountYearlyView.setTaxBenefitVisibility(form, isPension);
 
       if (isPension) {
         const isDeductible = form.querySelector(".pension-tax-deductible")?.value !== "false";
@@ -538,37 +537,19 @@
         const totalTarget = baseTarget + isaTarget;
         const totalRefund = Math.floor(totalTarget * (rate / 100));
 
-        const targetEl = form.querySelector(".pension-deduction-target-text");
-        const refundEl = form.querySelector(".pension-tax-refund-text");
-
-        if (!isDeductible) {
-          if (targetEl) targetEl.textContent = isaTarget > 0 ? ` (ISA 추가 ₩${app.number(isaTarget, 0)})` : '';
-          if (refundEl) refundEl.innerHTML = isaTarget > 0
-            ? `+₩${app.number(Math.floor(isaTarget * (rate / 100)), 0)} <span style="font-size:11px;color:#a7f3d0;">(원금 ₩${app.number(annualDep, 0)} 비과세)</span>`
-            : `<span style="color:#a7f3d0;font-size:12px;">₩0 (원금 비과세 인출 대상)</span>`;
-        } else {
-          if (targetEl) targetEl.textContent = isaTarget > 0 ? ` (ISA 추가 ₩${app.number(isaTarget, 0)})` : '';
-          if (refundEl) refundEl.textContent = `₩${app.number(totalRefund, 0)} (${rate}%)`;
-        }
+        const refund = isDeductible ? totalRefund : Math.floor(isaTarget * (rate / 100));
+        app.accountYearlyView.renderTaxBenefit(form, { isDeductible, isaTarget, annualDep, rate, refund });
       }
     }
 
     let editingAccountYearlyIndex = null;
 
     function resetAddAccountYearlyBtn() {
-      const btn = document.getElementById("addAccountYearlyBtn");
-      if (btn) {
-        btn.innerHTML = `<span>➕</span> <span>연도 추가 / 반영</span>`;
-        btn.style.background = "linear-gradient(135deg, #0284c7, #0ea5e9)";
-      }
+      app.accountYearlyView.renderYearlyButton(document.getElementById("addAccountYearlyBtn"), { editing: false });
     }
 
     function setEditingAccountYearlyBtn(yr) {
-      const btn = document.getElementById("addAccountYearlyBtn");
-      if (btn) {
-        btn.innerHTML = `<span>✏️</span> <span>[${yr}년] 수정 반영</span>`;
-        btn.style.background = "linear-gradient(135deg, #059669, #10b981)";
-      }
+      app.accountYearlyView.renderYearlyButton(document.getElementById("addAccountYearlyBtn"), { editing: true, year: yr });
     }
 
     function handleAddAccountYearly() {
