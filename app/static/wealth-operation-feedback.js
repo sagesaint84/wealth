@@ -53,12 +53,20 @@
     if (label !== undefined) button.textContent = label;
   }
 
-  function renderEmpty(container, message, { fullWidth = false, markState = true } = {}) {
+  function renderEmpty(container, message, { fullWidth = false, markState = true, padding, paragraphStyle } = {}) {
     const empty = container.ownerDocument.createElement("div");
     empty.className = "empty";
     if (markState) empty.dataset.ui = "empty-state";
-    if (fullWidth) empty.setAttribute("style", "grid-column:1/-1;");
-    empty.textContent = message;
+    const style = (fullWidth ? "grid-column:1/-1;" : "") + (padding ? "padding:" + padding + ";" : "");
+    if (style) empty.setAttribute("style", style);
+    if (paragraphStyle !== undefined) {
+      const paragraph = empty.ownerDocument.createElement("p");
+      paragraph.setAttribute("style", paragraphStyle);
+      paragraph.textContent = message;
+      empty.appendChild(paragraph);
+    } else {
+      empty.textContent = message;
+    }
     container.replaceChildren(empty);
   }
 

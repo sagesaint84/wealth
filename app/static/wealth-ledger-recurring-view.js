@@ -4,7 +4,9 @@
   function create({ html, number }) {
     function renderList(listContainer, recs) {
       if (recs.length === 0) {
-        listContainer.innerHTML = `<div class="empty" style="padding:15px 0;"><p style="margin:0;font-size:12px;color:#94a3b8;">등록된 정기 고정지출이 없습니다.</p></div>`;
+        window.WealthOperationFeedback.renderEmpty(listContainer, "등록된 정기 고정지출이 없습니다.", {
+          markState: false, padding: "15px 0", paragraphStyle: "margin:0;font-size:12px;color:#94a3b8;",
+        });
       } else {
         listContainer.innerHTML = recs.map(({ r, status }) => {
           let statusBadge;
