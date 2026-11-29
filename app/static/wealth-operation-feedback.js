@@ -38,6 +38,11 @@
     return Object.freeze({ toast, busy, action });
   }
 
+  function setButtonPending(button, pending, label) {
+    button.disabled = pending;
+    if (label !== undefined) button.textContent = label;
+  }
+
   function renderEmpty(container, message, { fullWidth = false, markState = true } = {}) {
     const empty = container.ownerDocument.createElement("div");
     empty.className = "empty";
@@ -47,5 +52,5 @@
     container.replaceChildren(empty);
   }
 
-  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty });
+  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending });
 })();

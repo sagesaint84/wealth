@@ -425,10 +425,7 @@
       const area = Number(areaInput?.value || 0);
       const complexNo = (complexNoInput?.value || "").trim();
 
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "⏳ 조회 중...";
-      }
+      if (btn) window.WealthOperationFeedback.setButtonPending(btn, true, "⏳ 조회 중...");
 
       try {
         const res = await app.api(`/api/real-estates/kb-price?name=${encodeURIComponent(name)}&area=${area}&complex_no=${encodeURIComponent(complexNo)}`);
@@ -476,10 +473,7 @@
       } catch (err) {
         alert("KB시세 조회 실패: " + (err.message || err));
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "🔍 KB시세 조회";
-        }
+        if (btn) window.WealthOperationFeedback.setButtonPending(btn, false, "🔍 KB시세 조회");
       }
     }
 
@@ -879,8 +873,7 @@
 
     async function refreshRealEstateKbPrice(reKbRefreshBtn) {
       const rid = reKbRefreshBtn.dataset.reRefreshKbId;
-      reKbRefreshBtn.disabled = true;
-      reKbRefreshBtn.textContent = '⏳';
+      window.WealthOperationFeedback.setButtonPending(reKbRefreshBtn, true, '⏳');
       try {
         const res = await app.api(`/api/real-estates/${rid}/refresh-kb-price`, { method: 'POST' });
         app.toast(res.message || 'KB시세가 갱신되었습니다.');
@@ -888,8 +881,7 @@
       } catch (err) {
         app.toast(err.message || 'KB시세 갱신 실패', true);
       } finally {
-        reKbRefreshBtn.disabled = false;
-        reKbRefreshBtn.textContent = '🔄';
+        window.WealthOperationFeedback.setButtonPending(reKbRefreshBtn, false, '🔄');
       }
     }
 
