@@ -329,7 +329,10 @@ def test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_r
 
 
 def test_ledger_and_pnl_discard_old_owner_period_and_detached_tab_responses():
-    income_code = (STATIC / 'wealth-income-feature-controller.js').read_text(encoding='utf-8')
+    income_code = '\n'.join((STATIC / name).read_text(encoding='utf-8') for name in (
+        'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
+        'wealth-income-feature-controller.js',
+    ))
     code = ledger_feature_source() + '\n' + income_code + r"""
 const income = WealthIncomeFeatureController.create({ api, get currentOwner() { return currentOwner; } });
 income.legacyState.selectedPnlYear = selectedPnlYear;

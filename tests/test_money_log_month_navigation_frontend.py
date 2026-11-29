@@ -20,7 +20,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         if not shutil.which("node"):
             raise unittest.SkipTest("node runtime is not available")
         cls.wealth_js = WEALTH_JS.read_text(encoding="utf-8")
-        cls.income_js = WEALTH_JS.with_name("wealth-income-feature-controller.js").read_text(encoding="utf-8")
+        cls.income_js = "\n".join(
+            WEALTH_JS.with_name(name).read_text(encoding="utf-8")
+            for name in ("wealth-dividend-feature-controller.js", "wealth-realized-pnl-feature-controller.js")
+        )
         cls.wealth_ipo_js = WEALTH_IPO_JS.read_text(encoding="utf-8")
         cls.index_html = INDEX_HTML.read_text(encoding="utf-8")
         cls.css = CSS_OVERRIDES.read_text(encoding="utf-8")
@@ -31,7 +34,9 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         const staticDir = require('path').dirname(wealthPath);
         for (const name of [
           'wealth-date-helper.js', 'wealth-format.js', 'wealth-realized-pnl-view.js',
-          'wealth-dividend-summary-view.js', 'wealth-dashboard-owner-model.js', 'wealth-income-feature-controller.js'
+          'wealth-dividend-summary-view.js', 'wealth-dashboard-owner-model.js',
+          'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
+          'wealth-income-feature-controller.js'
         ]) {
           vm.runInContext(fs.readFileSync(require('path').join(staticDir, name), 'utf8'), sandbox);
         }

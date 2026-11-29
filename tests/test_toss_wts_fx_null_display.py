@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURE_JS = ROOT / "app" / "static" / "wealth-income-feature-controller.js"
+FEATURE_JS = ROOT / "app" / "static" / "wealth-realized-pnl-feature-controller.js"
 
 
 class TossWtsFxNullDisplayTests(unittest.TestCase):

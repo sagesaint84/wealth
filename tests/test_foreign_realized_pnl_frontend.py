@@ -105,7 +105,7 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         self.assertIn("buildRealizedPnlDisplaySummary(pnlRes, [], true)", overview_body)
         self.assertIn("investmentSummaryView.renderRealizedPnlCaption(pnlView)", overview_body)
         self.assertIn("realizedView.completenessNote", view)
-        feature = WEALTH_JS.with_name("wealth-income-feature-controller.js").read_text(encoding="utf-8")
+        feature = WEALTH_JS.with_name("wealth-realized-pnl-feature-controller.js").read_text(encoding="utf-8")
         monthly_start = feature.index("function renderPnlMonthlyDetail")
         monthly_end = feature.index("\n    function calcPnlReProfit", monthly_start)
         monthly_body = feature[monthly_start:monthly_end]

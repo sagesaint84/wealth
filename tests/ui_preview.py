@@ -85,6 +85,8 @@ ALLOWED.update({
     'wealth-broker-realized-feed-controller.js',
     'wealth-broker-realized-screen-controller.js',
     'wealth-broker-import-feature-controller.js',
+    'wealth-dividend-feature-controller.js',
+    'wealth-realized-pnl-feature-controller.js',
     'wealth-income-feature-controller.js',
     'wealth-investment-feature-controller.js',
     'wealth-account-feature-controller.js',
