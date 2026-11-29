@@ -842,15 +842,16 @@
     }
 
     function showSoldRealEstates() {
-      currentRealEstateSubtab = 'sold';
-      document.querySelectorAll('.real-estate-subtab').forEach(b => b.classList.toggle('active', b.dataset.subtab === 'sold'));
-      renderRealEstateWithOwner(app.currentOwner);
+      applyRealEstateSubtab('sold');
     }
 
     function selectRealEstateSubtab(reSubtabBtn) {
-      const subtab = reSubtabBtn.dataset.subtab;
+      applyRealEstateSubtab(reSubtabBtn.dataset.subtab);
+    }
+
+    function applyRealEstateSubtab(subtab) {
       currentRealEstateSubtab = subtab;
-      document.querySelectorAll('.real-estate-subtab').forEach(b => b.classList.toggle('active', b.dataset.subtab === subtab));
+      window.WealthIncomeTabsController.applyTabSelection(document.querySelectorAll('.real-estate-subtab'), 'subtab', subtab, false);
       renderRealEstateWithOwner(app.currentOwner);
     }
 

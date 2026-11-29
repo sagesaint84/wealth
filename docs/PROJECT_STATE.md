@@ -1,5 +1,9 @@
 # Wealth Project State
 
+## v2.1.22 개발 후보 — 화면 탭 상태 공통화
+
+- PR #300 병합 기준은 d81042cb7779e0aee8439922dbf615098b617801이다. 주식 차트 기간과 은행·부동산 탭의 선택 표시를 공통화했다. 후속 동작 및 화면 확인은 대기 중이다.
+
 ## v2.1.21 개발 후보 — 공통 UI 정리·초기 비밀번호 모달 안정화
 
 - 기준 main `656def3d11b5998ba2d157ca928d429cbe527e40`에 [PR #298](https://github.com/sagesaint84/wealth/pull/298)의 공통 금액 입력과 [PR #299](https://github.com/sagesaint84/wealth/pull/299)의 공통 UI 정리가 포함됐다.

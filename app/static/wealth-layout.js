@@ -2,9 +2,7 @@
 (() => {
   'use strict';
   window.WealthApplyPeriodButtonSelection = (buttons, period) => {
-    buttons.forEach(button => {
-      button.classList.toggle('active', button.dataset.period === period);
-    });
+    window.WealthIncomeTabsController.applyTabSelection(buttons, 'period', period, false);
   };
 
 
