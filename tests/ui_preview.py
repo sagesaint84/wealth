@@ -97,6 +97,7 @@ ALLOWED.update({
     'wealth-income-feature-controller.js',
     'wealth-investment-feature-controller.js',
     'wealth-securities-account-dialog-controller.js',
+    'wealth-securities-account-list-controller.js',
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',
