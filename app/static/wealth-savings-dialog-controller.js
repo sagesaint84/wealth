@@ -188,8 +188,121 @@
     });
   }
 
+  function renderSavingAutoContributionFields($, { eligible, getBanks }) {
+    const form = $("#savingAccountForm");
+    const enabled = $("#savingAutoContributionEnabled");
+    const debit = $("#savingAutoDebitBalance");
+    if (!form || !enabled || !debit) return;
+    $("#savingAutoContributionSettings").hidden = !eligible;
+    enabled.disabled = !eligible;
+    if (!eligible) enabled.checked = false;
+    const active = eligible && enabled.checked;
+    $("#savingAutoDebitSettings").hidden = !active;
+    debit.disabled = !active;
+    $("#savingAutoDebitWarning").hidden = !active || debit.checked;
+    const day = form.elements.auto_transfer_day;
+    day.required = active;
+    day.min = active ? "1" : "0";
+    const monthly = $("#savingMonthlyAmount");
+    monthly.required = active;
+    monthly.min = active ? "0.01" : "0";
+    const withdraw = $("#savingWithdrawAccountSelect");
+    withdraw.required = active;
+    const owner = form.elements.owner.value || "모두";
+    const selected = withdraw.value;
+    const banks = getBanks(active, owner);
+    window.WealthBankAccountOptions.render(withdraw, banks, {
+      placeholder: "-- 은행 계좌 선택 --", separator: " - ", emptyMissingId: true,
+    });
+    withdraw.value = selected;
+  }
+
+  function renderSavingTypeFields($, type) {
+    const monthlyLabel = $("#monthlyAmountLabel");
+    const targetLabel = $("#targetAmountLabel");
+    const noMaturityCheck = $("#savingNoMaturityCheck");
+    const endDateInput = $("#savingEndDate");
+    const durationInput = $("#savingDurationMonths");
+    const durationLabel = $("#savingDurationLabel");
+
+    const isHousing = type === "housing";
+    if (isHousing && noMaturityCheck) {
+      noMaturityCheck.checked = true;
+    }
+    const isNoMaturity = isHousing || Boolean(noMaturityCheck?.checked);
+
+    if (endDateInput) {
+      if (isNoMaturity) {
+        endDateInput.value = "";
+        endDateInput.removeAttribute("required");
+        endDateInput.disabled = true;
+        endDateInput.style.opacity = "0.4";
+      } else {
+        endDateInput.disabled = false;
+        endDateInput.style.opacity = "1";
+        endDateInput.setAttribute("required", "");
+        if (!endDateInput.value) {
+          const nextYear = new Date();
+          nextYear.setFullYear(nextYear.getFullYear() + 1);
+          endDateInput.value = nextYear.toISOString().slice(0, 10);
+        }
+      }
+    }
+
+    if (durationLabel && durationInput) {
+      if (isNoMaturity) {
+        durationLabel.style.display = "none";
+        durationInput.removeAttribute("required");
+        durationInput.value = "0";
+      } else {
+        durationLabel.style.display = "";
+        durationInput.setAttribute("required", "");
+        if (Number(durationInput.value) <= 0) durationInput.value = "12";
+      }
+    }
+
+    if (type === "deposit") {
+      if (monthlyLabel) monthlyLabel.style.display = "none";
+      if (targetLabel) {
+        targetLabel.style.display = "";
+        targetLabel.childNodes[0].nodeValue = "총 예치 원금 (KRW)\n";
+      }
+    } else if (type === "housing") {
+      if (monthlyLabel) {
+        monthlyLabel.style.display = "";
+        monthlyLabel.childNodes[0].nodeValue = "월 납입 금액 (선택)\n";
+      }
+      if (targetLabel) targetLabel.style.display = "none";
+    } else {
+      if (monthlyLabel) {
+        monthlyLabel.style.display = "";
+        monthlyLabel.childNodes[0].nodeValue = "월 납입 금액 (KRW)\n";
+      }
+      if (targetLabel) {
+        targetLabel.style.display = "";
+        targetLabel.childNodes[0].nodeValue = "만기 목표 원금 (KRW)\n";
+      }
+    }
+  }
+
+  function renderLoanOverdraftBankOptions(label, select, { visible, selectedValue, getOptions }) {
+    label.style.display = visible ? "" : "none";
+    if (!visible) {
+      select.value = "";
+      return;
+    }
+
+    const previousValue = selectedValue !== null ? selectedValue : select.value;
+    const { banks, value } = getOptions(previousValue);
+    window.WealthBankAccountOptions.render(select, banks, {
+      placeholder: "-- 자동 상계 사용 안 함 --",
+    });
+    select.value = value;
+  }
+
   window.WealthSavingsDialogController = {
     openBank, openSaving, openLoan, openCategory, bindCategorySwitchers,
     bindSavingInputs, bindBankInputs, bindLoanInputs,
+    renderSavingAutoContributionFields, renderSavingTypeFields, renderLoanOverdraftBankOptions,
   };
 })();

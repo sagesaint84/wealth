@@ -267,21 +267,14 @@
       const limitInput = Number(app.$("#bankLimitAmount")?.value || 0);
       const rateInput = Number(app.$("#bankInterestRate")?.value || 0);
 
-      const previewBox = app.$("#bankMinusPreviewBox");
-      if (!previewBox) return;
-
       const isMinus = balInput < 0;
-      if (isMinus || limitInput > 0 || rateInput > 0) {
-        previewBox.style.display = "flex";
+      bankingView.updateBankMinusPreview(isMinus || limitInput > 0 || rateInput > 0, () => {
         // 잔고가 음수일 때만 실제 대출 사용액(부채)
         const debt = isMinus ? Math.abs(balInput) : 0;
         const monthlyInt = (debt > 0 && rateInput > 0) ? Math.round(debt * (rateInput / 100) / 12) : 0;
         const utilPercent = (debt > 0 && limitInput > 0) ? Math.min(100, Math.round((debt / limitInput) * 100)) : 0;
-
-        bankingView.renderBankMinusPreview({ debt, monthlyInt, utilPercent, limitInput });
-      } else {
-        previewBox.style.display = "none";
-      }
+        return { debt, monthlyInt, utilPercent, limitInput };
+      });
     }
 
     function openBankAccountDialog(account = null, fromLoan = false) {
@@ -301,104 +294,18 @@
     }
 
     function updateSavingAutoContributionFields() {
-      const form = app.$("#savingAccountForm");
-      const enabled = app.$("#savingAutoContributionEnabled");
-      const debit = app.$("#savingAutoDebitBalance");
-      if (!form || !enabled || !debit) return;
       const eligible = ["installment", "free", "housing"].includes(app.$("#savingTypeSelect")?.value);
-      app.$("#savingAutoContributionSettings").hidden = !eligible;
-      enabled.disabled = !eligible;
-      if (!eligible) enabled.checked = false;
-      const active = eligible && enabled.checked;
-      app.$("#savingAutoDebitSettings").hidden = !active;
-      debit.disabled = !active;
-      app.$("#savingAutoDebitWarning").hidden = !active || debit.checked;
-      const day = form.elements.auto_transfer_day;
-      day.required = active;
-      day.min = active ? "1" : "0";
-      const monthly = app.$("#savingMonthlyAmount");
-      monthly.required = active;
-      monthly.min = active ? "0.01" : "0";
-      const withdraw = app.$("#savingWithdrawAccountSelect");
-      withdraw.required = active;
-      const owner = form.elements.owner.value || "모두";
-      const selected = withdraw.value;
-      const banks = rawBankAccounts.filter(b => !active || ((b.currency || "KRW") === "KRW"
-        && (owner === "모두" || [owner, "모두"].includes(b.owner || "모두"))));
-      window.WealthBankAccountOptions.render(withdraw, banks, {
-        placeholder: "-- 은행 계좌 선택 --", separator: " - ", emptyMissingId: true,
+      window.WealthSavingsDialogController.renderSavingAutoContributionFields(app.$, {
+        eligible,
+        getBanks: (active, owner) => rawBankAccounts.filter(b => !active || ((b.currency || "KRW") === "KRW"
+          && (owner === "모두" || [owner, "모두"].includes(b.owner || "모두")))),
       });
-      withdraw.value = selected;
     }
 
     function updateSavingTypeFields() {
       updateSavingAutoContributionFields();
       const type = app.$("#savingTypeSelect")?.value || "deposit";
-      const monthlyLabel = app.$("#monthlyAmountLabel");
-      const targetLabel = app.$("#targetAmountLabel");
-      const noMaturityCheck = app.$("#savingNoMaturityCheck");
-      const endDateInput = app.$("#savingEndDate");
-      const durationInput = app.$("#savingDurationMonths");
-      const durationLabel = app.$("#savingDurationLabel");
-
-      const isHousing = type === "housing";
-      if (isHousing && noMaturityCheck) {
-        noMaturityCheck.checked = true;
-      }
-      const isNoMaturity = isHousing || Boolean(noMaturityCheck?.checked);
-
-      if (endDateInput) {
-        if (isNoMaturity) {
-          endDateInput.value = "";
-          endDateInput.removeAttribute("required");
-          endDateInput.disabled = true;
-          endDateInput.style.opacity = "0.4";
-        } else {
-          endDateInput.disabled = false;
-          endDateInput.style.opacity = "1";
-          endDateInput.setAttribute("required", "");
-          if (!endDateInput.value) {
-            const nextYear = new Date();
-            nextYear.setFullYear(nextYear.getFullYear() + 1);
-            endDateInput.value = nextYear.toISOString().slice(0, 10);
-          }
-        }
-      }
-
-      if (durationLabel && durationInput) {
-        if (isNoMaturity) {
-          durationLabel.style.display = "none";
-          durationInput.removeAttribute("required");
-          durationInput.value = "0";
-        } else {
-          durationLabel.style.display = "";
-          durationInput.setAttribute("required", "");
-          if (Number(durationInput.value) <= 0) durationInput.value = "12";
-        }
-      }
-
-      if (type === "deposit") {
-        if (monthlyLabel) monthlyLabel.style.display = "none";
-        if (targetLabel) {
-          targetLabel.style.display = "";
-          targetLabel.childNodes[0].nodeValue = "총 예치 원금 (KRW)\n";
-        }
-      } else if (type === "housing") {
-        if (monthlyLabel) {
-          monthlyLabel.style.display = "";
-          monthlyLabel.childNodes[0].nodeValue = "월 납입 금액 (선택)\n";
-        }
-        if (targetLabel) targetLabel.style.display = "none";
-      } else {
-        if (monthlyLabel) {
-          monthlyLabel.style.display = "";
-          monthlyLabel.childNodes[0].nodeValue = "월 납입 금액 (KRW)\n";
-        }
-        if (targetLabel) {
-          targetLabel.style.display = "";
-          targetLabel.childNodes[0].nodeValue = "만기 목표 원금 (KRW)\n";
-        }
-      }
+      window.WealthSavingsDialogController.renderSavingTypeFields(app.$, type);
     }
 
     function calcLoanPreview() {
@@ -429,28 +336,25 @@
       const loanType = form.querySelector("[name='loan_type']")?.value || "minus";
       const owner = form.querySelector("[name='owner']")?.value || "모두";
       const currentLoanId = form.querySelector("[name='id']")?.value || "";
-      label.style.display = loanType === "minus" ? "" : "none";
-      if (loanType !== "minus") {
-        select.value = "";
-        return;
-      }
-
-      const previousValue = selectedValue !== null ? selectedValue : select.value;
-      const occupiedBankIds = new Set(
-        rawLoanAccounts
-          .filter(l => l.id !== currentLoanId && l.loan_type === "minus" && l.overdraft_bank_account_id)
-          .map(l => l.overdraft_bank_account_id)
-      );
-      const eligibleBanks = rawBankAccounts.filter(b =>
-        String(b.currency || "KRW").toUpperCase() === "KRW" &&
-        Number(b.balance || 0) >= 0 &&
-        (b.owner || "모두") === owner &&
-        !occupiedBankIds.has(b.id)
-      );
-      window.WealthBankAccountOptions.render(select, eligibleBanks, {
-        placeholder: "-- 자동 상계 사용 안 함 --",
+      window.WealthSavingsDialogController.renderLoanOverdraftBankOptions(label, select, {
+        visible: loanType === "minus",
+        selectedValue,
+        getOptions(previousValue) {
+          const occupiedBankIds = new Set(
+            rawLoanAccounts
+              .filter(l => l.id !== currentLoanId && l.loan_type === "minus" && l.overdraft_bank_account_id)
+              .map(l => l.overdraft_bank_account_id)
+          );
+          const eligibleBanks = rawBankAccounts.filter(b =>
+            String(b.currency || "KRW").toUpperCase() === "KRW" &&
+            Number(b.balance || 0) >= 0 &&
+            (b.owner || "모두") === owner &&
+            !occupiedBankIds.has(b.id)
+          );
+          const value = eligibleBanks.some(b => b.id === previousValue) ? previousValue : "";
+          return { banks: eligibleBanks, value };
+        },
       });
-      select.value = eligibleBanks.some(b => b.id === previousValue) ? previousValue : "";
     }
 
     function openLoanAccountDialog(loan = null) {

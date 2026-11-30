@@ -65,6 +65,13 @@
       if ($("#prevMaturityTotal")) $("#prevMaturityTotal").textContent = `₩${number(maturity, 0)}`;
     }
 
+    function updateBankMinusPreview(visible, getPreview) {
+      const previewBox = $("#bankMinusPreviewBox");
+      if (!previewBox) return;
+      previewBox.style.display = visible ? "flex" : "none";
+      if (visible) renderBankMinusPreview(getPreview());
+    }
+
     function renderBankMinusPreview({ debt, monthlyInt, utilPercent, limitInput }) {
       const intEl = $("#bankMinusMonthlyInterest");
       const utilEl = $("#bankMinusUtilPercent");
@@ -379,7 +386,7 @@
     }
     }
 
-    return Object.freeze({ updateSummary, renderSavings, renderBanks, renderLoans, renderSavingPreview, renderBankMinusPreview, renderLoanPreview });
+    return Object.freeze({ updateSummary, renderSavings, renderBanks, renderLoans, renderSavingPreview, renderBankMinusPreview, updateBankMinusPreview, renderLoanPreview });
   }
   window.WealthBankingView = Object.freeze({ create });
 })();
