@@ -100,6 +100,7 @@ ALLOWED.update({
     'wealth-securities-account-list-controller.js',
     'wealth-securities-aux-dialog-controller.js',
     'wealth-banking-form-payload-model.js',
+    'wealth-banking-list-model.js',
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',
