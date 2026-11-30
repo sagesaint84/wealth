@@ -385,7 +385,10 @@
       app.$("#accountCashDialog")?.showModal();
     }
 
-    let accountCurrentYearlyList = [];
+    const securitiesDialog = window.WealthSecuritiesAccountDialogController.create(app, {
+      renderAccountYearlyFormRows, updateAccountTaxBenefitFields,
+    });
+    const { openAccountEditDialog, bindSecuritiesYearlyForm, resetAddAccountYearlyBtn, setEditingAccountYearlyBtn, handleAddAccountYearly } = securitiesDialog;
 
     function renderAccountYearlyFormRows(form = document.getElementById("accountEditForm")) {
       const container = form?.querySelector("#accountYearlyList");
@@ -399,6 +402,7 @@
       let cumulativeDeposit = 0;
 
       let rows = [];
+      const accountCurrentYearlyList = securitiesDialog.getYearlyEntries();
       if (accountCurrentYearlyList?.length) {
         // Sort descending by year
         accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
@@ -446,179 +450,6 @@
       }
     }
 
-    let editingAccountYearlyIndex = null;
-
-    function resetAddAccountYearlyBtn() {
-      app.accountYearlyView.renderYearlyButton(document.getElementById("addAccountYearlyBtn"), { editing: false });
-    }
-
-    function setEditingAccountYearlyBtn(yr) {
-      app.accountYearlyView.renderYearlyButton(document.getElementById("addAccountYearlyBtn"), { editing: true, year: yr });
-    }
-
-    function handleAddAccountYearly() {
-      const editForm = document.getElementById("accountEditForm");
-      const yrInput = editForm?.querySelector(".pension-entry-year") || document.getElementById("accountInputYear");
-      const depInput = editForm?.querySelector(".pension-annual-deposit") || document.getElementById("accountInputDeposit");
-      const dedInput = editForm?.querySelector(".pension-tax-deductible") || document.getElementById("accountInputDeductible");
-      const incInput = editForm?.querySelector(".pension-income-level") || document.getElementById("accountInputIncomeLevel");
-
-      const rawYr = (yrInput?.value || "").trim();
-      const yr = app.normalizeYear(rawYr);
-      const dep = Number(depInput?.value) || 0;
-      const isDed = dedInput ? dedInput.value !== "false" : true;
-      const incLvl = incInput?.value || "low";
-
-      if (!yr) {
-        alert("연도를 올바르게 입력해 주세요 (예: 2024 또는 24년).");
-        yrInput?.focus();
-        return;
-      }
-      if (dep < 0) {
-        alert("납입액을 0원 이상 입력해 주세요.");
-        depInput?.focus();
-        return;
-      }
-
-      // 상단 입력창에도 정규화된 4자리 연도로 표시
-      if (yrInput) yrInput.value = yr;
-
-      if (editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex]) {
-        const oldYr = accountCurrentYearlyList[editingAccountYearlyIndex].year;
-        accountCurrentYearlyList[editingAccountYearlyIndex].year = yr;
-        accountCurrentYearlyList[editingAccountYearlyIndex].deposit = dep;
-        accountCurrentYearlyList[editingAccountYearlyIndex].is_deductible = isDed;
-        accountCurrentYearlyList[editingAccountYearlyIndex].income_level = incLvl;
-        editingAccountYearlyIndex = null;
-        resetAddAccountYearlyBtn();
-        app.toast(`[${oldYr}년 ➔ ${yr}년 ₩${app.number(dep, 0)}] 수정이 반영되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
-      } else {
-        // 기존 연도 확인 (있으면 갱신, 없으면 추가)
-        const existingIdx = accountCurrentYearlyList.findIndex(y => app.normalizeYear(y.year) === yr);
-        if (existingIdx >= 0) {
-          accountCurrentYearlyList[existingIdx].year = yr;
-          accountCurrentYearlyList[existingIdx].deposit = dep;
-          accountCurrentYearlyList[existingIdx].is_deductible = isDed;
-          accountCurrentYearlyList[existingIdx].income_level = incLvl;
-          app.toast(`[${yr}년 ₩${app.number(dep, 0)}] 이력이 반영되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
-        } else {
-          accountCurrentYearlyList.push({
-            year: yr,
-            deposit: dep,
-            is_deductible: isDed,
-            income_level: incLvl
-          });
-          app.toast(`[${yr}년 ₩${app.number(dep, 0)}] 이력이 목록에 추가되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
-        }
-      }
-
-      // 연도 내림차순 정렬 후 렌더링
-      accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-      renderAccountYearlyFormRows(editForm);
-      updateAccountTaxBenefitFields(editForm);
-      app.refreshDialogKoreanHints(editForm);
-    }
-
-
-    let currentEditingAccountId = null;
-
-    function openAccountEditDialog(account) {
-      const form = app.$("#accountEditForm");
-      if (!form || !account) return;
-      form.reset();
-      editingAccountYearlyIndex = null;
-      resetAddAccountYearlyBtn();
-      currentEditingAccountId = account.id;
-      form.removeAttribute("data-account-id");
-      form.removeAttribute("data-account-edit-id");
-      delete form.dataset.accountId;
-      delete form.dataset.accountEditId;
-      let idInput = form.querySelector("[name='id']");
-      if (!idInput) {
-        idInput = document.createElement("input");
-        idInput.type = "hidden";
-        idInput.name = "id";
-        form.prepend(idInput);
-      }
-      idInput.value = account.id;
-      form.broker.value = account.broker || "";
-      form.name.value = account.name || "";
-      if (form.account_no) form.account_no.value = account.account_no || "";
-      if (form.owner) form.owner.value = account.owner || "모두";
-      if (form.cash_krw) form.cash_krw.value = account.cash_krw || "";
-      if (form.cash_usd) form.cash_usd.value = account.cash_usd || "";
-
-      const aName = (account.name || "").toLowerCase();
-      const aType = account.account_type || (aName.includes("연금") ? "pension_savings" : (aName.includes("irp") ? "irp" : (aName.includes("isa") ? "isa" : "general")));
-      const typeSelect = form.querySelector(".account-type-select");
-      if (typeSelect) typeSelect.value = aType;
-
-      const isTaxDeductible = app.isAccountTaxDeductible(account);
-      const dedSel = form.querySelector(".pension-tax-deductible");
-      if (dedSel) dedSel.value = isTaxDeductible ? "true" : "false";
-
-      const incomeLvl = form.querySelector(".pension-income-level");
-      const acctIncomeLvl = account.income_level || "low";
-      if (incomeLvl) incomeLvl.value = acctIncomeLvl;
-      const annualDep = form.querySelector(".pension-annual-deposit");
-      if (annualDep) annualDep.value = (account.annual_deposit !== undefined && account.annual_deposit !== null && account.annual_deposit !== "") ? account.annual_deposit : "";
-      const isaTr = form.querySelector(".pension-isa-transfer");
-      if (isaTr) isaTr.value = (account.isa_transfer_amount !== undefined && account.isa_transfer_amount !== null && account.isa_transfer_amount !== "") ? account.isa_transfer_amount : "";
-      const isaYear = form.querySelector(".pension-isa-year");
-      if (isaYear) isaYear.value = account.isa_transfer_year || "2026";
-
-      accountCurrentYearlyList = Array.isArray(account.yearly_contributions)
-        ? JSON.parse(JSON.stringify(account.yearly_contributions))
-        : [];
-
-      const curYrStr = String(new Date().getFullYear());
-      const acctAnnualDep = Number(account.annual_deposit) || 0;
-      if ((aType === "pension_savings" || aType === "irp") && accountCurrentYearlyList.length === 0 && acctAnnualDep > 0) {
-        accountCurrentYearlyList.push({
-          year: curYrStr,
-          deposit: acctAnnualDep,
-          is_deductible: isTaxDeductible,
-          income_level: acctIncomeLvl
-        });
-      }
-
-      // Sort descending by year
-      accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-
-      // If account has an income_level, fill it in for yearly items that don't have one
-      if (account.income_level) {
-        accountCurrentYearlyList.forEach(item => {
-          if (!item.income_level) item.income_level = acctIncomeLvl;
-        });
-      }
-
-      // Set top input year & values
-      const yrInput = form.querySelector(".pension-entry-year");
-      if (yrInput) {
-        if (accountCurrentYearlyList.length > 0) {
-          const topItem = accountCurrentYearlyList[0];
-          yrInput.value = topItem.year || curYrStr;
-          if (annualDep) {
-            annualDep.value = (topItem.deposit !== undefined && topItem.deposit !== null) ? topItem.deposit : (account.annual_deposit || "");
-          }
-          if (dedSel && topItem.is_deductible !== undefined) {
-            dedSel.value = (topItem.is_deductible !== false && String(topItem.is_deductible) !== "false") ? "true" : "false";
-          }
-          if (incomeLvl) {
-            incomeLvl.value = topItem.income_level || acctIncomeLvl;
-          }
-        } else {
-          yrInput.value = curYrStr;
-          if (annualDep) annualDep.value = (account.annual_deposit && account.annual_deposit > 0) ? account.annual_deposit : "";
-        }
-      }
-
-      updateAccountTaxBenefitFields(form);
-      renderAccountYearlyFormRows(form);
-      app.refreshDialogKoreanHints(app.$("#accountEditDialog"));
-      app.$("#accountEditDialog")?.showModal();
-    }
-
     let isSavingAccount = false;
 
     async function saveEditAccount() {
@@ -630,7 +461,7 @@
       if (saveBtn) app.busy(saveBtn, true);
 
       try {
-        const accountId = form.querySelector("[name='id']")?.value || currentEditingAccountId || form.dataset.accountId || form.getAttribute("data-account-id");
+        const accountId = form.querySelector("[name='id']")?.value || securitiesDialog.getAccountId() || form.dataset.accountId || form.getAttribute("data-account-id");
         if (!accountId) {
           alert("계좌 식별자(ID)를 찾을 수 없습니다. 다시 시도해 주세요.");
           return;
@@ -657,6 +488,8 @@
 
         // 만약 특정 연도 항목을 [수정] 모드로 변경 중인 상태에서 바로 [저장]을 누른 경우
         let editingIndexApplied = false;
+        const editingAccountYearlyIndex = securitiesDialog.getEditingIndex();
+        const accountCurrentYearlyList = securitiesDialog.getYearlyEntries();
         if (editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex]) {
           const rawYr = (form.querySelector(".pension-entry-year")?.value || "").trim();
           const normYr = app.normalizeYear(rawYr) || accountCurrentYearlyList[editingAccountYearlyIndex].year;
@@ -664,8 +497,7 @@
           accountCurrentYearlyList[editingAccountYearlyIndex].deposit = annual_deposit;
           accountCurrentYearlyList[editingAccountYearlyIndex].is_deductible = isDeductible;
           accountCurrentYearlyList[editingAccountYearlyIndex].income_level = income_level;
-          editingAccountYearlyIndex = null;
-          resetAddAccountYearlyBtn();
+          securitiesDialog.resetEditingMode();
           editingIndexApplied = true;
         }
 
@@ -721,8 +553,8 @@
           annual_deposit = 0;
         }
 
-        // 전역 상태 동기화
-        accountCurrentYearlyList = JSON.parse(JSON.stringify(yearly_contributions));
+        // 편집 상태 동기화
+        securitiesDialog.replaceYearlyEntries(JSON.parse(JSON.stringify(yearly_contributions)));
 
         // 1. 메모리 데이터 즉시 갱신 (Optimistic Update)
         const updateAcctInMemory = (acctObj) => {
@@ -963,6 +795,7 @@
           f.addEventListener("change", (e) => {
             if (e.target && e.target.matches(".pension-income-level")) {
               const newInc = e.target.value || "low";
+              const accountCurrentYearlyList = securitiesDialog.getYearlyEntries();
               if (id === "accountEditForm" && accountCurrentYearlyList && accountCurrentYearlyList.length > 0) {
                 accountCurrentYearlyList.forEach(item => {
                   item.income_level = newInc;
@@ -1168,105 +1001,6 @@
         confirmMessage: '이 은행 계좌를 삭제하시겠습니까?',
         request: () => app.api(`/api/bank-accounts/${bid}`, { method: 'DELETE' }),
         successMessage: '은행 계좌가 삭제되었습니다.',
-      });
-    }
-
-    function bindSecuritiesYearlyForm() {
-      // 연금/IRP 연도별 이력 관리 이벤트 (상단 입력값 -> 하단 이력에 추가/갱신)
-      document.getElementById("addAccountYearlyBtn")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        handleAddAccountYearly();
-      });
-
-      // 연도 입력창 변경 시 해당 연도 기존 이력 데이터 자동 로드 및 정규화
-      document.getElementById("accountInputYear")?.addEventListener("change", (e) => {
-        const rawYr = (e.target.value || "").trim();
-        const yr = app.normalizeYear(rawYr);
-        if (!yr) return;
-        e.target.value = yr;
-        const match = accountCurrentYearlyList.find(y => app.normalizeYear(y.year) === yr);
-        const editForm = document.getElementById("accountEditForm");
-        if (!editForm) return;
-        const depInput = editForm.querySelector(".pension-annual-deposit");
-        const dedInput = editForm.querySelector(".pension-tax-deductible");
-        const incInput = editForm.querySelector(".pension-income-level");
-        if (match) {
-          if (depInput) depInput.value = (match.deposit !== undefined && match.deposit !== null) ? match.deposit : "";
-          if (dedInput) dedInput.value = match.is_deductible !== false ? "true" : "false";
-          if (incInput && match.income_level) incInput.value = match.income_level;
-        }
-        updateAccountTaxBenefitFields(editForm);
-        app.refreshDialogKoreanHints(editForm);
-      });
-
-      document.getElementById("accountInputYear")?.addEventListener("blur", (e) => {
-        const norm = app.normalizeYear(e.target.value);
-        if (norm) e.target.value = norm;
-      });
-
-      document.getElementById("accountYearlyList")?.addEventListener("click", (e) => {
-        const delBtn = e.target.closest(".account-yearly-del-btn");
-        if (delBtn) {
-          const idx = Number(delBtn.dataset.index);
-          if (!isNaN(idx) && accountCurrentYearlyList[idx]) {
-            const removedYr = accountCurrentYearlyList[idx].year;
-            accountCurrentYearlyList.splice(idx, 1);
-            if (editingAccountYearlyIndex === idx) {
-              editingAccountYearlyIndex = null;
-              resetAddAccountYearlyBtn();
-            } else if (editingAccountYearlyIndex !== null && editingAccountYearlyIndex > idx) {
-              editingAccountYearlyIndex--;
-            }
-            renderAccountYearlyFormRows();
-            app.toast(`${removedYr}년 이력이 삭제되었습니다.`);
-
-            // 상단 입력창이 삭제된 연도를 가리키고 있었다면 초기화하여 저장 시 부활 방지
-            const editForm = document.getElementById("accountEditForm");
-            const yrInput = editForm?.querySelector(".pension-entry-year");
-            const depInput = editForm?.querySelector(".pension-annual-deposit");
-            if (yrInput && app.normalizeYear(yrInput.value) === app.normalizeYear(removedYr)) {
-              if (accountCurrentYearlyList.length > 0) {
-                yrInput.value = accountCurrentYearlyList[0].year;
-                if (depInput) depInput.value = accountCurrentYearlyList[0].deposit || "";
-              } else {
-                yrInput.value = String(new Date().getFullYear());
-                if (depInput) depInput.value = "";
-              }
-              app.refreshDialogKoreanHints(editForm);
-              updateAccountTaxBenefitFields(editForm);
-            }
-          }
-          return;
-        }
-
-        const editBtn = e.target.closest(".account-yearly-edit-btn") || e.target.closest(".account-yearly-card");
-        if (editBtn) {
-          const idx = Number(editBtn.dataset.index);
-          const item = accountCurrentYearlyList[idx];
-          if (item) {
-            editingAccountYearlyIndex = idx;
-            const editForm = document.getElementById("accountEditForm");
-            const yrInput = editForm?.querySelector(".pension-entry-year") || document.getElementById("accountInputYear");
-            const depInput = editForm?.querySelector(".pension-annual-deposit") || document.getElementById("accountInputDeposit");
-            const dedInput = editForm?.querySelector(".pension-tax-deductible") || document.getElementById("accountInputDeductible");
-            const incInput = editForm?.querySelector(".pension-income-level") || document.getElementById("accountInputIncomeLevel");
-
-            if (yrInput) yrInput.value = item.year || "";
-            if (depInput) {
-              depInput.value = item.deposit || "";
-              app.refreshDialogKoreanHints(app.$("#accountEditDialog"));
-              depInput.focus();
-              depInput.select();
-            }
-            if (dedInput) dedInput.value = (item.is_deductible !== false && String(item.is_deductible) !== "false") ? "true" : "false";
-            if (incInput) incInput.value = item.income_level || "low";
-
-            setEditingAccountYearlyBtn(item.year || "");
-            updateAccountTaxBenefitFields(editForm);
-            app.toast(`[${item.year}년] 수정 모드: 연도나 납입액을 변경한 후 [수정 반영] 또는 하단 [저장]을 눌러주세요.`);
-          }
-          return;
-        }
       });
     }
 
