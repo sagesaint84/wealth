@@ -387,8 +387,12 @@
 
     const securitiesDialog = window.WealthSecuritiesAccountDialogController.create(app, {
       renderAccountYearlyFormRows, updateAccountTaxBenefitFields,
+      onSaveEdit: saveEditAccount, onSaveAdd: saveNewAccount,
     });
-    const { openAccountEditDialog, bindSecuritiesYearlyForm, resetAddAccountYearlyBtn, setEditingAccountYearlyBtn, handleAddAccountYearly } = securitiesDialog;
+    const {
+      openAccountAddDialog, openAccountEditDialog, bindSaveButtons, bindSecuritiesTaxPreview,
+      bindSecuritiesYearlyForm, resetAddAccountYearlyBtn, setEditingAccountYearlyBtn, handleAddAccountYearly,
+    } = securitiesDialog;
 
     function renderAccountYearlyFormRows(form = document.getElementById("accountEditForm")) {
       const container = form?.querySelector("#accountYearlyList");
@@ -784,31 +788,6 @@
       }
     }
 
-    function bindSecuritiesTaxPreview() {
-      ["accountAddForm", "accountEditForm"].forEach(id => {
-        const f = document.getElementById(id);
-        if (f) {
-          f.addEventListener("input", (e) => {
-            // Income-level changes refresh after any yearly rows are updated.
-            if (!e.target.matches("select.pension-income-level")) updateAccountTaxBenefitFields(f);
-          });
-          f.addEventListener("change", (e) => {
-            if (e.target && e.target.matches(".pension-income-level")) {
-              const newInc = e.target.value || "low";
-              const accountCurrentYearlyList = securitiesDialog.getYearlyEntries();
-              if (id === "accountEditForm" && accountCurrentYearlyList && accountCurrentYearlyList.length > 0) {
-                accountCurrentYearlyList.forEach(item => {
-                  item.income_level = newInc;
-                });
-                renderAccountYearlyFormRows(f);
-              }
-            }
-            updateAccountTaxBenefitFields(f);
-          });
-        }
-      });
-    }
-
     function bindLoanForm() {
       const loanForm = app.$("#loanAccountForm");
       if (loanForm) {
@@ -905,42 +884,6 @@
           await app.action(delBtn, () => app.api(`/api/accounts/${delBtn.dataset.accountDelId}`, { method: "DELETE" }));
         }
       });
-    }
-
-    function bindSaveButtons() {
-      document.getElementById("accountEditSaveBtn")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        saveEditAccount();
-      });
-      document.getElementById("accountAddSaveBtn")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        saveNewAccount();
-      });
-
-      app.$("#accountEditForm")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.target.closest("textarea")) {
-          e.preventDefault();
-          saveEditAccount();
-        }
-      });
-      app.$("#accountAddForm")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.target.closest("textarea")) {
-          e.preventDefault();
-          saveNewAccount();
-        }
-      });
-    }
-
-    function openAccountAddDialog() {
-      const form = document.getElementById("accountAddForm");
-      if (form) {
-        form.reset();
-        const ownerSelect = form.querySelector("[name='owner']");
-        if (ownerSelect && app.currentOwner !== "모두") {
-          ownerSelect.value = app.currentOwner;
-        }
-      }
-      document.getElementById("accountAddDialog")?.showModal();
     }
 
     function editAccountFromRow(e, acctEditBtn) {

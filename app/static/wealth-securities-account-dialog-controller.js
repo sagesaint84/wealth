@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  function create(app, { renderAccountYearlyFormRows, updateAccountTaxBenefitFields }) {
+  function create(app, { renderAccountYearlyFormRows, updateAccountTaxBenefitFields, onSaveEdit, onSaveAdd }) {
     let accountCurrentYearlyList = [];
     let editingAccountYearlyIndex = null;
 
@@ -275,7 +275,70 @@
       });
     }
 
+    function openAccountAddDialog() {
+      const form = document.getElementById("accountAddForm");
+      if (form) {
+        form.reset();
+        const ownerSelect = form.querySelector("[name='owner']");
+        if (ownerSelect && app.currentOwner !== "모두") {
+          ownerSelect.value = app.currentOwner;
+        }
+      }
+      document.getElementById("accountAddDialog")?.showModal();
+    }
+
+    function bindSaveButtons() {
+      document.getElementById("accountEditSaveBtn")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        onSaveEdit();
+      });
+      document.getElementById("accountAddSaveBtn")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        onSaveAdd();
+      });
+
+      app.$("#accountEditForm")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.target.closest("textarea")) {
+          e.preventDefault();
+          onSaveEdit();
+        }
+      });
+      app.$("#accountAddForm")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.target.closest("textarea")) {
+          e.preventDefault();
+          onSaveAdd();
+        }
+      });
+    }
+
+    function bindSecuritiesTaxPreview() {
+      ["accountAddForm", "accountEditForm"].forEach(id => {
+        const f = document.getElementById(id);
+        if (f) {
+          f.addEventListener("input", (e) => {
+            // Income-level changes refresh after any yearly rows are updated.
+            if (!e.target.matches("select.pension-income-level")) updateAccountTaxBenefitFields(f);
+          });
+          f.addEventListener("change", (e) => {
+            if (e.target && e.target.matches(".pension-income-level")) {
+              const newInc = e.target.value || "low";
+              if (id === "accountEditForm" && accountCurrentYearlyList && accountCurrentYearlyList.length > 0) {
+                accountCurrentYearlyList.forEach(item => {
+                  item.income_level = newInc;
+                });
+                renderAccountYearlyFormRows(f);
+              }
+            }
+            updateAccountTaxBenefitFields(f);
+          });
+        }
+      });
+    }
+
     return Object.freeze({
+      openAccountAddDialog,
+      bindSaveButtons,
+      bindSecuritiesTaxPreview,
       openAccountEditDialog,
       bindSecuritiesYearlyForm,
       resetAddAccountYearlyBtn,
