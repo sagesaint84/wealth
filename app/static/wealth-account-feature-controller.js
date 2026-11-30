@@ -705,8 +705,7 @@
           savingForm, updateSavingTypeFields, calcSavingInterestPreview,
         });
 
-        savingForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
+        window.WealthSavingsDialogController.bindFormSubmit(savingForm, async (savingForm) => {
           const fd = new FormData(savingForm);
           const isNoMaturity = fd.get("saving_type") === "housing" || Boolean(app.$("#savingNoMaturityCheck")?.checked);
           const payload = {
@@ -746,8 +745,7 @@
 
       const bankForm = app.$("#bankAccountForm");
       if (bankForm) {
-        bankForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
+        window.WealthSavingsDialogController.bindFormSubmit(bankForm, async (bankForm) => {
           const fd = new FormData(bankForm);
           const payload = {
             id: fd.get("id") || undefined,
@@ -782,8 +780,7 @@
     function bindLoanForm() {
       const loanForm = app.$("#loanAccountForm");
       if (loanForm) {
-        loanForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
+        window.WealthSavingsDialogController.bindFormSubmit(loanForm, async (loanForm) => {
           const fd = new FormData(loanForm);
           const payload = {
             id: fd.get("id") || undefined,

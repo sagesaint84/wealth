@@ -300,9 +300,16 @@
     select.value = value;
   }
 
+  function bindFormSubmit(form, onSubmit) {
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      await onSubmit(event.currentTarget);
+    });
+  }
+
   window.WealthSavingsDialogController = {
     openBank, openSaving, openLoan, openCategory, bindCategorySwitchers,
-    bindSavingInputs, bindBankInputs, bindLoanInputs,
+    bindFormSubmit, bindSavingInputs, bindBankInputs, bindLoanInputs,
     renderSavingAutoContributionFields, renderSavingTypeFields, renderLoanOverdraftBankOptions,
   };
 })();
