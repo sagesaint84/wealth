@@ -229,24 +229,18 @@
     }
 
     function calcSavingInterestPreview() {
-      const type = app.$("#savingTypeSelect")?.value || "deposit";
-      const months = Number(app.$("#savingDurationMonths")?.value) || 12;
-      const rate = (Number(app.$("#savingInterestRate")?.value) || 0) / 100;
-      const taxType = app.$("#savingTaxType")?.value || "normal";
+      const { type, months, rate, taxType, targetAmount, curPaid, monthly } = window.WealthSavingsDialogController.readSavingPreviewInputs(app.$);
 
       let principal = 0;
       let preTax = 0;
 
       if (type === "deposit") {
-        principal = Number(app.$("#savingTargetAmount")?.value) || 0;
+        principal = targetAmount;
         preTax = principal * rate * (months / 12);
       } else if (type === "housing") {
-        const curPaid = Number(app.$("#savingCurrentPaid")?.value) || 0;
-        const monthly = Number(app.$("#savingMonthlyAmount")?.value) || 0;
         principal = curPaid > 0 ? curPaid : monthly;
         preTax = principal * rate;
       } else {
-        const monthly = Number(app.$("#savingMonthlyAmount")?.value) || 0;
         principal = monthly * months;
         preTax = monthly * rate * (months * (months + 1) / 24);
       }
@@ -263,9 +257,7 @@
     }
 
     function calcBankMinusPreview() {
-      const balInput = Number(app.$("#bankBalanceInput")?.value || 0);
-      const limitInput = Number(app.$("#bankLimitAmount")?.value || 0);
-      const rateInput = Number(app.$("#bankInterestRate")?.value || 0);
+      const { balInput, limitInput, rateInput } = window.WealthSavingsDialogController.readBankMinusPreviewInputs(app.$);
 
       const isMinus = balInput < 0;
       bankingView.updateBankMinusPreview(isMinus || limitInput > 0 || rateInput > 0, () => {
@@ -309,9 +301,7 @@
     }
 
     function calcLoanPreview() {
-      const curBal = Number(document.getElementById('loanCurrentBalance')?.value) || 0;
-      const rate = Number(document.getElementById('loanInterestRate')?.value) || 0;
-      const repayType = document.getElementById('loanRepaymentType')?.value || 'bullet';
+      const { curBal, rate, repayType } = window.WealthSavingsDialogController.readLoanPreviewInputs();
 
       const monthlyRate = (rate / 100) / 12;
       const monthlyInterest = Math.round(curBal * monthlyRate);
