@@ -300,6 +300,39 @@
     select.value = value;
   }
 
+  function readSavingPreviewInputs($) {
+    const type = $("#savingTypeSelect")?.value || "deposit";
+    const months = Number($("#savingDurationMonths")?.value) || 12;
+    const rate = (Number($("#savingInterestRate")?.value) || 0) / 100;
+    const taxType = $("#savingTaxType")?.value || "normal";
+
+    if (type === "deposit") {
+      const targetAmount = Number($("#savingTargetAmount")?.value) || 0;
+      return { type, months, rate, taxType, targetAmount };
+    }
+    if (type === "housing") {
+      const curPaid = Number($("#savingCurrentPaid")?.value) || 0;
+      const monthly = Number($("#savingMonthlyAmount")?.value) || 0;
+      return { type, months, rate, taxType, curPaid, monthly };
+    }
+    const monthly = Number($("#savingMonthlyAmount")?.value) || 0;
+    return { type, months, rate, taxType, monthly };
+  }
+
+  function readBankMinusPreviewInputs($) {
+    const balInput = Number($("#bankBalanceInput")?.value || 0);
+    const limitInput = Number($("#bankLimitAmount")?.value || 0);
+    const rateInput = Number($("#bankInterestRate")?.value || 0);
+    return { balInput, limitInput, rateInput };
+  }
+
+  function readLoanPreviewInputs() {
+    const curBal = Number(document.getElementById('loanCurrentBalance')?.value) || 0;
+    const rate = Number(document.getElementById('loanInterestRate')?.value) || 0;
+    const repayType = document.getElementById('loanRepaymentType')?.value || 'bullet';
+    return { curBal, rate, repayType };
+  }
+
   function bindFormSubmit(form, onSubmit) {
     form?.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -310,6 +343,7 @@
   window.WealthSavingsDialogController = {
     openBank, openSaving, openLoan, openCategory, bindCategorySwitchers,
     bindFormSubmit, bindSavingInputs, bindBankInputs, bindLoanInputs,
+    readSavingPreviewInputs, readBankMinusPreviewInputs, readLoanPreviewInputs,
     renderSavingAutoContributionFields, renderSavingTypeFields, renderLoanOverdraftBankOptions,
   };
 })();
