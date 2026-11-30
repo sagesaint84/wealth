@@ -454,15 +454,14 @@
       }
     }
 
-    let isSavingAccount = false;
+    const editSaveGuard = window.WealthOperationFeedback.createSaveGuard(app);
 
     async function saveEditAccount() {
-      if (isSavingAccount) return;
+      if (editSaveGuard.pending) return;
       const form = document.getElementById("accountEditForm");
       if (!form) return;
       const saveBtn = document.getElementById("accountEditSaveBtn");
-      isSavingAccount = true;
-      if (saveBtn) app.busy(saveBtn, true);
+      editSaveGuard.start(saveBtn);
 
       try {
         const accountId = form.querySelector("[name='id']")?.value || securitiesDialog.getAccountId() || form.dataset.accountId || form.getAttribute("data-account-id");
@@ -627,15 +626,14 @@
         app.toast(err.message || String(err), true);
         await app.loadDashboard();
       } finally {
-        isSavingAccount = false;
-        if (saveBtn) app.busy(saveBtn, false);
+        editSaveGuard.finish(saveBtn);
       }
     }
 
-    let isSavingNewAccount = false;
+    const newSaveGuard = window.WealthOperationFeedback.createSaveGuard(app);
 
     async function saveNewAccount() {
-      if (isSavingNewAccount) return;
+      if (newSaveGuard.pending) return;
       const form = document.getElementById("accountAddForm");
       if (!form) return;
       const broker = (form.querySelector("[name='broker']")?.value || "").trim();
@@ -657,8 +655,7 @@
       }
 
       const saveBtn = document.getElementById("accountAddSaveBtn");
-      isSavingNewAccount = true;
-      if (saveBtn) app.busy(saveBtn, true);
+      newSaveGuard.start(saveBtn);
 
       try {
         const res = await app.api("/api/accounts", {
@@ -695,8 +692,7 @@
         alert(`계좌 추가 중 오류가 발생했습니다: ${err.message}`);
         app.toast(err.message, true);
       } finally {
-        isSavingNewAccount = false;
-        if (saveBtn) app.busy(saveBtn, false);
+        newSaveGuard.finish(saveBtn);
       }
     }
 

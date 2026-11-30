@@ -82,5 +82,21 @@
     container.replaceChildren(empty);
   }
 
-  window.WealthOperationFeedback = Object.freeze({ create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError, confirmAndDelete });
+  function createSaveGuard(app) {
+    let pending = false;
+
+    return Object.freeze({
+      get pending() { return pending; },
+      start(button) {
+        pending = true;
+        if (button) app.busy(button, true);
+      },
+      finish(button) {
+        pending = false;
+        if (button) app.busy(button, false);
+      },
+    });
+  }
+
+  window.WealthOperationFeedback = Object.freeze({ createSaveGuard, create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError, confirmAndDelete });
 })();
