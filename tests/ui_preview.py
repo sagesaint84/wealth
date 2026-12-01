@@ -103,6 +103,7 @@ ALLOWED.update({
     'wealth-banking-list-model.js',
     'wealth-banking-account-actions.js',
     'wealth-securities-account-list-model.js',
+    'wealth-securities-tax-display-model.js',
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',

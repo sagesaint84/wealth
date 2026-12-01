@@ -222,32 +222,10 @@
 
       const accType = form.querySelector(".account-type-select")?.value || "pension_savings";
       const defaultIncomeLvl = form.querySelector(".pension-income-level")?.value || "low";
-      const baseLimit = accType === "pension_savings" ? 6000000 : 9000000;
-
-      let cumulativeSaved = 0;
-      let cumulativeDeposit = 0;
-
-      let rows = [];
       const accountCurrentYearlyList = securitiesDialog.getYearlyEntries();
-      if (accountCurrentYearlyList?.length) {
-        // Sort descending by year
-        accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-
-        rows = accountCurrentYearlyList.map((yc, idx) => {
-          const yr = String(yc.year || "").trim();
-          const dep = Number(yc.deposit || 0);
-          const isDed = yc.is_deductible !== false && String(yc.is_deductible) !== "false";
-          const incLvl = yc.income_level || defaultIncomeLvl;
-          const rate = incLvl === "high" ? 13.2 : 16.5;
-          const target = isDed ? Math.min(dep, baseLimit) : 0;
-          const saved = isDed ? Math.floor(target * (rate / 100)) : 0;
-
-          cumulativeDeposit += dep;
-          if (isDed) cumulativeSaved += saved;
-
-          return { idx, yr, dep, isDed, rate, saved };
-        });
-      }
+      const { rows, cumulativeSaved, cumulativeDeposit } = window.WealthSecuritiesTaxDisplayModel.prepareYearlyRows(
+        accountCurrentYearlyList, { accType, defaultIncomeLvl },
+      );
 
       app.accountYearlyView.render(form, container, rows, { cumulativeSaved, cumulativeDeposit });
     }
@@ -263,16 +241,10 @@
         const annualDep = Number(form.querySelector(".pension-annual-deposit")?.value) || 0;
         const isaTr = Number(form.querySelector(".pension-isa-transfer")?.value) || 0;
         const incomeLvl = form.querySelector(".pension-income-level")?.value || "low";
-        const rate = incomeLvl === "low" ? 16.5 : 13.2;
-
-        const baseLimit = isDeductible ? (accType === "pension_savings" ? 6000000 : 9000000) : 0;
-        const baseTarget = Math.min(annualDep, baseLimit);
-        const isaTarget = Math.min(isaTr * 0.10, 3000000);
-        const totalTarget = baseTarget + isaTarget;
-        const totalRefund = Math.floor(totalTarget * (rate / 100));
-
-        const refund = isDeductible ? totalRefund : Math.floor(isaTarget * (rate / 100));
-        app.accountYearlyView.renderTaxBenefit(form, { isDeductible, isaTarget, annualDep, rate, refund });
+        const preview = window.WealthSecuritiesTaxDisplayModel.prepareTaxPreview({
+          accType, isDeductible, annualDep, isaTr, incomeLvl,
+        });
+        app.accountYearlyView.renderTaxBenefit(form, preview);
       }
     }
 
