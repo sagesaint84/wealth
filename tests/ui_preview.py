@@ -105,6 +105,7 @@ ALLOWED.update({
     'wealth-securities-account-list-model.js',
     'wealth-securities-tax-display-model.js',
     'wealth-securities-account-save-controller.js',
+    'wealth-securities-account-actions.js',
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',
