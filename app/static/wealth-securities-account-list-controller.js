@@ -1,8 +1,26 @@
-/* Securities account list event delegation and current account lookup. */
+/* Securities account list rendering, event delegation, and current account lookup. */
 (() => {
   "use strict";
 
   function create(app, { onToggleTax, onOpenCash, onDeleteAccount, onEditAccount }) {
+    const securitiesAccountsView = window.WealthSecuritiesAccountsView.create({
+      html: app.html, number: app.number, signClass: app.signClass, maskBrokerAccountNo: app.maskBrokerAccountNo, accountReorder: window.WealthAccountReorder,
+    });
+    function renderAccounts(items) {
+      const container = app.$("#accountList");
+      if (!container) return;
+      if (!items || !items.length) {
+        securitiesAccountsView.renderEmpty(container);
+        return;
+      }
+      const displayGroups = window.WealthSecuritiesAccountListModel.prepareGroups(items, {
+        calculateOwnerYearPensionTaxBenefits: (accounts) => app.calculateOwnerYearPensionTaxBenefits(accounts),
+        isAccountTaxDeductible: (account) => app.isAccountTaxDeductible(account),
+        readUsdRate: () => Number(app.dashboard?.fx_rates?.USD || app.dashboard?.summary?.usd_krw_rate || app.rawDashboard?.summary?.usd_krw_rate || 1400),
+      });
+      securitiesAccountsView.renderAccounts(container, displayGroups);
+    }
+
     function findAccount(id) {
       return (app.dashboard?.accounts || []).find(a => a.id === id)
         || (app.rawDashboard?.accounts || []).find(a => a.id === id);
@@ -40,7 +58,7 @@
       }
     }
 
-    return Object.freeze({ bindAccountList, editAccountFromRow });
+    return Object.freeze({ renderAccounts, bindAccountList, editAccountFromRow });
   }
 
   window.WealthSecuritiesAccountListController = Object.freeze({ create });

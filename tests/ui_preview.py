@@ -109,6 +109,7 @@ ALLOWED.update({
     'wealth-banking-form-controller.js',
     'wealth-banking-dialog-preview-controller.js',
     'wealth-banking-list-controller.js',
+    'wealth-securities-tax-form-controller.js',
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',
