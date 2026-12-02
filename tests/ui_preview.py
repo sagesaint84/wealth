@@ -49,6 +49,8 @@ ALLOWED.update({
     'wealth-ipo-application-controller.js',
     'wealth-ipo-applicant-account-controller.js',
     'wealth-ipo-detail-controller.js',
+    'wealth-ipo-market-controller.js',
+    'wealth-ipo-historical-controller.js',
     'wealth-ipo.js',
     'wealth-ledger-period-filter.js',
     'wealth-ledger-timeseries-history.js',
