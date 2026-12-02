@@ -83,261 +83,31 @@
   let currentRevision = 0;
   let familyMembers = ['아빠', '엄마', '자녀'];
   let userApplications = {};
-  let marketIpos = [];
-  let canonicalMarketIpos = [];
-  let marketSnapshotRevision = 0;
 
-  function setMarketIpos(items, { projection = false } = {}) {
-    marketIpos = Array.isArray(items) ? items : [];
-    if (!projection) {
-      canonicalMarketIpos = marketIpos;
-      marketSnapshotRevision += 1;
-      window.dispatchEvent(new CustomEvent('wealth:ipo-market-changed'));
-    }
-  }
-  let refreshInFlight = false;
-  let historicalImportInFlight = false;
-  let historicalImportTicket = null;
-  let historicalImportCanCommit = false;
+  const applicationSource = {
+    getIdentity: () => currentUserProfile?.id || currentUserProfile?.username,
+    get currentRevision() { return currentRevision; },
+    set currentRevision(revision) { currentRevision = revision; },
+    get userApplications() { return userApplications; },
+    set userApplications(applications) { userApplications = applications; },
+    set familyMembers(members) { familyMembers = members; },
+  };
+  const {
+    getMarketIpos, getCanonicalMarketIpos, setMarketIpos,
+    loadIpoSchedule, refreshIpoSchedule, setIpoScheduleExcluded, isRefreshInFlight,
+  } = window.WealthIpoMarketController.create({
+    source: applicationSource,
+    // The schedule and import controllers are read when a request runs.
+    renderIpoList: () => renderIpoList(),
+    isHistoricalImportInFlight: () => historical.isImportInFlight(),
+  });
+  window.setIpoScheduleExcluded = setIpoScheduleExcluded;
 
   const formatMoney = window.WealthFormat.formatMoney;
 
   function escapeHtml(str) {
     return window.WealthFormat.escapeOptionalHtml(str);
   }
-
-
-  function setHistoricalPreviewMessage(message) { return window.WealthIpoHistoricalPreviewView.renderMessage(message); }
-  function renderHistoricalImportPreview(payload) { return window.WealthIpoHistoricalPreviewView.render(payload); }
-  function setHistoricalImportBusy(busy, phase = '') {
-    historicalImportInFlight = busy;
-    const openButton = document.getElementById('ipoHistoricalImportBtn');
-    const previewButton = document.getElementById('ipoHistoricalPreviewBtn');
-    const commitButton = document.getElementById('ipoHistoricalCommitBtn');
-    const fileInput = document.getElementById('ipoHistoricalImportFile');
-
-    if (openButton) openButton.disabled = busy || refreshInFlight;
-    if (fileInput) fileInput.disabled = busy;
-
-    if (previewButton) {
-      previewButton.disabled = busy;
-      if (busy) {
-        previewButton.setAttribute('aria-busy', 'true');
-        previewButton.textContent = phase === 'preview' ? '조회 중…' : '미리보기';
-      } else {
-        previewButton.removeAttribute('aria-busy');
-        previewButton.textContent = '미리보기';
-      }
-    }
-
-    if (commitButton) {
-      commitButton.disabled = busy || !historicalImportCanCommit;
-      if (busy && phase === 'commit') {
-        commitButton.setAttribute('aria-busy', 'true');
-        commitButton.textContent = '반영 중…';
-      } else {
-        commitButton.removeAttribute('aria-busy');
-        commitButton.textContent = '확인 후 반영';
-      }
-    }
-  }
-
-  let marketLoaded = false;
-  let ipoLoadPending = null;
-
-  function loadIpoSchedule() {
-    if (ipoLoadPending) return ipoLoadPending;
-    const wrapper = document.getElementById('ipoListWrapper');
-    if (!wrapper) return Promise.resolve();
-    const revision = marketSnapshotRevision;
-
-    ipoLoadPending = (async () => {
-      try {
-        // 1. Fetch user applications and current revision
-        const appRes = await fetch('/api/ipo/applications');
-        if (appRes.ok) {
-          const appData = await appRes.json();
-          currentRevision = appData.revision || 0;
-          userApplications = appData.applications || {};
-          if (Array.isArray(appData.family_members) && appData.family_members.length > 0) {
-            familyMembers = appData.family_members;
-          }
-        }
-
-        // 2. Fetch canonical market IPO records
-        const marketData = await window.fetchJson('/api/ipo/market', marketLoaded ? { cache: 'no-store' } : {});
-        marketLoaded = true;
-        // A GET started before a successful refresh cannot replace its snapshot.
-        if (revision !== marketSnapshotRevision) return;
-        setMarketIpos(marketData.ipos);
-        renderIpoList();
-      } catch (err) {
-        if (revision !== marketSnapshotRevision) return;
-        console.error('Failed to load IPO data:', err);
-        wrapper.innerHTML = '<p class="empty-text" style="padding:24px;text-align:center;">공모주 데이터를 불러오는 중 오류가 발생했습니다.</p>';
-      }
-    })().finally(() => { ipoLoadPending = null; });
-    return ipoLoadPending;
-  }
-
-  async function refreshIpoSchedule() {
-    if (refreshInFlight || historicalImportInFlight) return;
-    const button = document.getElementById('ipoRefreshBtn');
-    const historicalButton = document.getElementById('ipoHistoricalImportBtn');
-    const wrapper = document.getElementById('ipoListWrapper');
-    refreshInFlight = true;
-    if (button) {
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      button.textContent = '갱신 중…';
-    }
-    if (historicalButton) historicalButton.disabled = true;
-    try {
-      const data = await window.fetchJson('/api/ipo/market/refresh', { method: 'POST' });
-      if (Array.isArray(data.market?.ipos)) {
-        setMarketIpos(data.market.ipos);
-        renderIpoList();
-        const calendar = window.WealthCalendar;
-        if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();
-      }
-      if (data.refresh?.status === 'partial' && wrapper) {
-        const message = document.createElement('p');
-        message.className = 'empty-text ipo-refresh-error';
-        message.textContent = 'Npay 일정을 일부만 확인했습니다. 확인하지 못한 일정은 기존 정보를 유지합니다.';
-        wrapper.prepend(message);
-      }
-    } catch (err) {
-      console.error('Failed to refresh IPO market data:', err);
-      if (wrapper) {
-        const message = document.createElement('p');
-        message.className = 'empty-text ipo-refresh-error';
-        message.dataset.ui = 'alert';
-        message.setAttribute('role', 'alert');
-        message.textContent = '공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.';
-        wrapper.prepend(message);
-      }
-    } finally {
-      refreshInFlight = false;
-      if (button) {
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
-        button.textContent = '새로고침';
-      }
-      if (historicalButton) historicalButton.disabled = false;
-    }
-  }
-
-  function openHistoricalImportDialog() {
-    if (refreshInFlight || historicalImportInFlight) return;
-    const dialog = document.getElementById('ipoHistoricalImportDialog');
-    const preview = document.getElementById('ipoHistoricalImportPreview');
-    const commit = document.getElementById('ipoHistoricalCommitBtn');
-    const input = document.getElementById('ipoHistoricalImportFile');
-    historicalImportTicket = null;
-    historicalImportCanCommit = false;
-    if (preview) preview.replaceChildren();
-    if (input) input.value = '';
-    if (commit) commit.disabled = true;
-    dialog?.showModal();
-  }
-
-  async function previewHistoricalImport() {
-    if (historicalImportInFlight || refreshInFlight) return;
-    const input = document.getElementById('ipoHistoricalImportFile');
-    const commit = document.getElementById('ipoHistoricalCommitBtn');
-    const file = input?.files?.[0];
-    if (!file) {
-      setHistoricalPreviewMessage('파일을 선택해 주세요.');
-      return;
-    }
-
-    historicalImportTicket = null;
-    historicalImportCanCommit = false;
-    if (commit) commit.disabled = true;
-
-    const data = new FormData();
-    data.append('file', file);
-    setHistoricalImportBusy(true, 'preview');
-
-    try {
-      const response = await fetch('/api/ipo/historical-import/preview', {
-        method: 'POST',
-        body: data,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload?.detail?.message || '미리보기에 실패했습니다.');
-      }
-
-      historicalImportTicket = payload.preview_ticket || null;
-      const s = payload.summary || {};
-      historicalImportCanCommit = Boolean(
-        historicalImportTicket && ((s.new || 0) + (s.enrichable || 0) > 0)
-      );
-      renderHistoricalImportPreview(payload);
-    } catch (err) {
-      historicalImportTicket = null;
-      historicalImportCanCommit = false;
-      setHistoricalPreviewMessage(err?.message || '미리보기에 실패했습니다.');
-    } finally {
-      setHistoricalImportBusy(false);
-    }
-  }
-
-  async function commitHistoricalImport() {
-    if (!historicalImportTicket || !historicalImportCanCommit || historicalImportInFlight || refreshInFlight) return;
-    const confirmed = window.confirm(
-      '미리보기에서 확인된 신규 및 안전하게 보완 가능한 과거 공모주만 반영합니다. 기존 값은 덮어쓰지 않습니다. 반영할까요?'
-    );
-    if (!confirmed) return;
-
-    setHistoricalImportBusy(true, 'commit');
-    try {
-      const response = await fetch('/api/ipo/historical-import/commit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preview_ticket: historicalImportTicket }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload?.detail?.message || '반영에 실패했습니다.');
-      }
-
-      if (Array.isArray(payload.market?.ipos)) setMarketIpos(payload.market.ipos);
-      historicalImportTicket = null;
-      historicalImportCanCommit = false;
-      schedule.setFilterGroup('LISTED');
-      schedule.setMonthExplicitlySelected(false);
-      schedule.setHistoryInitialized(false);
-      document.getElementById('ipoHistoricalImportDialog')?.close();
-      renderIpoList();
-    } catch (err) {
-      historicalImportTicket = null;
-      historicalImportCanCommit = false;
-      setHistoricalPreviewMessage(
-        `${err?.message || '반영에 실패했습니다.'} 다시 미리보기를 실행해 주세요.`
-      );
-    } finally {
-      setHistoricalImportBusy(false);
-    }
-  }
-
-
-  async function setIpoScheduleExcluded(ipoId, excluded) {
-    const latest = await fetch("/api/ipo/applications");
-    if (!latest.ok) throw new Error("표시 설정을 읽지 못했습니다.");
-    const state = await latest.json();
-    const response = await fetch(`/api/ipo/visibility/${encodeURIComponent(ipoId)}`, {
-      method: "PUT", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({excluded, revision: state.revision})
-    });
-    if (!response.ok) throw new Error(response.status === 409 ? "다른 변경이 있습니다. 다시 시도해 주세요." : "일정 표시 설정 저장 실패");
-    marketSnapshotRevision += 1;
-    if (ipoLoadPending) await ipoLoadPending;
-    await loadIpoSchedule();
-    if (window.WealthCalendar) await window.WealthCalendar.loadCalendar();
-  }
-  window.setIpoScheduleExcluded = setIpoScheduleExcluded;
 
   const renderApplicationControls = (ipoId, app) => {
         const appliedSet = new Set(app.applied_owners || []);
@@ -356,14 +126,7 @@
     };
 
   const { openIpoDetail, refreshApplicantViews, closeDetailDialog, getOpenDetailIpoId } = window.WealthIpoDetailController.create({
-    source: {
-      getIdentity: () => currentUserProfile?.id || currentUserProfile?.username,
-      get currentRevision() { return currentRevision; },
-      set currentRevision(revision) { currentRevision = revision; },
-      get userApplications() { return userApplications; },
-      set userApplications(applications) { userApplications = applications; },
-      set familyMembers(members) { familyMembers = members; },
-    },
+    source: applicationSource,
     dependencies: {
       escapeHtml, formatMoney, renderApplicationControls, loadIpoSchedule,
       // Read the shared instances only when rendering an opened detail.
@@ -414,7 +177,7 @@
   document.getElementById('ipoRefreshBtn')?.addEventListener('click', refreshIpoSchedule);
   const schedule = window.WealthIpoScheduleController.create({
     source: {
-      get canonicalMarketIpos() { return canonicalMarketIpos; },
+      get canonicalMarketIpos() { return getCanonicalMarketIpos(); },
       get userApplications() { return userApplications; },
       get familyMembers() { return familyMembers; },
       get currentRevision() { return currentRevision; },
@@ -424,9 +187,10 @@
   });
   const { renderIpoList } = schedule;
 
-  document.getElementById('ipoHistoricalImportBtn')?.addEventListener('click', openHistoricalImportDialog);
-  document.getElementById('ipoHistoricalPreviewBtn')?.addEventListener('click', previewHistoricalImport);
-  document.getElementById('ipoHistoricalCommitBtn')?.addEventListener('click', commitHistoricalImport);
+  const historical = window.WealthIpoHistoricalController.create({ setMarketIpos, isRefreshInFlight, schedule });
+  document.getElementById('ipoHistoricalImportBtn')?.addEventListener('click', historical.openHistoricalImportDialog);
+  document.getElementById('ipoHistoricalPreviewBtn')?.addEventListener('click', historical.previewHistoricalImport);
+  document.getElementById('ipoHistoricalCommitBtn')?.addEventListener('click', historical.commitHistoricalImport);
   window.loadIpoSchedule = loadIpoSchedule;
   window.WealthIpoState = {
     getFilterGroup: schedule.getFilterGroup,
@@ -440,8 +204,8 @@
     isMonthExplicitlySelected: schedule.isMonthExplicitlySelected,
     setMonthExplicitlySelected: schedule.setMonthExplicitlySelected,
     setAllMonthInitialized: schedule.setAllMonthInitialized,
-    getMarketIpos: () => marketIpos.slice(),
-    getCanonicalMarketIpos: () => canonicalMarketIpos.slice(),
+    getMarketIpos,
+    getCanonicalMarketIpos: () => getCanonicalMarketIpos().slice(),
     setMarketIpos,
     setUserApplications: (apps) => { userApplications = apps || {}; },
     renderIpoList,
