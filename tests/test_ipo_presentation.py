@@ -17,12 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _run_ipo_date_js(expression: str) -> str:
     static = ROOT / "app" / "static"
-    assets = ("wealth-format.js", "wealth-date-helper.js", "wealth-ipo.js")
+    assets = ("wealth-date-helper.js", "wealth-ipo-date.js")
     sources = [(static / name).read_text(encoding="utf-8") for name in assets]
     script = f"""
-globalThis.window = {{ addEventListener: () => {{}}, dispatchEvent: () => {{}} }};
-globalThis.document = {{ getElementById: () => null, querySelector: () => null }};
-globalThis.CustomEvent = function CustomEvent() {{}};
+globalThis.window = {{}};
 for (const source of {json.dumps(sources)}) eval(source);
 process.stdout.write(String({expression}));
 """
@@ -56,12 +54,17 @@ class IpoPresentationTests(unittest.TestCase):
         self.assertEqual(_run_ipo_date_js(f"window.WealthIpoDate.subscriptionStatus({json.dumps(invalid)}, '2026-02-28')"), "null")
 
     def test_score_labels_and_presentation_only_contract(self):
-        source = (ROOT / "app" / "static" / "wealth-ipo.js").read_text(encoding="utf-8")
-        self.assertIn("점수 산정중", source)
-        self.assertIn("별도평가", source)
-        self.assertIn("window.WealthIpoDate", source)
-        self.assertNotIn("write_market_store", source)
-        self.assertNotIn("/api/ipo/applications/", source.split("const subscriptionStatus", 1)[0])
+        static = ROOT / "app" / "static"
+        schedule = (static / "wealth-ipo-schedule-controller.js").read_text(encoding="utf-8")
+        date = (static / "wealth-ipo-date.js").read_text(encoding="utf-8")
+        ipo = (static / "wealth-ipo.js").read_text(encoding="utf-8")
+        self.assertIn("점수 산정중", schedule)
+        self.assertIn("별도평가", schedule)
+        self.assertIn("window.WealthIpoDate = {", date)
+        for source in (date, schedule, ipo):
+            self.assertNotIn("write_market_store", source)
+        self.assertNotIn("/api/ipo/applications/", date)
+        self.assertNotIn("/api/ipo/applications/", ipo)
 
     def test_subscription_period_projects_only_first_and_last_day_and_owner_independent(self):
         market = {
@@ -110,19 +113,20 @@ class IpoPresentationTests(unittest.TestCase):
 
     def test_refresh_button_uses_wealth_action_style_and_restores_loading_state(self):
         index = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
-        ipo = (ROOT / "app" / "static" / "wealth-ipo.js").read_text(encoding="utf-8")
-        self.assertIn('id="ipoRefreshBtn" class="button secondary compact"', index)
-        self.assertIn("button.disabled = true;", ipo)
-        self.assertIn("button.setAttribute('aria-busy', 'true');", ipo)
-        self.assertIn("button.disabled = false;", ipo)
-        self.assertIn("refreshInFlight = false;", ipo)
-        self.assertIn("if (Array.isArray(data.market?.ipos)) {", ipo)
-        self.assertIn("setMarketIpos(data.market.ipos);", ipo)
-        self.assertIn("if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();", ipo)
+        market = (ROOT / "app" / "static" / "wealth-ipo-market-controller.js").read_text(encoding="utf-8")
+        self.assertIn('id="ipoRefreshBtn" class="button secondary wealth-ui-button" data-ui="button"', index)
+        self.assertIn("button.disabled = true;", market)
+        self.assertIn("button.setAttribute('aria-busy', 'true');", market)
+        self.assertIn("button.disabled = false;", market)
+        self.assertIn("refreshInFlight = false;", market)
+        self.assertIn("if (Array.isArray(data.market?.ipos)) {", market)
+        self.assertIn("setMarketIpos(data.market.ipos);", market)
+        self.assertIn("if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();", market)
 
     def test_ipo_account_controls_use_backend_broker_and_candidate_resolution(self):
         static = ROOT / "app" / "static"
         ipo = (static / "wealth-ipo.js").read_text(encoding="utf-8")
+        account = (static / "wealth-ipo-applicant-account-controller.js").read_text(encoding="utf-8")
         api = (static / "wealth-ipo-applicant-api.js").read_text(encoding="utf-8")
         view = (static / "wealth-ipo-applicant-view.js").read_text(encoding="utf-8")
         model = (static / "wealth-ipo-applicant-model.js").read_text(encoding="utf-8")
@@ -130,23 +134,23 @@ class IpoPresentationTests(unittest.TestCase):
         for module in ("api", "view", "model"):
             self.assertLess(index.index(f"/static/wealth-ipo-applicant-{module}.js?"),
                             index.index("/static/wealth-ipo.js?"))
-        self.assertIn("WealthIpoApplicantApi.loadBrokers(ipoId)", ipo)
-        self.assertIn("WealthIpoApplicantApi.loadAccountCandidates(ipoId, owner, broker, remap)", ipo)
+        self.assertIn("WealthIpoApplicantApi.loadBrokers(ipoId)", account)
+        self.assertIn("WealthIpoApplicantApi.loadAccountCandidates(ipoId, owner, broker, remap)", account)
         self.assertIn("/broker-options", api)
         self.assertIn("/account-candidates?owner=", api)
         self.assertIn("encodeURIComponent(owner)", api)
         self.assertIn("encodeURIComponent(broker)", api)
         self.assertIn("remap ? '&remap=true'", api)
-        self.assertIn("WealthIpoApplicantModel.accountOptions(result.candidates)", ipo)
+        self.assertIn("WealthIpoApplicantModel.accountOptions(result.candidates)", account)
         self.assertIn("id: item.account_id", model)
-        self.assertIn("WealthIpoApplicantView.renderAccountStatus(status, result.resolution_status)", ipo)
+        self.assertIn("WealthIpoApplicantView.renderAccountStatus(status, result.resolution_status)", account)
         self.assertIn("AUTO_SELECTED", view)
         self.assertIn("AMBIGUOUS_ACCOUNT", view)
-        self.assertIn("/applicants/${encodeURIComponent(owner)}/account", ipo)
-        self.assertIn("/account/remap", ipo)
-        self.assertIn("expected_current_account_id = currentMapping.account_id", ipo)
-        self.assertIn("계좌 변경", ipo)
-        for source in (ipo, api, view, model):
+        self.assertIn("/applicants/${encodeURIComponent(owner)}/account", account)
+        self.assertIn("/account/remap", account)
+        self.assertIn("expected_current_account_id = currentMapping.account_id", account)
+        self.assertIn("계좌 변경", account)
+        for source in (ipo, account, api, view, model):
             self.assertNotIn("realizedBrokerId", source)
 
     def test_calendar_detail_uses_canonical_ipo_event_labels_and_tooltips(self):

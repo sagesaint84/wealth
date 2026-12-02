@@ -83,5 +83,16 @@
     return applicantAccountsHtml;
   }
 
-  window.WealthIpoApplicantView = Object.freeze({ renderOptions, renderAccountStatus, renderAllocationSummary, renderSaleLinks, renderMembers, renderApplicants });
+  function renderApplicationControls(ipoId, app, familyMembers, escapeHtml) {
+    const { allChecked, someChecked, members, appliedMembers } =
+      window.WealthIpoApplicantModel.applicationControlState(app, familyMembers);
+    const memberCheckboxesHtml = renderMembers(ipoId, members, escapeHtml);
+    const applicantAccountsHtml = renderApplicants(ipoId, appliedMembers, escapeHtml);
+    return { allChecked, someChecked, memberCheckboxesHtml, applicantAccountsHtml };
+  }
+
+  window.WealthIpoApplicantView = Object.freeze({
+    renderOptions, renderAccountStatus, renderAllocationSummary, renderSaleLinks,
+    renderMembers, renderApplicants, renderApplicationControls,
+  });
 })();

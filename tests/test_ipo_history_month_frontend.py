@@ -11,8 +11,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _run_js_suite(script_body: str) -> str:
     static = ROOT / "app" / "static"
-    assets = ("wealth-format.js", "wealth-date-helper.js", "wealth-ipo-applicant-view.js",
-              "wealth-ipo-schedule-card-view.js", "wealth-ipo.js")
+    assets = (
+        "wealth-format.js",
+        "wealth-date-helper.js",
+        "wealth-ipo-applicant-model.js",
+        "wealth-ipo-applicant-view.js",
+        "wealth-ipo-schedule-card-view.js",
+        "wealth-ipo-schedule-controller.js",
+        "wealth-ipo-application-controller.js",
+        "wealth-ipo-applicant-account-controller.js",
+        "wealth-ipo-detail-controller.js",
+        "wealth-ipo-market-controller.js",
+        "wealth-ipo-historical-controller.js",
+        "wealth-ipo-date.js",
+        "wealth-ipo.js",
+    )
     sources = [(static / name).read_text(encoding="utf-8") for name in assets]
     harness = f"""
 const fs = require('fs');

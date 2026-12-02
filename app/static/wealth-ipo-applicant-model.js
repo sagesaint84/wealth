@@ -27,5 +27,17 @@
     }));
   }
 
-  window.WealthIpoApplicantModel = Object.freeze({ accountOptions, allocationSummary, saleLinks });
+  function applicationControlState(app, familyMembers) {
+    const appliedSet = new Set(app.applied_owners || []);
+    const targetList = app.target_owners?.length ? app.target_owners : familyMembers;
+    const allChecked = targetList.length > 0 && targetList.every(member => appliedSet.has(member));
+    const someChecked = !allChecked && targetList.some(member => appliedSet.has(member));
+    const members = targetList.map(member => ({ member, checked: appliedSet.has(member) }));
+    const appliedMembers = targetList.filter(member => appliedSet.has(member));
+    return { allChecked, someChecked, members, appliedMembers };
+  }
+
+  window.WealthIpoApplicantModel = Object.freeze({
+    accountOptions, allocationSummary, saleLinks, applicationControlState,
+  });
 })();
