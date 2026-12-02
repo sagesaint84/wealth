@@ -355,54 +355,26 @@
       return {allChecked,someChecked,memberCheckboxesHtml,applicantAccountsHtml};
     };
 
-  // Both entry points share the original application/account/allocation controls.
-  let ipoDetailDialog=null,detailEpoch=0,detailTrigger=null;
-  function ensureIpoDetailDialog(){
-    if(ipoDetailDialog)return;
-    ipoDetailDialog=window.WealthDialogShell.ensure({
-      id:'ipoSharedDetailDialog', labelledBy:'ipoSharedDetailTitle',
-      onClose:()=>{detailEpoch++;detailTrigger?.focus();},
-    });
-  }
-  window.addEventListener('wealth:role',()=>{detailEpoch++;ipoDetailDialog?.close();});
-  async function openIpoDetail(id,trigger=null){
-    if(typeof id!=='string'||!id.trim())return;
-    ensureIpoDetailDialog();
-    if(trigger)detailTrigger=trigger;
-    const epoch=++detailEpoch,identity=currentUserProfile?.id||currentUserProfile?.username;
-    ipoDetailDialog.dataset.ipo=id;
-    ipoDetailDialog.innerHTML='<div class="ipo-shared-detail"><div class="dialog-head"><h2 id="ipoSharedDetailTitle">공모주 자세히</h2><button type="button" class="button secondary" data-reload-ipo>다시 불러오기</button><button type="button" class="button secondary" data-close-ipo>닫기</button></div><div role="status">불러오는 중…</div><div data-ipo-detail-content></div></div>';
-    ipoDetailDialog.querySelector('[data-close-ipo]').onclick=()=>ipoDetailDialog.close();
-    ipoDetailDialog.querySelector('[data-reload-ipo]').onclick=()=>{if(window.confirm('입력값을 버리고 최신 상태를 다시 불러올까요?'))void openIpoDetail(id);};
-    if(!ipoDetailDialog.open)ipoDetailDialog.showModal();
-    const status=ipoDetailDialog.querySelector('[role=status]');
-    try{
-      const [marketResponse,appResponse]=await Promise.all([fetch('/api/ipo/market'),fetch('/api/ipo/applications')]);
-      if(!marketResponse.ok||!appResponse.ok)throw Error('공모주 원본을 조회하지 못했습니다.');
-      const [market,apps]=await Promise.all([marketResponse.json(),appResponse.json()]);
-      if(!ipoDetailDialog.open||epoch!==detailEpoch||identity!==(currentUserProfile?.id||currentUserProfile?.username))return;
-      const matches=(market.ipos||[]).filter(ipo=>ipo.ipo_id===id);
-      if(matches.length!==1)throw Error('공모주 원본 식별이 모호합니다. 저장할 수 없습니다.');
-      const ipo=matches[0];currentRevision=apps.revision;userApplications=apps.applications||{};
-      if(Array.isArray(apps.family_members))familyMembers=apps.family_members;
-      const app=userApplications[id]||{},controls=renderApplicationControls(id,app);
-      const content=ipoDetailDialog.querySelector('[data-ipo-detail-content]');
-      content.innerHTML=`<article class="ipo-card ipo-shared-card" data-ipo-id="${escapeHtml(id)}" data-application-revision="${apps.revision}"><header class="ipo-detail-company"><h3>${escapeHtml(ipo.company_name)}</h3><dl class="ipo-detail-dates"><div><dt>청약 기간</dt><dd>${escapeHtml(ipo.subscription_start||'미정')} ~ ${escapeHtml(ipo.subscription_end||'미정')}</dd></div><div><dt>공모가</dt><dd>${formatMoney(ipo.final_offer_price)}원</dd></div><div><dt>${ipo.actual_listing_date?'실제 상장일':'상장 예정일'}</dt><dd>${escapeHtml(ipo.actual_listing_date||ipo.expected_listing_date||'미정')}</dd></div></dl></header><div class="ipo-family-members-row">${controls.memberCheckboxesHtml}</div><div class="ipo-applicant-accounts">${controls.applicantAccountsHtml}</div><button type="button" class="button secondary" data-ipo-pnl>실현손익 입력</button></article>`;
-      content.querySelector('[data-ipo-pnl]').onclick=()=>{ipoDetailDialog.close();location.hash='#pnl';if(typeof openPnlRecordDialog==='function')openPnlRecordDialog();};
-      attachCheckboxListeners(content);
-      await Promise.all([...content.querySelectorAll('.ipo-applicant-account')].map(hydrateApplicantAccountControl));
-      status.textContent='';
-    }catch(error){if(epoch===detailEpoch)status.textContent=error.message;}
-  }
-  async function refreshApplicantViews(id){
-    const panel=document.getElementById('ipoPanel');
-    if(panel&&!panel.classList.contains('wealth-income-hidden'))await loadIpoSchedule();
-    if(ipoDetailDialog?.open&&ipoDetailDialog.dataset.ipo===id)await openIpoDetail(id);
-    window.dispatchEvent(new CustomEvent('wealth-ipo-app-updated',{detail:{ipo_id:id,revision:currentRevision}}));
-  }
+  const { openIpoDetail, refreshApplicantViews, closeDetailDialog, getOpenDetailIpoId } = window.WealthIpoDetailController.create({
+    source: {
+      getIdentity: () => currentUserProfile?.id || currentUserProfile?.username,
+      get currentRevision() { return currentRevision; },
+      set currentRevision(revision) { currentRevision = revision; },
+      get userApplications() { return userApplications; },
+      set userApplications(applications) { userApplications = applications; },
+      set familyMembers(members) { familyMembers = members; },
+    },
+    dependencies: {
+      escapeHtml, formatMoney, renderApplicationControls, loadIpoSchedule,
+      // Read the shared instances only when rendering an opened detail.
+      get attachCheckboxListeners() { return attachCheckboxListeners; },
+      get hydrateApplicantAccountControl() { return hydrateApplicantAccountControl; },
+      get openPnlRecordDialog() {
+        return typeof openPnlRecordDialog === 'function' ? openPnlRecordDialog : undefined;
+      },
+    },
+  });
   window.WealthIpoDetail={open:openIpoDetail};
-
-
 
   const { hydrateApplicantAccountControls, hydrateApplicantAccountControl } = window.WealthIpoApplicantAccountController.create({
     source: {
@@ -415,7 +387,7 @@
     requestApi: (url) => api(url),
     refreshApplicantViews,
     openLinkedPnlRecord: (record) => {
-      ipoDetailDialog?.close();
+      closeDetailDialog();
       return openPnlRecordDialog(record);
     },
   });
@@ -431,7 +403,8 @@
 
   // Synchronize when applications are modified in other views (e.g. Calendar)
   window.addEventListener('wealth-ipo-app-updated', async (e) => {
-    if(ipoDetailDialog?.open&&e.detail?.applications)await openIpoDetail(ipoDetailDialog.dataset.ipo);
+    const detailIpoId = getOpenDetailIpoId();
+    if (detailIpoId !== null && e.detail?.applications) await openIpoDetail(detailIpoId);
     const ipoPanel = document.getElementById('ipoPanel');
     if (ipoPanel && !ipoPanel.classList.contains('wealth-income-hidden')) {
       await loadIpoSchedule();
