@@ -46,6 +46,7 @@ ALLOWED.update({
     'wealth-income-period-broker-filter.js',
     'wealth-ipo-event-months.js',
     'wealth-ipo-schedule-controller.js',
+    'wealth-ipo-application-controller.js',
     'wealth-ipo.js',
     'wealth-ledger-period-filter.js',
     'wealth-ledger-timeseries-history.js',
