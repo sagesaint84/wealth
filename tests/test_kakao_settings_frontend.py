@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "app" / "static" / "index.html"
-SETTINGS_JS = ROOT / "app" / "static" / "wealth-settings.js"
+KAKAO_JS = ROOT / "app" / "static" / "wealth-settings-kakao.js"
 
 
 class KakaoSettingsFrontendTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class KakaoSettingsFrontendTests(unittest.TestCase):
             self.assertIn(f'id="{control_id}"', html)
 
     def test_settings_js_uses_same_origin_oauth_popup_message(self):
-        js = SETTINGS_JS.read_text(encoding="utf-8")
+        js = KAKAO_JS.read_text(encoding="utf-8")
         self.assertIn("/api/settings/kakao/oauth/start", js)
         self.assertIn("/api/settings/kakao/test", js)
         self.assertIn("/api/settings/kakao/disconnect", js)
@@ -33,7 +33,7 @@ class KakaoSettingsFrontendTests(unittest.TestCase):
 
     def test_settings_asset_cache_key_was_bumped(self):
         html = INDEX.read_text(encoding="utf-8")
-        self.assertIn('/static/wealth-settings.js?v=2.1.23-settings-session1', html)
+        self.assertIn('/static/wealth-settings.js?v=2.1.23-notification-channels1', html)
 
 
 if __name__ == "__main__":

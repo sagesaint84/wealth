@@ -8,16 +8,7 @@
     if (!owner) return Promise.reject(new Error('로그인이 필요합니다.'));
     return requestApi(url, { ...options, signal: owner.signal });
   };
-  let clearBotToken = false;
-  let clearWebhookSecret = false;
-  let clearDiscordWebhook = false;
-  let clearKakaoRestApiKey = false;
-  let clearKakaoClientSecret = false;
-  let notificationsSnapshot = null;
-  let discordSnapshot = null;
   let systemSnapshot = null;
-  let webhookSnapshot = null;
-  let kakaoSnapshot = null;
   let tossSessionSnapshot = null;
   let _lastKnownTossStatus = null;  // tracks last polled session status for re-auth guard
 
@@ -63,71 +54,34 @@
     renderSystem,
   });
 
-  function renderNotifications(data) {
-    const telegram = data.telegram;
-    notificationsSnapshot = telegram;
-    byId('settingsTelegramEnabled').checked = telegram.enabled === true;
-    byId('settingsDiscordEnabled').checked = data.discord?.enabled === true;
-    byId('settingsKakaoEnabled').checked = data.kakao?.enabled === true;
-    byId('settingsChatId').value = telegram.chat_id ?? '';
-    byId('settingsAllowedUserId').value = telegram.allowed_user_id ?? '';
-    byId('settingsAllowedChatId').value = telegram.allowed_chat_id ?? '';
-    setStatus('settingsBotStatus', telegram.bot_token_configured, telegram.bot_token_source);
-    setStatus('settingsWebhookStatus', telegram.webhook_secret_configured, telegram.webhook_secret_source);
-    byId('settingsClearBot').hidden = telegram.bot_token_source !== 'stored';
-    byId('settingsClearWebhook').hidden = telegram.webhook_secret_source !== 'stored';
-    byId('settingsClearBot').disabled = false;
-    byId('settingsClearWebhook').disabled = false;
-    byId('settingsClearBot').textContent = '저장된 값 삭제';
-    byId('settingsClearWebhook').textContent = '저장된 값 삭제';
-    byId('settingsBotToken').value = '';
-    byId('settingsWebhookSecret').value = '';
-    clearBotToken = false;
-    clearWebhookSecret = false;
-    updateManagementButtons();
+  function bindSecretClear(inputId, buttonId, confirmation, setPending) {
+    const input = byId(inputId);
+    const button = byId(buttonId);
+    if (!input || !button) return;
+    button.addEventListener('click', () => {
+      const owner = session.capture();
+      if (!session.isCurrent(owner) || !window.confirm(confirmation) || !session.isCurrent(owner)) return;
+      setPending(true);
+      button.textContent = '삭제 예정';
+      button.disabled = true;
+    });
+    input.addEventListener('input', () => {
+      if (!input.value || !session.isCurrent(session.capture())) return;
+      setPending(false);
+      button.disabled = false;
+      button.textContent = '저장된 값 삭제';
+    });
   }
 
-  function renderDiscord(data) {
-    discordSnapshot = data || {};
-    setStatus('settingsDiscordWebhookStatus', data?.webhook_url_configured, data?.webhook_url_source);
-    byId('settingsDiscordWebhookUrl').value = '';
-    byId('settingsClearDiscordWebhook').hidden = data?.webhook_url_source !== 'stored';
-    byId('settingsClearDiscordWebhook').disabled = false;
-    byId('settingsClearDiscordWebhook').textContent = '저장된 값 삭제';
-    byId('settingsDiscordTest').disabled = !data?.webhook_url_configured;
-    clearDiscordWebhook = false;
-  }
-
-  function renderKakao(data) {
-    kakaoSnapshot = data || {};
-    setStatus('settingsKakaoRestApiKeyStatus', data?.rest_api_key_configured, data?.rest_api_key_source);
-    setStatus('settingsKakaoClientSecretStatus', data?.client_secret_configured, data?.client_secret_source);
-    byId('settingsKakaoRestApiKey').value = '';
-    byId('settingsKakaoClientSecret').value = '';
-    byId('settingsClearKakaoRestApiKey').hidden = data?.rest_api_key_source !== 'stored';
-    byId('settingsClearKakaoClientSecret').hidden = data?.client_secret_source !== 'stored';
-    byId('settingsClearKakaoRestApiKey').disabled = false;
-    byId('settingsClearKakaoClientSecret').disabled = false;
-    byId('settingsClearKakaoRestApiKey').textContent = '저장된 값 삭제';
-    byId('settingsClearKakaoClientSecret').textContent = '저장된 값 삭제';
-    clearKakaoRestApiKey = false;
-    clearKakaoClientSecret = false;
-    byId('settingsKakaoAppStatus').textContent = data?.app_configured ? '설정됨' : '미설정';
-    byId('settingsKakaoConnectionStatus').textContent = data?.connected ? '연결됨' : '미연결';
-    byId('settingsKakaoAccessExpiry').textContent = data?.access_expires_at || '없음';
-    byId('settingsKakaoRefreshExpiry').textContent = data?.refresh_expires_at || '없음';
-    byId('settingsKakaoRedirectUri').textContent = data?.redirect_uri || 'Public URL 설정 필요';
-    const connect = byId('settingsKakaoConnect');
-    const test = byId('settingsKakaoTest');
-    const disconnect = byId('settingsKakaoDisconnect');
-    if (connect) {
-      connect.disabled = !(data?.app_configured && data?.public_base_url_configured);
-      connect.textContent = data?.connected ? '카카오 재연결' : '카카오 연결';
-    }
-    if (test) test.disabled = !(data?.connected && data?.app_configured);
-    if (disconnect) disconnect.disabled = !data?.connected;
-  }
-
+  const channelDependencies = {
+    byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, bindSecretClear,
+    reloadNotificationHistory: notificationHistory.reloadNotificationHistory,
+  };
+  const telegramSettings = window.WealthSettingsTelegram.create({
+    ...channelDependencies, parseOptionalId, getSystemSnapshot: () => systemSnapshot,
+  });
+  const discordSettings = window.WealthSettingsDiscord.create(channelDependencies);
+  const kakaoSettings = window.WealthSettingsKakao.create(channelDependencies);
 
   function renderSystem(data) {
     systemSnapshot = data;
@@ -138,7 +92,7 @@
     automationSettings.renderAutomationOwner(data);
     // Own Toss state is loaded separately.  System settings intentionally do
     // not disclose local executable/config/session metadata.
-    updateManagementButtons();
+    telegramSettings.updateManagementButtons();
   }
 
   function renderTossSession(toss) {
@@ -485,16 +439,6 @@
     }
   }
 
-  function updateManagementButtons() {
-    const telegram = notificationsSnapshot || {};
-    const system = systemSnapshot || {};
-    const owner = system.telegram_webhook_owner === system.current_username;
-    byId('settingsSendTest').disabled = !(telegram.enabled && telegram.bot_token_configured && telegram.chat_id !== null);
-    byId('settingsCheckTelegram').disabled = !(telegram.enabled && telegram.bot_token_configured);
-    byId('settingsConnectWebhook').disabled = !(system.can_manage && owner && system.public_base_url && telegram.enabled && telegram.bot_token_configured && telegram.webhook_secret_configured && telegram.allowed_user_id !== null && telegram.allowed_chat_id !== null);
-    byId('settingsDisconnectWebhook').disabled = !(system.can_manage && owner && webhookSnapshot?.configured);
-  }
-
   async function reloadSettings() {
     const owner = session.capture();
     if (!session.isCurrent(owner)) return;
@@ -509,11 +453,13 @@
 
     const [notifications, automation, system, discord, kakao, history] = await Promise.all(promises);
     if (!session.isCurrent(owner)) return;
-    renderNotifications(notifications);
+    telegramSettings.render(notifications);
+    discordSettings.renderEnabled(notifications);
+    kakaoSettings.renderEnabled(notifications);
     automationSettings.renderAutomation(automation);
     renderSystem(system);
-    renderDiscord(discord);
-    renderKakao(kakao);
+    discordSettings.render(discord);
+    kakaoSettings.render(kakao);
     notificationHistory.renderNotificationHistory(history);
   }
 
@@ -532,132 +478,6 @@
     finally {
       if (session.isCurrent(owner)) {
         busy(button,false);
-      }
-    }
-  }
-
-  async function checkTelegramStatus() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button=byId('settingsCheckTelegram');setError('settingsTelegramError');
-    try {
-      busy(button,true);const result=await api('/api/settings/telegram/status');
-      if (!session.isCurrent(owner)) return;
-      webhookSnapshot=result.webhook;
-      byId('settingsBotApiStatus').textContent=result.bot.username ? `@${result.bot.username} · Bot API 응답 정상` : 'Bot API 응답 정상';
-      byId('settingsWebhookApiStatus').textContent=!result.webhook.configured?'연결되지 않음':(result.webhook.matches_expected?'Wealth URL에 연결됨':'다른 URL에 연결됨');
-      byId('settingsWebhookDetails').hidden=false;byId('settingsWebhookUrl').textContent=result.webhook.actual_url || '없음';byId('settingsPendingUpdates').textContent=String(result.webhook.pending_update_count);byId('settingsWebhookLastError').textContent=result.webhook.last_error_message || '없음';updateManagementButtons();
-    } catch(error) {
-      if (!session.isCurrent(owner)) return;
-       webhookSnapshot=null;byId('settingsBotApiStatus').textContent='Bot API 확인 실패';byId('settingsWebhookApiStatus').textContent='확인 실패';const message=safeMessage(error,'Telegram 상태를 확인하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);updateManagementButtons(); }
-    finally {
-      if (session.isCurrent(owner)) {
-        busy(button,false);
-      }
-    }
-  }
-
-  async function runManagementOperation(buttonId,url,loadingMessage,successMessage,refreshHistory=false) {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button=byId(buttonId);setError('settingsTelegramError');
-    try {button.dataset.label??=button.textContent;button.disabled=true;button.textContent=loadingMessage;await api(url,{method:'POST'});
-      if (!session.isCurrent(owner)) return;
-      toast(successMessage);await checkTelegramStatus();
-      if (!session.isCurrent(owner)) return;}
-    catch(error){
-      if (!session.isCurrent(owner)) return;
-      const message=safeMessage(error,'Telegram 작업을 완료하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);}
-    finally{
-      if (session.isCurrent(owner)) {
-        button.textContent=button.dataset.label;updateManagementButtons();if(refreshHistory) await notificationHistory.reloadNotificationHistory().catch(() => {});
-      }
-    }
-  }
-
-  async function reloadKakao() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    try {
-      const result = await api('/api/settings/kakao');
-      if (!session.isCurrent(owner)) return;
-      renderKakao(result);
-      return result;
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      const message = safeMessage(error, '카카오 연결 상태를 확인하지 못했습니다.');
-      setError('settingsKakaoError', message);
-      throw error;
-    }
-  }
-
-  let kakaoPopupSession = null;
-  let kakaoPopup = null;
-
-  function startKakaoOAuth() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    setError('settingsKakaoError');
-    const popup = window.open(
-      '/api/settings/kakao/oauth/start',
-      'wealth-kakao-oauth',
-      'width=520,height=720,resizable=yes,scrollbars=yes'
-    );
-    kakaoPopup = popup;
-    kakaoPopupSession = popup ? owner : null;
-    if (!popup) {
-      const message = '팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 시도하세요.';
-      setError('settingsKakaoError', message);
-      toast(message, true);
-    }
-  }
-
-  async function testKakao() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button = byId('settingsKakaoTest');
-    setError('settingsKakaoError');
-    try {
-      busy(button, true);
-      await api('/api/settings/kakao/test', {method: 'POST'});
-      if (!session.isCurrent(owner)) return;
-      toast('카카오톡 나에게 테스트 메시지를 전송했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      const message = safeMessage(error, '카카오톡 테스트 메시지를 보내지 못했습니다.');
-      setError('settingsKakaoError', message);
-      toast(message, true);
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-        renderKakao(kakaoSnapshot || {});
-        await notificationHistory.reloadNotificationHistory().catch(() => {});
-      }
-    }
-  }
-
-  async function disconnectKakao() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    if (!window.confirm('Wealth에 저장된 카카오 연결 토큰을 삭제하시겠습니까?\n필요하면 다시 카카오 로그인을 진행해야 합니다.')) return;
-    const button = byId('settingsKakaoDisconnect');
-    setError('settingsKakaoError');
-    try {
-      busy(button, true);
-      await api('/api/settings/kakao/disconnect', {method: 'POST'});
-      if (!session.isCurrent(owner)) return;
-      await reloadKakao();
-      if (!session.isCurrent(owner)) return;
-      toast('Wealth의 카카오 연결 정보를 삭제했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      const message = safeMessage(error, '카카오 연결 정보를 삭제하지 못했습니다.');
-      setError('settingsKakaoError', message);
-      toast(message, true);
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-        renderKakao(kakaoSnapshot || {});
       }
     }
   }
@@ -697,8 +517,7 @@
     }
     loadedPanels.clear();
     pendingPanels.clear();
-    notificationsSnapshot = discordSnapshot = systemSnapshot = webhookSnapshot = kakaoSnapshot = tossSessionSnapshot = null;
-    clearBotToken = clearWebhookSecret = clearDiscordWebhook = clearKakaoRestApiKey = clearKakaoClientSecret = false;
+    systemSnapshot = tossSessionSnapshot = null;
     _lastKnownTossStatus = null;
     _tossExtendSupported = true;
     _tossExtendRequestBusy = _tossExtendActive = _tossExtendUnknown = _tossExtendPollBusy = false;
@@ -708,7 +527,9 @@
     _tossExtendPollUntil = 0;
     _tossLoginReset();
     panelDefaults.forEach(restore => restore());
-    kakaoPopup = kakaoPopupSession = null;
+    telegramSettings.reset();
+    discordSettings.reset();
+    kakaoSettings.reset();
     notificationHistory.reset();
     automationSettings.reset();
     byId('toast')?.classList.remove('show');
@@ -787,277 +608,19 @@
     inSettings = visible;
   }
 
-  async function saveTelegram() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button = byId('settingsSaveTelegram');
-    setError('settingsTelegramError');
-    let nonSecretSaved = false;
-    try {
-      const telegram = {
-        enabled: byId('settingsTelegramEnabled').checked,
-        chat_id: parseOptionalId(byId('settingsChatId').value, 'Chat ID'),
-        allowed_user_id: parseOptionalId(byId('settingsAllowedUserId').value, 'Allowed User ID'),
-        allowed_chat_id: parseOptionalId(byId('settingsAllowedChatId').value, 'Allowed Chat ID'),
-      };
-      busy(button, true);
-      await api('/api/settings/notifications', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({telegram})});
-      if (!session.isCurrent(owner)) return;
-      nonSecretSaved = true;
-      const botToken = byId('settingsBotToken').value;
-      const webhookSecret = byId('settingsWebhookSecret').value;
-      const secretPatch = {};
-      if (botToken) secretPatch.bot_token = botToken;
-      if (webhookSecret) secretPatch.webhook_secret = webhookSecret;
-      if (clearBotToken) secretPatch.clear_bot_token = true;
-      if (clearWebhookSecret) secretPatch.clear_webhook_secret = true;
-      if (Object.keys(secretPatch).length) {
-        await api('/api/settings/telegram/secrets', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(secretPatch)});
-      if (!session.isCurrent(owner)) return;
-      }
-      byId('settingsBotToken').value = '';
-      byId('settingsWebhookSecret').value = '';
-      await reloadSettings();
-      if (!session.isCurrent(owner)) return;
-      toast('Telegram 설정을 저장했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      byId('settingsBotToken').value = '';
-      byId('settingsWebhookSecret').value = '';
-      const message = nonSecretSaved ? '일부 설정은 저장되었지만 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, '설정을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
-      setError('settingsTelegramError', message);
-      toast(message, true);
-      if (nonSecretSaved) await reloadSettings().catch(() => {});
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-      }
-    }
-  }
-
-  async function saveDiscord() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button = byId('settingsSaveDiscord');
-    setError('settingsDiscordError');
-    let nonSecretSaved = false;
-    try {
-      busy(button, true);
-      await api('/api/settings/notifications', {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({discord: {enabled: byId('settingsDiscordEnabled').checked}}),
-      });
-      if (!session.isCurrent(owner)) return;
-      nonSecretSaved = true;
-      const patch = {};
-      const webhook = byId('settingsDiscordWebhookUrl').value.trim();
-      if (webhook) patch.webhook_url = webhook;
-      if (clearDiscordWebhook) patch.clear_webhook_url = true;
-      if (Object.keys(patch).length) {
-        await api('/api/settings/discord/secrets', {
-          method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(patch),
-        });
-      if (!session.isCurrent(owner)) return;
-      }
-      await reloadSettings();
-      if (!session.isCurrent(owner)) return;
-      toast('Discord 설정을 저장했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      byId('settingsDiscordWebhookUrl').value = '';
-      const message = nonSecretSaved ? '사용 여부는 저장되었지만 Discord 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, 'Discord 설정을 저장하지 못했습니다.');
-      setError('settingsDiscordError', message);
-      toast(message, true);
-      await reloadSettings().catch(() => {});
-      if (!session.isCurrent(owner)) return;
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-      }
-    }
-  }
-
-  async function testDiscord() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button = byId('settingsDiscordTest');
-    setError('settingsDiscordError');
-    try {
-      busy(button, true);
-      await api('/api/settings/discord/test', {method: 'POST'});
-      if (!session.isCurrent(owner)) return;
-      toast('Discord 테스트 메시지를 전송했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      const message = safeMessage(error, 'Discord 테스트 메시지를 보내지 못했습니다.');
-      setError('settingsDiscordError', message);
-      toast(message, true);
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-        renderDiscord(discordSnapshot || {});
-        await notificationHistory.reloadNotificationHistory().catch(() => {});
-      }
-    }
-  }
-
-  async function saveKakaoSecrets() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button = byId('settingsSaveKakaoSecrets');
-    setError('settingsKakaoError');
-    let nonSecretSaved = false;
-    try {
-      busy(button, true);
-      await api('/api/settings/notifications', {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({kakao: {enabled: byId('settingsKakaoEnabled').checked}}),
-      });
-      if (!session.isCurrent(owner)) return;
-      nonSecretSaved = true;
-      const patch = {};
-      const restApiKey = byId('settingsKakaoRestApiKey').value.trim();
-      const clientSecret = byId('settingsKakaoClientSecret').value.trim();
-      if (restApiKey) patch.rest_api_key = restApiKey;
-      if (clientSecret) patch.client_secret = clientSecret;
-      if (clearKakaoRestApiKey) patch.clear_rest_api_key = true;
-      if (clearKakaoClientSecret) patch.clear_client_secret = true;
-      if (Object.keys(patch).length) {
-        await api('/api/settings/kakao/secrets', {
-          method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(patch),
-        });
-      if (!session.isCurrent(owner)) return;
-      }
-      await reloadSettings();
-      if (!session.isCurrent(owner)) return;
-      toast('Kakao 앱 키와 사용 여부를 저장했습니다.');
-    } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      byId('settingsKakaoRestApiKey').value = '';
-      byId('settingsKakaoClientSecret').value = '';
-      const message = nonSecretSaved ? '사용 여부는 저장되었지만 Kakao 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, 'Kakao 앱 키를 저장하지 못했습니다.');
-      setError('settingsKakaoError', message);
-      toast(message, true);
-      await reloadSettings().catch(() => {});
-      if (!session.isCurrent(owner)) return;
-    } finally {
-      if (session.isCurrent(owner)) {
-        busy(button, false);
-      }
-    }
-  }
-
-  function requestClear(kind) {
-    const label = kind === 'bot' ? 'Bot Token' : 'Webhook Secret';
-    if (!window.confirm(`저장된 ${label}을 삭제하시겠습니까?\n환경변수 fallback이 있으면 해당 값이 다시 사용될 수 있습니다.`)) return;
-    if (kind === 'bot') clearBotToken = true;
-    else clearWebhookSecret = true;
-    const button = byId(kind === 'bot' ? 'settingsClearBot' : 'settingsClearWebhook');
-    button.textContent = '삭제 예정';
-    button.disabled = true;
-  }
-  function requestProviderSecretClear(kind) {
-    const map = {
-      discord: ['Discord Webhook URL', 'settingsClearDiscordWebhook'],
-      kakaoRest: ['Kakao REST API Key', 'settingsClearKakaoRestApiKey'],
-      kakaoClient: ['Kakao Client Secret', 'settingsClearKakaoClientSecret'],
-    };
-    const item = map[kind];
-    if (!item || !window.confirm(`저장된 ${item[0]}을 삭제하시겠습니까?`)) return;
-    if (kind === 'discord') clearDiscordWebhook = true;
-    if (kind === 'kakaoRest') clearKakaoRestApiKey = true;
-    if (kind === 'kakaoClient') clearKakaoClientSecret = true;
-    const button = byId(item[1]);
-    button.textContent = '삭제 예정';
-    button.disabled = true;
-  }
-
-
   document.addEventListener('DOMContentLoaded', () => {
     rememberPanelDefaults();
-    byId('settingsSaveTelegram')?.addEventListener('click', saveTelegram);
-    byId('settingsSaveDiscord')?.addEventListener('click', saveDiscord);
-    byId('settingsDiscordTest')?.addEventListener('click', testDiscord);
-    byId('settingsSaveKakaoSecrets')?.addEventListener('click', saveKakaoSecrets);
+    telegramSettings.bindEvents();
+    discordSettings.bindEvents();
+    kakaoSettings.bindEvents();
     automationSettings.bindEvents();
     byId('settingsSaveTossSession')?.addEventListener('click', saveTossSessionSettings);
     byId('settingsCheckTossSession')?.addEventListener('click', checkTossSessionStatus);
     byId('settingsExtendTossSession')?.addEventListener('click', extendTossSession);
     byId('settingsTossLoginStart')?.addEventListener('click', startTossLogin);
     byId('settingsTossLoginCancel')?.addEventListener('click', cancelTossLogin);
-    byId('settingsClearBot')?.addEventListener('click', () => requestClear('bot'));
-    byId('settingsClearWebhook')?.addEventListener('click', () => requestClear('webhook'));
-    byId('settingsClearDiscordWebhook')?.addEventListener('click', () => requestProviderSecretClear('discord'));
-    byId('settingsClearKakaoRestApiKey')?.addEventListener('click', () => requestProviderSecretClear('kakaoRest'));
-    byId('settingsClearKakaoClientSecret')?.addEventListener('click', () => requestProviderSecretClear('kakaoClient'));
     byId('settingsSaveSystem')?.addEventListener('click', saveSystemSettings);
-    byId('settingsKakaoConnect')?.addEventListener('click', startKakaoOAuth);
-    byId('settingsKakaoTest')?.addEventListener('click', testKakao);
-    byId('settingsKakaoDisconnect')?.addEventListener('click', disconnectKakao);
     notificationHistory.bindEvents();
-    byId('settingsCheckTelegram')?.addEventListener('click', checkTelegramStatus);
-    byId('settingsSendTest')?.addEventListener('click', () => runManagementOperation('settingsSendTest','/api/settings/telegram/test','전송 중…','Telegram 테스트 메시지를 전송했습니다.',true));
-    byId('settingsConnectWebhook')?.addEventListener('click', () => {
-      if (webhookSnapshot?.configured && !webhookSnapshot.matches_expected && !window.confirm('현재 Telegram webhook이 다른 URL을 사용 중입니다. Wealth URL로 변경하시겠습니까?')) return;
-      runManagementOperation('settingsConnectWebhook','/api/settings/telegram/webhook/connect','연결 중…','Telegram webhook을 연결했습니다.');
-    });
-    byId('settingsDisconnectWebhook')?.addEventListener('click', () => {
-      if (!window.confirm('Webhook 연결을 해제하시겠습니까?\nTelegram에서 Wealth로 들어오는 청약 완료 응답이 중단됩니다.')) return;
-      runManagementOperation('settingsDisconnectWebhook','/api/settings/telegram/webhook/disconnect','해제 중…','Telegram webhook 연결을 해제했습니다.');
-    });
-    byId('settingsBotToken')?.addEventListener('input', () => {
-      if (!byId('settingsBotToken').value) return;
-      clearBotToken = false;
-      byId('settingsClearBot').disabled = false;
-      byId('settingsClearBot').textContent = '저장된 값 삭제';
-    });
-    byId('settingsWebhookSecret')?.addEventListener('input', () => {
-      if (!byId('settingsWebhookSecret').value) return;
-      clearWebhookSecret = false;
-      byId('settingsClearWebhook').disabled = false;
-      byId('settingsClearWebhook').textContent = '저장된 값 삭제';
-    });
-    byId('settingsDiscordWebhookUrl')?.addEventListener('input', () => {
-      if (!byId('settingsDiscordWebhookUrl').value) return;
-      clearDiscordWebhook = false;
-      byId('settingsClearDiscordWebhook').disabled = false;
-      byId('settingsClearDiscordWebhook').textContent = '저장된 값 삭제';
-    });
-    byId('settingsKakaoRestApiKey')?.addEventListener('input', () => {
-      if (!byId('settingsKakaoRestApiKey').value) return;
-      clearKakaoRestApiKey = false;
-      byId('settingsClearKakaoRestApiKey').disabled = false;
-      byId('settingsClearKakaoRestApiKey').textContent = '저장된 값 삭제';
-    });
-    byId('settingsKakaoClientSecret')?.addEventListener('input', () => {
-      if (!byId('settingsKakaoClientSecret').value) return;
-      clearKakaoClientSecret = false;
-      byId('settingsClearKakaoClientSecret').disabled = false;
-      byId('settingsClearKakaoClientSecret').textContent = '저장된 값 삭제';
-    });
-    window.addEventListener('message', async (event) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type !== 'wealth:kakao-oauth') return;
-      const owner = kakaoPopupSession;
-      if (!session.isCurrent(owner) || event.source !== kakaoPopup) return;
-      kakaoPopup = kakaoPopupSession = null;
-      if (event.data.ok) {
-        setError('settingsKakaoError');
-        await reloadKakao();
-        if (!session.isCurrent(owner)) return;
-        toast('카카오톡 나에게 보내기 연결이 완료됐습니다.');
-      } else {
-        const code = event.data?.code || 'KAKAO_OAUTH_FAILED';
-        setError('settingsKakaoError', `카카오 연결 실패 (${code})`);
-        toast('카카오 연결을 완료하지 못했습니다.', true);
-      }
-    });
     document.querySelectorAll('[data-settings-tab]').forEach(tab => {
       tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab));
       tab.addEventListener('keydown', event => {

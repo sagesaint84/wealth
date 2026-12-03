@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
 JS = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
+DISCORD_JS = (ROOT / "app/static/wealth-settings-discord.js").read_text(encoding="utf-8")
+KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
 
 
@@ -21,12 +23,12 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
             "settingsDiscordError",
         ):
             self.assertIn(f'id="{control_id}"', HTML)
+        self.assertIn("/api/settings/discord", JS)
         for endpoint in (
-            "/api/settings/discord",
             "/api/settings/discord/secrets",
             "/api/settings/discord/test",
         ):
-            self.assertIn(endpoint, JS)
+            self.assertIn(endpoint, DISCORD_JS)
 
     def test_kakao_app_secret_controls_are_wired(self):
         for control_id in (
@@ -39,14 +41,15 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
             "settingsSaveKakaoSecrets",
         ):
             self.assertIn(f'id="{control_id}"', HTML)
-        self.assertIn("/api/settings/kakao/secrets", JS)
+        self.assertIn("/api/settings/kakao/secrets", KAKAO_JS)
 
     def test_new_provider_secret_values_are_never_rendered_or_persisted_client_side(self):
-        self.assertNotIn(".value = data.rest_api_key", JS)
-        self.assertNotIn(".value = data.client_secret", JS)
-        self.assertNotIn(".value = data.webhook_url", JS)
-        self.assertNotIn("localStorage", JS)
-        self.assertNotIn("sessionStorage", JS)
+        for source in (JS, DISCORD_JS, KAKAO_JS):
+            self.assertNotIn(".value = data.rest_api_key", source)
+            self.assertNotIn(".value = data.client_secret", source)
+            self.assertNotIn(".value = data.webhook_url", source)
+            self.assertNotIn("localStorage", source)
+            self.assertNotIn("sessionStorage", source)
         self.assertIn("autocomplete=\"new-password\"", HTML)
         self.assertIn("Wealth에 저장됨", JS)
 

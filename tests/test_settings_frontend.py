@@ -7,6 +7,9 @@ INDEX_HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
 HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
 JS = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
 AUTOMATION_JS = (ROOT / "app/static/wealth-settings-automation.js").read_text(encoding="utf-8")
+TELEGRAM_JS = (ROOT / "app/static/wealth-settings-telegram.js").read_text(encoding="utf-8")
+DISCORD_JS = (ROOT / "app/static/wealth-settings-discord.js").read_text(encoding="utf-8")
+KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="utf-8")
 HISTORY_JS = (ROOT / "app/static/wealth-settings-notification-history.js").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
 LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
@@ -14,7 +17,7 @@ LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
 
 def test_settings_entry_surface_and_module_are_wired():
     wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + LAYOUT_JS + wealth_js
+    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + TELEGRAM_JS + DISCORD_JS + KAKAO_JS + LAYOUT_JS + wealth_js
     for retired in ("userOpenApiModal", "notificationSettingsDialog", "userOpenApiBtn",
                     "notificationSettingsBtn", "openUserOpenApiModal", "openNotificationSettings",
                     "_openUserOpenApiModalBeforeKrx"):
@@ -24,8 +27,11 @@ def test_settings_entry_surface_and_module_are_wired():
     assert 'id="settingsNotificationsPanel"' in HTML
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
-    assert '/static/wealth-settings.js?v=2.1.23-settings-session1' in INDEX_HTML
-    for owner in ("wealth-settings-notification-history.js", "wealth-settings-automation.js"):
+    assert '/static/wealth-settings.js?v=2.1.23-notification-channels1' in INDEX_HTML
+    for owner in (
+        "wealth-settings-notification-history.js", "wealth-settings-automation.js",
+        "wealth-settings-telegram.js", "wealth-settings-discord.js", "wealth-settings-kakao.js",
+    ):
         assert INDEX_HTML.index(owner) < INDEX_HTML.index("wealth-settings.js")
     assert "topbarFamilyBtn" in LAYOUT_JS
 
@@ -34,38 +40,43 @@ def test_settings_uses_existing_api_contract_only():
     for endpoint in (
         "/api/settings/notifications",
         "/api/settings/automation",
-        "/api/settings/telegram/secrets",
         "/api/settings/system",
         "/api/settings/toss-wts",
         "/api/settings/toss-wts/status",
+    ):
+        assert endpoint in JS
+    for endpoint in (
+        "/api/settings/telegram/secrets",
         "/api/settings/telegram/status",
         "/api/settings/telegram/test",
         "/api/settings/telegram/webhook/connect",
         "/api/settings/telegram/webhook/disconnect",
     ):
-        assert endpoint in JS
-    assert "setWebhook" not in JS and "getWebhookInfo" not in JS
+        assert endpoint in TELEGRAM_JS
+    for source in (JS, TELEGRAM_JS):
+        assert "setWebhook" not in source and "getWebhookInfo" not in source
 
 
 def test_secret_values_are_never_rendered_or_persisted():
-    assert ".value = telegram.bot_token" not in JS
-    assert ".value = telegram.webhook_secret" not in JS
-    assert "localStorage" not in JS and "sessionStorage" not in JS
-    assert "console." not in JS
+    assert ".value = telegram.bot_token" not in TELEGRAM_JS
+    assert ".value = telegram.webhook_secret" not in TELEGRAM_JS
+    for source in (JS, TELEGRAM_JS):
+        assert "localStorage" not in source and "sessionStorage" not in source
+        assert "console." not in source
     assert 'autocomplete="new-password"' in HTML
-    assert "settingsBotToken').value = ''" in JS
-    assert "settingsWebhookSecret').value = ''" in JS
-    assert "if (botToken) secretPatch.bot_token" in JS
-    assert "if (webhookSecret) secretPatch.webhook_secret" in JS
+    assert "settingsBotToken').value = ''" in TELEGRAM_JS
+    assert "settingsWebhookSecret').value = ''" in TELEGRAM_JS
+    assert "if (botToken) secretPatch.bot_token" in TELEGRAM_JS
+    assert "if (webhookSecret) secretPatch.webhook_secret" in TELEGRAM_JS
 
 
 def test_secret_source_and_clear_semantics_are_explicit():
     assert "Wealth에 저장됨" in JS
     assert "환경변수 fallback" in JS
     assert "미설정" in JS
-    assert "clear_bot_token" in JS and "clear_webhook_secret" in JS
-    assert "telegram.bot_token_source !== 'stored'" in JS
-    assert "환경변수 fallback이 있으면" in JS
+    assert "clear_bot_token" in TELEGRAM_JS and "clear_webhook_secret" in TELEGRAM_JS
+    assert "telegram.bot_token_source !== 'stored'" in TELEGRAM_JS
+    assert "환경변수 fallback이 있으면" in TELEGRAM_JS
 
 
 def test_time_and_id_validation_contracts():
@@ -106,9 +117,9 @@ def test_opendart_user_credential_ui_is_integrated_into_user_openapi():
 
 
 def test_partial_failure_and_blank_secret_contracts():
-    assert "if (Object.keys(secretPatch).length)" in JS
-    assert "일부 설정은 저장되었지만 비밀정보 저장에 실패했습니다." in JS
-    assert "await reloadSettings()" in JS
+    assert "if (Object.keys(secretPatch).length)" in TELEGRAM_JS
+    assert "일부 설정은 저장되었지만 비밀정보 저장에 실패했습니다." in TELEGRAM_JS
+    assert "await reloadSettings()" in TELEGRAM_JS
     assert "Promise.all" in JS
 
 
@@ -123,7 +134,7 @@ def test_management_ui_does_not_auto_call_external_status():
     assert 'id="settingsSendTest"' in HTML
     assert 'id="settingsConnectWebhook"' in HTML
     assert 'id="settingsDisconnectWebhook"' in HTML
-    assert "api('/api/settings/telegram/status')" in JS
+    assert "api('/api/settings/telegram/status')" in TELEGRAM_JS
     assert "Telegram 상태 확인" in HTML
 
 
