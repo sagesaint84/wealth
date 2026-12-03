@@ -1,7 +1,12 @@
 (() => {
   "use strict";
 
-  function create({ window, document, api, toast }) {
+  function create({ window, document, api: requestApi, toast }) {
+    const api = (url, options) => {
+      const owner = window.WealthAuthSession.capture();
+      if (!owner) return Promise.reject(new Error('로그인이 필요합니다.'));
+      return requestApi(url, { ...options, signal: owner.signal });
+    };
     // ── USER OPENAPI CONFIGURATION ──────────────────────────────────────────────
     const openApiFields = {
       toss: ['Toss', 'Client Secret 입력'], kb: ['Kb', 'KB App Secret 입력'],
@@ -9,9 +14,16 @@
       kiwoom: ['Kiwoom', '키움 App Secret 입력'],
     };
     let userOpenApiSnapshot = {};
+    window.addEventListener('wealth:auth-session', ({ detail }) => {
+      if (!detail.authenticated) userOpenApiSnapshot = {};
+    });
 
     async function loadUserOpenApiSettings(brokers = null) {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const config = await api('/api/user/openapi-config');
+        if (!session.isCurrent(owner)) return;
       const selected = brokers || Object.keys(openApiFields);
       for (const broker of selected) {
         const [prefix, secretPlaceholder] = openApiFields[broker];
@@ -55,11 +67,18 @@
     }
 
     async function refreshDartOpenApiStatus() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const config = await api('/api/user/openapi-config');
+        if (!session.isCurrent(owner)) return;
       renderDartOpenApiStatus(config.dart);
     }
 
     async function handleSaveDartApi() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const input = document.getElementById('openapiDartKey');
       const key = (input?.value || '').trim();
       if (!key) { toast('OpenDART API Key를 입력하세요.'); return; }
@@ -69,41 +88,58 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ dart: { api_key: key } }),
         });
+        if (!session.isCurrent(owner)) return;
         if (input) input.value = '';
         toast('OpenDART API Key가 안전하게 저장되었습니다.');
         await refreshDartOpenApiStatus();
+        if (!session.isCurrent(owner)) return;
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         alert(err.message || '저장 실패');
       }
     }
 
     async function handleDeleteDartApi() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       if (!confirm('정말로 OpenDART API 키를 삭제하시겠습니까?')) return;
       try {
         const res = await api('/api/user/openapi-config/dart', { method: 'DELETE' });
+        if (!session.isCurrent(owner)) return;
         toast(res.message || 'OpenDART 설정이 삭제되었습니다.');
         const input = document.getElementById('openapiDartKey');
         if (input) input.value = '';
         await refreshDartOpenApiStatus();
+        if (!session.isCurrent(owner)) return;
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         alert(err.message || '삭제 실패');
       }
     }
 
     async function handleTestDartApi() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       try {
         const result = await api('/api/user/openapi-config/dart/test', { method: 'POST' });
+        if (!session.isCurrent(owner)) return;
         if (result.valid) {
           toast(result.message || 'OpenDART 연결을 확인했습니다.');
         } else {
           toast(`OpenDART 연결 확인 실패: ${result.message || result.error_code || 'UNKNOWN_ERROR'}`);
         }
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         alert(err.message || '연결 확인 실패');
       }
     }
 
     async function handleDeleteBrokerApi(broker) {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const names = { toss: '토스증권', kb: 'KB증권', nh: '나무증권', kis: '한국투자증권', kiwoom: '키움증권', dart: 'OpenDART' };
       const bname = names[broker] || broker;
       if (!confirm(`정말로 ${bname} OpenAPI 키와 시크릿을 삭제(연결 해제)하시겠습니까?`)) return;
@@ -112,14 +148,20 @@
         const res = await api(`/api/user/openapi-config/${encodeURIComponent(broker)}`, {
           method: 'DELETE'
         });
+        if (!session.isCurrent(owner)) return;
         toast(res.message || `${bname} OpenAPI 키가 삭제되었습니다.`);
         await loadUserOpenApiSettings([broker]);
+        if (!session.isCurrent(owner)) return;
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         alert(err.message || '삭제 실패');
       }
     }
 
     async function handleSaveUserOpenApi(e) {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       if (e) e.preventDefault();
       const btn = document.getElementById('saveUserOpenApiBtn');
       const statusMsg = document.getElementById('openapiStatusMsg');
@@ -151,9 +193,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+        if (!session.isCurrent(owner)) return;
         toast(res.message || '증권사 OpenAPI 설정이 안전하게 저장되었습니다.');
         await loadUserOpenApiSettings(Object.keys(payload));
+        if (!session.isCurrent(owner)) return;
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         if (statusMsg) {
           statusMsg.style.display = 'block';
           statusMsg.style.background = 'rgba(255,113,140,0.15)';
@@ -161,15 +206,20 @@
           statusMsg.textContent = '저장 실패: ' + (err.message || String(err));
         }
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = '💾 설정 저장';
+        if (session.isCurrent(owner)) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '💾 설정 저장';
+          }
         }
       }
     }
 
     // WEALTH_KRX_MARKETPLACE_CONFIG_V1
     async function loadKrxMarketplaceConfig() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const badge = document.getElementById('openapiKrxBadge');
       const login = document.getElementById('openapiKrxLoginId');
       const password = document.getElementById('openapiKrxPassword');
@@ -177,8 +227,10 @@
       const msg = document.getElementById('openapiKrxMessage');
       if (!badge || !login || !password) return;
       try {
-        const res = await fetch('/api/user/krx-marketplace-config', { cache: 'no-store' });
+        const res = await fetch('/api/user/krx-marketplace-config', { cache: 'no-store', signal: owner.signal });
+        if (!session.isCurrent(owner)) return;
         const data = await res.json();
+        if (!session.isCurrent(owner)) return;
         if (!res.ok) throw new Error(data.detail || 'KRX 설정 조회 실패');
         badge.textContent = data.configured ? '\uC5F0\uACB0\uB428' : '\uBBF8\uC124\uC815';
         badge.className = `openapi-badge ${data.configured ? 'connected' : 'disconnected'}`;
@@ -189,12 +241,16 @@
         if (del) del.style.display = data.configured || data.login_id_configured ? '' : 'none';
         if (msg) msg.textContent = '자격증명은 이 사용자 전용 data/users/<username>/secrets에 저장됩니다.';
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         if (msg) msg.textContent = 'KRX 설정을 불러오지 못했습니다.';
         throw new Error('KRX_CONFIG_LOAD_FAILED');
       }
     }
 
     async function saveKrxMarketplaceConfig() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const login = document.getElementById('openapiKrxLoginId');
       const password = document.getElementById('openapiKrxPassword');
       const msg = document.getElementById('openapiKrxMessage');
@@ -204,16 +260,26 @@
       if (!Object.keys(payload).length) { if (msg) msg.textContent = '변경할 아이디 또는 비밀번호를 입력해 주세요.'; return; }
       try {
         const res = await fetch('/api/user/krx-marketplace-config', {
+          signal: owner.signal,
           method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
         });
+        if (!session.isCurrent(owner)) return;
         const data = await res.json();
+        if (!session.isCurrent(owner)) return;
         if (!res.ok) throw new Error(data.detail || 'KRX 설정 저장 실패');
         if (msg) msg.textContent = data.message || '저장되었습니다.';
         await loadKrxMarketplaceConfig();
-      } catch (err) { if (msg) msg.textContent = err?.message || 'KRX 설정 저장에 실패했습니다.'; }
+        if (!session.isCurrent(owner)) return;
+      } catch (err) {
+        if (!session.isCurrent(owner)) return;
+        if (msg) msg.textContent = err?.message || 'KRX 설정 저장에 실패했습니다.';
+      }
     }
 
     async function testKrxMarketplaceConfig() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       const msg = document.getElementById('openapiKrxMessage');
       const badge = document.getElementById('openapiKrxBadge');
 
@@ -221,9 +287,12 @@
 
       try {
         const res = await fetch('/api/user/krx-marketplace-config/test', {
+          signal: owner.signal,
           method: 'POST',
         });
+        if (!session.isCurrent(owner)) return;
         const data = await res.json();
+        if (!session.isCurrent(owner)) return;
 
         if (!res.ok) {
           throw new Error(data.detail || 'KRX connection check failed');
@@ -246,6 +315,7 @@
               : '\uC5F0\uACB0 \uC2E4\uD328');
         }
       } catch (err) {
+        if (!session.isCurrent(owner)) return;
         if (badge) {
           badge.textContent = '\uC5F0\uACB0 \uC2E4\uD328';
           badge.className = 'openapi-badge disconnected';
@@ -259,15 +329,24 @@
     }
 
     async function deleteKrxMarketplaceConfig() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
       if (!window.confirm('저장된 KRX Data Marketplace 아이디와 비밀번호를 삭제할까요?')) return;
       const msg = document.getElementById('openapiKrxMessage');
       try {
-        const res = await fetch('/api/user/krx-marketplace-config', { method: 'DELETE' });
+        const res = await fetch('/api/user/krx-marketplace-config', { method: 'DELETE', signal: owner.signal });
+        if (!session.isCurrent(owner)) return;
         const data = await res.json();
+        if (!session.isCurrent(owner)) return;
         if (!res.ok) throw new Error(data.detail || 'KRX 설정 삭제 실패');
         if (msg) msg.textContent = data.message || '삭제되었습니다.';
         await loadKrxMarketplaceConfig();
-      } catch (err) { if (msg) msg.textContent = err?.message || 'KRX 설정 삭제에 실패했습니다.'; }
+        if (!session.isCurrent(owner)) return;
+      } catch (err) {
+        if (!session.isCurrent(owner)) return;
+        if (msg) msg.textContent = err?.message || 'KRX 설정 삭제에 실패했습니다.';
+      }
     }
 
     return {

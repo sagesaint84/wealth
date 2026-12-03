@@ -6,13 +6,15 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX_HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
 HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
 JS = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
+AUTOMATION_JS = (ROOT / "app/static/wealth-settings-automation.js").read_text(encoding="utf-8")
+HISTORY_JS = (ROOT / "app/static/wealth-settings-notification-history.js").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
 LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
 
 
 def test_settings_entry_surface_and_module_are_wired():
     wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-    production = INDEX_HTML + HTML + JS + LAYOUT_JS + wealth_js
+    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + LAYOUT_JS + wealth_js
     for retired in ("userOpenApiModal", "notificationSettingsDialog", "userOpenApiBtn",
                     "notificationSettingsBtn", "openUserOpenApiModal", "openNotificationSettings",
                     "_openUserOpenApiModalBeforeKrx"):
@@ -22,7 +24,9 @@ def test_settings_entry_surface_and_module_are_wired():
     assert 'id="settingsNotificationsPanel"' in HTML
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
-    assert '/static/wealth-settings.js?v=2.1.9-toss-session1' in INDEX_HTML
+    assert '/static/wealth-settings.js?v=2.1.23-settings-session1' in INDEX_HTML
+    for owner in ("wealth-settings-notification-history.js", "wealth-settings-automation.js"):
+        assert INDEX_HTML.index(owner) < INDEX_HTML.index("wealth-settings.js")
     assert "topbarFamilyBtn" in LAYOUT_JS
 
 
@@ -65,12 +69,12 @@ def test_secret_source_and_clear_semantics_are_explicit():
 
 
 def test_time_and_id_validation_contracts():
-    assert "/^(?:[01]\\d|2[0-3]):[0-5]\\d$/" in JS
+    assert "/^(?:[01]\\d|2[0-3]):[0-5]\\d$/" in AUTOMATION_JS
     assert "/^-?\\d+$/" in JS
     assert "Number.isSafeInteger" in JS
-    assert "new Set(times).size !== times.length" in JS
-    assert "[...times].sort()" in JS
-    assert "최소 1개의 알림 시간이 필요합니다." in JS
+    assert "new Set(times).size !== times.length" in AUTOMATION_JS
+    assert "[...times].sort()" in AUTOMATION_JS
+    assert "최소 1개의 알림 시간이 필요합니다." in AUTOMATION_JS
 
 
 def test_listing_reminder_settings_are_independent_from_subscription_reminders():
@@ -78,9 +82,9 @@ def test_listing_reminder_settings_are_independent_from_subscription_reminders()
     assert 'id="settingsListingRemindersEnabled"' in HTML
     assert 'id="settingsListingReminderTimes"' in HTML
     assert 'id="settingsAddListingReminder"' in HTML
-    assert "automation.ipo_listing_reminders" in JS
-    assert "ipo_listing_reminders: {enabled:" in JS
-    assert "공모주 상장일 알림 시간" in JS
+    assert "automation.ipo_listing_reminders" in AUTOMATION_JS
+    assert "ipo_listing_reminders: {enabled:" in AUTOMATION_JS
+    assert "공모주 상장일 알림 시간" in AUTOMATION_JS
 
 
 def test_opendart_user_credential_ui_is_integrated_into_user_openapi():
@@ -129,10 +133,10 @@ def test_automation_owner_ui_and_contract():
     assert '전역 자동화 실행 사용자' in HTML
     assert 'id="settingsSetAutomationOwner"' in HTML
     assert 'id="settingsClearAutomationOwner"' in HTML
-    assert 'renderAutomationOwner' in JS
-    assert 'automation_owner' in JS
-    assert 'setAutomationOwner' in JS
-    assert 'clearAutomationOwner' in JS
+    assert 'renderAutomationOwner' in AUTOMATION_JS
+    assert 'automation_owner' in AUTOMATION_JS
+    assert 'setAutomationOwner' in AUTOMATION_JS
+    assert 'clearAutomationOwner' in AUTOMATION_JS
 
 
 def test_toss_session_management_ui_is_explicit_and_secret_safe():
@@ -171,6 +175,7 @@ def test_toss_login_api_endpoints_in_js():
         "const result = await api(`/api/settings/toss-wts/login/${attemptId}`);"
     )
     guard = lines.index("if (_tossLoginAttemptId !== attemptId) return;")
+    session_guard = lines.index("if (!session.isCurrent(owner)) return;", guard)
     status = lines.index("const status = result.status;")
     pending = lines.index("if (status === 'pending') {")
     qr = lines.index(
@@ -178,7 +183,8 @@ def test_toss_login_api_endpoints_in_js():
     )
     assert capture < request
     assert guard == request + 1
-    assert status == guard + 1
+    assert session_guard == guard + 1
+    assert status == session_guard + 1
     assert status < pending < qr
     assert "`/api/settings/toss-wts/login/${_tossLoginAttemptId}/cancel`" in JS
     assert "startTossLogin" in JS

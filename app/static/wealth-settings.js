@@ -1,8 +1,13 @@
-(() => {
+((requestApi) => {
   'use strict';
 
   const byId = (id) => document.getElementById(id);
-  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const session = window.WealthAuthSession;
+  const api = (url, options) => {
+    const owner = session.capture();
+    if (!owner) return Promise.reject(new Error('로그인이 필요합니다.'));
+    return requestApi(url, { ...options, signal: owner.signal });
+  };
   let clearBotToken = false;
   let clearWebhookSecret = false;
   let clearDiscordWebhook = false;
@@ -14,7 +19,6 @@
   let webhookSnapshot = null;
   let kakaoSnapshot = null;
   let tossSessionSnapshot = null;
-  let notificationHistorySnapshot = null;
   let _lastKnownTossStatus = null;  // tracks last polled session status for re-auth guard
 
   function sourceLabel(configured, source) {
@@ -50,39 +54,14 @@
     return number;
   }
 
-  function validateTime(value) {
-    return timePattern.test(String(value || '').trim());
-  }
-
-  function reminderValues(containerId) {
-    return [...document.querySelectorAll(`#${containerId} input`)].map((input) => input.value.trim());
-  }
-
-  function addReminderRow(value = '', containerId = 'settingsReminderTimes', label = '공모주 청약 알림 시간') {
-    const row = document.createElement('div');
-    row.className = 'settings-reminder-row';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.inputMode = 'numeric';
-    input.placeholder = 'HH:MM';
-    input.value = value;
-    input.setAttribute('aria-label', label);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'button secondary compact';
-    remove.textContent = '삭제';
-    remove.addEventListener('click', () => {
-      const list = byId(containerId);
-      if (list.children.length <= 1) {
-        setError('settingsAutomationError', '최소 1개의 알림 시간이 필요합니다.');
-        return;
-      }
-      row.remove();
-    });
-    row.append(input, remove);
-    byId(containerId).append(row);
-    return input;
-  }
+  const notificationHistory = window.WealthSettingsNotificationHistory.create({
+    byId, api, busy, toast, setError, safeMessage, session,
+  });
+  const automationSettings = window.WealthSettingsAutomation.create({
+    byId, api, busy, toast, setError, safeMessage, session, sourceLabel,
+    getSystemSnapshot: () => systemSnapshot,
+    renderSystem,
+  });
 
   function renderNotifications(data) {
     const telegram = data.telegram;
@@ -150,151 +129,13 @@
   }
 
 
-  const notificationEventLabels = {
-    ipo_alert: 'IPO 알림',
-    daily_close_summary: '일일 마감 요약',
-    toss_wts_session_invalid: 'Toss WTS 세션 이상',
-    toss_wts_extension_requested: 'Toss WTS 세션 연장 요청',
-    toss_wts_extension_failed: 'Toss WTS 세션 연장 실패',
-    toss_wts_extension_succeeded: 'Toss WTS 세션 연장 성공',
-    toss_wts_post_verify_failed: 'Toss WTS 연장 후 확인 실패',
-    integration_test: '연결 테스트',
-  };
-  const notificationStatusLabels = {
-    sent: '성공',
-    partial: '일부 성공',
-    failed: '실패',
-    disabled: '사용 안 함',
-    unconfigured: '미설정',
-    skipped: '건너뜀',
-  };
-  const providerLabels = {
-    telegram: 'Telegram',
-    discord: 'Discord',
-    kakao: 'Kakao',
-  };
-
-  function formatNotificationHistoryTime(value) {
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return '시각 확인 불가';
-    return parsed.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  }
-
-  function renderNotificationHistory(data) {
-    notificationHistorySnapshot = data || {events: [], count: 0, retention: 100};
-    const list = byId('settingsNotificationHistoryList');
-    const summary = byId('settingsNotificationHistorySummary');
-    const clear = byId('settingsNotificationHistoryClear');
-    if (!list || !summary) return;
-
-    list.replaceChildren();
-    if (data && data.unavailable) {
-      summary.textContent = '최근 알림 이력을 불러오지 못했습니다.';
-      setError('settingsNotificationHistoryError', '알림 이력은 현재 확인할 수 없습니다. 다른 설정과 실제 알림 전송에는 영향을 주지 않습니다.');
-      if (clear) clear.disabled = true;
-      return;
-    }
-
-    setError('settingsNotificationHistoryError');
-    const events = Array.isArray(data && data.events) ? data.events : [];
-    const count = Number.isInteger(data && data.count) ? data.count : events.length;
-    const retention = Number.isInteger(data && data.retention) ? data.retention : 100;
-    summary.textContent = '저장 ' + count + '건 · 최근 ' + events.length + '건 표시 · 최대 ' + retention + '건 보관';
-    if (clear) clear.disabled = count === 0;
-
-    if (!events.length) {
-      const empty = document.createElement('div');
-      empty.className = 'settings-history-empty';
-      empty.textContent = '아직 기록된 알림 전송 이력이 없습니다.';
-      list.append(empty);
-      return;
-    }
-
-    for (const item of events) {
-      const card = document.createElement('div');
-      card.className = 'settings-history-item';
-
-      const head = document.createElement('div');
-      head.className = 'settings-history-head';
-      const main = document.createElement('div');
-      main.className = 'settings-history-main';
-      const title = document.createElement('strong');
-      title.textContent = notificationEventLabels[item.event_type] || item.event_type || '알림';
-      const meta = document.createElement('span');
-      const trace = item.event_key_fingerprint ? ' · 추적 ' + item.event_key_fingerprint : '';
-      meta.textContent = formatNotificationHistoryTime(item.created_at) + trace;
-      main.append(title, meta);
-
-      const badge = document.createElement('span');
-      const status = notificationStatusLabels[item.status] ? item.status : 'failed';
-      badge.className = 'settings-history-badge ' + status;
-      badge.textContent = notificationStatusLabels[status];
-      head.append(main, badge);
-      card.append(head);
-
-      const providerRow = document.createElement('div');
-      providerRow.className = 'settings-history-providers';
-      const providers = item.providers && typeof item.providers === 'object' ? item.providers : {};
-      for (const provider of ['telegram', 'discord', 'kakao']) {
-        const result = providers[provider];
-        if (!result) continue;
-        const providerStatus = notificationStatusLabels[result.status] ? result.status : 'failed';
-        const pill = document.createElement('span');
-        pill.className = 'settings-history-provider ' + providerStatus;
-        const error = result.error ? ' · ' + result.error : '';
-        pill.textContent = providerLabels[provider] + ' ' + notificationStatusLabels[providerStatus] + error;
-        providerRow.append(pill);
-      }
-      if (providerRow.children.length) card.append(providerRow);
-      list.append(card);
-    }
-  }
-
-  async function reloadNotificationHistory() {
-    try {
-      const result = await api('/api/settings/notifications/history?limit=20');
-      renderNotificationHistory(result);
-      return result;
-    } catch (error) {
-      renderNotificationHistory({events: [], count: 0, retention: 100, unavailable: true});
-      throw error;
-    }
-  }
-
-  async function clearNotificationHistory() {
-    if (!window.confirm('현재 사용자에게 저장된 알림 전송 이력을 모두 비우시겠습니까?')) return;
-    const button = byId('settingsNotificationHistoryClear');
-    setError('settingsNotificationHistoryError');
-    try {
-      busy(button, true);
-      const result = await api('/api/settings/notifications/history', {method: 'DELETE'});
-      await reloadNotificationHistory();
-      toast('알림 전송 이력 ' + (result.deleted_count || 0) + '건을 비웠습니다.');
-    } catch (error) {
-      const message = safeMessage(error, '알림 전송 이력을 비우지 못했습니다.');
-      setError('settingsNotificationHistoryError', message);
-      toast(message, true);
-    } finally {
-      busy(button, false);
-      if ((notificationHistorySnapshot?.count || 0) === 0) button.disabled = true;
-    }
-  }
-
   function renderSystem(data) {
     systemSnapshot = data;
     byId('settingsPublicBaseUrl').value = data.public_base_url ?? '';
     byId('settingsPublicUrlSource').textContent = sourceLabel(Boolean(data.public_base_url), data.public_base_url_source);
     byId('settingsSaveSystem').hidden = !data.can_manage;
     byId('settingsPublicBaseUrl').disabled = !data.can_manage;
-    renderAutomationOwner(data);
+    automationSettings.renderAutomationOwner(data);
     // Own Toss state is loaded separately.  System settings intentionally do
     // not disclose local executable/config/session metadata.
     updateManagementButtons();
@@ -315,27 +156,46 @@
   }
 
   async function saveTossSessionSettings() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsSaveTossSession'); setError('settingsTossError');
     try {
       busy(button, true);
       const result = await api('/api/settings/toss-wts', {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_check_enabled:byId('settingsTossSessionEnabled').checked})});
+      if (!session.isCurrent(owner)) return;
       tossSessionSnapshot = {...(tossSessionSnapshot || {}), ...result.toss_wts}; toast('내 Toss 세션 자동 점검 설정을 저장했습니다.');
-    } catch (error) { const message=safeMessage(error,'Toss 세션 설정을 저장하지 못했습니다.'); setError('settingsTossError',message); toast(message,true); }
-    finally { busy(button,false); }
+    } catch (error) {
+      if (!session.isCurrent(owner)) return;
+       const message=safeMessage(error,'Toss 세션 설정을 저장하지 못했습니다.'); setError('settingsTossError',message); toast(message,true); }
+    finally {
+      if (session.isCurrent(owner)) {
+        busy(button,false);
+      }
+    }
   }
 
   async function checkTossSessionStatus() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsCheckTossSession'); setError('settingsTossError');
     try {
       busy(button,true); const status=await api('/api/settings/toss-wts/status',{method:'POST'});
+      if (!session.isCurrent(owner)) return;
       _lastKnownTossStatus = status;
       byId('settingsTossSessionPresent').textContent=status.session_present ? '있음' : '없음';
       byId('settingsTossLiveStatus').textContent=status.active && status.valid ? 'active / valid' : (status.error_code || 'invalid');
       byId('settingsTossExpiry').textContent=status.server_expires_at ? `${status.server_expires_at} · ${status.hours_remaining}시간` : '없음';
       byId('settingsTossCheckedAt').textContent=status.checked_at || '없음';
       await refreshTossExtensionStatus();
-    } catch (error) { const message=safeMessage(error,'Toss 세션 상태를 확인하지 못했습니다.'); setError('settingsTossError',message); toast(message,true); }
-    finally { busy(button,false); }
+      if (!session.isCurrent(owner)) return;
+    } catch (error) {
+      if (!session.isCurrent(owner)) return;
+       const message=safeMessage(error,'Toss 세션 상태를 확인하지 못했습니다.'); setError('settingsTossError',message); toast(message,true); }
+    finally {
+      if (session.isCurrent(owner)) {
+        busy(button,false);
+      }
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -376,6 +236,8 @@
     updateTossAuthButtons();
   }
   async function refreshTossExtensionStatus() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (_tossExtendPollBusy || _tossExtendRequestBusy) return;
     const viewer = tossViewer();
     clearTimeout(_tossExtendTimer);
@@ -383,6 +245,7 @@
     updateTossAuthButtons();
     try {
       const result = await api('/api/settings/toss-wts/session/extension');
+      if (!session.isCurrent(owner)) return;
       if (viewer !== tossViewer()) return;
       renderTossExtension(result);
       if (_tossExtendActive && !document.hidden) {
@@ -391,10 +254,17 @@
         else renderTossExtension({action:'unknown'});
       } else if (!_tossExtendActive) _tossExtendPollUntil = 0;
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       if (viewer === tossViewer()) renderTossExtension({action:'unknown'});
-    } finally { _tossExtendPollBusy = false; updateTossAuthButtons(); }
+    } finally {
+      if (session.isCurrent(owner)) {
+        _tossExtendPollBusy = false; updateTossAuthButtons();
+      }
+    }
   }
   async function extendTossSession() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (!_tossExtendSupported || _tossExtendRequestBusy || _tossExtendActive || _tossExtendUnknown || _tossExtendPollBusy || _tossLoginStarting || _tossLoginAttemptId) return;
     const viewer = tossViewer();
     _tossExtendRequestBusy = true;
@@ -403,18 +273,22 @@
     setError('settingsTossError');
     try {
       const result = await api('/api/settings/toss-wts/session/extend', {method:'POST'});
+      if (!session.isCurrent(owner)) return;
       if (viewer !== tossViewer()) return;
       renderTossExtension(result);
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       if (viewer !== tossViewer()) return;
       renderTossExtension({action:['TOSS_AUTH_OPERATION_BUSY','AUTH_LOGIN_IN_PROGRESS'].includes(error?.code) ? 'deferred' : 'unknown'});
       setError('settingsTossError',['TOSS_AUTH_OPERATION_BUSY','AUTH_LOGIN_IN_PROGRESS'].includes(error?.code)
         ? '다른 인증 작업이 진행 중입니다.' : '요청 결과를 확인하지 못했습니다. 자동 재요청하지 않습니다. 세션 상태 확인을 눌러 주세요.');
     } finally {
-      _tossExtendRequestBusy = false;
-      updateTossAuthButtons();
-      // Only GET may follow a successful start; never retry the POST.
-      if (viewer === tossViewer() && _tossExtendActive) void refreshTossExtensionStatus();
+      if (session.isCurrent(owner)) {
+        _tossExtendRequestBusy = false;
+        updateTossAuthButtons();
+        // Only GET may follow a successful start; never retry the POST.
+        if (viewer === tossViewer() && _tossExtendActive) void refreshTossExtensionStatus();
+      }
     }
   }
 
@@ -460,6 +334,8 @@
   }
 
   async function startTossLogin() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (_tossLoginStarting || _tossLoginAttemptId || _tossExtendRequestBusy || _tossExtendActive || _tossExtendUnknown || _tossExtendPollBusy) return;
     setError('settingsTossError');
     const startBtn = byId('settingsTossLoginStart');
@@ -473,6 +349,7 @@
     try {
       // A cached status must never authorize destructive reauthentication.
       const status = await api('/api/settings/toss-wts/status', {method:'POST'});
+      if (!session.isCurrent(owner)) return;
       _lastKnownTossStatus = status;
       if (!status || typeof status.active !== 'boolean' || typeof status.valid !== 'boolean'
           || (status.error_code && !['SESSION_INACTIVE','SESSION_INVALID','SESSION_MISSING','CONFIG_DIR_MISSING'].includes(status.error_code))) {
@@ -490,6 +367,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reauthenticate }),
       });
+      if (!session.isCurrent(owner)) return;
       _tossLoginAttemptId = result.attempt_id;
       if (startBtn) startBtn.hidden = true;
       if (cancelBtn) cancelBtn.hidden = false;
@@ -497,7 +375,9 @@
       if (statusEl) statusEl.textContent = 'QR 코드를 기다리는 중… Toss 앱에서 스캔해주세요.';
       _tossLoginPollTimer = setInterval(pollTossLogin, 3000);
       await pollTossLogin();
+      if (!session.isCurrent(owner)) return;
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       // Handle 409 TOSS_SESSION_ALREADY_VALID gracefully
       const code = error && error.code;
       let message;
@@ -512,13 +392,17 @@
       toast(message, true);
       _tossLoginReset();
     } finally {
-      _tossLoginStarting = false;
-      busy(startBtn, false);
-      updateTossAuthButtons();
+      if (session.isCurrent(owner)) {
+        _tossLoginStarting = false;
+        busy(startBtn, false);
+        updateTossAuthButtons();
+      }
     }
   }
 
   async function pollTossLogin() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (!_tossLoginAttemptId || _tossLoginPollBusy) return;
     const attemptId = _tossLoginAttemptId;
     _tossLoginPollBusy = true;
@@ -527,6 +411,7 @@
     try {
       const result = await api(`/api/settings/toss-wts/login/${attemptId}`);
       if (_tossLoginAttemptId !== attemptId) return;
+      if (!session.isCurrent(owner)) return;
       const status = result.status;
       if (status === 'pending') {
         _tossConfirmation();
@@ -549,6 +434,7 @@
         _tossLoginReset();
         toast('Toss WTS 초기 인증이 완료됐습니다. 세션 상태를 확인해 주세요.');
         await checkTossSessionStatus();
+      if (!session.isCurrent(owner)) return;
       } else if (status === 'cancelled') {
         if (statusEl) statusEl.textContent = '인증이 취소됐습니다.';
         _tossLoginReset();
@@ -562,20 +448,26 @@
         toast('Toss WTS 인증에 실패했습니다. 수동 확인이 필요합니다.', true);
       }
     } catch (_) {
+      if (!session.isCurrent(owner)) return;
       // Poll errors are non-fatal; keep polling
       _tossLoginQrTicket += 1;
       _tossConfirmation();
     } finally {
-      _tossLoginPollBusy = false;
+      if (session.isCurrent(owner)) {
+        _tossLoginPollBusy = false;
+      }
     }
   }
 
   async function cancelTossLogin() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (!_tossLoginAttemptId) return;
     const cancelBtn = byId('settingsTossLoginCancel');
     try {
       busy(cancelBtn, true);
       const result = await api(`/api/settings/toss-wts/login/${_tossLoginAttemptId}/cancel`, { method: 'POST' });
+      if (!session.isCurrent(owner)) return;
       if (result.status === 'pending') {
         _tossLoginQrTicket += 1;
         _tossConfirmation();
@@ -584,24 +476,13 @@
       }
       _tossLoginReset();
     } catch (_) {
+      if (!session.isCurrent(owner)) return;
       setError('settingsTossError', '인증 취소를 확인하지 못했습니다. 다시 확인해 주세요.');
     } finally {
-      busy(cancelBtn, false);
+      if (session.isCurrent(owner)) {
+        busy(cancelBtn, false);
+      }
     }
-  }
-
-  function renderAutomationOwner(data) {
-    const section = byId('settingsAutomationOwnerSection');
-    if (!section) return;
-    section.hidden = !data.can_manage;
-    const nameEl = byId('settingsAutomationOwnerName');
-    const sourceEl = byId('settingsAutomationOwnerSource');
-    if (nameEl) nameEl.textContent = data.automation_owner || '미설정';
-    if (sourceEl) sourceEl.textContent = sourceLabel(Boolean(data.automation_owner), data.automation_owner_source);
-    const setBtn = byId('settingsSetAutomationOwner');
-    const clearBtn = byId('settingsClearAutomationOwner');
-    if (setBtn) setBtn.disabled = !data.can_manage || data.automation_owner === data.current_username;
-    if (clearBtn) clearBtn.disabled = !data.can_manage || (!data.automation_owner && data.automation_owner_source !== 'environment');
   }
 
   function updateManagementButtons() {
@@ -614,98 +495,116 @@
     byId('settingsDisconnectWebhook').disabled = !(system.can_manage && owner && webhookSnapshot?.configured);
   }
 
-  let automationStatusSnapshot;
-
-  function renderAutomation(data) {
-    automationStatusSnapshot = data.automation._status;
-    window.dispatchEvent(new CustomEvent('wealth:automation-settings', {detail: automationStatusSnapshot}));
-    const automation = data.automation;
-    byId('settingsTimezone').textContent = automation.timezone;
-    byId('settingsMorningEnabled').checked = automation.ipo_refresh_morning.enabled;
-    byId('settingsMorningTime').value = automation.ipo_refresh_morning.time;
-    byId('settingsRemindersEnabled').checked = automation.ipo_reminders.enabled;
-    byId('settingsListingRemindersEnabled').checked = automation.ipo_listing_reminders.enabled;
-    byId('settingsEveningEnabled').checked = automation.ipo_refresh_evening.enabled;
-    byId('settingsEveningTime').value = automation.ipo_refresh_evening.time;
-    byId('settingsDailyCloseEnabled').checked = automation.daily_close.enabled;
-    byId('settingsDailyCloseTime').value = automation.daily_close.time;
-    byId('settingsReminderTimes').replaceChildren();
-    byId('settingsListingReminderTimes').replaceChildren();
-    automation.ipo_reminders.times.forEach((value) => addReminderRow(value));
-    automation.ipo_listing_reminders.times.forEach((value) => addReminderRow(value, 'settingsListingReminderTimes', '공모주 상장일 알림 시간'));
-  }
-
   async function reloadSettings() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const promises = [
       api('/api/settings/notifications'),
       api('/api/settings/automation'),
       api('/api/settings/system'),
       api('/api/settings/discord'),
       api('/api/settings/kakao'),
-      api('/api/settings/notifications/history?limit=20').catch(() => ({
-        events: [],
-        count: 0,
-        retention: 100,
-        unavailable: true,
-      })),
+      notificationHistory.loadInitialHistory(),
     ];
 
     const [notifications, automation, system, discord, kakao, history] = await Promise.all(promises);
+    if (!session.isCurrent(owner)) return;
     renderNotifications(notifications);
-    renderAutomation(automation);
+    automationSettings.renderAutomation(automation);
     renderSystem(system);
     renderDiscord(discord);
     renderKakao(kakao);
-    renderNotificationHistory(history);
+    notificationHistory.renderNotificationHistory(history);
   }
 
   async function saveSystemSettings() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button=byId('settingsSaveSystem');setError('settingsTelegramError');
     try {
       busy(button,true);
       const result=await api('/api/settings/system',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({public_base_url:byId('settingsPublicBaseUrl').value.trim() || null,telegram_webhook_owner:systemSnapshot.current_username})});
+      if (!session.isCurrent(owner)) return;
       renderSystem(result);toast('Public URL과 webhook 사용자를 저장했습니다.');
-    } catch(error) { const message=safeMessage(error,'Public URL을 저장하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true); }
-    finally {busy(button,false);}
+    } catch(error) {
+      if (!session.isCurrent(owner)) return;
+       const message=safeMessage(error,'Public URL을 저장하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true); }
+    finally {
+      if (session.isCurrent(owner)) {
+        busy(button,false);
+      }
+    }
   }
 
   async function checkTelegramStatus() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button=byId('settingsCheckTelegram');setError('settingsTelegramError');
     try {
-      busy(button,true);const result=await api('/api/settings/telegram/status');webhookSnapshot=result.webhook;
+      busy(button,true);const result=await api('/api/settings/telegram/status');
+      if (!session.isCurrent(owner)) return;
+      webhookSnapshot=result.webhook;
       byId('settingsBotApiStatus').textContent=result.bot.username ? `@${result.bot.username} · Bot API 응답 정상` : 'Bot API 응답 정상';
       byId('settingsWebhookApiStatus').textContent=!result.webhook.configured?'연결되지 않음':(result.webhook.matches_expected?'Wealth URL에 연결됨':'다른 URL에 연결됨');
       byId('settingsWebhookDetails').hidden=false;byId('settingsWebhookUrl').textContent=result.webhook.actual_url || '없음';byId('settingsPendingUpdates').textContent=String(result.webhook.pending_update_count);byId('settingsWebhookLastError').textContent=result.webhook.last_error_message || '없음';updateManagementButtons();
-    } catch(error) { webhookSnapshot=null;byId('settingsBotApiStatus').textContent='Bot API 확인 실패';byId('settingsWebhookApiStatus').textContent='확인 실패';const message=safeMessage(error,'Telegram 상태를 확인하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);updateManagementButtons(); }
-    finally {busy(button,false);}
+    } catch(error) {
+      if (!session.isCurrent(owner)) return;
+       webhookSnapshot=null;byId('settingsBotApiStatus').textContent='Bot API 확인 실패';byId('settingsWebhookApiStatus').textContent='확인 실패';const message=safeMessage(error,'Telegram 상태를 확인하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);updateManagementButtons(); }
+    finally {
+      if (session.isCurrent(owner)) {
+        busy(button,false);
+      }
+    }
   }
 
   async function runManagementOperation(buttonId,url,loadingMessage,successMessage,refreshHistory=false) {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button=byId(buttonId);setError('settingsTelegramError');
-    try {button.dataset.label??=button.textContent;button.disabled=true;button.textContent=loadingMessage;await api(url,{method:'POST'});toast(successMessage);await checkTelegramStatus();}
-    catch(error){const message=safeMessage(error,'Telegram 작업을 완료하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);}
-    finally{button.textContent=button.dataset.label;updateManagementButtons();if(refreshHistory) await reloadNotificationHistory().catch(() => {});}
+    try {button.dataset.label??=button.textContent;button.disabled=true;button.textContent=loadingMessage;await api(url,{method:'POST'});
+      if (!session.isCurrent(owner)) return;
+      toast(successMessage);await checkTelegramStatus();
+      if (!session.isCurrent(owner)) return;}
+    catch(error){
+      if (!session.isCurrent(owner)) return;
+      const message=safeMessage(error,'Telegram 작업을 완료하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true);}
+    finally{
+      if (session.isCurrent(owner)) {
+        button.textContent=button.dataset.label;updateManagementButtons();if(refreshHistory) await notificationHistory.reloadNotificationHistory().catch(() => {});
+      }
+    }
   }
 
   async function reloadKakao() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     try {
       const result = await api('/api/settings/kakao');
+      if (!session.isCurrent(owner)) return;
       renderKakao(result);
       return result;
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       const message = safeMessage(error, '카카오 연결 상태를 확인하지 못했습니다.');
       setError('settingsKakaoError', message);
       throw error;
     }
   }
 
+  let kakaoPopupSession = null;
+  let kakaoPopup = null;
+
   function startKakaoOAuth() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     setError('settingsKakaoError');
     const popup = window.open(
       '/api/settings/kakao/oauth/start',
       'wealth-kakao-oauth',
       'width=520,height=720,resizable=yes,scrollbars=yes'
     );
+    kakaoPopup = popup;
+    kakaoPopupSession = popup ? owner : null;
     if (!popup) {
       const message = '팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 시도하세요.';
       setError('settingsKakaoError', message);
@@ -714,51 +613,114 @@
   }
 
   async function testKakao() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsKakaoTest');
     setError('settingsKakaoError');
     try {
       busy(button, true);
       await api('/api/settings/kakao/test', {method: 'POST'});
+      if (!session.isCurrent(owner)) return;
       toast('카카오톡 나에게 테스트 메시지를 전송했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       const message = safeMessage(error, '카카오톡 테스트 메시지를 보내지 못했습니다.');
       setError('settingsKakaoError', message);
       toast(message, true);
     } finally {
-      busy(button, false);
-      renderKakao(kakaoSnapshot || {});
-      await reloadNotificationHistory().catch(() => {});
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+        renderKakao(kakaoSnapshot || {});
+        await notificationHistory.reloadNotificationHistory().catch(() => {});
+      }
     }
   }
 
   async function disconnectKakao() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     if (!window.confirm('Wealth에 저장된 카카오 연결 토큰을 삭제하시겠습니까?\n필요하면 다시 카카오 로그인을 진행해야 합니다.')) return;
     const button = byId('settingsKakaoDisconnect');
     setError('settingsKakaoError');
     try {
       busy(button, true);
       await api('/api/settings/kakao/disconnect', {method: 'POST'});
+      if (!session.isCurrent(owner)) return;
       await reloadKakao();
+      if (!session.isCurrent(owner)) return;
       toast('Wealth의 카카오 연결 정보를 삭제했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       const message = safeMessage(error, '카카오 연결 정보를 삭제하지 못했습니다.');
       setError('settingsKakaoError', message);
       toast(message, true);
     } finally {
-      busy(button, false);
-      renderKakao(kakaoSnapshot || {});
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+        renderKakao(kakaoSnapshot || {});
+      }
     }
   }
 
-  let authenticated = false;
   let inSettings = false;
   const loadedPanels = new Set();
   const pendingPanels = new Map();
+  let panelDefaults = [];
+
+  function rememberPanelDefaults() {
+    panelDefaults = [...document.querySelectorAll('[data-settings-panel="api"] [id], [data-settings-panel="notifications"] [id]')].map(element => {
+      const attrs = ['hidden', 'disabled', 'aria-busy', 'class', 'style', 'placeholder', 'data-label']
+        .map(name => [name, element.getAttribute(name)]);
+      const input = element.matches('input, select, textarea');
+      const text = !element.children.length && !input ? element.textContent : null;
+      const value = input ? element.value : null;
+      const checked = element.matches('input[type="checkbox"]') ? element.checked : null;
+      return () => {
+        for (const [name, attr] of attrs) {
+          if (name === 'hidden' && element.id === 'settingsNotificationHistoryList') continue;
+          if (attr === null) element.removeAttribute(name);
+          else element.setAttribute(name, attr);
+        }
+        if (text !== null && element.id !== 'settingsNotificationHistoryToggle') element.textContent = text;
+        if (value !== null) element.value = value;
+        if (checked !== null) element.checked = checked;
+      };
+    });
+  }
+
+  function onAuthSession() {
+    const owner = session.capture();
+    if (owner) {
+      const selected = document.querySelector('[data-settings-tab][aria-selected="true"]');
+      if (inSettings && owner.username !== 'admin' && selected) void loadPanel(selected.dataset.settingsTab);
+      return;
+    }
+    loadedPanels.clear();
+    pendingPanels.clear();
+    notificationsSnapshot = discordSnapshot = systemSnapshot = webhookSnapshot = kakaoSnapshot = tossSessionSnapshot = null;
+    clearBotToken = clearWebhookSecret = clearDiscordWebhook = clearKakaoRestApiKey = clearKakaoClientSecret = false;
+    _lastKnownTossStatus = null;
+    _tossExtendSupported = true;
+    _tossExtendRequestBusy = _tossExtendActive = _tossExtendUnknown = _tossExtendPollBusy = false;
+    _tossLoginStarting = _tossLoginPollBusy = false;
+    clearTimeout(_tossExtendTimer);
+    _tossExtendTimer = null;
+    _tossExtendPollUntil = 0;
+    _tossLoginReset();
+    panelDefaults.forEach(restore => restore());
+    kakaoPopup = kakaoPopupSession = null;
+    notificationHistory.reset();
+    automationSettings.reset();
+    byId('toast')?.classList.remove('show');
+  }
 
   async function loadPanel(name, force = false) {
+    const owner = session.capture();
+    if (!owner || owner.username === 'admin') return;
     if (name === 'system') return window.WealthSystemUpdate?.load();
-    if ((typeof currentUserProfile !== 'undefined' && currentUserProfile?.username === 'admin') || !authenticated || (!force && loadedPanels.has(name))) return;
-    if (pendingPanels.has(name)) return pendingPanels.get(name);
+    if (!force && loadedPanels.has(name)) return;
+    const current = pendingPanels.get(name);
+    if (current?.owner === owner) return current.promise;
     const loading = byId(name === 'api' ? 'settingsApiLoading' : 'settingsLoading');
     const errorId = name === 'api' ? 'settingsApiError' : 'settingsNotificationsError';
     const retry = document.querySelector(`[data-settings-retry="${name}"]`);
@@ -766,30 +728,37 @@
     fields.disabled = true;
     loading.hidden = false;
     setError(errorId);
-    const promise = (async () => {
+    const entry = { owner, promise: null };
+    pendingPanels.set(name, entry);
+    entry.promise = (async () => {
       try {
         if (name === 'api') {
           await Promise.all([
             window.loadUserOpenApiSettings(),
             window.loadKrxMarketplaceConfig(),
-            api('/api/settings/toss-wts').then(data => renderTossSession(data.toss_wts)),
+            api('/api/settings/toss-wts').then(data => {
+              if (session.isCurrent(owner)) renderTossSession(data.toss_wts);
+            }),
           ]);
         } else {
           await reloadSettings();
         }
+        if (!session.isCurrent(owner)) return;
         fields.disabled = false;
         loadedPanels.add(name);
         retry.hidden = true;
       } catch (_error) {
+        if (!session.isCurrent(owner)) return;
         setError(errorId, '설정을 불러오지 못했습니다. 다시 불러오기를 눌러 주세요.');
         retry.hidden = false;
       } finally {
-        loading.hidden = true;
-        pendingPanels.delete(name);
+        if (session.isCurrent(owner) && pendingPanels.get(name) === entry) {
+          loading.hidden = true;
+          pendingPanels.delete(name);
+        }
       }
     })();
-    pendingPanels.set(name, promise);
-    return promise;
+    return entry.promise;
   }
 
   function selectSettingsTab(name, focus = false) {
@@ -819,6 +788,8 @@
   }
 
   async function saveTelegram() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsSaveTelegram');
     setError('settingsTelegramError');
     let nonSecretSaved = false;
@@ -831,6 +802,7 @@
       };
       busy(button, true);
       await api('/api/settings/notifications', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({telegram})});
+      if (!session.isCurrent(owner)) return;
       nonSecretSaved = true;
       const botToken = byId('settingsBotToken').value;
       const webhookSecret = byId('settingsWebhookSecret').value;
@@ -841,12 +813,15 @@
       if (clearWebhookSecret) secretPatch.clear_webhook_secret = true;
       if (Object.keys(secretPatch).length) {
         await api('/api/settings/telegram/secrets', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(secretPatch)});
+      if (!session.isCurrent(owner)) return;
       }
       byId('settingsBotToken').value = '';
       byId('settingsWebhookSecret').value = '';
       await reloadSettings();
+      if (!session.isCurrent(owner)) return;
       toast('Telegram 설정을 저장했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       byId('settingsBotToken').value = '';
       byId('settingsWebhookSecret').value = '';
       const message = nonSecretSaved ? '일부 설정은 저장되었지만 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, '설정을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
@@ -854,11 +829,15 @@
       toast(message, true);
       if (nonSecretSaved) await reloadSettings().catch(() => {});
     } finally {
-      busy(button, false);
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+      }
     }
   }
 
   async function saveDiscord() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsSaveDiscord');
     setError('settingsDiscordError');
     let nonSecretSaved = false;
@@ -869,6 +848,7 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({discord: {enabled: byId('settingsDiscordEnabled').checked}}),
       });
+      if (!session.isCurrent(owner)) return;
       nonSecretSaved = true;
       const patch = {};
       const webhook = byId('settingsDiscordWebhookUrl').value.trim();
@@ -880,39 +860,53 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify(patch),
         });
+      if (!session.isCurrent(owner)) return;
       }
       await reloadSettings();
+      if (!session.isCurrent(owner)) return;
       toast('Discord 설정을 저장했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       byId('settingsDiscordWebhookUrl').value = '';
       const message = nonSecretSaved ? '사용 여부는 저장되었지만 Discord 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, 'Discord 설정을 저장하지 못했습니다.');
       setError('settingsDiscordError', message);
       toast(message, true);
       await reloadSettings().catch(() => {});
+      if (!session.isCurrent(owner)) return;
     } finally {
-      busy(button, false);
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+      }
     }
   }
 
   async function testDiscord() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsDiscordTest');
     setError('settingsDiscordError');
     try {
       busy(button, true);
       await api('/api/settings/discord/test', {method: 'POST'});
+      if (!session.isCurrent(owner)) return;
       toast('Discord 테스트 메시지를 전송했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       const message = safeMessage(error, 'Discord 테스트 메시지를 보내지 못했습니다.');
       setError('settingsDiscordError', message);
       toast(message, true);
     } finally {
-      busy(button, false);
-      renderDiscord(discordSnapshot || {});
-      await reloadNotificationHistory().catch(() => {});
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+        renderDiscord(discordSnapshot || {});
+        await notificationHistory.reloadNotificationHistory().catch(() => {});
+      }
     }
   }
 
   async function saveKakaoSecrets() {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
     const button = byId('settingsSaveKakaoSecrets');
     setError('settingsKakaoError');
     let nonSecretSaved = false;
@@ -923,6 +917,7 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({kakao: {enabled: byId('settingsKakaoEnabled').checked}}),
       });
+      if (!session.isCurrent(owner)) return;
       nonSecretSaved = true;
       const patch = {};
       const restApiKey = byId('settingsKakaoRestApiKey').value.trim();
@@ -937,96 +932,24 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify(patch),
         });
+      if (!session.isCurrent(owner)) return;
       }
       await reloadSettings();
+      if (!session.isCurrent(owner)) return;
       toast('Kakao 앱 키와 사용 여부를 저장했습니다.');
     } catch (error) {
+      if (!session.isCurrent(owner)) return;
       byId('settingsKakaoRestApiKey').value = '';
       byId('settingsKakaoClientSecret').value = '';
       const message = nonSecretSaved ? '사용 여부는 저장되었지만 Kakao 비밀정보 저장에 실패했습니다. 현재 상태를 다시 불러옵니다.' : safeMessage(error, 'Kakao 앱 키를 저장하지 못했습니다.');
       setError('settingsKakaoError', message);
       toast(message, true);
       await reloadSettings().catch(() => {});
+      if (!session.isCurrent(owner)) return;
     } finally {
-      busy(button, false);
-    }
-  }
-
-  async function saveAutomation() {
-    const button = byId('settingsSaveAutomation');
-    setError('settingsAutomationError');
-    try {
-      const times = reminderValues('settingsReminderTimes');
-      const listingTimes = reminderValues('settingsListingReminderTimes');
-      const named = [
-        ['IPO 오전 갱신', byId('settingsMorningTime').value],
-        ['IPO 장후 갱신', byId('settingsEveningTime').value],
-        ['일일 마감', byId('settingsDailyCloseTime').value],
-      ];
-      if (named.some(([, value]) => !validateTime(value)) || times.some((value) => !validateTime(value)) || listingTimes.some((value) => !validateTime(value))) throw new Error('시간은 HH:MM 형식이어야 합니다.');
-      if (!times.length || !listingTimes.length) throw new Error('최소 1개의 알림 시간이 필요합니다.');
-      if (new Set(times).size !== times.length || new Set(listingTimes).size !== listingTimes.length) throw new Error('알림 시간을 중복해서 입력할 수 없습니다.');
-      const automation = {
-        timezone: 'Asia/Seoul',
-        ipo_refresh_morning: {enabled: byId('settingsMorningEnabled').checked, time: named[0][1].trim()},
-        ipo_reminders: {enabled: byId('settingsRemindersEnabled').checked, times: [...times].sort()},
-        ipo_listing_reminders: {enabled: byId('settingsListingRemindersEnabled').checked, times: [...listingTimes].sort()},
-        ipo_refresh_evening: {enabled: byId('settingsEveningEnabled').checked, time: named[1][1].trim()},
-        daily_close: {enabled: byId('settingsDailyCloseEnabled').checked, time: named[2][1].trim()},
-      };
-      busy(button, true);
-      const result = await api('/api/settings/automation', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({automation})});
-      renderAutomation(result);
-      toast('자동화 설정을 저장했습니다.');
-    } catch (error) {
-      const message = safeMessage(error, '설정을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
-      setError('settingsAutomationError', message);
-      toast(message, true);
-    } finally {
-      busy(button, false);
-    }
-  }
-
-  async function setAutomationOwner() {
-    const button = byId('settingsSetAutomationOwner');
-    setError('settingsAutomationError');
-    try {
-      busy(button, true);
-      const result = await api('/api/settings/system', {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({automation_owner: systemSnapshot.current_username})
-      });
-      renderSystem(result);
-      toast('전역 자동화 실행 사용자를 설정했습니다.');
-    } catch (error) {
-      const message = safeMessage(error, '전역 자동화 실행 사용자를 저장하지 못했습니다.');
-      setError('settingsAutomationError', message);
-      toast(message, true);
-    } finally {
-      busy(button, false);
-    }
-  }
-
-  async function clearAutomationOwner() {
-    const button = byId('settingsClearAutomationOwner');
-    setError('settingsAutomationError');
-    if (!window.confirm('전역 자동화 실행 사용자를 해제하시겠습니까?\n환경변수 fallback이 있으면 해당 사용자가 기준이 됩니다.')) return;
-    try {
-      busy(button, true);
-      const result = await api('/api/settings/system', {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({automation_owner: null})
-      });
-      renderSystem(result);
-      toast('전역 자동화 실행 사용자를 해제했습니다.');
-    } catch (error) {
-      const message = safeMessage(error, '전역 자동화 실행 사용자를 해제하지 못했습니다.');
-      setError('settingsAutomationError', message);
-      toast(message, true);
-    } finally {
-      busy(button, false);
+      if (session.isCurrent(owner)) {
+        busy(button, false);
+      }
     }
   }
 
@@ -1057,20 +980,17 @@
 
 
   document.addEventListener('DOMContentLoaded', () => {
+    rememberPanelDefaults();
     byId('settingsSaveTelegram')?.addEventListener('click', saveTelegram);
     byId('settingsSaveDiscord')?.addEventListener('click', saveDiscord);
     byId('settingsDiscordTest')?.addEventListener('click', testDiscord);
     byId('settingsSaveKakaoSecrets')?.addEventListener('click', saveKakaoSecrets);
-    byId('settingsSaveAutomation')?.addEventListener('click', saveAutomation);
-    byId('settingsSetAutomationOwner')?.addEventListener('click', setAutomationOwner);
-    byId('settingsClearAutomationOwner')?.addEventListener('click', clearAutomationOwner);
+    automationSettings.bindEvents();
     byId('settingsSaveTossSession')?.addEventListener('click', saveTossSessionSettings);
     byId('settingsCheckTossSession')?.addEventListener('click', checkTossSessionStatus);
     byId('settingsExtendTossSession')?.addEventListener('click', extendTossSession);
     byId('settingsTossLoginStart')?.addEventListener('click', startTossLogin);
     byId('settingsTossLoginCancel')?.addEventListener('click', cancelTossLogin);
-    byId('settingsAddReminder')?.addEventListener('click', () => addReminderRow('').focus());
-    byId('settingsAddListingReminder')?.addEventListener('click', () => addReminderRow('', 'settingsListingReminderTimes', '공모주 상장일 알림 시간').focus());
     byId('settingsClearBot')?.addEventListener('click', () => requestClear('bot'));
     byId('settingsClearWebhook')?.addEventListener('click', () => requestClear('webhook'));
     byId('settingsClearDiscordWebhook')?.addEventListener('click', () => requestProviderSecretClear('discord'));
@@ -1080,8 +1000,7 @@
     byId('settingsKakaoConnect')?.addEventListener('click', startKakaoOAuth);
     byId('settingsKakaoTest')?.addEventListener('click', testKakao);
     byId('settingsKakaoDisconnect')?.addEventListener('click', disconnectKakao);
-    byId('settingsNotificationHistoryRefresh')?.addEventListener('click', () => reloadNotificationHistory().catch(() => {}));
-    byId('settingsNotificationHistoryClear')?.addEventListener('click', clearNotificationHistory);
+    notificationHistory.bindEvents();
     byId('settingsCheckTelegram')?.addEventListener('click', checkTelegramStatus);
     byId('settingsSendTest')?.addEventListener('click', () => runManagementOperation('settingsSendTest','/api/settings/telegram/test','전송 중…','Telegram 테스트 메시지를 전송했습니다.',true));
     byId('settingsConnectWebhook')?.addEventListener('click', () => {
@@ -1125,9 +1044,13 @@
     window.addEventListener('message', async (event) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type !== 'wealth:kakao-oauth') return;
+      const owner = kakaoPopupSession;
+      if (!session.isCurrent(owner) || event.source !== kakaoPopup) return;
+      kakaoPopup = kakaoPopupSession = null;
       if (event.data.ok) {
         setError('settingsKakaoError');
         await reloadKakao();
+        if (!session.isCurrent(owner)) return;
         toast('카카오톡 나에게 보내기 연결이 완료됐습니다.');
       } else {
         const code = event.data?.code || 'KAKAO_OAUTH_FAILED';
@@ -1151,14 +1074,14 @@
       button.addEventListener('click', () => void loadPanel(button.dataset.settingsRetry, true));
     });
     window.addEventListener('wealth:view', onSettingsView);
-    window.addEventListener('wealth:role', () => {
-      authenticated = true;
-      if (currentUserProfile?.username === 'admin') { inSettings = false; return; }
-      if (inSettings) void loadPanel(document.querySelector('[data-settings-tab][aria-selected="true"]').dataset.settingsTab);
-    });
-    authenticated = typeof currentUserProfile !== 'undefined' && !!currentUserProfile;
+    window.addEventListener('wealth:auth-session', onAuthSession);
+    window.addEventListener('wealth:role', onSettingsView);
     onSettingsView();
   });
 
-  window.WealthSettings = {validateTime, sourceLabel, parseOptionalId, selectSettingsTab, getAutomationStatus: () => automationStatusSnapshot};
-})();
+  window.WealthSettings = {
+    validateTime: automationSettings.validateTime,
+    sourceLabel, parseOptionalId, selectSettingsTab,
+    getAutomationStatus: automationSettings.getAutomationStatus,
+  };
+})(api);

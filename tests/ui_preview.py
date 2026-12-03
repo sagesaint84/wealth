@@ -44,6 +44,8 @@ ALLOWED.update({
     'wealth-dividend-period-broker-filter.js',
     'wealth-realized-pnl-broker-filter.js',
     'wealth-income-period-broker-filter.js',
+    'wealth-settings-notification-history.js',
+    'wealth-settings-automation.js',
     'wealth-ipo-event-months.js',
     'wealth-ipo-schedule-controller.js',
     'wealth-ipo-application-controller.js',
