@@ -49,6 +49,7 @@ ALLOWED.update({
     'wealth-settings-telegram.js',
     'wealth-settings-discord.js',
     'wealth-settings-kakao.js',
+    'wealth-settings-toss-session.js',
     'wealth-ipo-event-months.js',
     'wealth-ipo-schedule-controller.js',
     'wealth-ipo-application-controller.js',
