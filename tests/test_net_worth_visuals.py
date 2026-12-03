@@ -6,9 +6,9 @@ class NetWorthVisualTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
-        cls.js = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.js = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
         cls.main_js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
-        cls.planning_js = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_records_heading_changes_for_tax_scope(self):
         self.assertIn("recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS'", self.main_js)

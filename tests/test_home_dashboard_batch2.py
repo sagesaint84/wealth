@@ -12,7 +12,7 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         cls.dashboard = (root / "app/static/wealth-dashboard-controller.js").read_text(encoding="utf-8")
         cls.owner_model = (root / "app/static/wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
         cls.summary_view = (root / "app/static/wealth-investment-summary-view.js").read_text(encoding="utf-8")
-        cls.planning = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_debt_is_a_secondary_existing_value_with_non_profit_color(self):
         self.assertIn("wealthAssetDebtDetail", self.layout)

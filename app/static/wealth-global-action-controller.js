@@ -412,23 +412,31 @@
 
   function bindPortfolioRefresh(app) {
     const { $ } = app;
-    $("#syncAccountsButton")?.addEventListener("click", (e) => app.action(e.currentTarget, async () => {
-      window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
-      try {
-        const result = await app.api("/api/sync/all", { method: "POST" });
-        await app.loadDashboard();
-        const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
-        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
-          state: hasPartial || result.errors?.length ? 'partial' : result.synced > 0 ? 'success' : 'empty',
-          message: result.message,
-          brokers: result.brokers || [],
-        }}));
-        return result;
-      } catch (error) {
-        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
-        throw error;
-      }
-    }, async () => { await app.loadMarkets(); }));
+    $("#syncAccountsButton")?.addEventListener("click", (e) => {
+      const session = window.WealthAuthSession;
+      const owner = session?.capture();
+      if (session && !owner) return;
+      const isCurrent = () => !session || session.isCurrent(owner);
+      return app.action(e.currentTarget, async () => {
+        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
+        try {
+          const result = await app.api("/api/sync/all", { method: "POST" });
+          if (!isCurrent()) return;
+          await app.loadDashboard();
+          if (!isCurrent()) return;
+          const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
+          window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
+            state: hasPartial || result.errors?.length ? 'partial' : result.synced > 0 ? 'success' : 'empty',
+            message: result.message,
+            brokers: result.brokers || [],
+          }}));
+          return result;
+        } catch (error) {
+          if (isCurrent()) window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
+          throw error;
+        }
+      }, async () => { await app.loadMarkets(); }, owner);
+    });
     const refreshPrices = (e) => app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => { await app.loadDashboard(); await app.loadMarkets(); });
     $("#refreshButton")?.addEventListener("click", refreshPrices);
     $("#refreshMarketButton")?.addEventListener("click", refreshPrices);

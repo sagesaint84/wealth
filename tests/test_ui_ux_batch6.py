@@ -26,6 +26,7 @@ class TestUIUXBatch6(unittest.TestCase):
         cls.overrides_css = (cls.root / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
         cls.layout_js = (cls.root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.planning_js = (cls.root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js += (cls.root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     # ── 1. Secondary Navigation Typography Scale ────────────────────────────────
     def test_secondary_nav_desktop_font_size_14px(self) -> None:

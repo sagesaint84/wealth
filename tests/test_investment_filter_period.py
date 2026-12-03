@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_RECORDS_MODEL = ROOT / "app" / "static" / "wealth-stock-records-model.js"
-PLANNING_JS = ROOT / "app" / "static" / "wealth-planning.js"
+PLANNING_JS = ROOT / "app" / "static" / "wealth-planning-history.js"
 
 
 class InvestmentFilterPeriodTests(unittest.TestCase):

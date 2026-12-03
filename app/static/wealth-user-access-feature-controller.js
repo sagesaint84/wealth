@@ -139,9 +139,11 @@
       }
     }
 
+    let assetLoadOwner = null;
     async function loadAssetDataForUser() {
-      if (currentUserProfile?.must_change_password || currentUserProfile?.username === 'admin') return;
-      if (loadAssetDataForUser.pending) return loadAssetDataForUser.pending;
+      const requestOwner = owner;
+      if (!requestOwner || currentUserProfile?.must_change_password || currentUserProfile?.username === 'admin') return;
+      if (loadAssetDataForUser.pending && assetLoadOwner === requestOwner) return loadAssetDataForUser.pending;
       const pending = (async () => {
         let priceRefreshSucceeded = false;
         const familyMembersReady = loadFamilyMembers().catch(() => {});
@@ -149,16 +151,20 @@
         // 접속 시 먼저 최신 시세/환율을 반영한다. 성공한 경우에만 당일 자동 스냅샷을 기록한다.
         try {
           await api("/api/refresh-prices", { method: "POST" });
+          if (requestOwner !== owner) return;
           priceRefreshSucceeded = true;
         } catch (e) {
+          if (requestOwner !== owner) return;
           toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
         }
         try {
           await loadDashboard(priceRefreshSucceeded);
         } catch (e) {
+          if (requestOwner !== owner) return;
           toast(e.message || "대시보드를 불러오지 못했습니다.", true);
         }
 
+        if (requestOwner !== owner) return;
         if (priceRefreshSucceeded) {
           try {
             await api("/api/planning/snapshot-all", {
@@ -166,8 +172,10 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ source: "auto" }),
             });
+            if (requestOwner !== owner) return;
             window.dispatchEvent(new CustomEvent('wealth:planning-refresh'));
           } catch (e) {
+            if (requestOwner !== owner) return;
             toast(e.message || "접속 시 순자산 자동 기록에 실패했습니다.", true);
           }
         }
@@ -179,8 +187,9 @@
         loadAssetDataForUser.supplementary = Promise.allSettled([
           familyMembersReady,
           globalThis.WealthStartup?.loadVisible(),
-        ]).finally(finishStartupIncomeReads);
+        ]).finally(() => { if (requestOwner === owner) finishStartupIncomeReads(); });
       })();
+      assetLoadOwner = requestOwner;
       loadAssetDataForUser.pending = pending;
       try { await pending; }
       finally { if (loadAssetDataForUser.pending === pending) loadAssetDataForUser.pending = null; }

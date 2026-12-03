@@ -124,6 +124,8 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_strategy_and_history_interaction_contracts_are_scoped(self):
         source = (STATIC / 'wealth-planning.js').read_text(encoding='utf-8')
+        source += (STATIC / 'wealth-planning-history.js').read_text(encoding='utf-8')
+        source += (STATIC / 'wealth-planning-buckets.js').read_text(encoding='utf-8')
         css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
         self.assertIn('data-bucket-chart="target"', source)
         self.assertIn('data-bucket-chart="current"', source)

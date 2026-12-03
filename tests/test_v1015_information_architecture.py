@@ -9,6 +9,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
         cls.planning = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning += (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
         cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
 

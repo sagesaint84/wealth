@@ -17,6 +17,8 @@ class TestUIUXBatch5(unittest.TestCase):
         cls.layout_css = (cls.root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
         cls.layout_js = (cls.root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.planning_js = (cls.root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js += (cls.root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
+        cls.planning_js += (cls.root / "app/static/wealth-planning-buckets.js").read_text(encoding="utf-8")
 
     # ── 1. Net Worth History Record Card Hierarchy ────────────────────────────
     def test_record_card_markup_contains_semantic_amount_and_metadata_classes(self) -> None:

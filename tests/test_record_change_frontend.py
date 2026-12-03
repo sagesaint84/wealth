@@ -13,7 +13,7 @@ class RecordChangeFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-        cls.planning_js = (ROOT / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js = (ROOT / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_stock_card_separates_record_change_from_price_profit(self):
         self.assertIn("const previousByRecord = buildPreviousRecordMap(rawList);", self.wealth_js)
@@ -60,7 +60,7 @@ function loadFunction(path, name) {
 }
 
 const stockPrevious = loadFunction('app/static/wealth.js', 'buildPreviousRecordMap');
-const historyPrevious = loadFunction('app/static/wealth-planning.js', 'buildHistoryPreviousRecordMap');
+const historyPrevious = loadFunction('app/static/wealth-planning-history.js', 'buildHistoryPreviousRecordMap');
 
 const stocks = [
   {date:'2026-09-18', owner:'모두', total_value_krw:1469402230, day_profit_krw:10},

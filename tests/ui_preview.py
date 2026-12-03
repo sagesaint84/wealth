@@ -94,6 +94,8 @@ ALLOWED.update({
     'wealth-investment-summary-view.js',
     'wealth-account-yearly-view.js',
     'wealth-donut-chart.js',
+    'wealth-planning-history.js',
+    'wealth-planning-buckets.js',
     'wealth-ledger-screen-controller.js',
     'wealth-income-month-navigation.js',
     'wealth-insurance-form-model.js',

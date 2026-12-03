@@ -30,7 +30,7 @@ def contrast_ratio(hex1: str, hex2: str) -> float:
 class TestStrategyBucketColors(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.planning_js = (ROOT / "app" / "static" / "wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js = (ROOT / "app" / "static" / "wealth-planning-buckets.js").read_text(encoding="utf-8")
         cls.layout_js = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
         cls.wealth_js = (ROOT / "app" / "static" / "wealth.js").read_text(encoding="utf-8")
         cls.overrides_css = (ROOT / "app" / "static" / "wealth-overrides.css").read_text(encoding="utf-8")
@@ -59,7 +59,7 @@ class TestStrategyBucketColors(unittest.TestCase):
 
         # Extract BUCKET_PRESET_COLORS mapping
         preset_colors_match = re.search(r"const BUCKET_PRESET_COLORS\s*=\s*\{([^}]+)\};", self.planning_js)
-        self.assertIsNotNone(preset_colors_match, "BUCKET_PRESET_COLORS not found in wealth-planning.js")
+        self.assertIsNotNone(preset_colors_match, "BUCKET_PRESET_COLORS not found in wealth-planning-buckets.js")
         body = preset_colors_match.group(1)
 
         extracted = {}

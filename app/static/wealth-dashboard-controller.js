@@ -2,6 +2,8 @@
   'use strict';
 
   function create(app) {
+    let dashboardOwner = null;
+    const ownsDashboard = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(dashboardOwner);
     function selectOwner(owner) {
       if (app.currentOwner !== (owner || '모두') && typeof app.invalidateStartupReads === 'function') app.invalidateStartupReads();
       app.currentOwner = owner || '모두';
@@ -87,6 +89,7 @@
       const owner = app.currentOwner || '모두';
       const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth);
       app.investmentSummaryView.renderSummary(card);
+      if (!ownsDashboard()) return;
       window.dispatchEvent(new CustomEvent('wealth:summary', { detail: {
         ...home,
         insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || app.dashboardInputs.rawInsuranceAccounts || [], owner),
@@ -102,6 +105,7 @@
       app.renderInsurance(data.insurance_accounts || [], app.currentOwner);
       app.renderRealEstate(data.real_estates || [], app.currentOwner, data.sold_real_estates);
       app.renderInvestmentView(data);
+      if (!ownsDashboard()) return;
       window.dispatchEvent(new CustomEvent('wealth:portfolio', { detail: {
         accounts: data.accounts || [], holdings: data.holdings || [],
         owner: app.currentOwner, fxRates: data.fx_rates || {},
@@ -111,8 +115,20 @@
     async function loadDashboard(recordSnapshots = false) {
       const generation = app.loadDashboard.generation = (app.loadDashboard.generation || 0) + 1;
       const suffix = recordSnapshots ? "?record_snapshots=true" : "";
-      const data = await app.api(`/api/dashboard${suffix}`);
-      if (generation !== app.loadDashboard.generation) { globalThis.WealthStartup?.count('stale_ignored'); return; }
+      const session = window.WealthAuthSession;
+      const owner = session?.capture();
+      if (session && !owner) return;
+      let data;
+      try {
+        data = await app.api(`/api/dashboard${suffix}`, { signal: owner?.signal });
+      } catch (error) {
+        if (session && !session.isCurrent(owner)) return;
+        throw error;
+      }
+      if (generation !== app.loadDashboard.generation || (session && !session.isCurrent(owner))) {
+        globalThis.WealthStartup?.count('stale_ignored'); return;
+      }
+      dashboardOwner = owner;
       app.rawDashboard = data;
       app.dashboard = data;
       app.renderWithOwner(data, app.currentOwner);

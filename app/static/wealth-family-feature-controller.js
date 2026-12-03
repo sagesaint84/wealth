@@ -18,8 +18,12 @@
     }
 
     async function loadFamilyMembers() {
+      const session = window.WealthAuthSession;
+      const owner = session?.capture();
+      if (session && !owner) return;
       try {
-        const res = await app.api('/api/family-members');
+        const res = await app.api('/api/family-members', { signal: owner?.signal });
+        if (session && !session.isCurrent(owner)) return;
         const members = res.members || [];
         renderFamilyTabs(members);
         updateOwnerSelectOptions(members);
