@@ -22,16 +22,23 @@
       button.textContent = enabled ? "처리 중…" : button.dataset.label;
     }
 
-    async function action(button, request, after) {
+    async function action(button, request, after, owner) {
+      const session = window.WealthAuthSession;
+      const isCurrent = () => !owner || session.isCurrent(owner);
+      if (!isCurrent()) return;
+      const resetBusy = () => busy(button, false);
+      owner?.signal.addEventListener('abort', resetBusy, {once:true});
       busy(button, true);
       try {
         const result = await request();
+        if (!isCurrent()) return;
         toast(result.message || "반영했습니다.");
         if (after) await after();
       } catch (error) {
-        toast(error.message, true);
+        if (isCurrent()) toast(error.message, true);
       } finally {
-        busy(button, false);
+        owner?.signal.removeEventListener('abort', resetBusy);
+        if (isCurrent()) resetBusy();
       }
     }
 

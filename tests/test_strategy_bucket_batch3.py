@@ -6,7 +6,8 @@ class StrategyBucketBatch3Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
-        cls.ui = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.ui = (root / "app/static/wealth-planning-buckets.js").read_text(encoding="utf-8")
+        cls.ui += (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
         cls.model = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
         cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
         cls.backend = (root / "app/services/planning.py").read_text(encoding="utf-8")

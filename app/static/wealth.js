@@ -166,8 +166,8 @@ window.fetchJson = api;
 const operationFeedback = window.WealthOperationFeedback.create({ $ });
 function toast(message, isError = false) { return operationFeedback.toast(message, isError); }
 function busy(button, enabled) { return operationFeedback.busy(button, enabled); }
-async function action(button, request, after = loadDashboard) {
-  return operationFeedback.action(button, request, after);
+async function action(button, request, after = loadDashboard, owner) {
+  return operationFeedback.action(button, request, after, owner);
 }
 
 // ── 기간별 자산기록 필터링 ──────────────────────────────────────────────────
@@ -601,6 +601,9 @@ Object.defineProperty(window, 'currentUserProfile', {
   get: userAccessFeature.getCurrentUserProfile,
 });
 Object.assign(window, userAccessFeature.actions);
+window.addEventListener('wealth:auth-session', ({detail}) => {
+  if (!detail.authenticated) invalidateStartupReads();
+});
 
 const userCredentialsFeature = window.WealthUserCredentialsFeatureController.create({ window, document, api, toast });
 Object.assign(window, userCredentialsFeature.actions);

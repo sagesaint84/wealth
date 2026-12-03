@@ -71,7 +71,7 @@
     replace(data);drafts[group].delete(key);changed();
   }
   function openInlineEditor(anchor, adapter=null) {
-    if(active?.saving)return;
+    if(active?.saving || adapter?.signal?.aborted)return;
     const {colorGroup:group,colorKey:key,colorLabel:label}=anchor.dataset;
     const currentColor=()=>adapter?adapter.getValue():resolve(group,key);
     const preview=color=>{if(adapter)adapter.onPreview(color);else{drafts[group].set(key,color);changed();}};
@@ -82,14 +82,19 @@
     const findAnchor=()=>anchor.isConnected?anchor:[...(document.getElementById(scopeId)||document).querySelectorAll('[data-inline-color],[data-bucket-color]')].find(n=>n.dataset.colorGroup===group&&n.dataset.colorKey===key&&(!chart||n.closest('[data-bucket-chart]')?.dataset.bucketChart===chart));
     active?.field.closeColorPicker();
     const editor={group,key,anchor,saving:false,field:null};active=editor;
+    const discard = () => {
+      editor.saving = false;
+      editor.field.closeColorPicker(false);
+    };
     const field=picker().create({value:currentColor(),label:label+' 색상 변경',closeOnChange:false,canClose:()=>!editor.saving,
       anchorRect:()=>findAnchor()?.getBoundingClientRect()||rect,bottomInset:innerWidth<768?88:0,
       onChange:preview,
-      onClose:focus=>{if(active===editor)active=null;field.remove();cancelPreview();
+      onClose:focus=>{adapter?.signal?.removeEventListener('abort', discard);if(active===editor)active=null;field.remove();cancelPreview();
         queueMicrotask(()=>{if(!focus||active)return;bindControls();const target=findAnchor();
           target?.focus({preventScroll:true});});}
     });
     editor.field=field;field.classList.add('wealth-visualization-editor');
+    adapter?.signal?.addEventListener('abort', discard, {once:true});
     field.ignoreOutsidePointer=target=>!!target.closest('[data-inline-color],[data-bucket-color],.classification-row,.sector-legend-item');
     field.dataset.colorGroup=group;field.dataset.colorKey=key;
     const panel=field.querySelector('.wealth-color-palette');
@@ -102,10 +107,10 @@
     const cancel=document.createElement('button');cancel.type='button';cancel.className='button secondary compact';cancel.textContent='닫기';cancel.dataset.colorCancel='';
     footer.append(save,reset,cancel);panel.append(footer,status);
     const submit=async color=>{
-      if(editor.saving)return;
+      if(editor.saving || adapter?.signal?.aborted)return;
       editor.saving=true;panel.inert=true;
       try {if(adapter)await (color===null?adapter.onReset():adapter.onSave(color));else await persist(group,key,color);editor.saving=false;field.closeColorPicker();}
-      catch(error){cancelPreview();field.setColor(currentColor());status.textContent=error.message+' 저장된 색상으로 돌아갔습니다.';}
+      catch(error){if(!adapter?.signal?.aborted){cancelPreview();field.setColor(currentColor());status.textContent=error.message+' 저장된 색상으로 돌아갔습니다.';}}
       finally {editor.saving=false;panel.inert=false;}
     };
     save.onclick=()=>submit(field.dataset.color);reset.onclick=()=>submit(null);cancel.onclick=()=>field.closeColorPicker();

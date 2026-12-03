@@ -47,6 +47,9 @@ def replace_once(text,old,new):
 def instrument(directory):
     path=directory/'wealth-planning.js'
     source=path.read_text(encoding='utf-8')
+    if 'function renderHistory() {' not in source:
+        path=directory/'wealth-planning-history.js'
+        source=path.read_text(encoding='utf-8')
     source=replace_once(source,'  function renderHistory() {',"""  function renderHistory() {
     return __homeDiag.invoke('history-call',()=>renderHistoryImpl(),{visible:!!historyPanel.getClientRects().length});
   }

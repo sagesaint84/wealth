@@ -12,21 +12,21 @@ ROOT = Path(__file__).resolve().parents[1]
 class RecordChangeFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-        cls.planning_js = (ROOT / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+        cls.stock_records_view = (ROOT / "app/static/wealth-stock-records-view.js").read_text(encoding="utf-8")
+        cls.planning_js = (ROOT / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_stock_card_separates_record_change_from_price_profit(self):
-        self.assertIn("const previousByRecord = buildPreviousRecordMap(rawList);", self.wealth_js)
-        self.assertIn("Number(item.total_value_krw || 0) - Number(previous.total_value_krw || 0)", self.wealth_js)
-        self.assertIn('class="record-row-head"', self.wealth_js)
-        self.assertIn('class="record-row-change"', self.wealth_js)
-        self.assertIn('class="record-row-day-profit"', self.wealth_js)
-        self.assertIn('class="record-row-meta"', self.wealth_js)
-        self.assertIn('class="record-row-actions"', self.wealth_js)
-        self.assertIn("전 기록 대비", self.wealth_js)
-        self.assertIn("가격변동 손익", self.wealth_js)
-        self.assertIn("item.memo || item.source", self.wealth_js)
-        self.assertNotIn('signClass(item.day_profit_krw || 0)', self.wealth_js)
+        self.assertIn("const previousByRecord = buildPreviousRecordMap(rawList);", self.stock_records_view)
+        self.assertIn("Number(item.total_value_krw || 0) - Number(previous.total_value_krw || 0)", self.stock_records_view)
+        self.assertIn('class="record-row-head"', self.stock_records_view)
+        self.assertIn('class="record-row-change"', self.stock_records_view)
+        self.assertIn('class="record-row-day-profit"', self.stock_records_view)
+        self.assertIn('class="record-row-meta"', self.stock_records_view)
+        self.assertIn('class="record-row-actions"', self.stock_records_view)
+        self.assertIn("전 기록 대비", self.stock_records_view)
+        self.assertIn("가격변동 손익", self.stock_records_view)
+        self.assertIn("item.memo || item.source", self.stock_records_view)
+        self.assertNotIn('signClass(item.day_profit_krw || 0)', self.stock_records_view)
 
     def test_net_worth_card_uses_all_owner_records(self):
         self.assertIn("renderHistoryDetails(details, records, allRecords)", self.planning_js)
@@ -59,8 +59,10 @@ function loadFunction(path, name) {
   throw new Error(`${name} is incomplete`);
 }
 
-const stockPrevious = loadFunction('app/static/wealth.js', 'buildPreviousRecordMap');
-const historyPrevious = loadFunction('app/static/wealth-planning.js', 'buildHistoryPreviousRecordMap');
+const stockContext = vm.createContext({window: {}});
+vm.runInContext(fs.readFileSync('app/static/wealth-stock-records-model.js', 'utf8'), stockContext);
+const stockPrevious = stockContext.window.WealthStockRecordsModel.buildPreviousRecordMap;
+const historyPrevious = loadFunction('app/static/wealth-planning-history.js', 'buildHistoryPreviousRecordMap');
 
 const stocks = [
   {date:'2026-09-18', owner:'모두', total_value_krw:1469402230, day_profit_krw:10},

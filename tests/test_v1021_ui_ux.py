@@ -52,7 +52,7 @@ def test_asset_record_net_worth_invariant():
 
 
 def test_history_add_action_delegates_to_existing_form():
-    planning = (ROOT / "app/static/wealth-planning.js").read_text(encoding="utf-8")
+    planning = (ROOT / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
     assert "data-history-action=\"wealthAddHistory\"" in planning
     assert "historyPanel.addEventListener('click', async e => {" in planning
     assert "actionButton.dataset.historyAction === 'wealthAddHistory') openHistory();" in planning

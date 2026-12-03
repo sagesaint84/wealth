@@ -417,11 +417,11 @@ vm.createContext(c);vm.runInContext(process.argv[1],c);
 
 
 def test_hidden_history_does_not_rebuild_the_legacy_chart_source():
-    source=(ROOT/'app/static/wealth-planning.js').read_text(encoding='utf-8')
-    code=fragment(source,'  function renderHistory() {','  function renderHistoryDetails(')
+    source=(ROOT/'app/static/wealth-planning-history.js').read_text(encoding='utf-8')
+    code=fragment(source,'    function renderHistory() {','    function renderHistoryDetails(')
     run(r"""
 const vm=require('node:vm');
-const c={home:{hidden:true},state:{history:[]},summary:{owner:'synthetic'},
+const c={home:{hidden:true},data:{state:{history:[]},summary:{owner:'synthetic'}},
  document:{getElementById(){throw Error('hidden history DOM read');}}};
 vm.createContext(c);vm.runInContext(process.argv[1],c);c.renderHistory();
 """,code)

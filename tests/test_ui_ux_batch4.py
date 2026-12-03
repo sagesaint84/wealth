@@ -24,6 +24,8 @@ class WealthBatch4PolishTests(unittest.TestCase):
         cls.securities_view = WEALTH_JS.with_name("wealth-securities-accounts-view.js").read_text(encoding="utf-8")
         cls.layout_js = WEALTH_LAYOUT_JS.read_text(encoding="utf-8")
         cls.planning_js = WEALTH_PLANNING_JS.read_text(encoding="utf-8")
+        cls.planning_js += WEALTH_PLANNING_JS.with_name("wealth-planning-history.js").read_text(encoding="utf-8")
+        cls.planning_js += WEALTH_PLANNING_JS.with_name("wealth-planning-buckets.js").read_text(encoding="utf-8")
         cls.layout_css = WEALTH_LAYOUT_CSS.read_text(encoding="utf-8")
 
     # ── 1. Strategy Bucket Preset Names ───────────────────────────────────────

@@ -14,7 +14,7 @@ class TestStockRecordDialog(unittest.TestCase):
         cls.investment_js = (ROOT / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
         cls.record_screen = (ROOT / "app/static/wealth-asset-records-screen-controller.js").read_text(encoding="utf-8")
         cls.layout_js = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
-        cls.planning_js = (ROOT / "app" / "static" / "wealth-planning.js").read_text(encoding="utf-8")
+        cls.planning_js = (ROOT / "app" / "static" / "wealth-planning-history.js").read_text(encoding="utf-8")
 
         # Extract the assetRecordDialog block
         m = re.search(r'<dialog id="assetRecordDialog"[^>]*>(.*?)</dialog>', cls.html, re.DOTALL)
@@ -190,7 +190,7 @@ class TestStockRecordDialog(unittest.TestCase):
         self.assertEqual(options, ["모두", "아빠", "엄마", "자녀"])
 
     def test_net_worth_history_dialog_remains_independent_and_unaffected(self):
-        # wealth-planning.js has wealthHistoryEditForm with Net Worth fields intact
+        # wealth-planning-history.js has wealthHistoryEditForm with Net Worth fields intact
         self.assertIn('id="wealthHistoryEditForm"', self.planning_js)
         self.assertIn('name="assets"', self.planning_js)
         self.assertIn('name="debt"', self.planning_js)
