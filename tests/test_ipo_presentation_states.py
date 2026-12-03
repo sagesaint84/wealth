@@ -104,17 +104,20 @@ class IpoPresentationStateTests(unittest.TestCase):
         self.assertEqual((item["market_state"], item["user_state"], item["filter_group"]), ("LISTING_UPCOMING", "ALLOCATED_UNSOLD", "ACTIVE"))
 
     def test_frontend_uses_backend_states_for_filtering(self):
-        source = (Path(__file__).resolve().parents[1] / "app" / "static" / "wealth-ipo.js").read_text(encoding="utf-8")
-        self.assertIn("const labels = { ACTIVE: '진행중', LISTED: '상장완료' };", source)
-        self.assertIn("ipo.market_state", source)
-        self.assertIn("ipo.user_state", source)
-        self.assertIn("전체", source)
-        self.assertIn("예정", source)
-        self.assertIn("진행", source)
-        self.assertIn("상장 상태 미확인", source)
-        self.assertIn("마지막 출처 관측", source)
-        self.assertIn("마지막 새로고침 시도", source)
-        self.assertIn("if (revision !== marketSnapshotRevision) return;", source)
+        static = Path(__file__).resolve().parents[1] / "app" / "static"
+        schedule = (static / "wealth-ipo-schedule-controller.js").read_text(encoding="utf-8")
+        card_view = (static / "wealth-ipo-schedule-card-view.js").read_text(encoding="utf-8")
+        market = (static / "wealth-ipo-market-controller.js").read_text(encoding="utf-8")
+        self.assertIn("const labels = { ACTIVE: '진행중', LISTED: '상장완료' };", schedule)
+        self.assertIn("ipo.market_state", card_view)
+        self.assertIn("ipo.user_state", card_view)
+        self.assertIn("전체", schedule)
+        self.assertIn("예정", card_view)
+        self.assertIn("진행", schedule)
+        self.assertIn("상장 상태 미확인", card_view)
+        self.assertIn("마지막 출처 관측", card_view)
+        self.assertIn("마지막 새로고침 시도", card_view)
+        self.assertIn("if (revision !== marketSnapshotRevision) return;", market)
 
     def test_presentation_read_does_not_create_missing_portfolio(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -55,13 +55,13 @@ class IpoPresentationTests(unittest.TestCase):
 
     def test_score_labels_and_presentation_only_contract(self):
         static = ROOT / "app" / "static"
-        schedule = (static / "wealth-ipo-schedule-controller.js").read_text(encoding="utf-8")
+        card_view = (static / "wealth-ipo-schedule-card-view.js").read_text(encoding="utf-8")
         date = (static / "wealth-ipo-date.js").read_text(encoding="utf-8")
         ipo = (static / "wealth-ipo.js").read_text(encoding="utf-8")
-        self.assertIn("점수 산정중", schedule)
-        self.assertIn("별도평가", schedule)
+        self.assertIn("점수 산정중", card_view)
+        self.assertIn("별도평가", card_view)
         self.assertIn("window.WealthIpoDate = {", date)
-        for source in (date, schedule, ipo):
+        for source in (date, card_view, ipo):
             self.assertNotIn("write_market_store", source)
         self.assertNotIn("/api/ipo/applications/", date)
         self.assertNotIn("/api/ipo/applications/", ipo)
