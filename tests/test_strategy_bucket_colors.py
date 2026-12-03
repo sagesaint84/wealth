@@ -32,7 +32,7 @@ class TestStrategyBucketColors(unittest.TestCase):
     def setUpClass(cls):
         cls.planning_js = (ROOT / "app" / "static" / "wealth-planning-buckets.js").read_text(encoding="utf-8")
         cls.layout_js = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
-        cls.wealth_js = (ROOT / "app" / "static" / "wealth.js").read_text(encoding="utf-8")
+        cls.sector_js = (ROOT / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         cls.overrides_css = (ROOT / "app" / "static" / "wealth-overrides.css").read_text(encoding="utf-8")
 
     def test_asset_allocation_donut_uses_v123_original_palette(self):
@@ -48,9 +48,10 @@ class TestStrategyBucketColors(unittest.TestCase):
 
     def test_sector_donut_uses_v123_original_palette(self):
         v123_sector_first_five = ["#8e70fa", "#38bdf8", "#34d399", "#f59e0b", "#ec4899"]
-        self.assertIn("const SECTOR_COLORS =", self.wealth_js)
-        for color in v123_sector_first_five:
-            self.assertIn(color, self.wealth_js)
+        palette = re.search(r"const SECTOR_COLORS\s*=\s*\[([^\]]+)\];", self.sector_js)
+        self.assertIsNotNone(palette, "SECTOR_COLORS not found in wealth-sector-view.js")
+        colors = re.findall(r"['\"](#(?:[0-9a-fA-F]{6}))['\"]", palette.group(1))
+        self.assertEqual(colors[:len(v123_sector_first_five)], v123_sector_first_five)
 
     def test_all_eight_preset_bucket_colors_defined_and_unique(self):
         presets = ["코어", "성장", "배당", "섹터", "테마", "전술", "방어", "현금"]

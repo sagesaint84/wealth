@@ -7,12 +7,13 @@ class NetWorthVisualTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
-        cls.main_js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
+        cls.records_screen_js = (root / "app/static/wealth-asset-records-screen-controller.js").read_text(encoding="utf-8")
+        cls.stock_records_model_js = (root / "app/static/wealth-stock-records-model.js").read_text(encoding="utf-8")
         cls.planning_js = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_records_heading_changes_for_tax_scope(self):
-        self.assertIn("recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS'", self.main_js)
-        self.assertIn("recordsHeading.textContent = taxView ? '절세계좌' : '주식기록'", self.main_js)
+        self.assertIn("recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS'", self.records_screen_js)
+        self.assertIn("recordsHeading.textContent = taxView ? '절세계좌' : '주식기록'", self.records_screen_js)
 
     def test_net_worth_chart_uses_derived_previous_record_delta_bars(self):
         self.assertIn("const deltas=records.map((r,i)=>i ?", self.js)
@@ -29,9 +30,12 @@ class NetWorthVisualTests(unittest.TestCase):
         self.assertIn("filterHistoryPeriod", self.js)
 
     def test_weekly_history_uses_latest_record_calendar_window(self):
-        self.assertIn("if (period === '1W') {", self.main_js)
-        self.assertIn("return sorted.slice(-5);", self.main_js)
-        self.assertNotIn("diffDays <= 7", self.main_js[:self.main_js.index("function renderMarkets(")])
+        period_filter = self.stock_records_model_js.split("function filterRecordsByPeriod(", 1)[1].split(
+            "function buildPreviousRecordMap(", 1
+        )[0]
+        self.assertIn("if (period === '1W') {", period_filter)
+        self.assertIn("return sorted.slice(-5);", period_filter)
+        self.assertNotIn("diffDays <= 7", period_filter)
 
     def test_home_weekly_history_uses_latest_record_calendar_window(self):
         self.assertIn("const anchor = String(valid.at(-1).date);", self.planning_js)
