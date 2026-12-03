@@ -8,7 +8,6 @@
     if (!owner) return Promise.reject(new Error('로그인이 필요합니다.'));
     return requestApi(url, { ...options, signal: owner.signal });
   };
-  let systemSnapshot = null;
 
   function sourceLabel(configured, source) {
     if (!configured || source === 'none') return '미설정';
@@ -46,10 +45,17 @@
   const notificationHistory = window.WealthSettingsNotificationHistory.create({
     byId, api, busy, toast, setError, safeMessage, session,
   });
+  const systemSettings = window.WealthSettingsSystem.create({
+    byId, api, busy, toast, setError, safeMessage, sourceLabel, session,
+    onRender(data) {
+      automationSettings.renderAutomationOwner(data);
+      telegramSettings.updateManagementButtons();
+    },
+  });
   const automationSettings = window.WealthSettingsAutomation.create({
     byId, api, busy, toast, setError, safeMessage, session, sourceLabel,
-    getSystemSnapshot: () => systemSnapshot,
-    renderSystem,
+    getSystemSnapshot: systemSettings.getSnapshot,
+    renderSystem: systemSettings.render,
   });
 
   function bindSecretClear(inputId, buttonId, confirmation, setPending) {
@@ -76,25 +82,13 @@
     reloadNotificationHistory: notificationHistory.reloadNotificationHistory,
   };
   const telegramSettings = window.WealthSettingsTelegram.create({
-    ...channelDependencies, parseOptionalId, getSystemSnapshot: () => systemSnapshot,
+    ...channelDependencies, parseOptionalId, getSystemSnapshot: systemSettings.getSnapshot,
   });
   const discordSettings = window.WealthSettingsDiscord.create(channelDependencies);
   const kakaoSettings = window.WealthSettingsKakao.create(channelDependencies);
   const tossSessionSettings = window.WealthSettingsTossSession.create({
     byId, api, busy, toast, setError, safeMessage, session,
   });
-
-  function renderSystem(data) {
-    systemSnapshot = data;
-    byId('settingsPublicBaseUrl').value = data.public_base_url ?? '';
-    byId('settingsPublicUrlSource').textContent = sourceLabel(Boolean(data.public_base_url), data.public_base_url_source);
-    byId('settingsSaveSystem').hidden = !data.can_manage;
-    byId('settingsPublicBaseUrl').disabled = !data.can_manage;
-    automationSettings.renderAutomationOwner(data);
-    // Own Toss state is loaded separately.  System settings intentionally do
-    // not disclose local executable/config/session metadata.
-    telegramSettings.updateManagementButtons();
-  }
 
   async function reloadSettings() {
     const owner = session.capture();
@@ -114,29 +108,10 @@
     discordSettings.renderEnabled(notifications);
     kakaoSettings.renderEnabled(notifications);
     automationSettings.renderAutomation(automation);
-    renderSystem(system);
+    systemSettings.render(system);
     discordSettings.render(discord);
     kakaoSettings.render(kakao);
     notificationHistory.renderNotificationHistory(history);
-  }
-
-  async function saveSystemSettings() {
-    const owner = session.capture();
-    if (!session.isCurrent(owner)) return;
-    const button=byId('settingsSaveSystem');setError('settingsTelegramError');
-    try {
-      busy(button,true);
-      const result=await api('/api/settings/system',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({public_base_url:byId('settingsPublicBaseUrl').value.trim() || null,telegram_webhook_owner:systemSnapshot.current_username})});
-      if (!session.isCurrent(owner)) return;
-      renderSystem(result);toast('Public URL과 webhook 사용자를 저장했습니다.');
-    } catch(error) {
-      if (!session.isCurrent(owner)) return;
-       const message=safeMessage(error,'Public URL을 저장하지 못했습니다.');setError('settingsTelegramError',message);toast(message,true); }
-    finally {
-      if (session.isCurrent(owner)) {
-        busy(button,false);
-      }
-    }
   }
 
   let inSettings = false;
@@ -174,7 +149,7 @@
     }
     loadedPanels.clear();
     pendingPanels.clear();
-    systemSnapshot = null;
+    systemSettings.reset();
     tossSessionSettings.reset();
     panelDefaults.forEach(restore => restore());
     telegramSettings.reset();
@@ -265,7 +240,7 @@
     kakaoSettings.bindEvents();
     automationSettings.bindEvents();
     tossSessionSettings.bindEvents();
-    byId('settingsSaveSystem')?.addEventListener('click', saveSystemSettings);
+    systemSettings.bindEvents();
     notificationHistory.bindEvents();
     document.querySelectorAll('[data-settings-tab]').forEach(tab => {
       tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab));
