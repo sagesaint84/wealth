@@ -186,7 +186,7 @@ class ConfirmationTests(unittest.TestCase):
         kill.assert_not_called()
 
     def test_ui_letter_uses_text_content_and_matching_image_not_url(self):
-        source = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
+        source = (ROOT / "app/static/wealth-settings-toss-session.js").read_text(encoding="utf-8")
         self.assertIn("box.textContent = value", source)
         self.assertIn("qrImg.onload =", source)
         self.assertIn("ticket === _tossLoginQrTicket", source)

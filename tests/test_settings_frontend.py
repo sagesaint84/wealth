@@ -10,6 +10,7 @@ AUTOMATION_JS = (ROOT / "app/static/wealth-settings-automation.js").read_text(en
 TELEGRAM_JS = (ROOT / "app/static/wealth-settings-telegram.js").read_text(encoding="utf-8")
 DISCORD_JS = (ROOT / "app/static/wealth-settings-discord.js").read_text(encoding="utf-8")
 KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="utf-8")
+TOSS_JS = (ROOT / "app/static/wealth-settings-toss-session.js").read_text(encoding="utf-8")
 HISTORY_JS = (ROOT / "app/static/wealth-settings-notification-history.js").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
 LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
@@ -17,7 +18,7 @@ LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
 
 def test_settings_entry_surface_and_module_are_wired():
     wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + TELEGRAM_JS + DISCORD_JS + KAKAO_JS + LAYOUT_JS + wealth_js
+    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + TELEGRAM_JS + DISCORD_JS + KAKAO_JS + TOSS_JS + LAYOUT_JS + wealth_js
     for retired in ("userOpenApiModal", "notificationSettingsDialog", "userOpenApiBtn",
                     "notificationSettingsBtn", "openUserOpenApiModal", "openNotificationSettings",
                     "_openUserOpenApiModalBeforeKrx"):
@@ -27,10 +28,11 @@ def test_settings_entry_surface_and_module_are_wired():
     assert 'id="settingsNotificationsPanel"' in HTML
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
-    assert '/static/wealth-settings.js?v=2.1.23-notification-channels1' in INDEX_HTML
+    assert '/static/wealth-settings.js?v=2.1.23-toss-settings1' in INDEX_HTML
     for owner in (
         "wealth-settings-notification-history.js", "wealth-settings-automation.js",
         "wealth-settings-telegram.js", "wealth-settings-discord.js", "wealth-settings-kakao.js",
+        "wealth-settings-toss-session.js",
     ):
         assert INDEX_HTML.index(owner) < INDEX_HTML.index("wealth-settings.js")
     assert "topbarFamilyBtn" in LAYOUT_JS
@@ -42,9 +44,9 @@ def test_settings_uses_existing_api_contract_only():
         "/api/settings/automation",
         "/api/settings/system",
         "/api/settings/toss-wts",
-        "/api/settings/toss-wts/status",
     ):
         assert endpoint in JS
+    assert "/api/settings/toss-wts/status" in TOSS_JS
     for endpoint in (
         "/api/settings/telegram/secrets",
         "/api/settings/telegram/status",
@@ -156,10 +158,10 @@ def test_toss_session_management_ui_is_explicit_and_secret_safe():
     assert 'id="settingsSaveTossSession"' in HTML
     assert '세션 자동 점검' in HTML
     assert 'Toss 모바일 앱 승인이 필요할 수 있습니다.' in HTML
-    assert 'checkTossSessionStatus' in JS
-    assert "api('/api/settings/toss-wts/status'" in JS
-    assert 'auth extend' not in JS
-    assert 'session.json' not in JS
+    assert 'checkTossSessionStatus' in TOSS_JS
+    assert "api('/api/settings/toss-wts/status'" in TOSS_JS
+    assert 'auth extend' not in TOSS_JS
+    assert 'session.json' not in TOSS_JS
 
 
 def test_toss_login_ui_elements_present():
@@ -174,10 +176,10 @@ def test_toss_login_ui_elements_present():
 
 
 def test_toss_login_api_endpoints_in_js():
-    assert "'/api/settings/toss-wts/login/start'" in JS
+    assert "'/api/settings/toss-wts/login/start'" in TOSS_JS
     # Scope the contract to polling: capture once, await that attempt's status,
     # reject a stale response before using it, then request the same attempt's QR.
-    poll = JS.split("async function pollTossLogin() {", 1)[1].split(
+    poll = TOSS_JS.split("async function pollTossLogin() {", 1)[1].split(
         "async function cancelTossLogin() {", 1
     )[0]
     lines = [line.strip() for line in poll.splitlines() if line.strip()]
@@ -197,37 +199,37 @@ def test_toss_login_api_endpoints_in_js():
     assert session_guard == guard + 1
     assert status == session_guard + 1
     assert status < pending < qr
-    assert "`/api/settings/toss-wts/login/${_tossLoginAttemptId}/cancel`" in JS
-    assert "startTossLogin" in JS
-    assert "pollTossLogin" in JS
-    assert "cancelTossLogin" in JS
-    assert "_tossLoginReset" in JS
+    assert "`/api/settings/toss-wts/login/${attemptId}/cancel`" in TOSS_JS
+    assert "startTossLogin" in TOSS_JS
+    assert "pollTossLogin" in TOSS_JS
+    assert "cancelTossLogin" in TOSS_JS
+    assert "_tossLoginReset" in TOSS_JS
 
 
 def test_toss_login_security_invariants():
     # QR image must be fetched via API, not from static assets
-    assert "/api/settings/toss-wts/login/" in JS
-    assert "/static/" not in JS.split("/api/settings/toss-wts/login/")[1][:40]
+    assert "/api/settings/toss-wts/login/" in TOSS_JS
+    assert "/static/" not in TOSS_JS.split("/api/settings/toss-wts/login/")[1][:40]
     # QR polling must not use localStorage, sessionStorage, or console
-    assert "localStorage" not in JS
-    assert "sessionStorage" not in JS
-    assert "console." not in JS
+    assert "localStorage" not in TOSS_JS
+    assert "sessionStorage" not in TOSS_JS
+    assert "console." not in TOSS_JS
     # No session.json or subprocess output must appear
-    assert "session.json" not in JS
-    assert "stdout" not in JS
-    assert "stderr" not in JS
+    assert "session.json" not in TOSS_JS
+    assert "stdout" not in TOSS_JS
+    assert "stderr" not in TOSS_JS
     # cancel poll is non-fatal (errors suppressed)
-    assert "// Poll errors are non-fatal" in JS
+    assert "// Poll errors are non-fatal" in TOSS_JS
 
 
 def test_toss_login_settings_uses_extended_api_contract():
-    """All new login endpoints must be referenced in JS."""
+    """All new login endpoints must be referenced in TOSS_JS."""
     for endpoint in (
         "/api/settings/toss-wts/login/start",
         "/api/settings/toss-wts/login/",
-        "/api/settings/toss-wts/login/${_tossLoginAttemptId}/cancel",
+        "/api/settings/toss-wts/login/${attemptId}/cancel",
     ):
-        assert endpoint in JS
+        assert endpoint in TOSS_JS
 
 
 class SettingsFrontendTests(unittest.TestCase):
