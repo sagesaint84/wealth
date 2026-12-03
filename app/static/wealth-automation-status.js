@@ -33,9 +33,11 @@
   const byId = (id) => document.getElementById(id);
 
   async function getJson(path) {
+    const signal = window.WealthAuthSession.capture()?.signal;
     const response = await fetch(path, {
       method: 'GET',
       credentials: 'same-origin',
+      signal,
       headers: {'Accept': 'application/json'},
     });
     if (!response.ok) throw new Error('AUTOMATION_STATUS_REQUEST_FAILED');
@@ -248,6 +250,9 @@
   }
 
   async function refreshStatus(showError) {
+    const session = window.WealthAuthSession;
+    const owner = session?.capture();
+    if (!session?.isCurrent(owner)) return;
     const panel = getPanel();
     if (!panel) return;
     const button = byId('settingsAutomationStatusRefresh');
@@ -255,14 +260,18 @@
     if (button) button.disabled = true;
     try {
       const result = await getJson('/api/settings/automation');
+      if (!session.isCurrent(owner)) return;
       renderStatus(result && result.automation && result.automation._status);
     } catch (_error) {
+      if (!session.isCurrent(owner)) return;
       if (showError && error) {
         error.textContent = '자동화 실행 상태를 새로고침하지 못했습니다.';
         error.hidden = false;
       }
     } finally {
-      if (button) button.disabled = false;
+      if (session.isCurrent(owner)) {
+        if (button) button.disabled = false;
+      }
     }
   }
 
@@ -270,6 +279,14 @@
     addStyles();
     byId('settingsAutomationStatusRefresh')?.addEventListener('click', () => refreshStatus(true));
     window.addEventListener('wealth:automation-settings', event => renderStatus(event.detail));
+    window.addEventListener('wealth:auth-session', ({ detail }) => {
+      if (detail.authenticated) return;
+      byId('settingsAutomationStatusSummary')?.replaceChildren();
+      byId('settingsAutomationStatusGrid')?.replaceChildren();
+      byId('settingsAutomationStatusRecent')?.replaceChildren();
+      const refresh = byId('settingsAutomationStatusRefresh');
+      if (refresh) refresh.disabled = false;
+    });
     const snapshot = window.WealthSettings?.getAutomationStatus();
     if (snapshot !== undefined) renderStatus(snapshot);
   }

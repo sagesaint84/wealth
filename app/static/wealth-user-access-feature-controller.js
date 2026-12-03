@@ -4,6 +4,37 @@
   function create({ window, document, api, html, toast, loadFamilyMembers, loadDashboard, finishStartupIncomeReads }) {
     // ── 21. 멀티유저 인증 세션 및 사용자 관리 (Admin) ───────────────────────────
     let currentUserProfile = null;
+    let generation = 0;
+    let lifetime = new AbortController();
+    let owner = null;
+
+    function publishSession() {
+      window.dispatchEvent(new CustomEvent('wealth:auth-session', { detail: { authenticated: owner !== null } }));
+    }
+
+    function invalidateSession() {
+      lifetime.abort();
+      lifetime = new AbortController();
+      owner = null;
+      generation++;
+      publishSession();
+      return generation;
+    }
+
+    function activateSession(profile) {
+      owner = Object.freeze({ generation, username: profile.username, signal: lifetime.signal });
+      publishSession();
+    }
+
+    window.WealthAuthSession = Object.freeze({
+      capture: () => owner,
+      isCurrent: (requestOwner) => requestOwner !== null && requestOwner === owner,
+    });
+
+    window.addEventListener('pagehide', invalidateSession);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) void initAuthSession();
+    });
     const adminUsersView = window.WealthAdminUsersView.create({ document, html });
 
     function preventForcedDialogDismissal(event) {
@@ -13,8 +44,10 @@
     }
 
     async function initAuthSession() {
+      const requestGeneration = invalidateSession();
       try {
-        const me = await api('/api/auth/me');
+        const me = await api('/api/auth/me', { signal: lifetime.signal });
+        if (requestGeneration !== generation) return false;
         currentUserProfile = me;
 
         // 1) 초기 비밀번호 상태이면 강제 변경 모달만 띄우고 모든 패널 가림
@@ -40,9 +73,13 @@
         }
 
         // 2) 정상 계정이면 역할에 따라 화면 분기
+        activateSession(me);
         await applyUserRoleView(me);
-        return true;
+        return requestGeneration === generation;
       } catch {
+        if (requestGeneration !== generation) return false;
+        currentUserProfile = null;
+        invalidateSession();
         console.error('[AUTH] 세션 정보 확인 실패');
         return false;
       }
@@ -161,12 +198,14 @@
         alert('비밀번호 확인이 일치하지 않습니다.');
         return;
       }
+      const requestGeneration = generation;
       try {
         await api('/api/auth/force-change-password', {
-          method: 'POST',
+          method: 'POST', signal: lifetime.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ new_password: p1 })
         });
+        if (requestGeneration !== generation) return;
         toast('새 비밀번호가 설정되었습니다! 화면으로 접속합니다.');
         const modal = document.getElementById('forcePasswordModal');
         if (modal) {
@@ -175,6 +214,7 @@
         // Re-read server capability after the pending-password state is cleared.
         await initAuthSession();
       } catch (err) {
+        if (requestGeneration !== generation) return;
         alert(err.message || '비밀번호 변경에 실패했습니다.');
       }
     }
@@ -202,16 +242,21 @@
         alert('새 비밀번호가 일치하지 않습니다.');
         return;
       }
+      const requestGeneration = generation;
       try {
         await api('/api/auth/change-password', {
-          method: 'POST',
+          method: 'POST', signal: lifetime.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ old_password: oldP, new_password: p1 })
         });
+        if (requestGeneration !== generation) return;
+        invalidateSession();
+        if (currentUserProfile && !currentUserProfile.must_change_password) activateSession(currentUserProfile);
         toast('비밀번호가 성공적으로 변경되었습니다.');
         const modal = document.getElementById('changePasswordModal');
         if (modal) modal.close();
       } catch (err) {
+        if (requestGeneration !== generation) return;
         alert(err.message || '비밀번호 변경 실패');
       }
     }
@@ -224,11 +269,13 @@
     }
 
     async function refreshAdminUserList() {
-      if (currentUserProfile?.must_change_password) return;
+      const requestOwner = owner;
+      if (!requestOwner || currentUserProfile?.must_change_password) return;
       const tables = adminUsersView.getTables();
       adminUsersView.renderStatus(tables, '불러오는 중...');
       try {
-        const res = await api('/api/admin/users');
+        const res = await api('/api/admin/users', { signal: requestOwner.signal });
+        if (requestOwner !== owner) return;
         const users = res.users || [];
         const total = users.length;
         const pending = users.filter(u => u.must_change_password).length;
@@ -249,6 +296,7 @@
           };
         }));
       } catch (err) {
+        if (requestOwner !== owner) return;
         console.error('[ADMIN] 사용자 목록 로드 실패');
         adminUsersView.renderStatus(tables, `목록 로드 실패: ${err.message || String(err)}`, true);
       }
