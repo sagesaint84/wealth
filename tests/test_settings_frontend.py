@@ -11,6 +11,7 @@ TELEGRAM_JS = (ROOT / "app/static/wealth-settings-telegram.js").read_text(encodi
 DISCORD_JS = (ROOT / "app/static/wealth-settings-discord.js").read_text(encoding="utf-8")
 KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="utf-8")
 TOSS_JS = (ROOT / "app/static/wealth-settings-toss-session.js").read_text(encoding="utf-8")
+SYSTEM_JS = (ROOT / "app/static/wealth-settings-system.js").read_text(encoding="utf-8")
 HISTORY_JS = (ROOT / "app/static/wealth-settings-notification-history.js").read_text(encoding="utf-8")
 CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
 LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
@@ -18,7 +19,7 @@ LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
 
 def test_settings_entry_surface_and_module_are_wired():
     wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
-    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + TELEGRAM_JS + DISCORD_JS + KAKAO_JS + TOSS_JS + LAYOUT_JS + wealth_js
+    production = INDEX_HTML + HTML + JS + AUTOMATION_JS + HISTORY_JS + TELEGRAM_JS + DISCORD_JS + KAKAO_JS + TOSS_JS + SYSTEM_JS + LAYOUT_JS + wealth_js
     for retired in ("userOpenApiModal", "notificationSettingsDialog", "userOpenApiBtn",
                     "notificationSettingsBtn", "openUserOpenApiModal", "openNotificationSettings",
                     "_openUserOpenApiModalBeforeKrx"):
@@ -28,11 +29,11 @@ def test_settings_entry_surface_and_module_are_wired():
     assert 'id="settingsNotificationsPanel"' in HTML
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
-    assert '/static/wealth-settings.js?v=2.1.23-toss-settings1' in INDEX_HTML
+    assert '/static/wealth-settings.js?v=2.1.23-settings-system1' in INDEX_HTML
     for owner in (
         "wealth-settings-notification-history.js", "wealth-settings-automation.js",
         "wealth-settings-telegram.js", "wealth-settings-discord.js", "wealth-settings-kakao.js",
-        "wealth-settings-toss-session.js",
+        "wealth-settings-toss-session.js", "wealth-settings-system.js",
     ):
         assert INDEX_HTML.index(owner) < INDEX_HTML.index("wealth-settings.js")
     assert "topbarFamilyBtn" in LAYOUT_JS
@@ -46,6 +47,7 @@ def test_settings_uses_existing_api_contract_only():
         "/api/settings/toss-wts",
     ):
         assert endpoint in JS
+    assert "api('/api/settings/system', {" in SYSTEM_JS
     assert "/api/settings/toss-wts/status" in TOSS_JS
     for endpoint in (
         "/api/settings/telegram/secrets",
