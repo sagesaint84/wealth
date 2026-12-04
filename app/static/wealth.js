@@ -320,7 +320,10 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
     setIncomeTab.pendingTarget = 'dividend';
     let cancelled = false, releaseWait = null;
     setIncomeTab.cancelPending = () => { cancelled = true; releaseWait?.(); clearPending(); };
+    const authSession = window.WealthAuthSession;
+    const navigationOwner = authSession?.capture();
     const current = () => !cancelled && selection === setIncomeTab.pendingIncomeTabSelection
+      && (!navigationOwner || authSession.isCurrent(navigationOwner))
       && (!document.querySelector('.wealth-workspace') || document.querySelector('.wealth-workspace').dataset.activeView === 'income');
     const waitReady = (event, ready) => ready() ? Promise.resolve() : new Promise(resolve => {
       const finish = () => { window.removeEventListener(event, finish); releaseWait = null; resolve(); };
@@ -340,7 +343,7 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
         if (!current()) return false;
         const scope = window.WealthUnifiedTimeseries.dividendScopeKey();
         const prepared = await window.WealthUnifiedTimeseries.prepareDividend({refresh:true});
-        if (!current()) return false;
+        if (!current() || !prepared) return false;
         if (scope !== window.WealthUnifiedTimeseries.dividendScopeKey()) return setIncomeTab(tab, {updateHash, loadContent});
         if (prepared.readEpoch !== apiClient.getReadEpoch())
           return setIncomeTab(tab, {updateHash, loadContent});

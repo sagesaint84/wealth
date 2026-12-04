@@ -115,7 +115,7 @@ if (typeof document !== 'undefined') {
     const loadUnified = () => {
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.9-observer-scope1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-aggregation-owner1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -131,7 +131,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-label-layout.js?v=10.6k4';
+      script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1';
       script.async = false;
       script.dataset.wealthTimeseriesLabelLayout = '1';
       script.addEventListener('load', loadUnified, { once: true });
@@ -139,20 +139,38 @@ if (typeof document !== 'undefined') {
       document.head.append(script);
     };
 
-    let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
-    if (!visibleRange) {
-      visibleRange = document.createElement('script');
-      visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=10.6k4';
-      visibleRange.async = false;
-      visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
-      visibleRange.addEventListener('load', loadLabelLayout, { once: true });
-      visibleRange.addEventListener('error', loadLabelLayout, { once: true });
-      document.head.append(visibleRange);
-    } else if (window.WealthTimeseriesVisibleRange) {
-      loadLabelLayout();
+    const loadVisibleRange = () => {
+      let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
+      if (!visibleRange) {
+        visibleRange = document.createElement('script');
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1';
+        visibleRange.async = false;
+        visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
+        visibleRange.addEventListener('load', loadLabelLayout, { once: true });
+        visibleRange.addEventListener('error', loadLabelLayout, { once: true });
+        document.head.append(visibleRange);
+      } else if (window.WealthTimeseriesVisibleRange) {
+        loadLabelLayout();
+      } else {
+        visibleRange.addEventListener('load', loadLabelLayout, { once: true });
+        visibleRange.addEventListener('error', loadLabelLayout, { once: true });
+      }
+    };
+
+    let aggregationOwner = document.querySelector('script[data-wealth-timeseries-aggregation-owner]');
+    if (!aggregationOwner) {
+      aggregationOwner = document.createElement('script');
+      aggregationOwner.src = '/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1';
+      aggregationOwner.async = false;
+      aggregationOwner.dataset.wealthTimeseriesAggregationOwner = '1';
+      aggregationOwner.addEventListener('load', loadVisibleRange, { once: true });
+      aggregationOwner.addEventListener('error', loadUnified, { once: true });
+      document.head.append(aggregationOwner);
+    } else if (window.WealthTimeseriesAggregationOwner) {
+      loadVisibleRange();
     } else {
-      visibleRange.addEventListener('load', loadLabelLayout, { once: true });
-      visibleRange.addEventListener('error', loadLabelLayout, { once: true });
+      aggregationOwner.addEventListener('load', loadVisibleRange, { once: true });
+      aggregationOwner.addEventListener('error', loadUnified, { once: true });
     }
   };
 

@@ -641,6 +641,7 @@
     latestNode.innerHTML = `<span class="wealth-latest-label">최신 ${label}</span> <strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong> <span class="wealth-latest-date">${html(latest.last?.date || latest.key)} 기준</span>`;
     host.firstElementChild.prepend(latestNode);
     installAmountTooltip(host, buckets, bucket => [[label, bucket.close], [options.changeLabel || '변화', bucket.change]], {state:true});
+    window.WealthTimeseriesAggregationOwner?.bindShell(host.firstElementChild, aggregated);
     const viewport = host.querySelector('.wealth-unified-viewport');
     const content = host.querySelector('.wealth-unified-content');
     installPanZoom(viewport, content, {
@@ -712,6 +713,7 @@
     const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;gap:12px;justify-content:flex-end;font-size:11px;margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
     host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
 
+    window.WealthTimeseriesAggregationOwner?.bindShell(host.firstElementChild, aggregated);
     const viewport = host.querySelector('.wealth-unified-viewport');
     if (clickable) {
       const svg = host.querySelector('svg');
@@ -809,6 +811,7 @@
   }
 
   function renderStock() {
+    if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     if (document.getElementById('recordsPanel')?.classList.contains('is-tax-view')) return;
     const host = document.getElementById('assetChart');
     const controls = document.getElementById('recordPeriodTabs');
@@ -859,10 +862,13 @@
     if (!allButton) return false;
     netWorthCapturePending = true;
     const captureOwner = currentOwnerValue();
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
     internalNetWorthClick = true;
     allButton.click();
     internalNetWorthClick = false;
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (session && !session.isCurrent(requestOwner)) return;
       if (captureOwner !== currentOwnerValue()) { netWorthCapturePending = false; return; }
       const captured = captureNetWorthFromLegacy();
       adoptExistingControls('networth', controls);
@@ -876,6 +882,7 @@
   }
 
   function renderNetWorth() {
+    if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     if (!ensureNetWorthSource()) return;
     renderNetWorthChart();
   }
@@ -904,6 +911,8 @@
   const dividendPending = new Map();
 
   async function pnlSource() {
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
     const owner = currentOwnerValue();
     const tradeType = activePnlTradeType();
     const key = `${owner}|${tradeType}`;
@@ -912,10 +921,11 @@
       if (!pnlPending.has(key)) {
         const pending = api(`/api/realized-pnl?owner=${encodeURIComponent(owner)}&year=all&trade_type=${encodeURIComponent(tradeType)}`)
           .then(response => ({ key, raw: Array.isArray(response?.records) ? response.records : [] }))
-          .finally(() => pnlPending.delete(key));
+          .finally(() => { if (pnlPending.get(key) === pending) pnlPending.delete(key); });
         pnlPending.set(key, pending);
       }
       data = await pnlPending.get(key);
+      if (session && !session.isCurrent(requestOwner)) return [];
       if (owner === currentOwnerValue() && tradeType === activePnlTradeType()) cache.pnl = data;
     }
     const broker = activeBroker('pnlBrokerFilter');
@@ -931,11 +941,15 @@
     const host = document.getElementById('pnlBarChartWrap');
     const header = host?.closest('.dividend-chart-section')?.querySelector('.dividend-chart-header');
     if (!host || !header || typeof api !== 'function') return;
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
+    if (session && !requestOwner) return;
     ensureInjectedControls('pnl', header);
     const owner = currentOwnerValue();
     const generation = ++pnlRenderGeneration;
     try {
       const source = await pnlSource();
+      if (session && !session.isCurrent(requestOwner)) return;
       if (generation !== pnlRenderGeneration || owner !== currentOwnerValue() || globalThis.WealthStartup?.visible('pnlBarChartWrap') === false) return;
       const rows = source.map(record => ({ ...record, pnl_value: finite(record?.pnl_krw) }));
       const aggregated = aggregateFlow(rows, modes.pnl, { fields: ['pnl_value'] });
@@ -950,7 +964,7 @@
       const title = document.getElementById('pnlChartTitle');
       if (title) title.textContent = `📊 ${MODE_LABEL[aggregated.mode]} 실현손익 추이`;
     } catch (error) {
-      console.error('실현손익 공통 차트 오류:', error);
+      if (!session || session.isCurrent(requestOwner)) console.error('실현손익 공통 차트 오류:', error);
     }
   }
 
@@ -959,6 +973,8 @@
   }
 
   async function dividendSource() {
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
     const owner = currentOwnerValue();
     const key = owner;
     const readEpoch = typeof startupReadEpoch === 'undefined' ? 0 : startupReadEpoch;
@@ -979,6 +995,7 @@
         dividendPending.set(pendingKey, pending);
       }
       data = await dividendPending.get(pendingKey);
+      if (session && !session.isCurrent(requestOwner)) return;
       if (owner === currentOwnerValue()
           && readEpoch === (typeof startupReadEpoch === 'undefined' ? 0 : startupReadEpoch)) cache.dividend = data;
     }
@@ -1006,6 +1023,9 @@
 
   // Explicit navigation may prepare data while hidden; background rendering may not.
   function prepareDividend({refresh = false} = {}) {
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
+    if (session && !requestOwner) return Promise.resolve(null);
     const scope = dividendScopeKey();
     if (dividendPreparations.has(scope)) return dividendPreparations.get(scope);
     if (refresh) cache.dividend.key = '';
@@ -1014,15 +1034,17 @@
     const promise = (async () => {
       try {
         const source = await dividendSource();
+        if (session && !session.isCurrent(requestOwner)) return null;
         const rows = [
           ...source.dividend.map(record => ({ ...record, income_kind: 'dividend', dividend_value: finite(record?.amount_krw), interest_value: 0 })),
           ...source.interest.map(record => ({ ...record, income_kind: 'interest', dividend_value: 0, interest_value: finite(record?.amount_krw) })),
         ];
-        return {scope, owner, readEpoch, response:source.response,
+        return {scope, owner, readEpoch, requestOwner, response:source.response,
           aggregated: aggregateFlow(rows, modes.dividend, {fields:['dividend_value','interest_value']})};
       } catch (error) {
+        if (session && !session.isCurrent(requestOwner)) return null;
         console.error('배당·이자 공통 차트 오류:', error);
-        return {scope, owner, readEpoch, error:true};
+        return {scope, owner, readEpoch, requestOwner, error:true};
       }
     })().finally(() => { if (dividendPreparations.get(scope) === promise) dividendPreparations.delete(scope); });
     dividendPreparations.set(scope, promise);
@@ -1035,6 +1057,8 @@
   }
 
   function commitDividend(prepared) {
+    const session = globalThis.WealthAuthSession;
+    if (session && (!prepared || !session.isCurrent(prepared.requestOwner))) return false;
     const host = document.getElementById('dividendBarChartWrap');
     const header = host?.closest('.dividend-chart-section')?.querySelector('.dividend-chart-header');
     if (!host || !header || !prepared || prepared.scope !== dividendScopeKey() || dividendMode() !== 'actual'
@@ -1093,6 +1117,7 @@
   }
 
   function seedLedgerMonthly() {
+    if (typeof rawLedgerData !== 'undefined' && rawLedgerData === previousSessionLedgerData) return;
     const owner = currentOwnerValue();
     if (cache.ledgerOwner !== owner) {
       cache.ledgerOwner = owner;
@@ -1114,11 +1139,14 @@
   }
 
   async function fetchLedgerMonth(key, includeTransactions = false) {
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
+    if (session && !requestOwner) return false;
     const owner = currentOwnerValue();
     const version = ledgerDataVersion;
     const [year, month] = key.split('-').map(Number);
     const response = await api(`/api/ledger?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}&owner=${encodeURIComponent(owner)}`);
-    if (owner !== currentOwnerValue() || version !== ledgerDataVersion) return false;
+    if ((session && !session.isCurrent(requestOwner)) || owner !== currentOwnerValue() || version !== ledgerDataVersion) return false;
     (Array.isArray(response?.monthly_trend) ? response.monthly_trend : []).forEach(row => {
       const rowKey = monthKey(row.year, row.month);
       cache.ledgerMonthly.set(rowKey, {
@@ -1171,7 +1199,10 @@
   }
 
   async function extendLedgerHistory() {
-    if (ledgerLoadingOlder || typeof api !== 'function') return false;
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
+    if ((session && !requestOwner) || ledgerLoadingOlder || typeof api !== 'function') return false;
+    if (typeof rawLedgerData !== 'undefined' && rawLedgerData === previousSessionLedgerData) return false;
     ledgerLoadingOlder = true;
     const owner = currentOwnerValue();
     const version = ledgerDataVersion;
@@ -1195,17 +1226,21 @@
       await renderLedger();
       return true;
     } catch (error) {
-      console.error('가계부 공통 차트 과거 데이터 확장 오류:', error);
+      if (!session || session.isCurrent(requestOwner)) console.error('가계부 공통 차트 과거 데이터 확장 오류:', error);
       return false;
     } finally {
-      ledgerLoadingOlder = false;
+      if (!session || session.isCurrent(requestOwner)) ledgerLoadingOlder = false;
     }
   }
 
   let ledgerDataVersion = 0;
   let ledgerRenderGeneration = 0;
+  let previousSessionLedgerData = null;
   async function renderLedger(data) {
-    if (typeof rawLedgerData === 'undefined' || !rawLedgerData) return;
+    const session = globalThis.WealthAuthSession;
+    const requestOwner = session?.capture();
+    if (session && !requestOwner) return;
+    if (typeof rawLedgerData === 'undefined' || !rawLedgerData || rawLedgerData === previousSessionLedgerData) return;
     if (rawLedgerData.owner && rawLedgerData.owner !== currentOwnerValue()) return;
     if (data) {
       ledgerDataVersion += 1;
@@ -1243,7 +1278,7 @@
       } else {
         rows = ledgerMonthlyRows();
       }
-      if (generation !== ledgerRenderGeneration || owner !== currentOwnerValue()) return;
+      if ((session && !session.isCurrent(requestOwner)) || generation !== ledgerRenderGeneration || owner !== currentOwnerValue()) return;
       const aggregated = aggregateFlow(rows, modes.ledger, { fields: ['income_value', 'expense_value'] });
       renderFlowChart(host, aggregated, [
         { key: 'income_value', label: '수입', color: '#42dc88' },
@@ -1256,11 +1291,12 @@
       const title = panel.querySelector('h3');
       if (title) title.textContent = `${MODE_LABEL[aggregated.mode]} 현금흐름 추이`;
     } catch (error) {
-      console.error('가계부 공통 차트 오류:', error);
+      if (!session || session.isCurrent(requestOwner)) console.error('가계부 공통 차트 오류:', error);
     }
   }
 
   function queue(kind) {
+    if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     const id = {stock:'assetChart', networth:'wealthHistoryPlot', pnl:'pnlBarChartWrap', dividend:'dividendBarChartWrap', ledger:'ledgerSectionPanel'}[kind];
     if (globalThis.WealthStartup?.visible(id) === false) return;
     if (renderQueued.has(kind)) return;
@@ -1369,7 +1405,34 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
+  function resetSession({ detail }) {
+    if (detail.authenticated) return;
+    cache.networth = [];
+    cache.pnl = { key: '', raw: [] };
+    cache.dividend = { key: '', dividend: [], interest: [] };
+    cache.ledgerTransactions.clear();
+    cache.ledgerMonthly.clear();
+    cache.ledgerOwner = '';
+    previousSessionLedgerData = typeof rawLedgerData === 'undefined' ? null : rawLedgerData;
+    pnlPending.clear();
+    dividendPending.clear();
+    dividendPreparations.clear();
+    committedDividend = details.pnl = details.dividend = null;
+    pnlRenderGeneration++;
+    dividendRenderGeneration++;
+    ledgerRenderGeneration++;
+    ledgerDataVersion++;
+    netWorthCapturePending = ledgerLoadingOlder = false;
+    hideAmountTooltip();
+
+    for (const id of ['assetChart', 'wealthHistoryPlot', 'pnlBarChartWrap', 'dividendBarChartWrap', 'ledgerTrendContainer']) {
+      const host = document.getElementById(id);
+      if (host?.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty')) host.replaceChildren();
+    }
+  }
+
   function install() {
+    window.addEventListener('wealth:auth-session', resetSession);
     injectStyles();
     document.addEventListener('click', handlePeriodClick, true);
     document.addEventListener('change', handleExternalChange, true);

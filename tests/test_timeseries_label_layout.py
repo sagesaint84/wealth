@@ -37,6 +37,9 @@ class TimeseriesLabelLayoutTests(unittest.TestCase):
         self.assertIn('observer.observe(content)', self.js)
 
     def test_all_five_chart_kinds_are_captured(self):
+        root = Path(__file__).resolve().parents[1]
+        owner = (root / "app/static/wealth-timeseries-aggregation-owner.js").read_text(encoding="utf-8")
+        self.assertIn("aggregation.getForShell(shell)", self.js)
         for marker in (
             "'stock'",
             "'networth'",
@@ -44,7 +47,7 @@ class TimeseriesLabelLayoutTests(unittest.TestCase):
             "'dividend'",
             "'ledger'",
         ):
-            self.assertIn(marker, self.js)
+            self.assertIn(marker, owner)
 
 
 if __name__ == "__main__":

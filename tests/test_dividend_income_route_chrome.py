@@ -280,6 +280,7 @@ class V211StatePreview(DividendPreview):
               <g class="wealth-history-point" data-history-date="2026-10-17"><circle cx="80" cy="80" r="4"><title>순자산 0원</title></circle></g></svg></div></section>
               <script>let currentOwner='합성 A';let assetRecords=[{date:'2026-10-17',total_value_krw:123456,day_profit_krw:-100}];</script>
               <script src="/static/wealth-timeseries-period-core.js"></script>
+              <script src="/static/wealth-timeseries-aggregation-owner.js"></script>
               <script src="/static/wealth-timeseries-visible-range.js"></script>
               <script src="/static/wealth-timeseries-unified.js"></script>
               </body></html>'''.encode(), 'text/html; charset=utf-8')
