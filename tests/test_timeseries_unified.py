@@ -9,6 +9,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        cls.renderer = (root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
     def test_all_five_requested_chart_hosts_are_supported(self):
@@ -69,24 +70,24 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         self.assertIn("record?.type === 'income' || record?.type === 'expense'", self.js)
 
     def test_common_charts_have_fixed_amount_axis_scroll_and_panzoom(self):
+        self.assertIn("overflow-x: auto", self.js)
         for marker in (
             "wealth-unified-axis",
-            "overflow-x: auto",
             "addEventListener('wheel'",
             "event.touches.length !== 2",
             "startScrollLeft - (event.clientX - startX)",
             "compactWon",
         ):
-            self.assertIn(marker, self.js)
+            self.assertIn(marker, self.renderer)
 
     def test_scale_one_means_all_loaded_buckets_fit_viewport(self):
-        self.assertIn("viewport.clientWidth) * state.scale", self.js)
-        self.assertNotIn("state.bucketCount * bucketSlot", self.js)
+        self.assertIn("viewport.clientWidth) * state.scale", self.renderer)
+        self.assertNotIn("state.bucketCount * bucketSlot", self.renderer)
 
     def test_year_markers_render_under_nonannual_period_labels(self):
-        self.assertIn("if (mode === MODES.YEAR) return ''", self.js)
-        self.assertIn("`${bucket.year}년`", self.js)
-        self.assertIn("y=\"280\"", self.js)
+        self.assertIn("if (mode === MODES.YEAR) return ''", self.renderer)
+        self.assertIn("`${bucket.year}년`", self.renderer)
+        self.assertIn("y=\"280\"", self.renderer)
 
     def test_monthly_pnl_and_dividend_drilldowns_remain_available(self):
         self.assertIn("renderPnlMonthlyDetail(null, value)", self.js)
@@ -171,14 +172,16 @@ assert.equal(charts, 1);
         self.assertIn("onNeedOlder: extendLedgerHistory", self.js)
         self.assertIn("shiftMonthKey(earliest, -1)", self.js)
 
-    def test_loader_orders_period_core_visible_range_label_layout_and_unified_adapter(self):
+    def test_loader_orders_period_core_visible_range_label_layout_renderer_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=10.6k1", self.loader)
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-aggregation-owner1", self.loader)
+        self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.23-chart-renderer1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-chart-renderer1", self.loader)
         self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)
         self.assertIn("visibleRange.addEventListener('load', loadLabelLayout", self.loader)
+        self.assertIn("script.addEventListener('load', loadChartRenderer", self.loader)
         self.assertIn("script.addEventListener('load', loadUnified", self.loader)
         self.assertIn("periodCore.addEventListener('load', loadUnifiedTimeseries", self.loader)
 

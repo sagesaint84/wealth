@@ -56,12 +56,12 @@ def instrument(directory):
   function renderHistoryImpl() {""")
     source=replace_once(source,'    plot.innerHTML = ',"    __homeDiag.note('history-svg-write',{width:plot.clientWidth});\n    plot.innerHTML = ")
     path.write_text(source,encoding='utf-8')
-    path=directory/'wealth-timeseries-unified.js'
+    path=directory/'wealth-timeseries-chart-renderer.js'
     source=path.read_text(encoding='utf-8')
-    source=replace_once(source,'  function renderStateChart(host, aggregated, options = {}) {',"""  function renderStateChart(host, aggregated, options = {}) {
-    return __homeDiag.invoke('unified-'+options.kind,()=>renderStateChartImpl(host,aggregated,options),{visible:!!host?.getClientRects().length});
-  }
-  function renderStateChartImpl(host, aggregated, options = {}) {""")
+    source=replace_once(source,'    function renderStateChart(host, aggregated, options = {}) {',"""    function renderStateChart(host, aggregated, options = {}) {
+      return __homeDiag.invoke('unified-'+options.kind,()=>renderStateChartImpl(host,aggregated,options),{visible:!!host?.getClientRects().length});
+    }
+    function renderStateChartImpl(host, aggregated, options = {}) {""")
     path.write_text(source,encoding='utf-8')
 
 

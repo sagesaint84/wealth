@@ -159,6 +159,7 @@ ALLOWED.update({
     'wealth-system-update.css',
     'wealth-system-update.js',
     'wealth-timeseries-aggregation-owner.js',
+    'wealth-timeseries-chart-renderer.js',
     'wealth-timeseries-label-layout.js',
     'wealth-timeseries-panzoom.js',
     'wealth-timeseries-period-core.js',
