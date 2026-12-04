@@ -2,10 +2,9 @@
 (() => {
   'use strict';
 
-  const core = window.WealthTimeseriesPeriodCore;
-  if (!core || window.WealthTimeseriesVisibleRange) return;
+  const aggregation = window.WealthTimeseriesAggregationOwner;
+  if (!aggregation || window.WealthTimeseriesVisibleRange) return;
 
-  const registry = Object.create(null);
   const installed = new WeakSet();
   const STYLE_ID = 'wealthTimeseriesVisibleRangeStyles';
   const VIEWBOX_WIDTH = 1000;
@@ -104,37 +103,6 @@
       }
     `;
     document.head.appendChild(style);
-  }
-
-  function inferStateKind(options = {}) {
-    if (options.valueField === 'total_value_krw') return 'stock';
-    if (options.valueField === 'net_worth') return 'networth';
-    return '';
-  }
-
-  function inferFlowKind(options = {}) {
-    const fields = Array.isArray(options.fields) ? options.fields : [];
-    if (fields.includes('pnl_value')) return 'pnl';
-    if (fields.includes('dividend_value') || fields.includes('interest_value')) return 'dividend';
-    if (fields.includes('income_value') || fields.includes('expense_value')) return 'ledger';
-    return '';
-  }
-
-  function wrapAggregators() {
-    const aggregateState = core.aggregateState.bind(core);
-    const aggregateFlow = core.aggregateFlow.bind(core);
-    core.aggregateState = (records, mode, options = {}) => {
-      const result = aggregateState(records, mode, options);
-      const kind = inferStateKind(options);
-      if (kind) registry[kind] = result;
-      return result;
-    };
-    core.aggregateFlow = (records, mode, options = {}) => {
-      const result = aggregateFlow(records, mode, options);
-      const kind = inferFlowKind(options);
-      if (kind) registry[kind] = result;
-      return result;
-    };
   }
 
   function bucketCenterPx(contentWidth, index, count) {
@@ -328,7 +296,7 @@
   function installShell(shell) {
     if (!shell || installed.has(shell)) return;
     const kind = shell.dataset.unifiedKind;
-    const aggregated = registry[kind];
+    const aggregated = aggregation.getForShell(shell);
     if (!kind || !aggregated) return;
     installed.add(shell);
     if (kind === 'stock' || kind === 'networth') installState(shell, kind, aggregated);
@@ -339,7 +307,6 @@
     document.querySelectorAll('.wealth-unified-chart-shell[data-unified-kind]').forEach(installShell);
   }
 
-  wrapAggregators();
   injectStyles();
 
   const observer = new MutationObserver(scan);

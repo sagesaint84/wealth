@@ -697,16 +697,19 @@
     }
 
     async function loadAssetRecords(owner) {
+      const session = window.WealthAuthSession;
+      const requestOwner = session?.capture();
+      if (session && !requestOwner) return;
       // Keep main's eager record source: DAY summary calculations share these
       // records even when the stock page is hidden.
       const generation = loadAssetRecords.generation = (loadAssetRecords.generation || 0) + 1;
       const o = owner || app.currentOwner || '모두';
       try {
         const allRes = await app.api('/api/asset-records');
-        if (generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
+        if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
         allAssetRecords = allRes.records || [];
       } catch (e) {}
-      if (generation !== loadAssetRecords.generation || o !== app.currentOwner) return;
+      if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) return;
       let filtered = [];
       if (o === '모두') {
         const allOwnerRecs = allAssetRecords.filter(r => (r.owner || '모두') === '모두');
@@ -836,6 +839,12 @@
     }
 
     function bindInvestmentControls() {
+      window.addEventListener('wealth:auth-session', ({ detail }) => {
+        if (!detail.authenticated) {
+          allAssetRecords = [];
+          assetRecords = [];
+        }
+      });
       app.$("#addButton")?.addEventListener("click", () => openHoldingDialog());
       app.$("#importButton")?.addEventListener("click", openImport);
       app.$("#clearAllHoldingsBtn")?.addEventListener("click", (e) => {

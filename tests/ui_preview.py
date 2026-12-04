@@ -158,6 +158,7 @@ ALLOWED.update({
     'wealth-pnl-year-intent.js',
     'wealth-system-update.css',
     'wealth-system-update.js',
+    'wealth-timeseries-aggregation-owner.js',
     'wealth-timeseries-label-layout.js',
     'wealth-timeseries-panzoom.js',
     'wealth-timeseries-period-core.js',

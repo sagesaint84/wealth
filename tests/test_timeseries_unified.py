@@ -173,9 +173,11 @@ assert.equal(charts, 1);
 
     def test_loader_orders_period_core_visible_range_label_layout_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=10.6k1", self.loader)
-        self.assertIn("/static/wealth-timeseries-visible-range.js?v=10.6k4", self.loader)
-        self.assertIn("/static/wealth-timeseries-label-layout.js?v=10.6k4", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.3-p0", self.loader)
+        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1", self.loader)
+        self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-aggregation-owner1", self.loader)
+        self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1", self.loader)
+        self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)
         self.assertIn("visibleRange.addEventListener('load', loadLabelLayout", self.loader)
         self.assertIn("script.addEventListener('load', loadUnified", self.loader)
         self.assertIn("periodCore.addEventListener('load', loadUnifiedTimeseries", self.loader)
