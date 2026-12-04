@@ -11,6 +11,19 @@ STATIC = ROOT / "app/static"
 BASE = 'bdb03220674943ea833b746add12b85cba8bf5b0'
 
 
+def timeseries_sources_code() -> str:
+    """Bind the actual data owner to the existing synthetic test dependencies."""
+    return (STATIC / 'wealth-timeseries-sources.js').read_text(encoding='utf-8') + r"""
+const sources = window.WealthTimeseriesSources.create({
+  api: (...args) => api(...args), getSession: () => globalThis.WealthAuthSession,
+  currentOwnerValue, activePnlTradeType: () => 'all', activeBroker,
+  getReadEpoch: () => typeof startupReadEpoch === 'undefined' ? 0 : startupReadEpoch,
+  getStockRecords: () => [], getLedgerData: () => null,
+  getLedgerMonthSelection: () => null, getNetWorthReference: () => null,
+});
+"""
+
+
 def ledger_feature_source() -> str:
     """Load the actual classic scripts with synthetic app and screen dependencies."""
     modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-feature-controller.js")
@@ -382,8 +395,8 @@ vm.createContext(c);vm.runInContext(process.argv[1],c);
 def test_hidden_chart_work_stops_before_reading_sources_or_scheduling_frames():
     source=(ROOT/'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
     code=fragment(source,'  async function renderPnl() {','  function dividendMode() {')+fragment(
-        source,'  async function renderDividend() {','  function monthKey(')
-    code+=fragment(source,'  function dividendMode() {','  async function dividendSource() {')
+        source,'  async function renderDividend() {','  let ledgerExtension = null;')
+    code+=fragment(source,'  function dividendMode() {','  const dividendPreparations = new Map();')
     code+=fragment(source,'  function syncDividendPeriodControls(','  function commitDividend(')
     code+=fragment(source,'  function queue(kind) {','  function handlePeriodClick(')
     run(r"""
@@ -398,7 +411,7 @@ const c={WealthStartup:{visible:()=>false},renderQueued:new Set(),
   throw Error('unexpected hidden chart selector: '+selector);
  }},
  api:()=>forbidden('reads'),fetch:()=>forbidden('reads'),
- pnlSource:()=>forbidden('reads'),dividendSource:()=>forbidden('reads'),prepareDividend:()=>forbidden('reads'),
+ sources:{capture:()=>forbidden('reads'),pnlSource:()=>forbidden('reads'),dividendSource:()=>forbidden('reads')},prepareDividend:()=>forbidden('reads'),
  commitDividend:()=>forbidden('chartDOM'),renderFlowChart:()=>forbidden('chartDOM'),
  requestAnimationFrame:()=>forbidden('frames'),setTimeout:()=>forbidden('frames')};
 vm.createContext(c);vm.runInContext(process.argv[1],c);
@@ -463,8 +476,8 @@ def test_dividend_entry_prepares_once_and_commits_at_visible_width(width, case):
     chart=(ROOT/'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
     code=fragment(source,'function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {',
         '\nwindow.setIncomeTab = setIncomeTab;')
-    code+=fragment(chart,'  async function dividendSource() {','  const dividendPreparations = new Map();')
-    code+=fragment(chart,'  const dividendPreparations = new Map();','  function monthKey(')
+    code+=timeseries_sources_code()
+    code+=fragment(chart,'  const dividendPreparations = new Map();','  let ledgerExtension = null;')
     # PR #161 owns route resolution in the initial HTML. Exercise that same
     # contract rather than restoring the older layout-local route table.
     html=(ROOT/'app/static/index.html').read_text(encoding='utf-8')
@@ -518,7 +531,7 @@ const c={currentIncomeTab:'calendar',currentDividendMode:'actual',currentOwner:'
  layout:workspace,activeView:null,views:{income:['머니 로그','머니 로그','합성 화면']},
  location:{hash:directHash?'#dividend':'#income'},rawDashboard:null,dashboard:null,
  currentUserProfile:{username:'synthetic'},modes:{dividend:'1M'},MODE_LABEL:{'1M':'월간'},
- cache:{dividend:{key:'',dividend:[],interest:[]}},dividendPending:new Map(),dividendRenderGeneration:0,
+ dividendRenderGeneration:0,
  details:{dividend:null},finite:Number,console:{error(){}},
  currentOwnerValue:()=>c.currentOwner,dividendMode:()=>c.currentDividendMode,activeBroker:()=> 'all',
  renderInvestmentView(){},
@@ -639,7 +652,8 @@ def test_dividend_prepared_data_rejects_stale_write_epoch():
     source = SOURCE.read_text(encoding='utf-8')
     chart = (ROOT / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
     code = api_client_code(source)
-    code += fragment(chart, '  async function dividendSource() {', '  function monthKey(')
+    code += timeseries_sources_code()
+    code += fragment(chart, '  const dividendPreparations = new Map();', '  let ledgerExtension = null;')
     run(r"""
 const assert = require('node:assert/strict'), vm = require('node:vm');
 const requests = [], renders = [], controls = {hidden:false};
@@ -650,7 +664,7 @@ const rows = tag => [{tag,amount_krw:100}];
 const c = {URL, location:{origin:'http://127.0.0.1'}, console,
   currentOwner:'A', selectedDividendYear:'2026', mode:'actual', broker:'all',
   modes:{dividend:'1M'}, MODE_LABEL:{'1M':'월간'}, dividendRenderGeneration:0,
-  cache:{dividend:{key:'',dividend:[],interest:[]}}, dividendPending:new Map(), details:{},
+  details:{},
   currentOwnerValue:()=>c.currentOwner, dividendMode:()=>c.mode, activeBroker:()=>c.broker,
   finite:Number, aggregateFlow:records=>({buckets:records}),
   WealthStartup:{visible:()=>true,count(){},request(){}},
@@ -688,7 +702,7 @@ const write = ()=>c.api('/api/actual-dividends',{method:'POST'});
   const preparedOld=await old;
   assert.equal(c.commitDividend(preparedOld),false);
   assert.equal(host.firstElementChild,firstFrame);
-  assert.equal(c.cache.dividend.response.records[0].tag,'fresh');
+  assert.equal((await vm.runInContext('sources.dividendSource()',c)).response.records[0].tag,'fresh');
   assert.equal(renders.length,1);
   assert.equal(await c.renderDividend(),true);
   assert.equal(requests.length,2,'unchanged committed scope does not refetch');

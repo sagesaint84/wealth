@@ -6,23 +6,25 @@ from tests.test_startup_performance_p0 import api_client_code, run
 
 
 def test_unified_pending_keys_retry_stale_owners_and_broker_filters():
-    source = (Path(__file__).resolve().parents[1] / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
-    functions = 'const pnlPending = new Map(); const dividendPending = new Map();\n'
-    for start, end in [('async function pnlSource() {', 'async function renderPnl() {'),
-                       ('async function dividendSource() {', 'async function renderDividend() {')]:
-        functions += start + source.split(start, 1)[1].split(end, 1)[0] + '\n'
+    functions = (Path(__file__).resolve().parents[1] / 'app/static/wealth-timeseries-sources.js').read_text(encoding='utf-8')
     script = r"""
 const assert=require('node:assert/strict'), vm=require('node:vm');
 let owner='A', trade='all', broker='all';
 const calls=[];
-const cache={pnl:{key:'',raw:[]},dividend:{key:'',dividend:[],interest:[]}};
-const context={cache,currentOwnerValue:()=>owner,activePnlTradeType:()=>trade,
+const context={currentOwnerValue:()=>owner,activePnlTradeType:()=>trade,
  activeBroker:()=>broker,api:url=>new Promise((resolve,reject)=>calls.push({url,resolve,reject}))};
+context.window=context;
 vm.createContext(context); vm.runInContext(process.argv[1],context);
+const sources=context.WealthTimeseriesSources.create({
+ api:context.api,getSession:()=>null,currentOwnerValue:context.currentOwnerValue,
+ activePnlTradeType:context.activePnlTradeType,activeBroker:context.activeBroker,
+ getReadEpoch:()=>0,getStockRecords:()=>[],getLedgerData:()=>null,
+ getLedgerMonthSelection:()=>null,getNetWorthReference:()=>null,
+});
 const rows=[{broker:'X',pnl_krw:1,amount_krw:1},{broker:'Y',pnl_krw:2,amount_krw:2}];
 (async()=>{
- for(const [kind,fn] of [['pnl',context.pnlSource],['dividend',context.dividendSource]]){
-  cache[kind].key=''; calls.length=0; owner='A'; broker='all';
+ for(const [kind,fn] of [['pnl',sources.pnlSource],['dividend',sources.dividendSource]]){
+  if(kind==='pnl')sources.invalidatePnl();else sources.invalidateDividend(); calls.length=0; owner='A'; broker='all';
   const requests=Array.from({length:12},()=>fn());
   assert.equal(calls.length,1);
   calls[0].resolve({records:rows,interest_records:rows}); await Promise.all(requests);
@@ -39,9 +41,12 @@ const rows=[{broker:'X',pnl_krw:1,amount_krw:1},{broker:'Y',pnl_krw:2,amount_krw
    call.resolve({records:[{broker:name}],interest_records:[]});
    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   }
-  await Promise.all(pending); assert.equal(cache[kind].key,kind==='pnl'?'C|all':'C');
+  await Promise.all(pending);
+  const cached=await fn();
+  assert.equal((kind==='pnl'?cached:cached.dividend)[0].broker,'C');
+  assert.equal(calls.length,3,'the current owner result must be cached');
  }
- owner='C'; trade='stock'; const stock=context.pnlSource();
+ owner='C'; trade='stock'; const stock=sources.pnlSource();
  assert(calls.at(-1).url.includes('trade_type=stock'));
  calls.at(-1).resolve({records:rows}); await stock;
 })().catch(error=>{console.error(error);process.exitCode=1;});

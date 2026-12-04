@@ -9,6 +9,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        cls.sources = (root / "app/static/wealth-timeseries-sources.js").read_text(encoding="utf-8")
         cls.renderer = (root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
@@ -40,7 +41,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         self.assertIn("fields: ['pnl_value']", self.js)
         prepare = 'function prepareDividend(' + self.js.split(
             'function prepareDividend(', 1)[1].split('\n  function syncDividendPeriodControls(', 1)[0]
-        self.assertRegex(prepare, r'const\s+source\s*=\s*await\s+dividendSource\s*\(\s*\)')
+        self.assertRegex(prepare, r'const\s+source\s*=\s*await\s+sources\.dividendSource\s*\(\s*\)')
         self.assertRegex(prepare,
             r'aggregateFlow\s*\(\s*rows\s*,\s*modes\.dividend\s*,\s*\{\s*fields\s*:\s*\['
             r'''\s*['"]dividend_value['"]\s*,\s*['"]interest_value['"]\s*\]\s*\}\s*\)''')
@@ -61,12 +62,12 @@ class UnifiedTimeseriesTests(unittest.TestCase):
             self.assertRegex(body, rf'\b{zero_field}\s*:\s*0\b')
         self.assertLess(mappings['dividend'], mappings['interest'])
         self.assertIn("fields: ['income_value', 'expense_value']", self.js)
-        self.assertIn("year=all&trade_type=", self.js)
-        self.assertIn("/api/actual-dividends?owner=", self.js)
+        self.assertIn("year=all&trade_type=", self.sources)
+        self.assertIn("/api/actual-dividends?owner=", self.sources)
 
     def test_ledger_daily_and_weekly_views_use_transaction_records(self):
         self.assertIn("modes.ledger === MODES.DAY || modes.ledger === MODES.WEEK", self.js)
-        self.assertIn("cache.ledgerTransactions", self.js)
+        self.assertIn("cache.ledgerTransactions", self.sources)
         self.assertIn("record?.type === 'income' || record?.type === 'expense'", self.js)
 
     def test_common_charts_have_fixed_amount_axis_scroll_and_panzoom(self):
@@ -95,7 +96,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
 
     def test_estimated_dividend_keeps_legacy_chart_without_misleading_period_controls(self):
         controls_code = 'function syncDividendPeriodControls(' + self.js.split(
-            'function syncDividendPeriodControls(', 1)[1].split('\n  function monthKey(', 1)[0]
+            'function syncDividendPeriodControls(', 1)[1].split('\n  let ledgerExtension = null;', 1)[0]
         click_code = 'function handleExternalClick(event) {' + self.js.split(
             'function handleExternalClick(event) {', 1)[1].split('\n  function hostNeedsUnified', 1)[0]
         script = r"""
@@ -107,7 +108,8 @@ const host={dataset:{},firstElementChild:null,
 const c={document:{querySelector:()=>controls,getElementById:id=>id==='dividendBarChartWrap'?host:null},
  dividendMode:()=>mode,WealthStartup:{visible:()=>visible},
  dividendScopeKey:()=>mode,currentOwnerValue:()=> 'synthetic',
- committedDividend:null,dividendRenderGeneration:0,cache:{dividend:{key:'synthetic'}},details:{},
+ committedDividend:null,dividendRenderGeneration:0,details:{},
+ sources:{isCurrent:()=>true,hasDividendSource:()=>false},
  modes:{dividend:'1M'},MODE_LABEL:{'1M':'월간'},ensureInjectedControls:()=>controls,
  prepareDividend:async()=>{reads++;return {scope:mode,readEpoch:0,aggregated:{buckets:[{}]}};},
  updateDetail(){},selectBucket(){},renderFlowChart(){host.firstElementChild={unified:true};},
@@ -139,7 +141,7 @@ const click=()=>c.handleExternalClick({target:{closest:selector=>selector.includ
         self.assertIn("!document.getElementById('recordsPanel')?.classList.contains('is-tax-view') && hostNeedsUnified('assetChart')", self.js)
 
     def test_tax_holdings_are_not_replaced_by_stock_record_chart(self):
-        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  function captureNetWorthFromLegacy", 1)[0]
+        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  function readLegacyNetWorthRecords", 1)[0]
         script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -151,7 +153,7 @@ const context = {
     if (id === 'recordsPanel') return {classList: {contains() { return taxView; }}};
     return id === 'assetChart' ? host : {};
   }},
-  adoptExistingControls() {}, stockSource() { return []; },
+  adoptExistingControls() {}, sources: {stockSource() { return []; }},
   aggregateState() { return {mode: 'ALL'}; },
   renderStateChart() { charts++; },
   modes: {stock: 'ALL'}, MODE_LABEL: {ALL: '전체'},
@@ -170,18 +172,20 @@ assert.equal(charts, 1);
 
     def test_ledger_can_continue_loading_older_history_at_zoom_boundary(self):
         self.assertIn("onNeedOlder: extendLedgerHistory", self.js)
-        self.assertIn("shiftMonthKey(earliest, -1)", self.js)
+        self.assertIn("shiftMonthKey(earliest, -1)", self.sources)
 
     def test_loader_orders_period_core_visible_range_label_layout_renderer_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=10.6k1", self.loader)
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.23-chart-renderer1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-chart-renderer1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-sources1", self.loader)
         self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)
         self.assertIn("visibleRange.addEventListener('load', loadLabelLayout", self.loader)
         self.assertIn("script.addEventListener('load', loadChartRenderer", self.loader)
+        self.assertIn("script.addEventListener('load', loadSources", self.loader)
+        self.assertIn("/static/wealth-timeseries-sources.js?v=2.1.23-sources1", self.loader)
         self.assertIn("script.addEventListener('load', loadUnified", self.loader)
         self.assertIn("periodCore.addEventListener('load', loadUnifiedTimeseries", self.loader)
 
