@@ -282,6 +282,7 @@ class V211StatePreview(DividendPreview):
               <script src="/static/wealth-timeseries-period-core.js"></script>
               <script src="/static/wealth-timeseries-aggregation-owner.js"></script>
               <script src="/static/wealth-timeseries-visible-range.js"></script>
+              <script src="/static/wealth-timeseries-chart-renderer.js"></script>
               <script src="/static/wealth-timeseries-unified.js"></script>
               </body></html>'''.encode(), 'text/html; charset=utf-8')
             return

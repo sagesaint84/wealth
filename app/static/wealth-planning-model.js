@@ -113,9 +113,13 @@ if (typeof document !== 'undefined') {
     }
 
     const loadUnified = () => {
+      if (typeof window.WealthTimeseriesChartRenderer?.create !== 'function') {
+        window.WealthLedgerChartModule?.settle('failed');
+        return;
+      }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-aggregation-owner1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-chart-renderer1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -125,17 +129,32 @@ if (typeof document !== 'undefined') {
       document.head.append(script);
     };
 
+    const loadChartRenderer = () => {
+      const existing = document.querySelector('script[data-wealth-timeseries-chart-renderer]');
+      if (existing) {
+        if (window.WealthTimeseriesChartRenderer) loadUnified();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.1.23-chart-renderer1';
+      script.async = false;
+      script.dataset.wealthTimeseriesChartRenderer = '1';
+      script.addEventListener('load', loadUnified, { once: true });
+      script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
+      document.head.append(script);
+    };
+
     const loadLabelLayout = () => {
       if (document.querySelector('script[data-wealth-timeseries-label-layout]')) {
-        if (window.WealthTimeseriesLabelLayout) loadUnified();
+        if (window.WealthTimeseriesLabelLayout) loadChartRenderer();
         return;
       }
       const script = document.createElement('script');
       script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1';
       script.async = false;
       script.dataset.wealthTimeseriesLabelLayout = '1';
-      script.addEventListener('load', loadUnified, { once: true });
-      script.addEventListener('error', loadUnified, { once: true });
+      script.addEventListener('load', loadChartRenderer, { once: true });
+      script.addEventListener('error', loadChartRenderer, { once: true });
       document.head.append(script);
     };
 
@@ -164,13 +183,13 @@ if (typeof document !== 'undefined') {
       aggregationOwner.async = false;
       aggregationOwner.dataset.wealthTimeseriesAggregationOwner = '1';
       aggregationOwner.addEventListener('load', loadVisibleRange, { once: true });
-      aggregationOwner.addEventListener('error', loadUnified, { once: true });
+      aggregationOwner.addEventListener('error', loadChartRenderer, { once: true });
       document.head.append(aggregationOwner);
     } else if (window.WealthTimeseriesAggregationOwner) {
       loadVisibleRange();
     } else {
       aggregationOwner.addEventListener('load', loadVisibleRange, { once: true });
-      aggregationOwner.addEventListener('error', loadUnified, { once: true });
+      aggregationOwner.addEventListener('error', loadChartRenderer, { once: true });
     }
   };
 
