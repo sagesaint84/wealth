@@ -88,7 +88,7 @@ const response={ok:true,status:200,json:async()=>({records:[]})};
 
 def test_observer_recognizes_unified_empty_state_as_owned():
     source = (Path(__file__).resolve().parents[1] / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
-    function = 'function hostNeedsUnified(hostId) {' + source.split('function hostNeedsUnified(hostId) {', 1)[1].split('function refreshVisiblePanZoom', 1)[0]
+    function = 'function hostNeedsUnified(hostId) {' + source.split('function hostNeedsUnified(hostId) {', 1)[1].split('function installObserver()', 1)[0]
     script = r"""
 const assert=require('node:assert/strict'), vm=require('node:vm');
 const hosts={};
