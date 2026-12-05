@@ -541,8 +541,10 @@
             const records = readNationalPensionHistoryRows();
             window.WealthOperationFeedback.setButtonPending(button, true);
             nationalPensionHistorySaving = true;
-            const result = await app.api(`/api/insurance-accounts/${encodeURIComponent(item.id)}/yearly-contributions`, {
-              method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({yearly_contributions:records, expected_history:nationalPensionHistoryOriginal})});
+            const result = await window.WealthOperationFeedback.requestJson(
+              app, `/api/insurance-accounts/${encodeURIComponent(item.id)}/yearly-contributions`, 'PUT',
+              { yearly_contributions: records, expected_history: nationalPensionHistoryOriginal },
+            );
             // Apply only history; enriched valuation and the owner's original totals stay unchanged.
             item.yearly_contributions = result.insurance.yearly_contributions;
             renderInsuranceWithOwner(app.currentOwner);

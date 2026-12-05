@@ -603,44 +603,36 @@
         if (editPnlId) {
           // 1) 기존 매도 기록 수정
           const pnlKrw = Math.round(sellPrice - purchPrice - expenses);
-          await app.api(`/api/realized-pnl/${editPnlId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: `[부동산] ${name}`,
-              code: "REAL_ESTATE",
-              asset_type: "real_estate",
-              date: sellDate,
-              currency: "KRW",
-              pnl: pnlKrw,
-              pnl_krw: pnlKrw,
-              owner: owner,
-              memo: memo || `매도가 ₩${app.number(sellPrice, 0)}, 매수가 ₩${app.number(purchPrice, 0)}, 필요경비 ₩${app.number(expenses, 0)}`,
-              real_estate_name: name,
-              purchase_price: purchPrice,
-              sell_price: sellPrice,
-              expenses: expenses,
-              address: address,
-            }),
+          await window.WealthOperationFeedback.requestJson(app, `/api/realized-pnl/${editPnlId}`, "PUT", {
+            name: `[부동산] ${name}`,
+            code: "REAL_ESTATE",
+            asset_type: "real_estate",
+            date: sellDate,
+            currency: "KRW",
+            pnl: pnlKrw,
+            pnl_krw: pnlKrw,
+            owner: owner,
+            memo: memo || `매도가 ₩${app.number(sellPrice, 0)}, 매수가 ₩${app.number(purchPrice, 0)}, 필요경비 ₩${app.number(expenses, 0)}`,
+            real_estate_name: name,
+            purchase_price: purchPrice,
+            sell_price: sellPrice,
+            expenses: expenses,
+            address: address,
           });
           app.toast("부동산 매도 기록이 수정되었습니다.");
         } else {
           // 2) 신규 매각 기록 (보유 부동산 매각 or 직접 매도 추가)
           const targetEndpoint = (reId && reId !== "direct") ? `/api/real-estates/${reId}/sell` : `/api/real-estates/direct/sell`;
-          const res = await app.api(targetEndpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: name,
-              owner: owner,
-              purchase_price: purchPrice,
-              sell_price: sellPrice,
-              sell_date: sellDate,
-              expenses: expenses,
-              address: address,
-              remove_from_assets: (reId && reId !== "direct") ? removeFromAssets : false,
-              memo: memo,
-            }),
+          const res = await window.WealthOperationFeedback.requestJson(app, targetEndpoint, "POST", {
+            name: name,
+            owner: owner,
+            purchase_price: purchPrice,
+            sell_price: sellPrice,
+            sell_date: sellDate,
+            expenses: expenses,
+            address: address,
+            remove_from_assets: (reId && reId !== "direct") ? removeFromAssets : false,
+            memo: memo,
           });
           app.toast(res.message || "부동산 매각 실현손익이 기록되었습니다.");
         }
