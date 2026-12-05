@@ -77,15 +77,26 @@ vm.runInContext(source, context);
 
 
 def test_hidden_invest_heatmap_does_not_render_during_home_bootstrap():
-    source = (Path(__file__).resolve().parents[1] / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
-    heatmap_fn = "const app = globalThis;\nfunction renderHeatmaps(data) {" + source.split("function renderHeatmaps(data) {", 1)[1].split("\n    function openHeatmapHolding", 1)[0]
+    source = (STATIC / "wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+    heatmap_source = source[source.index("    const heatmapView = "):source.index("    function openHeatmapHolding")]
+    modules = [
+        (STATIC / name).read_text(encoding="utf-8")
+        for name in ("wealth-operation-feedback.js", "wealth-heatmap-view.js")
+    ]
     script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 let writes = 0;
+let children = [];
 const page = {hidden: true};
-const container = {closest() { return page; }, set innerHTML(value) { writes++; }};
-const context = {$() { return container; }};
+const document = {createElement(tagName) { return {tagName, dataset: {}}; }};
+const container = {
+  ownerDocument: document,
+  closest() { return page; },
+  set innerHTML(value) { writes++; },
+  replaceChildren(...nodes) { writes++; children = nodes; },
+};
+const context = {window: {}, document, $() { return container; }};
 vm.createContext(context);
 vm.runInContext(process.argv[1], context);
 context.renderHeatmaps({holdings: []});
@@ -93,8 +104,13 @@ assert.equal(writes, 0);
 page.hidden = false;
 context.renderHeatmaps({holdings: []});
 assert.equal(writes, 1);
+assert.equal(children.length, 1);
+assert.equal(children[0].tagName, 'div');
+assert.equal(children[0].className, 'empty');
+assert.equal(children[0].textContent, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.');
 """
-    result = subprocess.run(["node", "-e", script, heatmap_fn], capture_output=True, text=True)
+    functions = "\n".join([*modules, "const app = globalThis;", heatmap_source])
+    result = subprocess.run(["node", "-e", script, functions], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
