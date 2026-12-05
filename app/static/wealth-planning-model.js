@@ -119,7 +119,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-sources1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-interaction1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -129,18 +129,30 @@ if (typeof document !== 'undefined') {
       document.head.append(script);
     };
 
+    const loadInteraction = () => {
+      if (typeof window.WealthTimeseriesInteraction?.create === 'function') { loadUnified(); return; }
+      if (document.querySelector('script[data-wealth-timeseries-interaction]')) return;
+      const script = document.createElement('script');
+      script.src = '/static/wealth-timeseries-interaction.js?v=2.1.23-interaction1';
+      script.async = false;
+      script.dataset.wealthTimeseriesInteraction = '1';
+      script.addEventListener('load', loadUnified, { once: true });
+      script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
+      document.head.append(script);
+    };
+
     const loadSources = () => {
-      if (typeof window.WealthTimeseriesSources?.create === 'function') { loadUnified(); return; }
+      if (typeof window.WealthTimeseriesSources?.create === 'function') { loadInteraction(); return; }
       const existing = document.querySelector('script[data-wealth-timeseries-sources]');
       if (existing) {
-        existing.addEventListener('load', loadUnified, { once: true });
+        existing.addEventListener('load', loadInteraction, { once: true });
         return;
       }
       const script = document.createElement('script');
       script.src = '/static/wealth-timeseries-sources.js?v=2.1.23-sources1';
       script.async = false;
       script.dataset.wealthTimeseriesSources = '1';
-      script.addEventListener('load', loadUnified, { once: true });
+      script.addEventListener('load', loadInteraction, { once: true });
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
       document.head.append(script);
     };

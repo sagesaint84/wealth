@@ -398,13 +398,15 @@ def test_hidden_chart_work_stops_before_reading_sources_or_scheduling_frames():
         source,'  async function renderDividend() {','  let ledgerExtension = null;')
     code+=fragment(source,'  function dividendMode() {','  const dividendPreparations = new Map();')
     code+=fragment(source,'  function syncDividendPeriodControls(','  function commitDividend(')
-    code+=fragment(source,'  function queue(kind) {','  function handlePeriodClick(')
+    interaction=(STATIC/'wealth-timeseries-interaction.js').read_text(encoding='utf-8')
+    code+=fragment(interaction,'  const chartHosts = {','  const visibleCharts')
+    code+=fragment(interaction,'    function queue(kind) {','    function queueAfterClick(')
     run(r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 let mode='actual',controlsPresent=true;
 const controls={hidden:true},counts={reads:0,frames:0,chartDOM:0};
 const forbidden=kind=>{counts[kind]++;throw Error('hidden chart performed '+kind);};
-const c={WealthStartup:{visible:()=>false},renderQueued:new Set(),
+const c={WealthStartup:{visible:()=>false},frames:new Map(),
  document:{getElementById(){forbidden('chartDOM');},querySelector(selector){
   if(selector==='.wealth-unified-periods[data-kind="dividend"]')return controlsPresent?controls:null;
   if(selector==='#dividendModeTabs .heatmap-tab.active')return {dataset:{divMode:mode}};
@@ -424,7 +426,7 @@ vm.createContext(c);vm.runInContext(process.argv[1],c);
  controlsPresent=false;assert.equal(await c.renderDividend(),false,'no control node must also be safe');
  for(const kind of ['stock','networth','pnl','dividend','ledger'])c.queue(kind);
  assert.equal(counts.reads,0);assert.equal(counts.frames,0);assert.equal(counts.chartDOM,0);
- assert.equal(c.renderQueued.size,0);
+ assert.equal(c.frames.size,0);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """,code)
 
