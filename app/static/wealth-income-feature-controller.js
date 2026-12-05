@@ -73,6 +73,81 @@
       });
     }
 
+    function readIncomeRecordFields(form) {
+      return {
+        dateVal: (form.querySelector("[name='date']")?.value || "").trim(),
+        ownerVal: (form.querySelector("[name='owner']")?.value || "모두").trim(),
+        brokerVal: (form.querySelector("[name='broker']")?.value || "").trim(),
+        accountNameVal: (form.querySelector("[name='account_name']")?.value || "").trim(),
+        codeVal: (form.querySelector("[name='code']")?.value || "").trim().toUpperCase(),
+        nameVal: (form.querySelector("[name='name']")?.value || "").trim(),
+        currVal: (form.querySelector("[name='currency']")?.value || "KRW").toUpperCase(),
+        fxVal: Number(form.querySelector("[name='fx_rate']")?.value || 1385.0),
+        memoVal: (form.querySelector("[name='memo']")?.value || "").trim(),
+      };
+    }
+
+    async function resolveIncomeRecordStock(form, recordId, nameVal, currVal) {
+      // Submit owns this lookup. A pending autocomplete must not change the
+      // fields while the save is waiting for the same stock search.
+      form._stockInvalidateSearch?.();
+      const dialog = form.closest('dialog');
+      const wasOpen = dialog?.open;
+      const fields = Array.from(form.elements, field => ({field, value: field.value, checked: field.checked}));
+      const lifecycle = new AbortController();
+      const invalidate = () => lifecycle.abort();
+      form.addEventListener('reset', invalidate, {signal: lifecycle.signal});
+      form.addEventListener('input', invalidate, {signal: lifecycle.signal});
+      form.addEventListener('change', invalidate, {signal: lifecycle.signal});
+      dialog?.addEventListener('close', invalidate, {signal: lifecycle.signal});
+      let searchRes;
+      try {
+        searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(nameVal)}`);
+      } catch (_) {
+        // The original save can proceed with an empty code when lookup fails.
+      }
+
+      // Apply in the save continuation so a newer edit cannot interleave.
+      return () => {
+        const wasInvalidated = lifecycle.signal.aborted;
+        lifecycle.abort();
+        if (wasInvalidated || !form.isConnected || form.dataset.recordId !== recordId ||
+            form.closest('dialog') !== dialog || dialog?.open !== wasOpen ||
+            form.elements.length !== fields.length ||
+            fields.some(({field, value, checked}, i) => {
+              if (form.elements[i] !== field || field.checked !== checked) return true;
+              // A historical FX response can update the rate and readonly
+              // conversion display. The save keeps its original numeric snapshot.
+              return !field.readOnly && field.name !== 'fx_rate' && field.value !== value;
+            })) return null;
+
+        const codeVal = searchRes?.code || "";
+        if (codeVal) {
+          const codeInput = form.querySelector("[name='code']");
+          const currencyInput = form.querySelector("[name='currency']");
+          if (codeInput) codeInput.value = codeVal;
+          if (searchRes.currency && currencyInput) {
+            currencyInput.value = searchRes.currency;
+            currVal = searchRes.currency;
+          }
+        }
+        return {codeVal, currVal};
+      };
+    }
+
+    function captureIncomeRecordScroll(detailSelector) {
+      const savedScrollY = window.scrollY || window.pageYOffset || 0;
+      const savedTableScroll = document.querySelector(detailSelector)?.scrollTop ?? 0;
+      return () => {
+        window.scrollTo({ top: savedScrollY, behavior: "instant" });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedScrollY, behavior: "instant" });
+          const newWrap = document.querySelector(detailSelector);
+          if (newWrap && savedTableScroll > 0) newWrap.scrollTop = savedTableScroll;
+        });
+      };
+    }
+
     async function refreshClearedIncome(kind) {
       window.WealthUnifiedTimeseries?.clearDetail(kind, {render:false});
       await (kind === 'pnl' ? pnl : dividend).reloadAfterClear();
@@ -84,9 +159,12 @@
     const shared = {
       bindMonthNavigation,
       beginIncomeRead,
+      captureIncomeRecordScroll,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
+      readIncomeRecordFields,
       refreshClearedIncome,
+      resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     };
     const dividend = window.WealthDividendFeatureController.create(app, shared);
