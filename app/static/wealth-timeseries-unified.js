@@ -24,6 +24,11 @@
     return;
   }
 
+  if (typeof window.WealthTimeseriesPresentation?.create !== 'function') {
+    console.error('WealthTimeseriesPresentation is required.');
+    return;
+  }
+
   const { MODES, aggregateState, aggregateFlow } = core;
   const MODE_ORDER = [MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR, MODES.ALL];
   const MODE_LABEL = {
@@ -74,69 +79,41 @@
     }
   }
 
-  const details = {pnl: null, dividend: null};
-  const supportsDetail = mode => [MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR].includes(mode);
-  function bucketContains(date, key, mode) {
-    const text = String(date || '').trim();
-    if (!core.parseDate(text) || !supportsDetail(mode)) return false;
-    return core.bucketKey(text, mode) === key;
-  }
-  function bucketHeading(key, mode) {
-    const [year, month, day] = String(key).split('-').map(Number);
-    if (mode === MODES.YEAR) return `${year}년`;
-    if (mode === MODES.WEEK) return `${year}년 ${month}월 ${day}일 주간`;
-    return `${year}년 ${month}월${day ? ` ${day}일` : ''}`;
-  }
-  function detailContext(kind) {
-    return kind === 'pnl' ? `${currentOwnerValue()}|${activeBroker('pnlBrokerFilter')}|${activePnlTradeType()}`
-      : `${currentOwnerValue()}|${activeBroker('dividendBrokerFilter')}|${dividendMode()}`;
-  }
-  function getDetailMode(kind) {
-    const state = details[kind];
-    return state?.context === detailContext(kind) ? state.aggregated.mode : null;
-  }
-  function getDetail(kind) {
-    const state = details[kind];
-    if (!state || state.context !== detailContext(kind) || !state.key || !supportsDetail(state.aggregated.mode)) return null;
-    const bucket = state.aggregated.buckets.find(item => item.key === state.key);
-    if (!bucket) return null;
-    return {key: bucket.key, mode: state.aggregated.mode,
-      items: bucket.items.filter(item => bucketContains(item.date, bucket.key, state.aggregated.mode))};
-  }
-  function renderLegacyDetail(kind) {
-    if (kind === 'pnl' && typeof renderPnlMonthlyDetail === 'function') renderPnlMonthlyDetail(selectedPnlMonth);
-    if (kind === 'dividend' && typeof renderActualDividendDetail === 'function') renderActualDividendDetail(selectedDividendMonth);
-  }
-  function showDetail(kind) {
-    const value = getDetail(kind);
-    if (!value) return;
-    if (kind === 'pnl' && typeof renderPnlMonthlyDetail === 'function') renderPnlMonthlyDetail(null, value);
-    if (kind === 'dividend' && typeof renderActualDividendDetail === 'function') renderActualDividendDetail(null, value);
-  }
-  function updateDetail(kind, aggregated) {
-    const previous = details[kind], context = detailContext(kind);
-    const key = previous?.context === context && previous.aggregated.mode === aggregated.mode &&
-      supportsDetail(aggregated.mode) && aggregated.buckets.some(bucket => bucket.key === previous.key) ? previous.key : null;
-    details[kind] = {context, aggregated, key};
-    if (key) showDetail(kind);
-    else if (previous?.key) renderLegacyDetail(kind);
-  }
-  function selectBucket(kind, bucket, mode) {
-    const state = details[kind];
-    if (!state || state.context !== detailContext(kind) || !supportsDetail(mode)) return;
-    state.key = bucket.key; showDetail(kind); markSelection(kind);
-  }
-  function clearDetail(kind, {render = true} = {}) {
-    if (details[kind]) details[kind].key = null;
-    markSelection(kind);
-    if (render) renderLegacyDetail(kind);
-  }
+  const {
+    ensureInjectedControls, adoptExistingControls, syncPeriodControls,
+    supportsDetail, bucketContains, bucketHeading, getDetailMode, getDetail, getSelectedKey,
+    updateDetail, selectBucket, clearDetail, resetDetail,
+  } = window.WealthTimeseriesPresentation.create({
+    core, MODE_ORDER, MODE_LABEL, modes,
+    getOwner: currentOwnerValue,
+    markSelection: kind => markSelection(kind),
+    drilldown: {
+      pnl: {
+        filters: () => [activeBroker('pnlBrokerFilter'), activePnlTradeType()],
+        renderLegacy() {
+          if (typeof renderPnlMonthlyDetail === 'function') renderPnlMonthlyDetail(selectedPnlMonth);
+        },
+        renderSelected(value) {
+          if (typeof renderPnlMonthlyDetail === 'function') renderPnlMonthlyDetail(null, value);
+        },
+      },
+      dividend: {
+        filters: () => [activeBroker('dividendBrokerFilter'), dividendMode()],
+        renderLegacy() {
+          if (typeof renderActualDividendDetail === 'function') renderActualDividendDetail(selectedDividendMonth);
+        },
+        renderSelected(value) {
+          if (typeof renderActualDividendDetail === 'function') renderActualDividendDetail(null, value);
+        },
+      },
+    },
+  });
 
   const {
     renderStateChart, renderFlowChart, installAmountTooltip, hideAmountTooltip, markSelection, refreshVisiblePanZoom,
   } = chartRenderer.create({
     MODES, finite, supportsDetail, bucketHeading,
-    getSelectedKey: kind => details[kind]?.key,
+    getSelectedKey,
     bindShell: (shell, aggregated) => window.WealthTimeseriesAggregationOwner?.bindShell(shell, aggregated),
     countRender: () => globalThis.WealthStartup?.count('render'),
   });
@@ -283,34 +260,6 @@
       }
     `;
     document.head.append(style);
-  }
-
-  function ensureInjectedControls(kind, anchor, mode = modes[kind]) {
-    if (!anchor) return null;
-    let controls = anchor.querySelector(`.wealth-unified-periods[data-kind="${kind}"]`);
-    if (!controls) {
-      controls = document.createElement('div');
-      controls.className = 'wealth-unified-periods heatmap-period-tabs';
-      controls.dataset.kind = kind;
-      controls.setAttribute('role', 'group');
-      controls.setAttribute('aria-label', '차트 집계 간격');
-      controls.innerHTML = MODE_ORDER.map(value => `<button type="button" class="heatmap-tab" data-unified-period="${value}">${MODE_LABEL[value]}</button>`).join('');
-      anchor.appendChild(controls);
-    }
-    controls.querySelectorAll('[data-unified-period]').forEach(button => {
-      button.classList.toggle('active', button.dataset.unifiedPeriod === mode);
-    });
-    return controls;
-  }
-
-  function adoptExistingControls(kind, controls, mode = modes[kind]) {
-    if (!controls) return;
-    controls.classList.add('wealth-unified-periods');
-    controls.dataset.kind = kind;
-    controls.querySelectorAll('[data-period]').forEach(button => {
-      button.dataset.unifiedPeriod = button.dataset.period;
-      button.classList.toggle('active', button.dataset.period === mode);
-    });
   }
 
   function renderStock() {
@@ -502,7 +451,7 @@
     const controls = ensureInjectedControls('dividend', header);
     syncDividendPeriodControls(controls);
     if (prepared.error) {
-      details.dividend = null;
+      resetDetail('dividend');
       host.innerHTML = '<div class="wealth-unified-empty" role="alert">배당 차트를 불러오지 못했습니다. 배당 탭을 다시 선택해 주세요.</div>';
     } else {
       updateDetail('dividend', prepared.aggregated);
@@ -632,7 +581,9 @@
     sources.resetSession();
     ledgerExtension = null;
     dividendPreparations.clear();
-    committedDividend = details.pnl = details.dividend = null;
+    committedDividend = null;
+    resetDetail('pnl');
+    resetDetail('dividend');
     pnlRenderGeneration++;
     dividendRenderGeneration++;
     ledgerRenderGeneration++;
@@ -651,9 +602,10 @@
     isInternalNetWorthClick: () => internalNetWorthClick,
     isNetWorthCapturePending: () => netWorthCapturePending,
     isActualDividend: () => dividendMode() === 'actual',
-    onPeriod(kind, mode) {
+    onPeriod(kind, mode, controls) {
       modes[kind] = mode;
       if (kind === 'pnl' || kind === 'dividend') clearDetail(kind);
+      syncPeriodControls(controls, mode);
     },
     onBrokerChange: kind => clearDetail(kind, {render:false}),
     onPnlTradeType() {

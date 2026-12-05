@@ -111,7 +111,7 @@ const host={dataset:{},firstElementChild:null,
 const c={document:{querySelector:()=>controls,getElementById:id=>id==='dividendBarChartWrap'?host:null},
  dividendMode:()=>mode,WealthStartup:{visible:()=>visible},
  dividendScopeKey:()=>mode,currentOwnerValue:()=> 'synthetic',
- committedDividend:null,dividendRenderGeneration:0,details:{},
+ committedDividend:null,dividendRenderGeneration:0,resetDetail(){},
  sources:{isCurrent:()=>true,hasDividendSource:()=>false},
  modes:{dividend:'1M'},MODE_LABEL:{'1M':'월간'},ensureInjectedControls:()=>controls,
  prepareDividend:async()=>{reads++;return {scope:mode,readEpoch:0,aggregated:{buckets:[{}]}};},
@@ -182,8 +182,10 @@ assert.equal(charts, 1);
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.23-chart-renderer1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-interaction1", self.loader)
-        self.assertIn("/static/wealth-timeseries-interaction.js?v=2.1.23-interaction1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-presentation1", self.loader)
+        self.assertIn("/static/wealth-timeseries-presentation.js?v=2.1.23-presentation1", self.loader)
+        self.assertIn("script.addEventListener('load', loadPresentation", self.loader)
+        self.assertIn("/static/wealth-timeseries-interaction.js?v=2.1.23-presentation1", self.loader)
         self.assertIn("script.addEventListener('load', loadInteraction", self.loader)
         self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)
