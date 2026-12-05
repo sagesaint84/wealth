@@ -156,14 +156,21 @@
       window.dispatchEvent(new CustomEvent('wealth:income-view'));
     }
 
+    function clearIncomeRecords(kind, { confirmMessage, buttonSelector, endpoint }) {
+      if (!confirm(confirmMessage)) return;
+      const button = app.$(buttonSelector);
+      app.action(button, () => app.api(endpoint, { method: "POST" }),
+        () => refreshClearedIncome(kind));
+    }
+
     const shared = {
       bindMonthNavigation,
       beginIncomeRead,
       captureIncomeRecordScroll,
+      clearIncomeRecords,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
       readIncomeRecordFields,
-      refreshClearedIncome,
       resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     };

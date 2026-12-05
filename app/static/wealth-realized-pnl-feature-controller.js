@@ -6,10 +6,10 @@
       bindMonthNavigation,
       beginIncomeRead,
       captureIncomeRecordScroll,
+      clearIncomeRecords,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
       readIncomeRecordFields,
-      refreshClearedIncome,
       resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     } = shared;
@@ -711,11 +711,11 @@
     }
 
     function clearPnl() {
-      if (confirm("정말로 모든 매도 실현손익 기록을 일괄 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.")) {
-        const btn = app.$("#clearAllPnlBtn");
-        app.action(btn, () => app.api("/api/realized-pnl/clear", { method: "POST" }),
-          () => refreshClearedIncome('pnl'));
-      }
+      clearIncomeRecords('pnl', {
+        confirmMessage: "정말로 모든 매도 실현손익 기록을 일괄 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.",
+        buttonSelector: "#clearAllPnlBtn",
+        endpoint: "/api/realized-pnl/clear",
+      });
     }
 
     function editPnl(editPnlBtn) {

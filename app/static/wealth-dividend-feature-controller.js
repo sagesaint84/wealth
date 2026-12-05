@@ -6,10 +6,10 @@
       bindMonthNavigation,
       beginIncomeRead,
       captureIncomeRecordScroll,
+      clearIncomeRecords,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
       readIncomeRecordFields,
-      refreshClearedIncome,
       resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     } = shared;
@@ -684,11 +684,11 @@
     }
 
     function clearDividends() {
-      if (confirm("정말로 모든 실제 배당금 기록을 일괄 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.")) {
-        const btn = app.$("#clearAllDividendBtn");
-        app.action(btn, () => app.api("/api/actual-dividends/clear", { method: "POST" }),
-          () => refreshClearedIncome('dividend'));
-      }
+      clearIncomeRecords('dividend', {
+        confirmMessage: "정말로 모든 실제 배당금 기록을 일괄 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.",
+        buttonSelector: "#clearAllDividendBtn",
+        endpoint: "/api/actual-dividends/clear",
+      });
     }
 
     function editDividend(editActualDivBtn) {
