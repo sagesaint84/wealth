@@ -29,6 +29,11 @@
     return;
   }
 
+  if (typeof window.WealthTimeseriesFlowCoordinator?.create !== 'function') {
+    console.error('WealthTimeseriesFlowCoordinator is required.');
+    return;
+  }
+
   const { MODES, aggregateState, aggregateFlow } = core;
   const MODE_ORDER = [MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR, MODES.ALL];
   const MODE_LABEL = {
@@ -64,8 +69,6 @@
     getNetWorthReference: () => document.getElementById('wealthHistoryPlot')?.firstElementChild,
   });
 
-  let pnlRenderGeneration = 0;
-  let dividendRenderGeneration = 0;
   let internalNetWorthClick = false;
   let netWorthCapturePending = false;
 
@@ -116,6 +119,10 @@
     getSelectedKey,
     bindShell: (shell, aggregated) => window.WealthTimeseriesAggregationOwner?.bindShell(shell, aggregated),
     countRender: () => globalThis.WealthStartup?.count('render'),
+  });
+
+  const flow = window.WealthTimeseriesFlowCoordinator.create({
+    sources, currentOwnerValue, modeLabels: MODE_LABEL, updateDetail, renderFlowChart,
   });
 
   function injectStyles() {
@@ -357,35 +364,30 @@
   }
 
   async function renderPnl() {
-    if (globalThis.WealthStartup?.visible('pnlBarChartWrap') === false) return;
-    const host = document.getElementById('pnlBarChartWrap');
-    const header = host?.closest('.dividend-chart-section')?.querySelector('.dividend-chart-header');
-    if (!host || !header || typeof api !== 'function') return;
+    if (!flow.isVisible('pnl')) return;
+    const frame = flow.findFrame('pnl');
+    if (!frame || typeof api !== 'function') return;
     const ticket = sources.capture();
     const session = globalThis.WealthAuthSession;
     const requestOwner = session?.capture();
     if (session && !requestOwner) return;
-    ensureInjectedControls('pnl', header);
+    ensureInjectedControls('pnl', frame.anchor);
     const owner = currentOwnerValue();
-    const generation = ++pnlRenderGeneration;
+    const generation = flow.nextRender('pnl');
     try {
       const source = await sources.pnlSource();
-      if (!sources.isCurrent(ticket)) return;
-      if (generation !== pnlRenderGeneration || owner !== currentOwnerValue() || globalThis.WealthStartup?.visible('pnlBarChartWrap') === false) return;
+      if (!flow.canRender('pnl', ticket, generation, owner)) return;
       const rows = source.map(record => ({ ...record, pnl_value: finite(record?.pnl_krw) }));
       const aggregated = aggregateFlow(rows, modes.pnl, { fields: ['pnl_value'] });
-      updateDetail('pnl', aggregated);
-      renderFlowChart(host, aggregated, [
+      flow.draw('pnl', frame.host, aggregated, [
         { key: 'pnl_value', label: '실현손익', color: '#f05268', negativeColor: '#438ee6' },
       ], {
-        kind: 'pnl',
         ariaLabel: '기간별 실현손익',
         onBucketClick: (bucket, resolvedMode) => selectBucket('pnl', bucket, resolvedMode),
       });
-      const title = document.getElementById('pnlChartTitle');
-      if (title) title.textContent = `📊 ${MODE_LABEL[aggregated.mode]} 실현손익 추이`;
+      flow.setTitle('pnl', aggregated.mode);
     } catch (error) {
-      if (sources.isCurrent(ticket)) console.error('실현손익 공통 차트 오류:', error);
+      flow.reportError('pnl', ticket, error);
     }
   }
 
@@ -425,8 +427,7 @@
         return {scope, owner, readEpoch, requestOwner, ticket, response:source.response,
           aggregated: aggregateFlow(rows, modes.dividend, {fields:['dividend_value','interest_value']})};
       } catch (error) {
-        if (!sources.isCurrent(ticket)) return null;
-        console.error('배당·이자 공통 차트 오류:', error);
+        if (!flow.reportError('dividend', ticket, error)) return null;
         return {scope, owner, readEpoch, requestOwner, ticket, error:true};
       }
     })().finally(() => { if (dividendPreparations.get(scope) === promise) dividendPreparations.delete(scope); });
@@ -442,37 +443,35 @@
   function commitDividend(prepared) {
     const session = globalThis.WealthAuthSession;
     if (!prepared || !sources.isCurrent(prepared.ticket) || (session && !session.isCurrent(prepared.requestOwner))) return false;
-    const host = document.getElementById('dividendBarChartWrap');
-    const header = host?.closest('.dividend-chart-section')?.querySelector('.dividend-chart-header');
-    if (!host || !header || !prepared || prepared.scope !== dividendScopeKey() || dividendMode() !== 'actual'
+    const frame = flow.findFrame('dividend');
+    if (!frame || prepared.scope !== dividendScopeKey() || dividendMode() !== 'actual'
         || prepared.readEpoch !== (typeof startupReadEpoch === 'undefined' ? 0 : startupReadEpoch)
-        || globalThis.WealthStartup?.visible('dividendBarChartWrap') === false) return false;
+        || !flow.isVisible('dividend')) return false;
+    const {host, anchor} = frame;
     if (committedDividend?.prepared === prepared && committedDividend.node === host.firstElementChild) return true;
-    const controls = ensureInjectedControls('dividend', header);
+    const controls = ensureInjectedControls('dividend', anchor);
     syncDividendPeriodControls(controls);
     if (prepared.error) {
       resetDetail('dividend');
       host.innerHTML = '<div class="wealth-unified-empty" role="alert">배당 차트를 불러오지 못했습니다. 배당 탭을 다시 선택해 주세요.</div>';
     } else {
-      updateDetail('dividend', prepared.aggregated);
-      renderFlowChart(host, prepared.aggregated, [
+      flow.draw('dividend', host, prepared.aggregated, [
         {key:'dividend_value', label:'배당', color:'#fb7185'},
         {key:'interest_value', label:'이자', color:'#f6b84a'},
-      ], {kind:'dividend', stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
+      ], {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
         onBucketClick:(bucket, mode) => selectBucket('dividend', bucket, mode)});
     }
     const owned = host.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty');
     if (!owned) return false;
     host.dataset.unifiedState = prepared.error ? 'error' : prepared.aggregated.buckets.length ? 'ready' : 'empty';
     committedDividend = {prepared, node:host.firstElementChild};
-    const title = document.getElementById('dividendChartTitle');
-    if (title) title.textContent = `📊 ${MODE_LABEL[modes.dividend]} 실제 배당·이자 추이`;
+    flow.setTitle('dividend', modes.dividend);
     return true;
   }
 
   async function renderDividend() {
     syncDividendPeriodControls();
-    if (globalThis.WealthStartup?.visible('dividendBarChartWrap') === false) return false;
+    if (!flow.isVisible('dividend')) return false;
     const host = document.getElementById('dividendBarChartWrap');
     if (!host || dividendMode() !== 'actual') return false;
     if (committedDividend && sources.isCurrent(committedDividend.prepared.ticket)
@@ -480,9 +479,9 @@
         && committedDividend.prepared.readEpoch === (typeof startupReadEpoch === 'undefined' ? 0 : startupReadEpoch)
         && (committedDividend.prepared.error || sources.hasDividendSource())
         && committedDividend.node === host.firstElementChild) return true;
-    const generation = ++dividendRenderGeneration;
+    const generation = flow.nextRender('dividend');
     const prepared = await prepareDividend();
-    if (generation !== dividendRenderGeneration) return false;
+    if (!flow.isLatest('dividend', generation)) return false;
     return commitDividend(prepared);
   }
 
@@ -506,18 +505,17 @@
     }
   }
 
-  let ledgerRenderGeneration = 0;
   async function renderLedger(data) {
     const ticket = sources.capture();
     const session = globalThis.WealthAuthSession;
     const requestOwner = session?.capture();
     if (session && !requestOwner) return;
     if (!sources.acceptLedgerData(data)) return;
-    const generation = ++ledgerRenderGeneration;
+    const generation = flow.nextRender('ledger');
     const owner = currentOwnerValue();
-    const host = document.getElementById('ledgerTrendContainer');
-    const panel = host?.closest('.ledger-sub-panel');
-    if (!host || !panel || typeof api !== 'function') return;
+    const frame = flow.findFrame('ledger');
+    if (!frame || typeof api !== 'function') return;
+    const {host, anchor: panel} = frame;
     let controlAnchor = panel.querySelector('.wealth-unified-ledger-controls');
     if (!controlAnchor) {
       controlAnchor = document.createElement('div');
@@ -544,20 +542,18 @@
           income_value: finite(row.income), expense_value: finite(row.expense),
         }));
       }
-      if (!sources.isCurrent(ticket) || generation !== ledgerRenderGeneration || owner !== currentOwnerValue()) return;
+      if (!flow.canRender('ledger', ticket, generation, owner)) return;
       const aggregated = aggregateFlow(rows, modes.ledger, { fields: ['income_value', 'expense_value'] });
-      renderFlowChart(host, aggregated, [
+      flow.draw('ledger', host, aggregated, [
         { key: 'income_value', label: '수입', color: '#42dc88' },
         { key: 'expense_value', label: '지출', color: '#ef476f' },
       ], {
-        kind: 'ledger',
         ariaLabel: '기간별 가계부 수입 지출',
         onNeedOlder: extendLedgerHistory,
       });
-      const title = panel.querySelector('h3');
-      if (title) title.textContent = `${MODE_LABEL[aggregated.mode]} 현금흐름 추이`;
+      flow.setTitle('ledger', aggregated.mode, panel);
     } catch (error) {
-      if (sources.isCurrent(ticket)) console.error('가계부 공통 차트 오류:', error);
+      flow.reportError('ledger', ticket, error);
     }
   }
 
@@ -574,7 +570,7 @@
       host.textContent = '선택한 소유자의 배당 차트를 준비 중입니다…';
       host.dataset.unifiedState = 'loading';
     }
-    ledgerRenderGeneration += 1;
+    flow.nextRender('ledger');
   }
 
   function resetSession() {
@@ -584,9 +580,9 @@
     committedDividend = null;
     resetDetail('pnl');
     resetDetail('dividend');
-    pnlRenderGeneration++;
-    dividendRenderGeneration++;
-    ledgerRenderGeneration++;
+    flow.nextRender('pnl');
+    flow.nextRender('dividend');
+    flow.nextRender('ledger');
     netWorthCapturePending = false;
     hideAmountTooltip();
 
@@ -619,7 +615,8 @@
     onFamilyChange,
     onActivate() {
       // Re-entry checks the server again; hidden charts never fetch here.
-      pnlRenderGeneration++; dividendRenderGeneration++;
+      flow.nextRender('pnl');
+      flow.nextRender('dividend');
       if (globalThis.WealthStartup?.visible('pnlBarChartWrap')) sources.invalidatePnl();
     },
     onSessionEnd: resetSession,

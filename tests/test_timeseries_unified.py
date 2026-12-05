@@ -12,6 +12,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         cls.sources = (root / "app/static/wealth-timeseries-sources.js").read_text(encoding="utf-8")
         cls.renderer = (root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
         cls.interaction = (root / "app/static/wealth-timeseries-interaction.js").read_text(encoding="utf-8")
+        cls.coordinator = (root / "app/static/wealth-timeseries-flow-coordinator.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
     def test_all_five_requested_chart_hosts_are_supported(self):
@@ -98,6 +99,8 @@ class UnifiedTimeseriesTests(unittest.TestCase):
     def test_estimated_dividend_keeps_legacy_chart_without_misleading_period_controls(self):
         controls_code = 'function syncDividendPeriodControls(' + self.js.split(
             'function syncDividendPeriodControls(', 1)[1].split('\n  let ledgerExtension = null;', 1)[0]
+        flow_code = self.coordinator + '  const flow = window.WealthTimeseriesFlowCoordinator.create(' + self.js.split(
+            '  const flow = window.WealthTimeseriesFlowCoordinator.create(', 1)[1].split('  function injectStyles()', 1)[0]
         click_code = 'function handleExternalClick(event) {' + self.interaction.split(
             'function handleExternalClick(event) {', 1)[1].split('\n    function hostNeedsUnified', 1)[0]
         click_code += 'function onDividendMode() {' + self.js.split(
@@ -111,13 +114,14 @@ const host={dataset:{},firstElementChild:null,
 const c={document:{querySelector:()=>controls,getElementById:id=>id==='dividendBarChartWrap'?host:null},
  dividendMode:()=>mode,WealthStartup:{visible:()=>visible},
  dividendScopeKey:()=>mode,currentOwnerValue:()=> 'synthetic',
- committedDividend:null,dividendRenderGeneration:0,resetDetail(){},
+ committedDividend:null,resetDetail(){},
  sources:{isCurrent:()=>true,hasDividendSource:()=>false},
  modes:{dividend:'1M'},MODE_LABEL:{'1M':'월간'},ensureInjectedControls:()=>controls,
  prepareDividend:async()=>{reads++;return {scope:mode,readEpoch:0,aggregated:{buckets:[{}]}};},
  updateDetail(){},selectBucket(){},renderFlowChart(){host.firstElementChild={unified:true};},
  clearDetail(){},queueAfterClick(){}};
-vm.createContext(c);vm.runInContext(process.argv[1]+process.argv[2],c);
+c.window=c;
+vm.createContext(c);vm.runInContext(process.argv[1]+process.argv[2]+process.argv[3],c);
 const click=()=>c.handleExternalClick({target:{closest:selector=>selector.includes('dividendModeTabs')?{}:null}});
 (async()=>{
  await c.renderDividend();assert.equal(controls.hidden,false);assert(host.firstElementChild.unified);
@@ -133,7 +137,7 @@ const click=()=>c.handleExternalClick({target:{closest:selector=>selector.includ
  assert.equal(reads,2);
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """
-        result = subprocess.run(['node', '-e', script, controls_code, click_code],
+        result = subprocess.run(['node', '-e', script, flow_code, controls_code, click_code],
                                 capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('.wealth-unified-periods[data-kind="dividend"][hidden] { display: none !important; }', self.js)
@@ -182,7 +186,9 @@ assert.equal(charts, 1);
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.23-chart-renderer1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-presentation1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.23-flow-coordinator1", self.loader)
+        self.assertIn("/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1", self.loader)
+        self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertIn("/static/wealth-timeseries-presentation.js?v=2.1.23-presentation1", self.loader)
         self.assertIn("script.addEventListener('load', loadPresentation", self.loader)
         self.assertIn("/static/wealth-timeseries-interaction.js?v=2.1.23-presentation1", self.loader)
