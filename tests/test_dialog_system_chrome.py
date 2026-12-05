@@ -946,6 +946,145 @@ try {
 })()''') is True
 
 
+@pytest.mark.parametrize('mode', ['edit', 'held', 'direct'])
+def test_real_estate_sell_json_request_boundaries(chrome_preview, mode):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    evaluate("location.hash='pnl'")
+    wait_for(evaluate, 'WealthStartup.visible("realizedPnlPanel") && rawDashboard?.accounts?.length'
+                       ' && !loadAssetDataForUser.pending && !setIncomeTab.pendingTarget')
+    scenario = r'''
+const editing=mode==='edit', held=mode==='held', owner='엄마', year='2024';
+const endpoint=editing?'/api/realized-pnl/synthetic-sold':
+  held?'/api/real-estates/synthetic-home/sell':'/api/real-estates/direct/sell';
+const method=editing?'PUT':'POST';
+const name='합성 주택', address='합성 주소', date='2024-05-09', memo='합성 매각 메모';
+const purchase=300000000.25, price=350000000.75, expenses=1250000, profit=48750001;
+const byId=id=>document.getElementById(id), dialog=byId('realEstateSellDialog');
+const toast=byId('toast'), yearSelect=byId('pnlYearSelect');
+const controls=[...dialog.querySelectorAll('input,select,textarea')];
+const surfaces=[byId('reSellDialogTitle'),byId('reSellSubmitBtn'),byId('reSellOwner'),byId('reSellPnlPreview'),
+  byId('reSellCalcFormula'),byId('reSellRemoveFromAssetsWrap'),toast,yearSelect];
+const original={fetch:window.fetch,alert:window.alert,feedback:window.WealthOperationFeedback,close:dialog.close,
+  closeDescriptor:Object.getOwnPropertyDescriptor(dialog,'close'),focus:document.activeElement,
+  owner:currentOwner,raw:rawDashboard,dashboard,pnl:pnlData,year:selectedPnlYear,trade:currentPnlTradeType,
+  surfaces:surfaces.map(node=>[node,[...node.childNodes],node.getAttribute('style'),node.className]),
+  fields:controls.map(node=>[node,node.value,node.checked,node.readOnly,node.getAttribute('style')]),
+  yearValue:yearSelect.value};
+const server=structuredClone(rawDashboard);
+server.family_members=['아빠','엄마'];
+const trace=[],writes=[],blocked=[];
+const values=()=>controls.map(node=>[node.value,node.checked]);
+let respond;
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const json=(body,status=200)=>({ok:status===200,status,json:async()=>body});
+const mockMessage='합성 매각 응답';
+try {
+  currentOwner=owner;rawDashboard=structuredClone(server);selectedPnlYear=year;currentPnlTradeType='all';
+  window.alert=message=>trace.push(['alert',message,dialog.open]);
+  window.WealthOperationFeedback={...original.feedback,requestJson(app,url,verb,payload){
+    trace.push(['shared',url,verb]);
+    return original.feedback.requestJson(app,url,verb,payload);
+  }};
+  dialog.close=function(...args){
+    trace.push(['close',toast.textContent,toast.classList.contains('error')]);
+    return original.close.apply(this,args);
+  };
+  window.fetch=function(input,options={}){
+    const address=new URL(input instanceof Request?input.url:input,location.href);
+    const verb=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(address.origin===location.origin&&verb===method&&address.pathname===endpoint&&!address.search){
+      trace.push(['write',dialog.open]);
+      writes.push({path:address.pathname,method:verb,contentType:new Headers(options.headers).get('Content-Type'),
+        body:JSON.parse(options.body)});
+      return new Promise(resolve=>{respond=resolve;});
+    }
+    if(address.origin!==location.origin||!['GET','HEAD'].includes(verb)){
+      blocked.push([verb,address.pathname]);
+      return Promise.resolve(json({detail:'Read-only synthetic preview'},403));
+    }
+    if(verb==='GET'&&address.pathname==='/api/dashboard'){
+      trace.push(['dashboard',dialog.open]);
+      return Promise.resolve(json(structuredClone(server)));
+    }
+    if(verb==='GET'&&address.pathname==='/api/realized-pnl'&&address.searchParams.get('owner')===owner&&
+       address.searchParams.get('year')!=='all'){
+      trace.push(['pnl',dialog.open,address.searchParams.get('owner'),address.searchParams.get('year'),
+        address.searchParams.get('trade_type')]);
+      return Promise.resolve(json({records:[],available_years:[year]}));
+    }
+    return original.fetch.apply(this,arguments);
+  };
+
+  for(const failed of [false,true]){
+    if(editing)openRealEstateSellDialog(null,{id:'synthetic-sold',name:`[부동산] ${name}`,address,owner,
+      date,purchase_price:purchase,sell_price:price,expenses,memo});
+    else if(held)openRealEstateSellDialog({id:'synthetic-home',name,address,owner,purchase_price:purchase,current_price:price});
+    else openDirectAddSoldReDialog();
+    same([dialog.open,byId('reSellOwner').value],[true,owner],'production dialog and owner');
+    byId('reSellName').value=` ${name} `;
+    byId('reSellAddress').value=` ${address} `;
+    byId('reSellDate').value=date;
+    byId('reSellPurchasePrice').value=purchase;
+    byId('reSellPrice').value=price;
+    byId('reSellExpenses').value=expenses;
+    byId('reSellMemo').value=` ${memo} `;
+    const removeChecked=held?!failed:true;
+    byId('reSellRemoveFromAssets').checked=removeChecked;
+    calcRealEstateSellProfit();
+    same(byId('reSellPnlPreview').textContent,'+₩48,750,001','existing profit preview');
+    const before=values(), count=writes.length;
+    const body=editing?{name:`[부동산] ${name}`,code:'REAL_ESTATE',asset_type:'real_estate',date,currency:'KRW',
+      pnl:profit,pnl_krw:profit,owner,memo,real_estate_name:name,purchase_price:purchase,sell_price:price,expenses,address}:
+      {name,owner,purchase_price:purchase,sell_price:price,sell_date:date,expenses,address,remove_from_assets:held&&removeChecked,memo};
+    trace.length=0;
+    const completion=submitRealEstateSell();
+    const started=[['shared',endpoint,method],['write',true]];
+    same(trace,started,'request uses the shared owner before feedback');
+    same(writes.slice(count),[{path:endpoint,method,contentType:'application/json',body}],'exact write');
+    respond(failed?json({detail:'합성 매각 실패'},503):json({message:mockMessage}));
+    await completion;
+    same(writes.length,count+1,'one write per submission');
+    if(failed){
+      same(trace,[...started,['alert','부동산 매각 처리 오류: 합성 매각 실패',true]],'failure without refresh');
+      same([dialog.open,values()],[true,before],'failure keeps dialog and inputs');
+    }else{
+      const message=editing?'부동산 매도 기록이 수정되었습니다.':mockMessage;
+      same(trace,[...started,['close',message,false],['dashboard',false],['pnl',false,owner,year,'all']],
+        'success feedback, close and refresh order');
+      same(dialog.open,false,'success closes dialog');
+    }
+  }
+  same(blocked,[],'no unexpected writes');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.alert=original.alert;window.WealthOperationFeedback=original.feedback;
+  if(original.closeDescriptor)Object.defineProperty(dialog,'close',original.closeDescriptor);else delete dialog.close;
+  if(dialog.open)original.close.call(dialog);
+  currentOwner=original.owner;rawDashboard=original.raw;dashboard=original.dashboard;pnlData=original.pnl;
+  selectedPnlYear=original.year;currentPnlTradeType=original.trade;
+  render(original.dashboard);
+  renderRealizedPnl(original.pnl);
+  for(const [node,children,style,className] of original.surfaces){
+    node.replaceChildren(...children);node.className=className;
+    if(style===null)node.removeAttribute('style');else node.setAttribute('style',style);
+  }
+  for(const [node,value,checked,readOnly,style] of original.fields){
+    node.value=value;
+    if(node instanceof HTMLInputElement||node instanceof HTMLTextAreaElement){
+      node.readOnly=readOnly;
+      if(node instanceof HTMLInputElement)node.checked=checked;
+    }
+    if(style===null)node.removeAttribute('style');else node.setAttribute('style',style);
+  }
+  yearSelect.value=original.yearValue;
+  original.focus?.focus({preventScroll:true});
+}
+'''
+    assert evaluate(f'(async(mode)=>{{{scenario}}})({json.dumps(mode)})') is True
+
+
 @pytest.mark.parametrize('kind', ['pnl', 'dividend'])
 def test_income_bulk_clear_boundaries(chrome_preview, kind):
     _, evaluate = start(chrome_preview, 1280, GUARD)
