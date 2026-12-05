@@ -59,11 +59,7 @@
         event.preventDefault();
         event.stopImmediatePropagation();
       }
-      onPeriod(kind, mode);
-      controls.querySelectorAll('[data-period], [data-unified-period]').forEach(item => {
-        const value = item.dataset.unifiedPeriod || item.dataset.period;
-        item.classList.toggle('active', value === mode);
-      });
+      onPeriod(kind, mode, controls);
       queue(kind);
     }
 

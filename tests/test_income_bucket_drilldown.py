@@ -37,10 +37,15 @@ window.__pnl=[record('P2025','2025-10-05',100),record('P2026','2026-10-05',200),
 window.__div=[record('D2025','2025-10-05',100),record('D2026','2026-10-05',200),record('D9','2026-09-05',90),record('D9Broker','2026-09-06',9,{broker:'다른증권'}),record('D11','2026-11-05',110),record('D7a','2026-10-07',30),record('D7b','2026-10-07',40),record('D8','2026-10-08',80),record('OTHER-D','2026-10-07',999,{broker:'다른증권',owner:'다른사람'})];
 window.__interest=[record('I7','2026-10-07',50,{income_type:'account_interest'}),record('I8','2026-10-08',60,{income_type:'account_interest'})];
 window.__incomeCalls=[];let incomePending=0;const nativeFetch=window.fetch;
+const chartReads=new Map();
 window.fetch=async function(input,options){
  const url=new URL(input instanceof Request ? input.url : input, location.origin);
- if(url.origin!==location.origin||options?.method&&options.method!=='GET'
-     ||!['/api/realized-pnl','/api/actual-dividends'].includes(url.pathname)){
+ if(url.origin!==location.origin||options?.method&&options.method!=='GET'){
+  return nativeFetch.call(this,input,options);
+ }
+ const chartRead=chartReads.get(url.pathname);
+ if(chartRead)return Response.json(chartRead(url.searchParams));
+ if(!['/api/realized-pnl','/api/actual-dividends'].includes(url.pathname)){
   return nativeFetch.call(this,input,options);
  }
  __incomeCalls.push(url.pathname+url.search);incomePending++;
@@ -353,9 +358,12 @@ SCENARIOS = {
 
     'stacked_modes_detail_and_nonstacked_peers': r"""
 
-      const frames=async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);};
       for(const mode of [modes.DAY,modes.WEEK,modes.MONTH,modes.YEAR,modes.ALL]){
-        await render('dividend',mode);await frames();
+        await render('dividend',mode);
+        const expectedMode=mode===modes.ALL
+          ? WealthTimeseriesPeriodCore.modeForAll([...__div,...__interest].filter(r=>r.owner===currentOwner))
+          : mode;
+        await waitUntil(()=>u.getDetailMode('dividend')===expectedMode,'dividend resolved period '+mode);
         check(u.getDetail('dividend')===null,'no selection remains null');
         const resolved=u.getDetailMode('dividend'),key=WealthTimeseriesPeriodCore.bucketKey('2026-10-07',resolved);
         const shell=host('dividend').querySelector('.wealth-unified-chart-shell');check(shell.dataset.flowStacked==='true','dividend explicitly stacked');
@@ -383,9 +391,18 @@ SCENARIOS = {
       }
       await render('pnl',modes.MONTH);check(host('pnl').querySelector('.wealth-unified-chart-shell').dataset.flowStacked==='false','PnL not stacked');
       check(!host('pnl').querySelector('[data-stack-start],.wealth-unified-flow-legend'),'PnL unchanged');
+      // The real ledger load may complete after tab activation. Serve the same
+      // synthetic trend to that load instead of injecting data it can overwrite.
+      chartReads.set('/api/ledger',params=>({
+        year:Number(params.get('year')),month:Number(params.get('month')),owner:params.get('owner'),
+        transactions:[],total_income:100,total_expense:60,net_savings:40,savings_rate:40,
+        monthly_trend:[{year:2026,month:10,income:100,expense:60}],
+      }));
+      u.modes.ledger=modes.MONTH;
       await activate('ledger');
-      rawLedgerData={monthly_trend:[{year:2026,month:10,income:100,expense:60}]};u.modes.ledger=modes.MONTH;await u.renderLedger();await frames();
-      const ledger=document.querySelector('#ledgerTrendContainer .wealth-unified-chart-shell');check(ledger.dataset.flowStacked==='false','ledger not stacked');
+      const ledgerShell='#ledgerTrendContainer .wealth-unified-chart-shell[data-unified-kind="ledger"]';
+      await waitUntil(()=>document.querySelector(ledgerShell+' .wealth-unified-flow-bar[data-bucket-key="2026-10"]'),'ledger trend');
+      const ledger=document.querySelector(ledgerShell);check(ledger.dataset.flowStacked==='false','ledger not stacked');
       const ledgerBars=[...ledger.querySelectorAll('.wealth-unified-flow-bar[data-bucket-key="2026-10"]')];check(ledgerBars.length===2&&ledgerBars[0].getAttribute('x')!==ledgerBars[1].getAttribute('x'),'ledger remains side by side');
     """,
     'stacked_zero_single_and_negative': r"""
@@ -490,12 +507,17 @@ SCENARIOS = {
       const selected=detail('pnl').textContent;vp.scrollLeft=0;vp.dispatchEvent(new Event('scroll'));await frames();
       check(axis.textContent!==right,'viewport Y range recomputed');check(detail('pnl').textContent===selected,'scale update preserves detail');
       check([...host('pnl').querySelectorAll('svg text')].some(n=>n.style.visibility==='hidden'),'daily labels thinned');
+      // Record navigation loads /api/asset-records. Feed its response so a
+      // later empty preview response cannot replace the chart under assertion.
+      const stockRecords=__pnl.map((r,i)=>({...r,total_value_krw:100000+i*1000,day_profit_krw:10}));
+      chartReads.set('/api/asset-records',()=>({records:stockRecords}));
       document.querySelector('[data-wealth-view="invest"]').click();
       await waitUntil(()=>document.querySelector('.wealth-workspace').dataset.activeView==='invest','stock workspace');
       document.querySelector('.wealth-invest-tabs [data-invest="records"]').click();
-      await waitUntil(()=>WealthStartup.visible('assetChart')&&incomePending===0,'stock records');
-      assetRecords=__pnl.map((r,i)=>({...r,total_value_krw:100000+i*1000,day_profit_krw:10}));
-      u.renderStock();await frames();
+      await waitUntil(()=>WealthStartup.visible('assetChart')&&assetRecords[0]?.id===stockRecords[0].id
+        &&document.querySelector('#assetChart .wealth-unified-chart-shell[data-unified-kind="stock"]')
+        ,'stock records');
+      await waitUntil(()=>document.querySelector('#assetChart .wealth-unified-axis-right'),'stock visible range');
       check(document.querySelector('#assetChart .wealth-unified-axis-right'),'stock right axis retained');
       const shell=document.querySelector('#assetChart .wealth-unified-chart-shell');
       check(shell.querySelector('.wealth-unified-axis').textContent!==shell.querySelector('.wealth-unified-axis-right').textContent,'stock asset/change scales separate');
@@ -583,8 +605,8 @@ def test_native_keyboard_selection_paint(chrome_preview, kind, tmp_path):
 
 def test_bucket_membership_and_ledger_writer():
     root = Path(__file__).resolve().parents[1]
-    module = (root / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
-    helper = module.split('  function bucketContains(', 1)[1].split('  function bucketHeading', 1)[0]
+    module = (root / 'app/static/wealth-timeseries-presentation.js').read_text(encoding='utf-8')
+    helper = module.split('    function bucketContains(', 1)[1].split('    function bucketHeading', 1)[0]
     script = "const assert=require('node:assert/strict');const core=require('./app/static/wealth-timeseries-period-core.js');const {MODES}=core;const supportsDetail=mode=>[MODES.DAY,MODES.WEEK,MODES.MONTH,MODES.YEAR].includes(mode);function bucketContains(" + helper + r"""
 assert(bucketContains('2025-10-05','2025-10',MODES.MONTH));
 assert(!bucketContains('2026-10-05','2025-10',MODES.MONTH));
