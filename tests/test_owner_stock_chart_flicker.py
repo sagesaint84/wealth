@@ -16,13 +16,14 @@ const feature = fs.readFileSync(process.argv[1], 'utf8');
 const path = require('node:path');
 const staticDir = path.dirname(process.argv[1]);
 const unified = fs.readFileSync(process.argv[2], 'utf8');
+const interaction = fs.readFileSync(path.join(staticDir,'wealth-timeseries-interaction.js'), 'utf8');
 const part = (text, start, end) => start + text.split(start, 2)[1].split(end, 1)[0];
 const code = [
   'const app = globalThis;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
   part(feature, 'async function loadAssetRecords(owner) {', '\n    function openImport'),
   part(unified, '  function renderStock() {', '\n  function readLegacyNetWorthRecords'),
-  part(unified, '  function hostNeedsUnified(hostId) {', '\n  function install()'),
+  part(interaction, '    function hostNeedsUnified(hostId) {', '\n    function cancelPending()'),
 ].join('\n');
 let records = [
   {owner:'A', date:'2026-10-01', total_value_krw:10, day_profit_krw:1},
@@ -61,7 +62,7 @@ const context = {
   aggregateState(source, mode){context.lastSource=[...source];context.lastMode=mode;return {mode};},
   renderStateChart(host, aggregated){host.innerHTML='<div class="wealth-unified-chart-shell">'+context.lastSource.map(r=>r.owner).join(',')+'</div>';},
   queue(kind){if(kind==='stock') context.renderStock();},
-  dividendMode:()=> 'estimated', netWorthCapturePending:false,
+  isActualDividend:()=>false, isNetWorthCapturePending:()=>false,
 };
 vm.createContext(context);
 for (const asset of ['wealth-stock-records-model.js','wealth-stock-records-view.js','wealth-asset-records-screen-controller.js']) {

@@ -19,6 +19,11 @@
     return;
   }
 
+  if (typeof window.WealthTimeseriesInteraction?.create !== 'function') {
+    console.error('WealthTimeseriesInteraction is required.');
+    return;
+  }
+
   const { MODES, aggregateState, aggregateFlow } = core;
   const MODE_ORDER = [MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR, MODES.ALL];
   const MODE_LABEL = {
@@ -54,7 +59,6 @@
     getNetWorthReference: () => document.getElementById('wealthHistoryPlot')?.firstElementChild,
   });
 
-  const renderQueued = new Set();
   let pnlRenderGeneration = 0;
   let dividendRenderGeneration = 0;
   let internalNetWorthClick = false;
@@ -608,112 +612,23 @@
     }
   }
 
-  function queue(kind) {
-    if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
-    const id = {stock:'assetChart', networth:'wealthHistoryPlot', pnl:'pnlBarChartWrap', dividend:'dividendBarChartWrap', ledger:'ledgerSectionPanel'}[kind];
-    if (globalThis.WealthStartup?.visible(id) === false) return;
-    if (renderQueued.has(kind)) return;
-    renderQueued.add(kind);
-    requestAnimationFrame(() => {
-      renderQueued.delete(kind);
-      if (kind === 'stock') renderStock();
-      if (kind === 'networth') renderNetWorth();
-      if (kind === 'pnl') void renderPnl();
-      if (kind === 'dividend') void renderDividend();
-      if (kind === 'ledger') void renderLedger();
-    });
-  }
-
-  function handlePeriodClick(event) {
-    if (internalNetWorthClick) return;
-    const existing = event.target?.closest?.('#recordPeriodTabs [data-period], .wealth-history .wealth-periods [data-period]');
-    const injected = event.target?.closest?.('.wealth-unified-periods [data-unified-period]');
-    const button = existing || injected;
-    if (!button) return;
-    const controls = button.closest('.wealth-unified-periods, #recordPeriodTabs, .wealth-history .wealth-periods');
-    let kind = controls?.dataset?.kind;
-    if (!kind && controls?.id === 'recordPeriodTabs') kind = 'stock';
-    if (!kind && controls?.classList?.contains('wealth-periods')) kind = 'networth';
-    if (!kind) return;
-    const mode = button.dataset.unifiedPeriod || button.dataset.period;
-    if (!MODE_ORDER.includes(mode)) return;
-
-    if (existing) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+  function onFamilyChange() {
+    clearDetail('pnl', {render:false}); clearDetail('dividend', {render:false});
+    hideAmountTooltip();
+    sources.invalidateOwner();
+    ledgerExtension = null;
+    netWorthCapturePending = false;
+    dividendPreparations.clear();
+    committedDividend = null;
+    const host = document.getElementById('dividendBarChartWrap');
+    if (host && globalThis.WealthStartup?.visible('dividendBarChartWrap') !== false && dividendMode() === 'actual') {
+      host.textContent = '선택한 소유자의 배당 차트를 준비 중입니다…';
+      host.dataset.unifiedState = 'loading';
     }
-    modes[kind] = mode;
-    if (kind === 'pnl' || kind === 'dividend') clearDetail(kind);
-    controls.querySelectorAll('[data-period], [data-unified-period]').forEach(item => {
-      const value = item.dataset.unifiedPeriod || item.dataset.period;
-      item.classList.toggle('active', value === mode);
-    });
-    queue(kind);
+    ledgerRenderGeneration += 1;
   }
 
-  function handleExternalChange(event) {
-    const target = event.target;
-    if (!target) return;
-    if (target.id === 'pnlBrokerFilter') {clearDetail('pnl', {render:false}); queue('pnl');}
-    if (target.id === 'dividendBrokerFilter') {clearDetail('dividend', {render:false}); queue('dividend');}
-  }
-
-  function handleExternalClick(event) {
-    if (event.target?.closest?.('#pnlTradeTypeTabs [data-trade-type]')) {
-      clearDetail('pnl', {render:false});
-      sources.invalidatePnl();
-      setTimeout(() => queue('pnl'), 0);
-    }
-    if (event.target?.closest?.('#dividendModeTabs [data-div-mode]')) {
-      syncDividendPeriodControls();
-      clearDetail('dividend', {render:false});
-      setTimeout(() => queue('dividend'), 0);
-    }
-    if (event.target?.closest?.('.family-tab')) {
-      clearDetail('pnl', {render:false}); clearDetail('dividend', {render:false});
-      hideAmountTooltip();
-      sources.invalidateOwner();
-      ledgerExtension = null;
-      netWorthCapturePending = false;
-      dividendPreparations.clear();
-      committedDividend = null;
-      const host = document.getElementById('dividendBarChartWrap');
-      if (host && globalThis.WealthStartup?.visible('dividendBarChartWrap') !== false && dividendMode() === 'actual') {
-        host.textContent = '선택한 소유자의 배당 차트를 준비 중입니다…';
-        host.dataset.unifiedState = 'loading';
-      }
-      ledgerRenderGeneration += 1;
-      setTimeout(() => ['pnl', 'dividend'].forEach(queue), 0);
-    }
-  }
-
-  function hostNeedsUnified(hostId) {
-    const host = document.getElementById(hostId);
-    if (!host) return false;
-    const child = host.firstElementChild;
-    return !child?.classList?.contains('wealth-unified-chart-shell')
-      && !child?.classList?.contains('wealth-unified-empty');
-  }
-
-  function installObserver() {
-    const observer = new MutationObserver(mutations => {
-      // Detail tables and unrelated panels do not invalidate chart ownership.
-      // Avoid queue()'s geometry read unless this chart's DOM actually changed.
-      const changed = id => {
-        const host = document.getElementById(id);
-        return host && mutations.some(mutation => host.contains(mutation.target)
-          || Array.from(mutation.addedNodes).some(node => node.nodeType === 1 && node.contains(host)));
-      };
-      if (changed('assetChart') && !document.getElementById('recordsPanel')?.classList.contains('is-tax-view') && hostNeedsUnified('assetChart')) queue('stock');
-      if (changed('wealthHistoryPlot') && !netWorthCapturePending && hostNeedsUnified('wealthHistoryPlot')) queue('networth');
-      if (changed('pnlBarChartWrap') && hostNeedsUnified('pnlBarChartWrap')) queue('pnl');
-      if (changed('dividendBarChartWrap') && dividendMode() === 'actual' && hostNeedsUnified('dividendBarChartWrap')) queue('dividend');
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-
-  function resetSession({ detail }) {
-    if (detail.authenticated) return;
+  function resetSession() {
     sources.resetSession();
     ledgerExtension = null;
     dividendPreparations.clear();
@@ -730,23 +645,37 @@
     }
   }
 
-  function install() {
-    window.addEventListener('wealth:auth-session', resetSession);
-    injectStyles();
-    document.addEventListener('click', handlePeriodClick, true);
-    document.addEventListener('change', handleExternalChange, true);
-    document.addEventListener('click', handleExternalClick, false);
-    installObserver();
-    ['stock', 'networth', 'pnl', 'dividend'].forEach(queue);
-    window.addEventListener('wealth:assets-ready', () => ['stock','networth','pnl','dividend'].forEach(queue));
-    const activate = () => {
+  const interaction = window.WealthTimeseriesInteraction.create({
+    periodModes: MODE_ORDER,
+    render: {stock: renderStock, networth: renderNetWorth, pnl: renderPnl, dividend: renderDividend, ledger: renderLedger},
+    isInternalNetWorthClick: () => internalNetWorthClick,
+    isNetWorthCapturePending: () => netWorthCapturePending,
+    isActualDividend: () => dividendMode() === 'actual',
+    onPeriod(kind, mode) {
+      modes[kind] = mode;
+      if (kind === 'pnl' || kind === 'dividend') clearDetail(kind);
+    },
+    onBrokerChange: kind => clearDetail(kind, {render:false}),
+    onPnlTradeType() {
+      clearDetail('pnl', {render:false});
+      sources.invalidatePnl();
+    },
+    onDividendMode() {
+      syncDividendPeriodControls();
+      clearDetail('dividend', {render:false});
+    },
+    onFamilyChange,
+    onActivate() {
       // Re-entry checks the server again; hidden charts never fetch here.
       pnlRenderGeneration++; dividendRenderGeneration++;
       if (globalThis.WealthStartup?.visible('pnlBarChartWrap')) sources.invalidatePnl();
-      ['stock','networth','pnl','dividend'].forEach(queue);
-    };
-    window.addEventListener('wealth:view', activate);
-    window.addEventListener('wealth:income-view', activate);
+    },
+    onSessionEnd: resetSession,
+  });
+
+  function install() {
+    injectStyles();
+    interaction.install();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
