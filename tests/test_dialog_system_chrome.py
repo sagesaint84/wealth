@@ -699,6 +699,158 @@ try {
     assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True
 
 
+@pytest.mark.parametrize('kind', ['add', 'edit'])
+def test_securities_account_save_boundaries(chrome_preview, kind):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    wait_for(evaluate, 'WealthStartup.canRead() && rawDashboard?.accounts?.length'
+                       ' && !loadAssetDataForUser.pending')
+    scenario = r'''
+const adding=kind==='add', stem=adding?'accountAdd':'accountEdit', id='demo-stock-b';
+const form=document.getElementById(stem+'Form'), dialog=document.getElementById(stem+'Dialog');
+const button=document.getElementById(stem+'SaveBtn'), other=document.getElementById(adding?'accountEditSaveBtn':'accountAddSaveBtn');
+const field=name=>form.elements.namedItem(name), payloadInput=()=>[...new FormData(form)];
+const account=data=>data.accounts.find(item=>item.id===id);
+const original={fetch:window.fetch,alert:window.alert,toast:window.toast,render:window.render,
+  raw:rawDashboard,dashboard,owner:currentOwner,close:dialog.close,closeDescriptor:Object.getOwnPropertyDescriptor(dialog,'close')};
+const server=structuredClone(rawDashboard), thisYear=new Date().getFullYear(), year=String(thisYear-1), prior=String(thisYear-2);
+const history=[{year,deposit:2100000,is_deductible:true,income_level:'low'},
+  {year:prior,deposit:1400000,is_deductible:true,income_level:'low'}];
+Object.assign(account(server),{broker:'합성증권',name:'합성 기존 IRP',owner:'엄마',account_type:'irp',
+  account_no:'기존 번호',stock_value_krw:100000,tax_deductible:true,income_level:'low',yearly_contributions:history});
+server.summary.usd_krw_rate=1400;
+const url='/api/accounts'+(adding?'':'/'+id), method=adding?'POST':'PUT';
+const save=adding?window.saveNewAccount:window.saveEditAccount;
+const otherSave=adding?window.saveEditAccount:window.saveNewAccount;
+const busy=node=>[node.disabled,node.getAttribute('aria-busy'),node.textContent];
+const idle=busy(button), otherIdle=busy(other), pending=[true,'true','처리 중…'];
+const trace=[], writes=[], blocked=[];
+let respond, awaitingWrite=false;
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const json=(body,status=200)=>({ok:status===200,status,json:async()=>body});
+const settled=()=>new Promise(resolve=>{
+  const observer=new MutationObserver(()=>{
+    if(!button.disabled){observer.disconnect();resolve();}
+  });
+  observer.observe(button,{attributes:true,attributeFilter:['disabled']});
+});
+function prepare(failed){
+  if(adding)accountFeature.actions.openAccountAddDialog();
+  else openAccountEditDialog(account(rawDashboard));
+  same(dialog.open,true,'production dialog opens');
+  const name=adding?'account_name':'name';
+  const values={broker:adding?' 합성증권 ':'  ',[name]:adding?' 합성 신규 IRP ':failed?' 합성 수정 중 ':' ',
+    account_no:failed?' SYN-20 ':' ',owner:failed?'아빠':'',account_type:'irp',tax_deductible:'false',
+    income_level:failed?'':'high',annual_deposit:'3200000',isa_transfer_amount:failed?'':'1700000',
+    isa_transfer_year:failed?'':'2025',cash_krw:failed?'':'550000',cash_usd:failed?'':'12.5'};
+  for(const [name,value] of Object.entries(values))field(name).value=value;
+  if(!adding)form.querySelector('.pension-entry-year').value=year+'년';
+}
+function expected(failed){
+  const name=adding?'합성 신규 IRP':failed?'합성 수정 중':'합성 기존 IRP';
+  const income_level=failed?'low':'high';
+  const entry={year:adding?'2026':year,deposit:3200000,is_deductible:false,income_level};
+  return {broker:'합성증권',...(adding?{account_name:name}:{}),name,account_no:failed?'SYN-20':'',
+    owner:failed?'아빠':adding?'모두':'엄마',account_type:'irp',tax_deductible:false,income_level,
+    annual_deposit:3200000,isa_transfer_amount:failed?0:1700000,isa_transfer_year:failed?'2026':'2025',
+    yearly_contributions:adding?[entry]:[entry,history[1]],cash_krw:failed?0:550000,cash_usd:failed?0:12.5};
+}
+try {
+  currentOwner='모두';rawDashboard=structuredClone(server);dashboard=structuredClone(server);
+  window.alert=message=>trace.push(['alert',message]);
+  window.toast=(message,isError=false)=>trace.push(['toast',message,isError,dialog.open]);
+  window.render=data=>{
+    if(awaitingWrite)trace.push(['render',account(data)?.cash_krw,account(data)?.owner]);
+    return original.render(data);
+  };
+  dialog.close=function(...args){
+    const result=original.close.apply(this,args);
+    trace.push(['close',dialog.open]);
+    return result;
+  };
+  window.fetch=function(input,options={}){
+    const address=new URL(input instanceof Request?input.url:input,location.href);
+    const requestMethod=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(address.origin===location.origin&&address.pathname===url&&!address.search&&requestMethod===method){
+      awaitingWrite=false;
+      trace.push([method,dialog.open]);
+      writes.push({method:requestMethod,path:address.pathname,contentType:new Headers(options.headers).get('Content-Type'),
+        body:JSON.parse(options.body)});
+      return new Promise(resolve=>{respond=resolve;});
+    }
+    if(address.origin!==location.origin||!['GET','HEAD'].includes(requestMethod)){
+      blocked.push([requestMethod,address.pathname]);
+      return Promise.resolve(json({detail:'Read-only synthetic preview'},403));
+    }
+    if(requestMethod==='GET'&&address.pathname==='/api/dashboard'){
+      trace.push(['dashboard',dialog.open]);
+      return Promise.resolve(json(structuredClone(server)));
+    }
+    return original.fetch.apply(this,arguments);
+  };
+
+  for(const failed of [false,true]){
+    prepare(failed);
+    const before=payloadInput(), count=writes.length, payload=expected(failed);
+    const done=settled();
+    trace.length=0;awaitingWrite=true;
+    button.click();
+    const submitted=adding?[['POST',true]]:[['render',payload.cash_krw,payload.owner],['close',false],['PUT',false]];
+    same(trace,submitted,'save begins in the existing order');
+    same(writes.slice(count),[{method,path:url,contentType:'application/json',body:payload}],'exact request');
+    same([busy(button),busy(other)],[pending,otherIdle],'only the active save is pending');
+    if(!adding){
+      const cash=payload.cash_krw+payload.cash_usd*1400;
+      for(const data of [rawDashboard,dashboard]){
+        const optimistic=account(data);
+        same([optimistic.name,optimistic.owner,optimistic.cash_krw,optimistic.cash_usd,optimistic.cash_total_krw],
+          [payload.name,payload.owner,payload.cash_krw,payload.cash_usd,cash],'optimistic update before response');
+      }
+    }
+    await save();
+    same(writes.length,count+1,'pending guard rejects a second save');
+    await otherSave();
+    // The other controller reaches its own validation while this request is still pending.
+    same(trace.pop(),['alert',adding?'계좌 식별자(ID)를 찾을 수 없습니다. 다시 시도해 주세요.':'증권사와 계좌 이름을 모두 입력해 주세요.'],
+      'the other guard does not share pending');
+    same([busy(button),busy(other)],[pending,otherIdle],'other validation restores its own button');
+    same(writes.length,count+1,'other validation sends no request');
+
+    if(!failed&&!adding)Object.assign(account(server),payload);
+    const error='합성 저장 실패';
+    respond(failed?json({detail:error},503):json({message:'합성 저장 완료'}));
+    await done;
+    same(busy(button),idle,'busy state restored');
+    if(failed){
+      const alertPrefix=adding?'계좌 추가 중 오류가 발생했습니다: ':'계좌 정보 저장 중 오류가 발생했습니다: ';
+      const aftermath=[['alert',alertPrefix+error],['toast',error,true,adding]];
+      if(!adding)aftermath.push(['dashboard',false]);
+      same(trace,[...submitted,...aftermath],'failure feedback and refresh policy');
+      if(adding)same([dialog.open,payloadInput()],[true,before],'failed add keeps dialog and inputs');
+      else same([dialog.open,account(rawDashboard).name,account(rawDashboard).owner,account(dashboard).cash_krw],
+        [false,'합성 기존 IRP','엄마',550000],'failed edit reloads the saved account');
+    }else{
+      const message=adding?'[합성 신규 IRP] 🌿 세액공제 제외(비공제) 계좌가 추가되었습니다.':
+        '[합성 기존 IRP] 🌿 세액공제 제외(비공제) (납입 ₩3,200,000) 저장되었습니다.';
+      same(trace,[...submitted,...(adding?[['close',false]]:[]),['toast',message,false,false],['dashboard',false]],'success sequence');
+      same(dialog.open,false,'successful save closes dialog');
+      if(adding)same([field('broker').value,field('account_name').value,field('annual_deposit').value,field('owner').value],
+        ['','','','모두'],'successful add resets the form');
+    }
+  }
+  same(blocked,[],'unexpected network writes');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.alert=original.alert;window.toast=original.toast;window.render=original.render;
+  if(original.closeDescriptor)Object.defineProperty(dialog,'close',original.closeDescriptor);else delete dialog.close;
+  if(dialog.open)original.close.call(dialog);
+  form.reset();rawDashboard=original.raw;dashboard=original.dashboard;currentOwner=original.owner;
+}
+'''
+    assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True
+
+
 @pytest.mark.parametrize('kind', ['pnl', 'dividend'])
 def test_income_bulk_clear_boundaries(chrome_preview, kind):
     _, evaluate = start(chrome_preview, 1280, GUARD)

@@ -1,6 +1,24 @@
 (() => {
   "use strict";
 
+  function readAccountFormFields(form, { nameField, defaultOwner }) {
+    const value = selector => form.querySelector(selector)?.value;
+    return {
+      broker: (value("[name='broker']") || "").trim(),
+      name: (value(`[name='${nameField}']`) || "").trim(),
+      owner: (value("[name='owner']") || defaultOwner).trim(),
+      account_no: (value("[name='account_no']") || "").trim(),
+      account_type: value(".account-type-select") || "general",
+      isDeductible: value(".pension-tax-deductible") === "true",
+      income_level: value(".pension-income-level") || "low",
+      annual_deposit: Number(value(".pension-annual-deposit")) || 0,
+      isa_transfer_amount: Number(value(".pension-isa-transfer")) || 0,
+      isa_transfer_year: value(".pension-isa-year") || "2026",
+      cash_krw: Number(value("[name='cash_krw']")) || 0,
+      cash_usd: Number(value("[name='cash_usd']")) || 0,
+    };
+  }
+
   function create(app, { getSecuritiesDialog }) {
     const editSaveGuard = window.WealthOperationFeedback.createSaveGuard(app);
 
@@ -18,24 +36,20 @@
           return;
         }
         const existingAcct = (app.dashboard?.accounts || []).find(a => a.id === accountId) || (app.rawDashboard?.accounts || []).find(a => a.id === accountId);
-        const broker = (form.querySelector("[name='broker']")?.value || "").trim() || (existingAcct?.broker || "");
-        const name = (form.querySelector("[name='name']")?.value || "").trim() || (existingAcct?.name || "");
-        const owner = (form.querySelector("[name='owner']")?.value || "").trim() || (existingAcct?.owner || "모두");
-        const account_no = (form.querySelector("[name='account_no']")?.value || "").trim();
+        const fields = readAccountFormFields(form, { nameField: "name", defaultOwner: "" });
+        const broker = fields.broker || (existingAcct?.broker || "");
+        const name = fields.name || (existingAcct?.name || "");
+        const owner = fields.owner || (existingAcct?.owner || "모두");
 
         if (!broker || !name) {
           alert("증권사와 계좌 이름을 모두 입력해 주세요.");
           return;
         }
 
-        const account_type = form.querySelector(".account-type-select")?.value || "general";
-        let isDeductible = form.querySelector(".pension-tax-deductible")?.value === "true";
-        let income_level = form.querySelector(".pension-income-level")?.value || "low";
-        let annual_deposit = Number(form.querySelector(".pension-annual-deposit")?.value) || 0;
-        const isa_transfer_amount = Number(form.querySelector(".pension-isa-transfer")?.value) || 0;
-        const isa_transfer_year = form.querySelector(".pension-isa-year")?.value || "2026";
-        const cash_krw = Number(form.querySelector("[name='cash_krw']")?.value) || 0;
-        const cash_usd = Number(form.querySelector("[name='cash_usd']")?.value) || 0;
+        const {
+          account_no, account_type, isDeductible, income_level, isa_transfer_amount, isa_transfer_year, cash_krw, cash_usd,
+        } = fields;
+        let { annual_deposit } = fields;
 
         // 만약 특정 연도 항목을 [수정] 모드로 변경 중인 상태에서 바로 [저장]을 누른 경우
         let editingIndexApplied = false;
@@ -184,18 +198,10 @@
       if (newSaveGuard.pending) return;
       const form = document.getElementById("accountAddForm");
       if (!form) return;
-      const broker = (form.querySelector("[name='broker']")?.value || "").trim();
-      const account_name = (form.querySelector("[name='account_name']")?.value || "").trim();
-      const account_no = (form.querySelector("[name='account_no']")?.value || "").trim();
-      const owner = (form.querySelector("[name='owner']")?.value || "모두").trim();
-      const account_type = form.querySelector(".account-type-select")?.value || "general";
-      const isDeductible = form.querySelector(".pension-tax-deductible")?.value === "true";
-      const income_level = form.querySelector(".pension-income-level")?.value || "low";
-      const annual_deposit = Number(form.querySelector(".pension-annual-deposit")?.value) || 0;
-      const isa_transfer_amount = Number(form.querySelector(".pension-isa-transfer")?.value) || 0;
-      const isa_transfer_year = form.querySelector(".pension-isa-year")?.value || "2026";
-      const cash_krw = Number(form.querySelector("[name='cash_krw']")?.value) || 0;
-      const cash_usd = Number(form.querySelector("[name='cash_usd']")?.value) || 0;
+      const {
+        broker, name: account_name, account_no, owner, account_type, isDeductible, income_level,
+        annual_deposit, isa_transfer_amount, isa_transfer_year, cash_krw, cash_usd,
+      } = readAccountFormFields(form, { nameField: "account_name", defaultOwner: "모두" });
 
       if (!broker || !account_name) {
         alert("증권사와 계좌 이름을 모두 입력해 주세요.");
