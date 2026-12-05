@@ -138,56 +138,31 @@
 
       const tiles = squarify(items, 0, 0, width, height);
 
-      const displayTiles = tiles.map((tile) => {
+      const coloredTiles = tiles.map((tile) => {
         const periodRates = tile.period_changes || {};
-        let rateVal = 0;
+        let selectedRate = 0;
         if (period === "TOTAL") {
-          rateVal = Number(tile.rate || 0);
+          selectedRate = Number(tile.rate || 0);
         } else if (periodRates[period] != null) {
-          rateVal = Number(periodRates[period]);
+          selectedRate = Number(periodRates[period]);
         } else if (period === "1D") {
-          rateVal = Number(tile.day_change_rate || 0);
+          selectedRate = Number(tile.day_change_rate || 0);
         } else {
-          rateVal = Number(tile.rate || 0);
+          selectedRate = Number(tile.rate || 0);
         }
 
-        const color = getHeatmapColor(rateVal, maxCap, theme);
-        const sign = rateVal >= 0 ? "+" : "";
-        const rateText = `${sign}${app.number(rateVal, 1)}%`;
-
-        const isTiny = tile.w < 38 || tile.h < 26;
-        const isSmall = !isTiny && (tile.w < 62 || tile.h < 42);
-        const isMed = !isTiny && !isSmall && (tile.w < 98 || tile.h < 64);
-
-        const infoStr = encodeURIComponent(JSON.stringify({
-          period,
-          name: tile.name,
-          code: tile.code,
-          market: tile.market || tile.currency,
-          value: tile.market_value_krw,
-          cost: tile.cost_value_krw,
-          profit: tile.profit_krw,
-          rate: tile.rate,
-          selected_rate: rateVal,
-          day_change_rate: tile.day_change_rate || 0,
-          period_changes: tile.period_changes,
-          weight: tile.weight,
-        }));
-
-        return {
-          name: tile.name, rateText, isTiny, isSmall, isMed, infoStr, color,
-          left: tile.x.toFixed(1), top: tile.y.toFixed(1),
-          width: tile.w.toFixed(1), height: tile.h.toFixed(1),
-        };
+        return { tile, selectedRate, color: getHeatmapColor(selectedRate, maxCap, theme) };
       });
-      heatmapView.renderTreemap(container, displayTiles, height);
+      heatmapView.renderHoldingTreemap(container, coloredTiles, height, period);
 
 
       updateHeatmapLegendUI(period, theme, capSetting, items);
       bindHeatmapInteractions(container);
     }
 
-    const heatmapView = window.WealthHeatmapView.create({ document, $: app.$, html: app.html });
+    const heatmapView = window.WealthHeatmapView.create({
+      document, $: app.$, html: app.html, number: app.number, money: app.money,
+    });
 
     function renderHeatmaps(data) {
       const holdings = data?.holdings || [];
@@ -196,7 +171,7 @@
       if (container.closest('[data-wealth-page="invest"]')?.hidden) return;
 
       if (!holdings.length) {
-        window.WealthOperationFeedback.renderEmpty(container, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.', { markState: false });
+        heatmapView.renderNoHoldings(container);
         return;
       }
 
@@ -262,13 +237,13 @@
 
           return {
             name: it.name,
-            weightText: `${app.number(it.weight, 1)}%`,
-            valueText: app.money(it.value),
-            rateText: `${selectedRate >= 0 ? '+' : ''}${app.number(selectedRate, 2)}%`,
+            weight: it.weight,
+            value: it.value,
+            selectedRate,
             backgroundColor: getHeatmapColor(selectedRate, maxCap, heatmapTheme),
           };
         });
-        heatmapView.renderCardMode(container, cards, openHeatmapHolding);
+        heatmapView.renderHoldingCards(container, cards, openHeatmapHolding);
       } else {
         renderTreemapContainer(container, items, heatmapPeriod, heatmapTheme, heatmapMaxCap);
       }

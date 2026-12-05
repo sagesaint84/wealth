@@ -1,8 +1,55 @@
-/* Heatmap card DOM presentation, selectively integrated from the existing M100 View. */
+/* Investment heatmap presentation. */
 (() => {
   'use strict';
 
-  function create({ document, $, html }) {
+  function create({ document, $, html, number, money }) {
+    function renderNoHoldings(container) {
+      window.WealthOperationFeedback.renderEmpty(container, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.', { markState: false });
+    }
+
+    function renderHoldingCards(container, cards, onCardSelect) {
+      renderCardMode(container, cards.map(({ name, weight, value, selectedRate, backgroundColor }) => ({
+        name,
+        weightText: `${number(weight, 1)}%`,
+        valueText: money(value),
+        rateText: `${selectedRate >= 0 ? '+' : ''}${number(selectedRate, 2)}%`,
+        backgroundColor,
+      })), onCardSelect);
+    }
+
+    function renderHoldingTreemap(container, tiles, height, period) {
+      const displayTiles = tiles.map(({ tile, selectedRate, color }) => {
+        const sign = selectedRate >= 0 ? "+" : "";
+        const rateText = `${sign}${number(selectedRate, 1)}%`;
+
+        const isTiny = tile.w < 38 || tile.h < 26;
+        const isSmall = !isTiny && (tile.w < 62 || tile.h < 42);
+        const isMed = !isTiny && !isSmall && (tile.w < 98 || tile.h < 64);
+
+        const infoStr = encodeURIComponent(JSON.stringify({
+          period,
+          name: tile.name,
+          code: tile.code,
+          market: tile.market || tile.currency,
+          value: tile.market_value_krw,
+          cost: tile.cost_value_krw,
+          profit: tile.profit_krw,
+          rate: tile.rate,
+          selected_rate: selectedRate,
+          day_change_rate: tile.day_change_rate || 0,
+          period_changes: tile.period_changes,
+          weight: tile.weight,
+        }));
+
+        return {
+          name: tile.name, rateText, isTiny, isSmall, isMed, infoStr, color,
+          left: tile.x.toFixed(1), top: tile.y.toFixed(1),
+          width: tile.w.toFixed(1), height: tile.h.toFixed(1),
+        };
+      });
+      renderTreemap(container, displayTiles, height);
+    }
+
     function renderCardMode(container, cards, onCardSelect) {
       if (!container) return;
 
@@ -190,7 +237,10 @@ function renderTooltip(tooltipEl, display, position) {
       });
     }
 
-    return { renderCardMode, renderLegend, renderTreemap, renderTooltip, bindInteractions };
+    return {
+      renderCardMode, renderLegend, renderTreemap, renderTooltip, bindInteractions,
+      renderNoHoldings, renderHoldingCards, renderHoldingTreemap,
+    };
   }
 
   window.WealthHeatmapView = { create };
