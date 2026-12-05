@@ -17,9 +17,9 @@
     let currentDivSortField = 'date';
     let currentDivSortOrder = 'desc';
 
-    let isSubmittingDividend = false;
+    const saveGuard = window.WealthOperationFeedback.createSaveGuard(app);
     async function saveActualDividendRecord() {
-      if (isSubmittingDividend) return;
+      if (saveGuard.pending) return;
       const form = document.getElementById("dividendRecordForm");
       if (!form) return;
       const rId = form.dataset.recordId;
@@ -68,9 +68,11 @@
 
       Object.assign(payload, dividendRecordTaxInputs(form));
 
+      // A second submit can reach this point after its own stock lookup.
+      if (saveGuard.pending) return;
       const restoreScroll = captureIncomeRecordScroll("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
 
-      isSubmittingDividend = true;
+      saveGuard.start();
       try {
         const url = rId ? `/api/actual-dividends/${rId}` : "/api/actual-dividends";
         const method = rId ? "PUT" : "POST";
@@ -89,7 +91,7 @@
       } catch (err) {
         app.toast(err.message, true);
       } finally {
-        isSubmittingDividend = false;
+        saveGuard.finish();
       }
     }
 
