@@ -17,21 +17,17 @@
       }
       app.renderWithOwner(app.rawDashboard || app.dashboard, app.currentOwner);
       try {
-        await app.api(`/api/accounts/${accId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            broker: acct.broker,
-            name: acctName,
-            owner: acct.owner || "모두",
-            account_type: acct.account_type || "pension_savings",
-            tax_deductible: newDed,
-            income_level: acct.income_level || "low",
-            annual_deposit: Number(acct.annual_deposit) || 0,
-            isa_transfer_amount: Number(acct.isa_transfer_amount) || 0,
-            isa_transfer_year: acct.isa_transfer_year || "2026",
-            yearly_contributions: acct.yearly_contributions || []
-          })
+        await window.WealthOperationFeedback.requestJson(app, `/api/accounts/${accId}`, "PUT", {
+          broker: acct.broker,
+          name: acctName,
+          owner: acct.owner || "모두",
+          account_type: acct.account_type || "pension_savings",
+          tax_deductible: newDed,
+          income_level: acct.income_level || "low",
+          annual_deposit: Number(acct.annual_deposit) || 0,
+          isa_transfer_amount: Number(acct.isa_transfer_amount) || 0,
+          isa_transfer_year: acct.isa_transfer_year || "2026",
+          yearly_contributions: acct.yearly_contributions || [],
         });
         app.toast(`[${acctName}] ${newDed ? '🎯 세액공제 신청' : '🌿 세액공제 제외(비공제)'}으로 전환되었습니다.`);
         await app.loadDashboard();

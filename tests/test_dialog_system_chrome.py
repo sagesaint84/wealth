@@ -851,6 +851,101 @@ try {
     assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True
 
 
+def test_securities_account_tax_toggle_request_boundary(chrome_preview):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    wait_for(evaluate, 'WealthStartup.canRead() && rawDashboard?.accounts?.length'
+                       ' && !loadAssetDataForUser.pending')
+    assert evaluate(r'''(async()=>{
+const id='demo-stock-b', path='/api/accounts/'+id, owner='엄마', name='합성 전환 IRP';
+const account=data=>data.accounts.find(item=>item.id===id);
+const badge=()=>document.querySelector(`#accountList [data-toggle-tax-account-id="${id}"]`);
+const badgeText=()=>badge()?.textContent.trim();
+const original={fetch:window.fetch,alert:window.alert,toast:window.toast,render:window.render,
+  feedback:window.WealthOperationFeedback,raw:rawDashboard,dashboard,owner:currentOwner};
+const server=structuredClone(rawDashboard);
+const contributions=[{year:'2025',deposit:2100000,is_deductible:true,income_level:'high'},
+  {year:'2024',deposit:1200000,is_deductible:false,income_level:'low'}];
+Object.assign(account(server),{broker:'합성증권',name,owner,account_type:'irp',tax_deductible:false,
+  income_level:'high',annual_deposit:'2100000',isa_transfer_amount:'1400000',isa_transfer_year:'2025',
+  yearly_contributions:contributions});
+const trace=[], writes=[], blocked=[];
+let respond;
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const json=(body,status=200)=>({ok:status===200,status,json:async()=>body});
+const taxFlags=()=>[account(rawDashboard).tax_deductible,account(dashboard).tax_deductible];
+try {
+  currentOwner=owner;
+  rawDashboard=structuredClone(server);
+  renderWithOwner(rawDashboard,owner);
+  window.alert=message=>trace.push(['alert',message]);
+  window.toast=(message,isError=false)=>trace.push(['toast',message,isError]);
+  window.render=data=>{
+    trace.push(['render',currentOwner,...taxFlags(),account(data)?.tax_deductible]);
+    return original.render(data);
+  };
+  window.WealthOperationFeedback={...original.feedback,requestJson(app,endpoint,method,payload){
+    trace.push(['shared',endpoint,method]);
+    return original.feedback.requestJson(app,endpoint,method,payload);
+  }};
+  window.fetch=function(input,options={}){
+    const address=new URL(input instanceof Request?input.url:input,location.href);
+    const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(address.origin===location.origin&&method==='PUT'&&address.pathname===path&&!address.search){
+      trace.push(['PUT',...taxFlags()]);
+      writes.push({path:address.pathname,method,contentType:new Headers(options.headers).get('Content-Type'),
+        body:JSON.parse(options.body)});
+      return new Promise(resolve=>{respond=resolve;});
+    }
+    if(address.origin!==location.origin||!['GET','HEAD'].includes(method)){
+      blocked.push([method,address.pathname]);
+      return Promise.resolve(json({detail:'Read-only synthetic preview'},403));
+    }
+    if(method==='GET'&&address.pathname==='/api/dashboard'){
+      trace.push(['dashboard']);
+      return Promise.resolve(json(structuredClone(server)));
+    }
+    return original.fetch.apply(this,arguments);
+  };
+
+  for(const failed of [false,true]){
+    // Distinct objects exercise both Dashboard copies in the optimistic update.
+    dashboard=structuredClone(dashboard);
+    const visibleAccount=account(dashboard), rawAccount=account(rawDashboard);
+    const next=!failed, beforeCount=writes.length;
+    trace.length=0;
+    same(badgeText(),failed?'IRP(공제O) 🔄':'IRP(비공제) 🔄','initial badge');
+    badge().click();
+    const optimistic=[['render',owner,next,next,next],['shared',path,'PUT'],['PUT',next,next]];
+    same(trace,optimistic,'optimistic render precedes shared request');
+    same([visibleAccount.tax_deductible,rawAccount.tax_deductible],[next,next],'optimistic state in both copies');
+    same(badgeText(),next?'IRP(공제O) 🔄':'IRP(비공제) 🔄','badge before response');
+    same(writes.slice(beforeCount),[{path,method:'PUT',contentType:'application/json',body:{
+      broker:'합성증권',name,owner,account_type:'irp',tax_deductible:next,income_level:'high',
+      annual_deposit:2100000,isa_transfer_amount:1400000,isa_transfer_year:'2025',yearly_contributions:contributions,
+    }}],'exact PUT and JSON payload');
+
+    if(!failed)account(server).tax_deductible=next;
+    respond(failed?json({detail:'합성 전환 실패'},503):json({message:'합성 저장 완료'}));
+    await new Promise(requestAnimationFrame);
+    const feedback=failed?['alert','전환 실패: 합성 전환 실패']:
+      ['toast',`[${name}] 🎯 세액공제 신청으로 전환되었습니다.`,false];
+    same(trace,[...optimistic,feedback,['dashboard'],['render',owner,true,true,true]],'response feedback precedes dashboard refresh');
+    same([writes.length,currentOwner,...taxFlags(),badgeText()],
+      [beforeCount+1,owner,true,true,'IRP(공제O) 🔄'],'one PUT and saved badge after refresh');
+  }
+  same(blocked,[],'no other writes');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.alert=original.alert;window.toast=original.toast;
+  window.WealthOperationFeedback=original.feedback;window.render=original.render;
+  currentOwner=original.owner;rawDashboard=original.raw;dashboard=original.dashboard;
+  original.render(original.dashboard);
+}
+})()''') is True
+
+
 @pytest.mark.parametrize('kind', ['pnl', 'dividend'])
 def test_income_bulk_clear_boundaries(chrome_preview, kind):
     _, evaluate = start(chrome_preview, 1280, GUARD)
