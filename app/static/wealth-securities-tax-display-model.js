@@ -1,6 +1,33 @@
 (() => {
   "use strict";
 
+  function sortYearlyEntries(entries) {
+    entries.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+  }
+
+  function normalizeYearlyEntryValues(entry, defaultIncomeLvl) {
+    return {
+      deposit: Number(entry.deposit || 0),
+      is_deductible: entry.is_deductible !== false && String(entry.is_deductible) !== "false",
+      income_level: entry.income_level || defaultIncomeLvl,
+    };
+  }
+
+  function findYearlyEntry(entries, year, normalizeYear) {
+    return entries.find(entry => normalizeYear(entry.year) === year);
+  }
+
+  function upsertYearlyEntry(entries, year, values, { normalizeYear, allowInsert = true }) {
+    const existing = findYearlyEntry(entries, year, normalizeYear);
+    if (existing) {
+      Object.assign(existing, values);
+    } else if (allowInsert) {
+      entries.push({ year, ...values });
+      return true;
+    }
+    return false;
+  }
+
   function prepareYearlyRows(entries, { accType, defaultIncomeLvl }) {
     const baseLimit = accType === "pension_savings" ? 6000000 : 9000000;
 
@@ -10,13 +37,12 @@
     let rows = [];
     if (entries?.length) {
       // Keep row indices aligned with the editable entries.
-      entries.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+      sortYearlyEntries(entries);
 
       rows = entries.map((yc, idx) => {
         const yr = String(yc.year || "").trim();
-        const dep = Number(yc.deposit || 0);
-        const isDed = yc.is_deductible !== false && String(yc.is_deductible) !== "false";
-        const incLvl = yc.income_level || defaultIncomeLvl;
+        const { deposit: dep, is_deductible: isDed, income_level: incLvl } =
+          normalizeYearlyEntryValues(yc, defaultIncomeLvl);
         const rate = incLvl === "high" ? 13.2 : 16.5;
         const target = isDed ? Math.min(dep, baseLimit) : 0;
         const saved = isDed ? Math.floor(target * (rate / 100)) : 0;
@@ -44,5 +70,7 @@
     return { isDeductible, isaTarget, annualDep, rate, refund };
   }
 
-  window.WealthSecuritiesTaxDisplayModel = Object.freeze({ prepareYearlyRows, prepareTaxPreview });
+  window.WealthSecuritiesTaxDisplayModel = Object.freeze({
+    prepareYearlyRows, prepareTaxPreview, sortYearlyEntries, normalizeYearlyEntryValues, findYearlyEntry, upsertYearlyEntry,
+  });
 })();

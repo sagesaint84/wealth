@@ -73,16 +73,16 @@
         let { annual_deposit } = fields;
 
         // 만약 특정 연도 항목을 [수정] 모드로 변경 중인 상태에서 바로 [저장]을 누른 경우
+        const yearlyModel = window.WealthSecuritiesTaxDisplayModel;
+        const entryValues = { deposit: annual_deposit, is_deductible: isDeductible, income_level };
         let editingIndexApplied = false;
         const editingAccountYearlyIndex = getSecuritiesDialog().getEditingIndex();
         const accountCurrentYearlyList = getSecuritiesDialog().getYearlyEntries();
-        if (editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex]) {
+        const editingEntry = editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex];
+        if (editingEntry) {
           const rawYr = (form.querySelector(".pension-entry-year")?.value || "").trim();
-          const normYr = app.normalizeYear(rawYr) || accountCurrentYearlyList[editingAccountYearlyIndex].year;
-          accountCurrentYearlyList[editingAccountYearlyIndex].year = normYr;
-          accountCurrentYearlyList[editingAccountYearlyIndex].deposit = annual_deposit;
-          accountCurrentYearlyList[editingAccountYearlyIndex].is_deductible = isDeductible;
-          accountCurrentYearlyList[editingAccountYearlyIndex].income_level = income_level;
+          const normYr = app.normalizeYear(rawYr) || editingEntry.year;
+          Object.assign(editingEntry, { year: normYr, ...entryValues });
           getSecuritiesDialog().resetEditingMode();
           editingIndexApplied = true;
         }
@@ -94,9 +94,7 @@
             if (normYr) {
               yearly_contributions.push({
                 year: normYr,
-                deposit: Number(item.deposit || 0),
-                is_deductible: item.is_deductible !== false && String(item.is_deductible) !== "false",
-                income_level: item.income_level || income_level
+                ...yearlyModel.normalizeYearlyEntryValues(item, income_level),
               });
             }
           }
@@ -107,24 +105,15 @@
           const rawTopYr = (form.querySelector(".pension-entry-year")?.value || "").trim();
           const topYr = app.normalizeYear(rawTopYr);
           if (topYr) {
-            const existing = yearly_contributions.find(y => app.normalizeYear(y.year) === topYr);
-            if (existing) {
-              existing.deposit = annual_deposit;
-              existing.is_deductible = isDeductible;
-              existing.income_level = income_level;
-            } else if (annual_deposit > 0) {
-              yearly_contributions.push({
-                year: topYr,
-                deposit: annual_deposit,
-                is_deductible: isDeductible,
-                income_level: income_level
-              });
-            }
+            yearlyModel.upsertYearlyEntry(yearly_contributions, topYr, entryValues, {
+              normalizeYear: value => app.normalizeYear(value),
+              allowInsert: annual_deposit > 0,
+            });
           }
         }
 
         // 연도 내림차순 정렬
-        yearly_contributions.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+        yearlyModel.sortYearlyEntries(yearly_contributions);
 
         // 최신 연도 입금액을 annual_deposit에 동기화
         if (yearly_contributions.length > 0) {
