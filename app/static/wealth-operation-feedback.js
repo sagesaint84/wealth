@@ -55,6 +55,19 @@
     app.toast(error.message || fallback, true);
   }
 
+  async function saveJsonForm(app, payload, { endpoint, dialogId, successMessage, errorFallback }) {
+    try {
+      await app.api(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await finishFormSave(app, dialogId, successMessage);
+    } catch (error) {
+      reportFormSaveError(app, error, errorFallback);
+    }
+  }
+
   async function confirmAndDelete(app, {
     confirmMessage, request, successMessage, afterSuccess,
     reloadDashboard = true, errorFallback = '삭제 실패',
@@ -109,5 +122,8 @@
     });
   }
 
-  window.WealthOperationFeedback = Object.freeze({ createSaveGuard, create, renderEmpty, setButtonPending, finishFormSave, reportFormSaveError, confirmAndDelete });
+  window.WealthOperationFeedback = Object.freeze({
+    createSaveGuard, create, renderEmpty, setButtonPending,
+    finishFormSave, reportFormSaveError, saveJsonForm, confirmAndDelete,
+  });
 })();

@@ -695,16 +695,12 @@
             memo: fd.get("memo") || "",
           };
 
-          try {
-            await app.api("/api/real-estates", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-            await window.WealthOperationFeedback.finishFormSave(app, "realEstateDialog", "부동산 자산 정보가 저장되었습니다.");
-          } catch (err) {
-            window.WealthOperationFeedback.reportFormSaveError(app, err, "부동산 자산 저장 실패");
-          }
+          await window.WealthOperationFeedback.saveJsonForm(app, payload, {
+            endpoint: "/api/real-estates",
+            dialogId: "realEstateDialog",
+            successMessage: "부동산 자산 정보가 저장되었습니다.",
+            errorFallback: "부동산 자산 저장 실패",
+          });
         });
 
         realEstateView.bindFormInputs({ updateRealEstateTypeFields, calcRealEstatePreview });

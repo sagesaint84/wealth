@@ -485,16 +485,12 @@
             yearly_contributions: yu_yearly_contributions,
           };
 
-          try {
-            await app.api("/api/insurance-accounts", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-            await window.WealthOperationFeedback.finishFormSave(app, "insuranceAccountDialog", "보험/연금/공제 상품이 저장되었습니다.");
-          } catch (err) {
-            window.WealthOperationFeedback.reportFormSaveError(app, err, "보험/연금 상품 저장 실패");
-          }
+          await window.WealthOperationFeedback.saveJsonForm(app, payload, {
+            endpoint: "/api/insurance-accounts",
+            dialogId: "insuranceAccountDialog",
+            successMessage: "보험/연금/공제 상품이 저장되었습니다.",
+            errorFallback: "보험/연금 상품 저장 실패",
+          });
         });
 
         bindSecuritiesYearlyForm();
