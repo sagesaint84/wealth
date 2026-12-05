@@ -562,3 +562,138 @@ try {
     assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') == {
         'writes': 5, 'remainingLookups': 0,
     }
+
+
+@pytest.mark.parametrize('kind', ['pnl', 'dividend'])
+def test_income_record_delete_boundaries(chrome_preview, kind):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    evaluate(f"location.hash={json.dumps(kind)}")
+    ready = (f"document.querySelector('.wealth-workspace').dataset.incomeTab === {json.dumps(kind)}"
+             " && WealthStartup.canRead() && !loadAssetDataForUser.pending && !setIncomeTab.pendingTarget")
+    if kind == 'pnl':
+        ready += " && WealthStartup.visible('realizedPnlPanel')"
+    wait_for(evaluate, ready)
+    scenario = r'''
+const pnl=kind==='pnl', id='synthetic-delete', owner='합성 가족', year='2024', tradeType='ipo';
+const endpoint=pnl?'/api/realized-pnl':'/api/actual-dividends';
+const record={id,date:'2024-04-12',name:'합성 종목',pnl_krw:1200,amount_krw:1200,income_kind:'dividend'};
+const confirmMessage=`'2024-04-12 합성 종목 (${money(1200)})' ${pnl?'매도 실현손익':'배당'} 내역을 삭제할까요?`;
+const detail=document.getElementById(kind+'MonthlyDetail'), yearSelect=document.getElementById('pnlYearSelect');
+const detailChildren=[...detail.childNodes], detailStyle=detail.getAttribute('style');
+const yearChildren=[...yearSelect.childNodes], yearValue=yearSelect.value;
+const original={fetch:window.fetch,confirm:window.confirm,scroll:window.scrollTo,y:window.scrollY,
+  getDetail:WealthUnifiedTimeseries.getDetail,renderPnl:window.renderRealizedPnl,loadDividend:window.loadActualDividends};
+const trace=[], blocked=[];
+let approved=false, failed=false, replacement;
+const successMessage='합성 삭제 완료', errorMessage='합성 삭제 실패';
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const frame=()=>new Promise(requestAnimationFrame);
+function replaceTable(){
+  const wrap=document.createElement('div'),content=document.createElement('div');
+  wrap.className=pnl?'detail-table-wrap':'div-detail-grid';
+  Object.assign(wrap.style,{display:'block',height:'64px',overflow:'auto'});
+  content.style.height='320px';wrap.append(content);detail.replaceChildren(wrap);
+  return wrap;
+}
+const spacer=document.createElement('div');
+spacer.style.height='1600px';
+try {
+  document.body.append(spacer);
+  detail.style.display='block';
+  const initial=replaceTable();
+  initial.scrollTop=36;
+  original.scroll.call(window,{top:120,behavior:'instant'});
+  const savedY=window.scrollY;
+  same([savedY>0,initial.scrollTop],[true,36],'scroll fixture');
+
+  window.confirm=message=>{trace.push(['confirm',message]);return approved;};
+  WealthUnifiedTimeseries.getDetail=key=>key===kind?{items:[record]}:original.getDetail(key);
+  window.fetch=function(input,options={}){
+    const url=new URL(input instanceof Request?input.url:input,location.href);
+    const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(url.origin===location.origin&&method==='DELETE'&&url.pathname===endpoint+'/'+id&&!url.search){
+      trace.push([method,url.pathname]);
+      return Promise.resolve(failed?Response.json({detail:errorMessage},{status:503}):Response.json({message:successMessage}));
+    }
+    if(url.origin!==location.origin||!['GET','HEAD'].includes(method)){
+      blocked.push([method,url.pathname]);
+      throw new Error('Unexpected request blocked: '+method+' '+url.pathname);
+    }
+    if(pnl&&method==='GET'&&url.pathname===endpoint&&url.searchParams.get('owner')===owner){
+      trace.push(['pnl',url.searchParams.get('owner'),url.searchParams.get('year'),url.searchParams.get('trade_type')]);
+      return Promise.resolve(Response.json({records:[],available_years:[year],deleteProbe:true}));
+    }
+    return original.fetch.apply(this,arguments);
+  };
+
+  // Run the exported deletion actions with real API handling and isolated refresh boundaries.
+  const app={api,money,currentOwner:owner,realEstateFeature:{rawRealEstates:[]},
+    toast:(message,isError=false)=>trace.push(['toast',message,isError]),
+    loadDashboard:async()=>{trace.push(['dashboard']);},
+    renderRealEstateWithOwner:scope=>trace.push(['real-estate',scope]),
+    updateOverviewCardsAllTime:async scope=>{trace.push(['overview',scope]);}};
+  const income=WealthIncomeFeatureController.create(app);
+  income.legacyState.selectedPnlYear=year;
+  income.legacyState.currentPnlTradeType=tradeType;
+  const remove=pnl?income.actions.deletePnl:income.actions.deleteDividend;
+  const button=document.createElement('button');button.dataset.id=id;
+  const rebuild=()=>{
+    replacement=replaceTable();
+    original.scroll.call(window,{top:0,behavior:'instant'});
+  };
+  window.renderRealizedPnl=data=>{
+    if(data?.deleteProbe)rebuild();
+    else original.renderPnl(data);
+  };
+  window.loadActualDividends=async (scope,...args)=>{
+    if(scope!==owner)return original.loadDividend(scope,...args);
+    trace.push(['dividend',scope]);rebuild();
+  };
+  const scrollCalls=[];
+  window.scrollTo=function(options,...args){
+    scrollCalls.push([options.top,options.behavior]);
+    return original.scroll.call(window,options,...args);
+  };
+
+  const confirmOnly=[['confirm',confirmMessage]], request=[...confirmOnly,['DELETE',endpoint+'/'+id]];
+  await remove(button);
+  same(trace,confirmOnly,'cancel');
+  same(scrollCalls,[],'cancel scroll');
+
+  trace.length=0;approved=true;
+  await remove(button);
+  await frame();
+  const refresh=pnl?[['dashboard'],['pnl',owner,year,tradeType],['real-estate',owner]]:[['dividend',owner]];
+  same(trace,[...request,['toast',successMessage,false],...refresh,['overview',owner]],'success sequence');
+  same(scrollCalls,[[savedY,'instant'],[savedY,'instant']],'immediate and frame scroll');
+  same([initial.isConnected,Boolean(replacement?.isConnected),window.scrollY,replacement?.scrollTop],
+    [false,true,savedY,36],'scroll restored on replacement table');
+
+  trace.length=0;scrollCalls.length=0;failed=true;
+  await remove(button);
+  same(trace,[...request,['toast',errorMessage,true]],'failure sequence');
+  same(scrollCalls,[],'failure scroll');
+
+  // Existing bank, savings, loan, insurance and real-estate callers use these defaults.
+  trace.length=0;
+  await WealthOperationFeedback.confirmAndDelete(app,{
+    confirmMessage:'합성 기본 삭제 확인',request:async()=>{trace.push(['request']);},
+    successMessage:'합성 기본 삭제 완료',afterSuccess:async()=>{trace.push(['after']);},
+  });
+  same(trace,[['confirm','합성 기본 삭제 확인'],['request'],['toast','합성 기본 삭제 완료',false],
+    ['dashboard'],['after']],'shared default refresh sequence');
+  same(blocked,[],'unexpected network writes');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.confirm=original.confirm;window.scrollTo=original.scroll;
+  WealthUnifiedTimeseries.getDetail=original.getDetail;
+  window.renderRealizedPnl=original.renderPnl;window.loadActualDividends=original.loadDividend;
+  detail.replaceChildren(...detailChildren);
+  if(detailStyle===null)detail.removeAttribute('style');else detail.setAttribute('style',detailStyle);
+  if(pnl){yearSelect.replaceChildren(...yearChildren);yearSelect.value=yearValue;}
+  spacer.remove();original.scroll.call(window,{top:original.y,behavior:'instant'});
+}
+'''
+    assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True

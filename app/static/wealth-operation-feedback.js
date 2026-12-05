@@ -55,15 +55,19 @@
     app.toast(error.message || fallback, true);
   }
 
-  async function confirmAndDelete(app, { confirmMessage, request, successMessage, afterSuccess, errorFallback = '삭제 실패' }) {
+  async function confirmAndDelete(app, {
+    confirmMessage, request, successMessage, afterSuccess,
+    reloadDashboard = true, errorFallback = '삭제 실패',
+  }) {
     if (!confirm(confirmMessage)) return;
     try {
-      await request();
-      app.toast(successMessage);
-      await app.loadDashboard();
+      const result = await request();
+      app.toast(typeof successMessage === 'function' ? successMessage(result) : successMessage);
+      if (reloadDashboard) await app.loadDashboard();
       if (afterSuccess) await afterSuccess();
     } catch (error) {
-      app.toast(error.message || errorFallback, true);
+      const message = errorFallback === null ? error.message : error.message || errorFallback;
+      app.toast(message, true);
     }
   }
 

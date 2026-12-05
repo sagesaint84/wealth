@@ -728,26 +728,22 @@
       const rId = delPnlBtn.dataset.id;
       const rec = (window.WealthUnifiedTimeseries?.getDetail('pnl')?.items || pnlData?.records || []).find(r => r.id === rId);
       const label = rec ? `${rec.date} ${rec.name} (${app.money(rec.pnl_krw)})` : '손익 기록';
-      if (!confirm(`'${label}' 매도 실현손익 내역을 삭제할까요?`)) return;
-      const savedScrollY = window.scrollY || window.pageYOffset || 0;
-      const pnlDetailWrap = document.querySelector("#pnlMonthlyDetail .detail-table-wrap");
-      const savedTableScroll = pnlDetailWrap ? pnlDetailWrap.scrollTop : 0;
-      try {
-        const res = await app.api(`/api/realized-pnl/${rId}`, { method: 'DELETE' });
-        app.toast(res.message || '삭제되었습니다.');
-        await app.loadDashboard();
-        await loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType);
-        app.renderRealEstateWithOwner(app.currentOwner);
-        await app.updateOverviewCardsAllTime(app.currentOwner);
-        window.scrollTo({ top: savedScrollY, behavior: "instant" });
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: savedScrollY, behavior: "instant" });
-          const newWrap = document.querySelector("#pnlMonthlyDetail .detail-table-wrap");
-          if (newWrap && savedTableScroll > 0) newWrap.scrollTop = savedTableScroll;
-        });
-      } catch (err) {
-        app.toast(err.message, true);
-      }
+      let restoreScroll;
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: `'${label}' 매도 실현손익 내역을 삭제할까요?`,
+        request: () => {
+          restoreScroll = captureIncomeRecordScroll("#pnlMonthlyDetail .detail-table-wrap");
+          return app.api(`/api/realized-pnl/${rId}`, { method: 'DELETE' });
+        },
+        successMessage: res => res.message || '삭제되었습니다.',
+        errorFallback: null,
+        afterSuccess: async () => {
+          await loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType);
+          app.renderRealEstateWithOwner(app.currentOwner);
+          await app.updateOverviewCardsAllTime(app.currentOwner);
+          restoreScroll();
+        },
+      });
     }
 
     function selectPnlBar(pnlBar) {

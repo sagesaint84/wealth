@@ -701,24 +701,22 @@
       const rId = delActualDivBtn.dataset.id;
       const rec = (window.WealthUnifiedTimeseries?.getDetail('dividend')?.items || actualDividendData?.records || []).find(r => r.id === rId && r.income_kind !== 'interest');
       const label = rec ? `${rec.date} ${rec.name} (${app.money(rec.amount_krw)})` : '배당 기록';
-      if (!confirm(`'${label}' 배당 내역을 삭제할까요?`)) return;
-      const savedScrollY = window.scrollY || window.pageYOffset || 0;
-      const divDetailWrap = document.querySelector("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
-      const savedTableScroll = divDetailWrap ? divDetailWrap.scrollTop : 0;
-      try {
-        const res = await app.api(`/api/actual-dividends/${rId}`, { method: 'DELETE' });
-        app.toast(res.message || '삭제되었습니다.');
-        await window.loadActualDividends(app.currentOwner);
-        await app.updateOverviewCardsAllTime(app.currentOwner);
-        window.scrollTo({ top: savedScrollY, behavior: "instant" });
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: savedScrollY, behavior: "instant" });
-          const newWrap = document.querySelector("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
-          if (newWrap && savedTableScroll > 0) newWrap.scrollTop = savedTableScroll;
-        });
-      } catch (err) {
-        app.toast(err.message, true);
-      }
+      let restoreScroll;
+      await window.WealthOperationFeedback.confirmAndDelete(app, {
+        confirmMessage: `'${label}' 배당 내역을 삭제할까요?`,
+        request: () => {
+          restoreScroll = captureIncomeRecordScroll("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
+          return app.api(`/api/actual-dividends/${rId}`, { method: 'DELETE' });
+        },
+        successMessage: res => res.message || '삭제되었습니다.',
+        reloadDashboard: false,
+        errorFallback: null,
+        afterSuccess: async () => {
+          await window.loadActualDividends(app.currentOwner);
+          await app.updateOverviewCardsAllTime(app.currentOwner);
+          restoreScroll();
+        },
+      });
     }
 
     function selectDividendBar(divBar) {
