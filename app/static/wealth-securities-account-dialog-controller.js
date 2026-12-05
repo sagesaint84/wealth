@@ -41,37 +41,29 @@
       // 상단 입력창에도 정규화된 4자리 연도로 표시
       if (yrInput) yrInput.value = yr;
 
-      if (editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex]) {
-        const oldYr = accountCurrentYearlyList[editingAccountYearlyIndex].year;
-        accountCurrentYearlyList[editingAccountYearlyIndex].year = yr;
-        accountCurrentYearlyList[editingAccountYearlyIndex].deposit = dep;
-        accountCurrentYearlyList[editingAccountYearlyIndex].is_deductible = isDed;
-        accountCurrentYearlyList[editingAccountYearlyIndex].income_level = incLvl;
+      const yearlyModel = window.WealthSecuritiesTaxDisplayModel;
+      const entry = { year: yr, deposit: dep, is_deductible: isDed, income_level: incLvl };
+      const editingEntry = editingAccountYearlyIndex !== null && accountCurrentYearlyList[editingAccountYearlyIndex];
+      if (editingEntry) {
+        const oldYr = editingEntry.year;
+        Object.assign(editingEntry, entry);
         editingAccountYearlyIndex = null;
         resetAddAccountYearlyBtn();
         app.toast(`[${oldYr}년 ➔ ${yr}년 ₩${app.number(dep, 0)}] 수정이 반영되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
       } else {
         // 기존 연도 확인 (있으면 갱신, 없으면 추가)
-        const existingIdx = accountCurrentYearlyList.findIndex(y => app.normalizeYear(y.year) === yr);
-        if (existingIdx >= 0) {
-          accountCurrentYearlyList[existingIdx].year = yr;
-          accountCurrentYearlyList[existingIdx].deposit = dep;
-          accountCurrentYearlyList[existingIdx].is_deductible = isDed;
-          accountCurrentYearlyList[existingIdx].income_level = incLvl;
-          app.toast(`[${yr}년 ₩${app.number(dep, 0)}] 이력이 반영되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
-        } else {
-          accountCurrentYearlyList.push({
-            year: yr,
-            deposit: dep,
-            is_deductible: isDed,
-            income_level: incLvl
-          });
+        const inserted = yearlyModel.upsertYearlyEntry(accountCurrentYearlyList, yr, entry, {
+          normalizeYear: value => app.normalizeYear(value),
+        });
+        if (inserted) {
           app.toast(`[${yr}년 ₩${app.number(dep, 0)}] 이력이 목록에 추가되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
+        } else {
+          app.toast(`[${yr}년 ₩${app.number(dep, 0)}] 이력이 반영되었습니다. 하단 [저장]을 눌러 최종 저장하세요.`);
         }
       }
 
       // 연도 내림차순 정렬 후 렌더링
-      accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+      yearlyModel.sortYearlyEntries(accountCurrentYearlyList);
       renderAccountYearlyFormRows(editForm);
       updateAccountTaxBenefitFields(editForm);
       app.refreshDialogKoreanHints(editForm);
@@ -140,7 +132,7 @@
       }
 
       // Sort descending by year
-      accountCurrentYearlyList.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+      window.WealthSecuritiesTaxDisplayModel.sortYearlyEntries(accountCurrentYearlyList);
 
       // If account has an income_level, fill it in for yearly items that don't have one
       if (account.income_level) {
@@ -189,7 +181,9 @@
         const yr = app.normalizeYear(rawYr);
         if (!yr) return;
         e.target.value = yr;
-        const match = accountCurrentYearlyList.find(y => app.normalizeYear(y.year) === yr);
+        const match = window.WealthSecuritiesTaxDisplayModel.findYearlyEntry(
+          accountCurrentYearlyList, yr, value => app.normalizeYear(value),
+        );
         const editForm = document.getElementById("accountEditForm");
         if (!editForm) return;
         const depInput = editForm.querySelector(".pension-annual-deposit");
