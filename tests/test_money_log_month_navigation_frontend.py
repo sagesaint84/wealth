@@ -35,6 +35,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         for (const name of [
           'wealth-date-helper.js', 'wealth-format.js', 'wealth-realized-pnl-view.js',
           'wealth-dividend-summary-view.js', 'wealth-dashboard-owner-model.js',
+          'wealth-operation-feedback.js',
           'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
           'wealth-income-feature-controller.js'
         ]) {

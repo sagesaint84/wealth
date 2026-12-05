@@ -548,9 +548,9 @@
     }
 
     // 실현손익 단건 등록 폼 이벤트
-    let isSubmittingPnl = false;
+    const saveGuard = window.WealthOperationFeedback.createSaveGuard(app);
     async function saveRealizedPnlRecord() {
-      if (isSubmittingPnl) return;
+      if (saveGuard.pending) return;
       const form = document.getElementById("pnlRecordForm");
       if (!form) return;
       const rId = form.dataset.recordId;
@@ -630,9 +630,11 @@
         payload.real_estate_name = nameVal;
       }
 
+      // A second submit can reach this point after its own stock lookup.
+      if (saveGuard.pending) return;
       const restoreScroll = captureIncomeRecordScroll("#pnlMonthlyDetail .detail-table-wrap");
 
-      isSubmittingPnl = true;
+      saveGuard.start();
       try {
         const url = rId ? `/api/realized-pnl/${rId}` : "/api/realized-pnl";
         const method = rId ? "PUT" : "POST";
@@ -652,7 +654,7 @@
       } catch (err) {
         app.toast(err.message, true);
       } finally {
-        isSubmittingPnl = false;
+        saveGuard.finish();
       }
     }
 
