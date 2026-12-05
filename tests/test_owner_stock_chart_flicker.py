@@ -21,7 +21,7 @@ const code = [
   'const app = globalThis;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
   part(feature, 'async function loadAssetRecords(owner) {', '\n    function openImport'),
-  part(unified, '  function stockSource() {', '\n  function captureNetWorthFromLegacy'),
+  part(unified, '  function renderStock() {', '\n  function readLegacyNetWorthRecords'),
   part(unified, '  function hostNeedsUnified(hostId) {', '\n  function install()'),
 ].join('\n');
 let records = [
@@ -71,6 +71,13 @@ vm.runInContext(`
 const stockRecordsView = window.WealthStockRecordsView.create({ $, window, money, number, signClass, html });
 const assetRecordsScreenController = window.WealthAssetRecordsScreenController.create({ document, $, stockRecordsView, renderTaxAccountHoldings });
 `, context);
+vm.runInContext(fs.readFileSync(path.join(staticDir,'wealth-timeseries-sources.js'),'utf8'), context);
+context.sources=context.window.WealthTimeseriesSources.create({
+ api:context.api,getSession:()=>context.WealthAuthSession,currentOwnerValue:()=>context.currentOwner,
+ activePnlTradeType:()=> 'all',activeBroker:()=> 'all',getReadEpoch:()=>0,
+ getStockRecords:()=>context.assetRecords,getLedgerData:()=>null,
+ getLedgerMonthSelection:()=>null,getNetWorthReference:()=>null,
+});
 vm.runInContext(code, context);
 context.window.WealthUnifiedTimeseries = {renderStock:context.renderStock};
 context.installObserver();

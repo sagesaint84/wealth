@@ -355,7 +355,7 @@
       const label = options.kind === 'stock' ? '주식자산' : '순자산';
       const latestNode = document.createElement('div');
       latestNode.className = 'wealth-unified-latest';
-      latestNode.innerHTML = `<span class="wealth-latest-label">최신 ${label}</span> <strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong> <span class="wealth-latest-date">${html(latest.last?.date || latest.key)} 기준</span>`;
+      latestNode.innerHTML = `<span class="wealth-latest-label">최신 ${label}</span> <strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong> · <span class="wealth-latest-date">${html(latest.last?.date || latest.key)} 기준</span>`;
       host.firstElementChild.prepend(latestNode);
       installAmountTooltip(host, buckets, bucket => [[label, bucket.close], [options.changeLabel || '변화', bucket.change]], {state:true});
       bindShell(host.firstElementChild, aggregated);
