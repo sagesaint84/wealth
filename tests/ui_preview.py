@@ -166,6 +166,7 @@ ALLOWED.update({
     'wealth-timeseries-sources.js',
     'wealth-timeseries-interaction.js',
     'wealth-timeseries-presentation.js',
+    'wealth-timeseries-flow-coordinator.js',
     'wealth-timeseries-unified.js',
     'wealth-timeseries-visible-range.js',
     'wealth-ipo-sale-bridge.js',

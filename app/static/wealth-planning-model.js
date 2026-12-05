@@ -119,7 +119,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-presentation1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.1.23-flow-coordinator1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -129,14 +129,26 @@ if (typeof document !== 'undefined') {
       document.head.append(script);
     };
 
+    const loadFlowCoordinator = () => {
+      if (typeof window.WealthTimeseriesFlowCoordinator?.create === 'function') { loadUnified(); return; }
+      if (document.querySelector('script[data-wealth-timeseries-flow-coordinator]')) return;
+      const script = document.createElement('script');
+      script.src = '/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1';
+      script.async = false;
+      script.dataset.wealthTimeseriesFlowCoordinator = '1';
+      script.addEventListener('load', loadUnified, { once: true });
+      script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
+      document.head.append(script);
+    };
+
     const loadPresentation = () => {
-      if (typeof window.WealthTimeseriesPresentation?.create === 'function') { loadUnified(); return; }
+      if (typeof window.WealthTimeseriesPresentation?.create === 'function') { loadFlowCoordinator(); return; }
       if (document.querySelector('script[data-wealth-timeseries-presentation]')) return;
       const script = document.createElement('script');
       script.src = '/static/wealth-timeseries-presentation.js?v=2.1.23-presentation1';
       script.async = false;
       script.dataset.wealthTimeseriesPresentation = '1';
-      script.addEventListener('load', loadUnified, { once: true });
+      script.addEventListener('load', loadFlowCoordinator, { once: true });
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
       document.head.append(script);
     };

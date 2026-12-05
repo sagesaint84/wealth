@@ -24,6 +24,11 @@ const sources = window.WealthTimeseriesSources.create({
 """
 
 
+def flow_coordinator_code(unified: str) -> str:
+    owner = (STATIC / 'wealth-timeseries-flow-coordinator.js').read_text(encoding='utf-8')
+    return owner + fragment(unified, '  const flow = window.WealthTimeseriesFlowCoordinator.create(', '  function injectStyles()')
+
+
 def ledger_feature_source() -> str:
     """Load the actual classic scripts with synthetic app and screen dependencies."""
     modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-feature-controller.js")
@@ -401,6 +406,7 @@ def test_hidden_chart_work_stops_before_reading_sources_or_scheduling_frames():
     interaction=(STATIC/'wealth-timeseries-interaction.js').read_text(encoding='utf-8')
     code+=fragment(interaction,'  const chartHosts = {','  const visibleCharts')
     code+=fragment(interaction,'    function queue(kind) {','    function queueAfterClick(')
+    code+=flow_coordinator_code(source)
     run(r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 let mode='actual',controlsPresent=true;
@@ -415,7 +421,9 @@ const c={WealthStartup:{visible:()=>false},frames:new Map(),
  api:()=>forbidden('reads'),fetch:()=>forbidden('reads'),
  sources:{capture:()=>forbidden('reads'),pnlSource:()=>forbidden('reads'),dividendSource:()=>forbidden('reads')},prepareDividend:()=>forbidden('reads'),
  commitDividend:()=>forbidden('chartDOM'),renderFlowChart:()=>forbidden('chartDOM'),
+ updateDetail:()=>forbidden('chartDOM'),currentOwnerValue:()=>forbidden('reads'),MODE_LABEL:{},
  requestAnimationFrame:()=>forbidden('frames'),setTimeout:()=>forbidden('frames')};
+c.window=c;
 vm.createContext(c);vm.runInContext(process.argv[1],c);
 (async()=>{
  await c.renderPnl();
@@ -479,6 +487,7 @@ def test_dividend_entry_prepares_once_and_commits_at_visible_width(width, case):
     code=fragment(source,'function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {',
         '\nwindow.setIncomeTab = setIncomeTab;')
     code+=timeseries_sources_code()
+    code+=flow_coordinator_code(chart)
     code+=fragment(chart,'  const dividendPreparations = new Map();','  let ledgerExtension = null;')
     # PR #161 owns route resolution in the initial HTML. Exercise that same
     # contract rather than restoring the older layout-local route table.
@@ -533,7 +542,6 @@ const c={currentIncomeTab:'calendar',currentDividendMode:'actual',currentOwner:'
  layout:workspace,activeView:null,views:{income:['머니 로그','머니 로그','합성 화면']},
  location:{hash:directHash?'#dividend':'#income'},rawDashboard:null,dashboard:null,
  currentUserProfile:{username:'synthetic'},modes:{dividend:'1M'},MODE_LABEL:{'1M':'월간'},
- dividendRenderGeneration:0,
  resetDetail(){},finite:Number,console:{error(){}},
  currentOwnerValue:()=>c.currentOwner,dividendMode:()=>c.currentDividendMode,activeBroker:()=> 'all',
  renderInvestmentView(){},
@@ -655,6 +663,7 @@ def test_dividend_prepared_data_rejects_stale_write_epoch():
     chart = (ROOT / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
     code = api_client_code(source)
     code += timeseries_sources_code()
+    code += flow_coordinator_code(chart)
     code += fragment(chart, '  const dividendPreparations = new Map();', '  let ledgerExtension = null;')
     run(r"""
 const assert = require('node:assert/strict'), vm = require('node:vm');
@@ -665,7 +674,7 @@ const response = records => ({ok:true,status:200,json:async()=>({records,interes
 const rows = tag => [{tag,amount_krw:100}];
 const c = {URL, location:{origin:'http://127.0.0.1'}, console,
   currentOwner:'A', selectedDividendYear:'2026', mode:'actual', broker:'all',
-  modes:{dividend:'1M'}, MODE_LABEL:{'1M':'월간'}, dividendRenderGeneration:0,
+  modes:{dividend:'1M'}, MODE_LABEL:{'1M':'월간'},
   resetDetail(){},
   currentOwnerValue:()=>c.currentOwner, dividendMode:()=>c.mode, activeBroker:()=>c.broker,
   finite:Number, aggregateFlow:records=>({buckets:records}),
