@@ -44,11 +44,7 @@
       const name = (input?.value || '').trim();
       if (!name) { app.toast('이름을 입력해 주세요.', true); return; }
       try {
-        const res = await app.api('/api/family-members', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name }),
-        });
+        const res = await window.WealthOperationFeedback.requestJson(app, '/api/family-members', 'POST', { name });
         app.toast(res.message || '추가했습니다.');
         if (input) input.value = '';
         refreshMemberViews(res);
@@ -62,11 +58,9 @@
       const newName = (input?.value || '').trim();
       if (!newName || newName === oldName) return;
       try {
-        const res = await app.api(`/api/family-members/${encodeURIComponent(oldName)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: newName }),
-        });
+        const res = await window.WealthOperationFeedback.requestJson(
+          app, `/api/family-members/${encodeURIComponent(oldName)}`, 'PUT', { name: newName },
+        );
         app.toast(res.message || '수정했습니다.');
         refreshMemberViews(res);
         await app.loadDashboard();
