@@ -5,9 +5,12 @@
     const {
       bindMonthNavigation,
       beginIncomeRead,
+      captureIncomeRecordScroll,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
+      readIncomeRecordFields,
       refreshClearedIncome,
+      resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     } = shared;
 
@@ -551,16 +554,11 @@
       const form = document.getElementById("pnlRecordForm");
       if (!form) return;
       const rId = form.dataset.recordId;
-      const dateVal = (form.querySelector("[name='date']")?.value || "").trim();
-      const ownerVal = (form.querySelector("[name='owner']")?.value || "모두").trim();
-      const brokerVal = (form.querySelector("[name='broker']")?.value || "").trim();
-      const accountNameVal = (form.querySelector("[name='account_name']")?.value || "").trim();
-      let codeVal = (form.querySelector("[name='code']")?.value || "").trim().toUpperCase();
-      const nameVal = (form.querySelector("[name='name']")?.value || "").trim();
-      let currVal = (form.querySelector("[name='currency']")?.value || "KRW").toUpperCase();
+      const fields = readIncomeRecordFields(form);
+      const {dateVal, ownerVal, brokerVal, accountNameVal, nameVal, fxVal, memoVal} = fields;
+      let {codeVal, currVal} = fields;
       const pnlInputStr = form.querySelector("[name='pnl']")?.value;
       let pnlVal = Number(pnlInputStr || 0);
-      const fxVal = Number(form.querySelector("[name='fx_rate']")?.value || 1385.0);
       let pnlKrwVal = Number(form.querySelector("[name='pnl_krw']")?.value || 0);
       if (!pnlKrwVal && pnlVal) {
         pnlKrwVal = currVal === "USD" ? Math.round(pnlVal * fxVal) : Math.round(pnlVal);
@@ -569,7 +567,6 @@
       let assetTypeVal = form.querySelector("[name='asset_type']")?.value || "stock";
       const isIpoVal = (assetTypeVal === "ipo") || (form.querySelector("[name='is_ipo']")?.value === "true");
       const isRealEstate = (assetTypeVal === "real_estate");
-      const memoVal = (form.querySelector("[name='memo']")?.value || "").trim();
 
       let purchVal = Number(form.querySelector("[name='re_purchase_price']")?.value || 0);
       let sellVal = Number(form.querySelector("[name='re_sell_price']")?.value || 0);
@@ -597,17 +594,10 @@
           return;
         }
         if (!codeVal && nameVal) {
-          try {
-            const searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(nameVal)}`);
-            if (searchRes && searchRes.code) {
-              codeVal = searchRes.code;
-              if (form.querySelector("[name='code']")) form.querySelector("[name='code']").value = codeVal;
-              if (searchRes.currency && form.querySelector("[name='currency']")) {
-                form.querySelector("[name='currency']").value = searchRes.currency;
-                currVal = searchRes.currency;
-              }
-            }
-          } catch (e) {}
+          const applyStock = await resolveIncomeRecordStock(form, rId, nameVal, currVal);
+          const stock = applyStock();
+          if (!stock) return;
+          ({codeVal, currVal} = stock);
         }
       }
 
@@ -640,10 +630,7 @@
         payload.real_estate_name = nameVal;
       }
 
-      // 현재 스크롤 위치 저장 (윈도우 스크롤 및 세부 테이블 스크롤)
-      const savedScrollY = window.scrollY || window.pageYOffset || 0;
-      const pnlDetailWrap = document.querySelector("#pnlMonthlyDetail .detail-table-wrap");
-      const savedTableScroll = pnlDetailWrap ? pnlDetailWrap.scrollTop : 0;
+      const restoreScroll = captureIncomeRecordScroll("#pnlMonthlyDetail .detail-table-wrap");
 
       isSubmittingPnl = true;
       try {
@@ -661,13 +648,7 @@
         app.renderRealEstateWithOwner(app.currentOwner);
         await app.updateOverviewCardsAllTime(app.currentOwner);
 
-        // 스크롤 위치 완벽 복원
-        window.scrollTo({ top: savedScrollY, behavior: "instant" });
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: savedScrollY, behavior: "instant" });
-          const newWrap = document.querySelector("#pnlMonthlyDetail .detail-table-wrap");
-          if (newWrap && savedTableScroll > 0) newWrap.scrollTop = savedTableScroll;
-        });
+        restoreScroll();
       } catch (err) {
         app.toast(err.message, true);
       } finally {

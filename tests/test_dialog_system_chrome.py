@@ -370,3 +370,195 @@ window.fetch = async function(input, options) {
     assert evaluate('__dialogProbe.mutations') == []
     print(f'READONLY_PREVIEW_POST_{width}={len(preview_requests)} MUTATION_REQUESTS_{width}=0', flush=True)
     print(f'SPLIT_DATE_{width}=PASS', flush=True)
+
+
+@pytest.mark.parametrize('kind', ['pnl', 'dividend'])
+def test_income_record_save_boundaries(chrome_preview, kind):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    evaluate(f"location.hash={json.dumps(kind)}")
+    wait_for(evaluate, f"document.querySelector('.wealth-workspace').dataset.incomeTab === {json.dumps(kind)}"
+                       " && WealthStartup.canRead() && !loadAssetDataForUser.pending && !setIncomeTab.pendingTarget")
+    scenario = r'''
+const check=(value,message)=>{if(!value)throw new Error(message);};
+const pnl=kind==='pnl', dialog=document.getElementById(kind+'RecordDialog');
+const form=document.getElementById(kind+'RecordForm'), field=name=>form.elements.namedItem(name);
+const endpoint=pnl?'/api/realized-pnl':'/api/actual-dividends';
+const open=pnl?window.openPnlRecordDialog:window.openDividendRecordDialog;
+const save=pnl?window.saveRealizedPnlRecord:window.saveActualDividendRecord;
+const amount=pnl?'pnl':'amount', won=amount+'_krw';
+const detail=document.getElementById(kind+'MonthlyDetail');
+const selector='#'+detail.id+' .detail-table-wrap';
+const writes=[], stock=[], fx=[];
+let holdFx=false, stockStarted, lastClose;
+const guardedFetch=window.fetch, nativeScroll=window.scrollTo;
+const response=(body,status=200)=>Response.json(body,{status});
+const hold=(requests,url)=>new Promise(resolve=>requests.push({url,resolve:(body,status)=>resolve(response(body,status))}));
+window.fetch=function(input,options={}) {
+  const url=new URL(input instanceof Request?input.url:input,location.href);
+  const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+  if(url.origin===location.origin){
+    if(method==='GET'&&url.pathname==='/api/stock-search'){
+      const pending=hold(stock,url);
+      stockStarted?.();
+      stockStarted=null;
+      return pending;
+    }
+    if(method==='GET'&&url.pathname==='/api/historical-fx'){
+      return holdFx?hold(fx,url):Promise.resolve(response({rate:1300}));
+    }
+    if(method==='POST'&&url.pathname==='/api/actual-dividends/estimate'){
+      return Promise.resolve(response({tax_type_label:'합성 배당',gross_amount:15,tax:2.5}));
+    }
+    if(['POST','PUT'].includes(method)&&(url.pathname===endpoint||url.pathname.startsWith(endpoint+'/'))){
+      writes.push({path:url.pathname,method,body:JSON.parse(options.body),
+        contentType:new Headers(options.headers).get('content-type')});
+      return Promise.resolve(response({message:'합성 저장 완료'}));
+    }
+  }
+  return guardedFetch.apply(this,arguments);
+};
+const frame=()=>new Promise(requestAnimationFrame);
+const take=(requests,message)=>{
+  check(requests.length===1,message+' count '+requests.length);
+  return requests.shift();
+};
+const name='합성 저장 경계 종목';
+const date='2026-10-07';
+async function prepare(id='',code=' syn '){
+  if(dialog.open)dialog.close();
+  await lastClose;
+  await open(id?{id,date,owner:'모두',currency:'USD',fx_rate:1300}:null);
+  check(dialog.open&&form.dataset.recordId===id,'opened expected record '+id);
+  lastClose=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+  const values={date,owner:'모두',broker:' 합성증권 ',account_name:' 합성계좌 ',code,
+    name:' '+name+' ',currency:'USD',fx_rate:1300,memo:' 합성 메모 ',[amount]:12.5,[won]:0};
+  Object.assign(values,pnl?{asset_type:'stock',is_ipo:'false'}:
+    {capital_dividend_mode:'HIGH_DIVIDEND',gross_amount:15,tax:2.5,estimated_tax_rate:15,
+      capital_exempt_amount:'',high_dividend_amount:10});
+  for(const [key,value] of Object.entries(values))field(key).value=value;
+  return form;
+}
+function saved(start,{id='',code='SYN',currency='USD',dateValue=date}={}){
+  check(writes.length===start+1,'one synthetic write');
+  const expected={date:dateValue,owner:'모두',broker:'합성증권',account_name:'합성계좌',code,name,
+    currency,fx_rate:1300,memo:'합성 메모',[amount]:12.5,[won]:16250,
+    ...(pnl?{asset_type:'stock',fx_pnl_krw:0,is_ipo:false}:
+      {capital_dividend_mode:'MANUAL_OFF',high_dividend_mode:'MANUAL_ON',gross_amount:15,
+        tax:2.5,estimated_tax_rate:0.15,capital_exempt_amount:null,high_dividend_amount:10})};
+  const {path,method,body,contentType}=writes[start];
+  check(path===endpoint+(id?'/'+id:'')&&method===(id?'PUT':'POST')&&contentType==='application/json','write contract');
+  const sort=o=>JSON.stringify(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
+  check(sort(body)===sort(expected),'payload '+JSON.stringify(body));
+  check(!dialog.open,'successful save closed dialog');
+}
+function replaceScrollTarget(){
+  document.querySelector(selector)?.remove();
+  const wrap=document.createElement('div'),content=document.createElement('div');
+  wrap.className='detail-table-wrap';
+  Object.assign(wrap.style,{display:'block',height:'64px',overflow:'auto'});
+  content.style.height='320px';wrap.append(content);detail.prepend(wrap);
+  return wrap;
+}
+const spacer=document.createElement('div');
+spacer.style.height='1600px';document.body.append(spacer);
+try {
+  await prepare();
+  const originalWrap=replaceScrollTarget();
+  originalWrap.scrollTop=36;
+  nativeScroll.call(window,{top:120,behavior:'instant'});
+  const savedY=window.scrollY,savedTop=originalWrap.scrollTop;
+  check(savedY>0&&savedTop===36,'nonzero scroll fixture');
+  const scrollCalls=[];let rebuilt;
+  window.scrollTo=function(options,...args){
+    if(options?.behavior==='instant'&&options.top===savedY){
+      scrollCalls.push(options.top);
+      if(scrollCalls.length===1)rebuilt=replaceScrollTarget();
+    }
+    return nativeScroll.call(window,options,...args);
+  };
+  await save();saved(0);
+  await frame();
+  window.scrollTo=nativeScroll;
+  check(scrollCalls.length===2&&window.scrollY===savedY,'page scroll restores immediately and on RAF');
+  check(rebuilt&&rebuilt!==originalWrap&&rebuilt.scrollTop===savedTop,'replacement detail scroll restored');
+
+  await prepare('synthetic-edit');await save();saved(1,{id:'synthetic-edit'});
+  for(const change of ['close','input','record']){
+    await prepare('synthetic-edit','');
+    const before=writes.length, pending=save();
+    const lookup=take(stock,'save lookup');
+    check(lookup.url.searchParams.get('q')===name,'lookup uses trimmed name');
+    if(change==='close')dialog.close();
+    if(change==='input'){
+      field('memo').value='새 사용자 입력';
+      field('memo').dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    if(change==='record')form.dataset.recordId='synthetic-other';
+    lookup.resolve({code:'LATE',currency:'KRW'});
+    await pending;
+    check(writes.length===before&&field('code').value===''&&field('currency').value==='USD','discard after '+change);
+    if(change==='input')check(field('memo').value==='새 사용자 입력'&&dialog.open,'typed value kept');
+    if(change==='record')check(form.dataset.recordId==='synthetic-other'&&dialog.open,'new record kept');
+  }
+
+  await prepare('','');
+  const autocompleteStarted=new Promise(resolve=>{stockStarted=resolve;});
+  field('name').dispatchEvent(new Event('change',{bubbles:true}));
+  // Release autocomplete while the separate save lookup is still pending.
+  await autocompleteStarted;
+  const autocomplete=take(stock,'autocomplete request');
+  const autoSave=save(),lookup=take(stock,'save lookup alongside autocomplete');
+  autocomplete.resolve({found:true,code:'STALE',name,currency:'KRW'});
+  await frame();
+  check(field('code').value===''&&field('currency').value==='USD','old autocomplete did not update form');
+  lookup.resolve({code:'FRESH',currency:'KRW'});
+  await autoSave;saved(2,{code:'FRESH',currency:'KRW'});
+  check(field('code').value==='FRESH'&&field('currency').value==='KRW','save lookup applied');
+
+  await prepare('','');
+  holdFx=true;
+  field('date').value='2026-10-08';
+  field('date').dispatchEvent(new Event('change',{bubbles:true}));
+  const fxLookup=take(fx,'historical FX request');
+  const fxSave=save(),fxStock=take(stock,'save lookup alongside FX');
+  check(fxLookup.url.searchParams.get('date')==='2026-10-08','historical FX request date');
+  // Resolving fetch does not complete Response.json() or the change handler.
+  // Signal completion when the product writes the readonly won display.
+  const displayedWon=field(won);
+  const nativeValue=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  const previousValue=Object.getOwnPropertyDescriptor(displayedWon,'value');
+  const fxDisplayed=new Promise(resolve=>{
+    Object.defineProperty(displayedWon,'value',{configurable:true,get:nativeValue.get,set(value){
+      nativeValue.set.call(this,value);
+      resolve();
+    }});
+  });
+  try {
+    fxLookup.resolve({rate:1400});holdFx=false;
+    await fxDisplayed;
+  } finally {
+    if(previousValue)Object.defineProperty(displayedWon,'value',previousValue);
+    else delete displayedWon.value;
+  }
+  const shownRate=field('fx_rate').value, shownWon=displayedWon.value;
+  const fxState=JSON.stringify({rate:shownRate,won:shownWon,currency:field('currency').value,amount:field(amount).value});
+  check(Number(shownRate)===1400,'FX rate expected 1400: '+fxState);
+  check(Number(shownWon)===17500,'FX won display expected 17500: '+fxState);
+  fxStock.resolve({code:'FX',currency:'USD'});
+  await fxSave;saved(3,{code:'FX',dateValue:'2026-10-08'});
+
+  await prepare('','');
+  const fallback=save();
+  take(stock,'failed lookup').resolve({detail:'합성 검색 실패'},503);
+  await fallback;saved(4,{code:''});
+  check(__dialogProbe.mutations.every(({url})=>new URL(url,location.href).pathname==='/api/refresh-prices'),
+    'no save escaped the synthetic request handler');
+  return {writes:writes.length,remainingLookups:stock.length+fx.length};
+} finally {
+  window.fetch=guardedFetch;window.scrollTo=nativeScroll;spacer.remove();
+  if(dialog.open)dialog.close();
+}
+'''
+    assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') == {
+        'writes': 5, 'remainingLookups': 0,
+    }

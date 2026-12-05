@@ -5,9 +5,12 @@
     const {
       bindMonthNavigation,
       beginIncomeRead,
+      captureIncomeRecordScroll,
       fetchHistoricalFxRate,
       isCurrentIncomeRead,
+      readIncomeRecordFields,
       refreshClearedIncome,
+      resolveIncomeRecordStock,
       syncIncomeMonthNavUI,
     } = shared;
 
@@ -20,21 +23,15 @@
       const form = document.getElementById("dividendRecordForm");
       if (!form) return;
       const rId = form.dataset.recordId;
-      const dateVal = (form.querySelector("[name='date']")?.value || "").trim();
-      const ownerVal = (form.querySelector("[name='owner']")?.value || "모두").trim();
-      const brokerVal = (form.querySelector("[name='broker']")?.value || "").trim();
-      const accountNameVal = (form.querySelector("[name='account_name']")?.value || "").trim();
-      let codeVal = (form.querySelector("[name='code']")?.value || "").trim().toUpperCase();
-      const nameVal = (form.querySelector("[name='name']")?.value || "").trim();
-      let currVal = (form.querySelector("[name='currency']")?.value || "KRW").toUpperCase();
+      const fields = readIncomeRecordFields(form);
+      const {dateVal, ownerVal, brokerVal, accountNameVal, nameVal, fxVal, memoVal} = fields;
+      let {codeVal, currVal} = fields;
       const amtInput = form.querySelector("[name='amount']");
       const amtVal = Number(amtInput?.value || 0);
-      const fxVal = Number(form.querySelector("[name='fx_rate']")?.value || 1385.0);
       let amtKrwVal = Number(form.querySelector("[name='amount_krw']")?.value || 0);
       if (!amtKrwVal && amtVal) {
         amtKrwVal = currVal === "USD" ? Math.round(amtVal * fxVal) : Math.round(amtVal);
       }
-      const memoVal = (form.querySelector("[name='memo']")?.value || "").trim();
 
       if (!dateVal) {
         app.toast("입금일을 선택해 주세요.", true);
@@ -45,17 +42,10 @@
         return;
       }
       if (!codeVal && nameVal) {
-        try {
-          const searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(nameVal)}`);
-          if (searchRes && searchRes.code) {
-            codeVal = searchRes.code;
-            if (form.querySelector("[name='code']")) form.querySelector("[name='code']").value = codeVal;
-            if (searchRes.currency && form.querySelector("[name='currency']")) {
-              form.querySelector("[name='currency']").value = searchRes.currency;
-              currVal = searchRes.currency;
-            }
-          }
-        } catch (e) {}
+        const applyStock = await resolveIncomeRecordStock(form, rId, nameVal, currVal);
+        const stock = applyStock();
+        if (!stock) return;
+        ({codeVal, currVal} = stock);
       }
       if (!amtVal && (amtInput?.value === '' || amtInput?.value == null)) {
         app.toast("배당금(입금액)을 입력해 주세요.", true);
@@ -78,10 +68,7 @@
 
       Object.assign(payload, dividendRecordTaxInputs(form));
 
-      // 현재 스크롤 위치 저장
-      const savedScrollY = window.scrollY || window.pageYOffset || 0;
-      const divDetailWrap = document.querySelector("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
-      const savedTableScroll = divDetailWrap ? divDetailWrap.scrollTop : 0;
+      const restoreScroll = captureIncomeRecordScroll("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
 
       isSubmittingDividend = true;
       try {
@@ -98,13 +85,7 @@
         await app.updateOverviewCardsAllTime(app.currentOwner);
         if (typeof loadDividends === 'function') await loadDividends(app.currentOwner);
 
-        // 스크롤 위치 복원
-        window.scrollTo({ top: savedScrollY, behavior: "instant" });
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: savedScrollY, behavior: "instant" });
-          const newWrap = document.querySelector("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
-          if (newWrap && savedTableScroll > 0) newWrap.scrollTop = savedTableScroll;
-        });
+        restoreScroll();
       } catch (err) {
         app.toast(err.message, true);
       } finally {

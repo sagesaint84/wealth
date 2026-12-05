@@ -205,7 +205,7 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
     """Exercise the production SW policy with the existing synthetic APIs."""
     call, evaluate, port = p0_chrome_preview
     origin = f'http://127.0.0.1:{port}'
-    cache_name = 'wealth-cache-v2.1.23-ui1'
+    cache_name = 'wealth-cache-v2.1.24-income-record-form1'
     sw_source = (dividend_preview.STATIC / 'sw.js').read_text(encoding='utf-8')
     assert f'const CACHE_NAME = "{cache_name}";' in sw_source
     call('Network.enable')
