@@ -7,6 +7,8 @@
     setupAutoAdvancingDateInput, getKstYearMonth, shiftYearMonth, parseYearMonth,
     getOwner, getUsername, getReadEpoch, getAccounts, invalidateStartupReads,
   }) {
+    // Preserve the injected API's standalone call convention.
+    const jsonRequestClient = { api: (endpoint, options) => api(endpoint, options) };
     const initialPeriod = getKstYearMonth();
     let currentLedgerYear = initialPeriod.year;
     let currentLedgerMonth = initialPeriod.month;
@@ -385,18 +387,10 @@
 
       try {
         if (txId) {
-          await api(`/api/ledger/transactions/${txId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/transactions/${txId}`, "PUT", payload);
           toast("내역이 수정되었습니다.");
         } else {
-          await api("/api/ledger/transactions", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/transactions", "POST", payload);
           toast("내역이 등록되었습니다.");
         }
         document.getElementById("ledgerTxDialog")?.close();
@@ -484,18 +478,10 @@
 
       try {
         if (cardId) {
-          await api(`/api/ledger/cards/${cardId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/cards/${cardId}`, "PUT", payload);
           toast("카드 정보가 수정되었습니다.");
         } else {
-          await api("/api/ledger/cards", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/cards", "POST", payload);
           toast("신규 카드가 등록되었습니다.");
         }
         resetLedgerCardForm();
@@ -549,11 +535,9 @@
       };
 
       try {
-        const res = await api(`/api/ledger/cards/${activePayTargetCard.id}/pay`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const res = await window.WealthOperationFeedback.requestJson(
+          jsonRequestClient, `/api/ledger/cards/${activePayTargetCard.id}/pay`, "POST", payload,
+        );
         toast(res.message || "카드대금 결제 및 정산이 완료되었습니다.");
         document.getElementById("ledgerCardPayDialog")?.close();
         await refreshLedgerCardsList();
@@ -659,18 +643,10 @@
 
       try {
         if (editId) {
-          await api(`/api/ledger/recurring/${editId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/recurring/${editId}`, "PUT", payload);
           toast(`[${name}] 고정지출 항목이 수정되었습니다.`);
         } else {
-          await api("/api/ledger/recurring", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/recurring", "POST", payload);
           toast(`[${name}] 고정지출 항목이 등록되었습니다.`);
         }
 
@@ -761,17 +737,13 @@
 
           if (dateVal && merchantVal && amountVal > 0) {
             try {
-              await api("/api/ledger/transactions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  date: dateVal.length === 8 ? `${dateVal.slice(0,4)}-${dateVal.slice(4,6)}-${dateVal.slice(6,8)}` : dateVal,
-                  type: isInc ? "income" : "expense",
-                  amount: amountVal,
-                  category: isInc ? "급여/상여" : "식비/외식",
-                  owner,
-                  merchant: merchantVal
-                })
+              await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/transactions", "POST", {
+                date: dateVal.length === 8 ? `${dateVal.slice(0,4)}-${dateVal.slice(4,6)}-${dateVal.slice(6,8)}` : dateVal,
+                type: isInc ? "income" : "expense",
+                amount: amountVal,
+                category: isInc ? "급여/상여" : "식비/외식",
+                owner,
+                merchant: merchantVal,
               });
               successCount++;
             } catch (e) {}

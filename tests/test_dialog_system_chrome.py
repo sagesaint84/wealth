@@ -1085,6 +1085,227 @@ try {
     assert evaluate(f'(async(mode)=>{{{scenario}}})({json.dumps(mode)})') is True
 
 
+@pytest.mark.parametrize('case', [
+    'transaction_add', 'transaction_edit', 'card_add', 'card_edit', 'card_payment',
+    'recurring_add', 'recurring_edit', 'text_import', 'family_add', 'family_rename',
+])
+def test_ledger_family_json_request_boundaries(chrome_preview, case):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    wait_for(evaluate, 'WealthStartup.canRead() && !loadAssetDataForUser.pending')
+    scenario = r'''
+'use strict';
+const owner='엄마', date='2024-10-09', accountId='synthetic-bank', accountName='합성 통장';
+const cardId='synthetic-card', recurringId='synthetic-recurring', oldName='가족 / A', newName='합성 가족';
+const card={id:cardId,card_company:'신한카드',card_name:'합성 카드',owner,payment_day:15,
+  linked_account_id:accountId,linked_account_name:accountName,memo:'합성 메모',unpaid_amount:12500};
+const recurring={id:recurringId,name:'합성 정기지출',amount:35000,day_of_month:9,category:'주거/통신',owner,
+  pay_method:'자동이체',linked_account_id:accountId,linked_account_name:'[합성은행] 합성통장 (엄마)',auto_deduct:true};
+const month={year:2024,month:10,owner,transactions:[],cards:[card],recurring:[recurring]};
+const transaction={date,type:'income',amount:12500,category:'기타수입',owner,merchant:'합성 거래',memo:'합성 메모'};
+const {id:ignoredCardId,unpaid_amount:ignoredUnpaid,...cardBody}=card;
+const {id:ignoredRecurringId,...recurringBody}=recurring;
+const configs={
+  transaction_add:['ledgerTxDialog','/api/ledger/transactions','POST','내역이 등록되었습니다.','저장 중 오류: ',['close','ledger','render','dashboard']],
+  transaction_edit:['ledgerTxDialog','/api/ledger/transactions/synthetic-tx','PUT','내역이 수정되었습니다.','저장 중 오류: ',['close','ledger','render']],
+  card_add:['ledgerCardsDialog','/api/ledger/cards','POST','신규 카드가 등록되었습니다.','카드 저장 오류: ',['cards','ledger','render']],
+  card_edit:['ledgerCardsDialog','/api/ledger/cards/synthetic-card','PUT','카드 정보가 수정되었습니다.','카드 저장 오류: ',['cards','ledger','render']],
+  card_payment:['ledgerCardPayDialog','/api/ledger/cards/synthetic-card/pay','POST','합성 API 응답','결제 처리 오류: ',['close','cards','ledger','render','dashboard']],
+  recurring_add:['ledgerRecurringDialog','/api/ledger/recurring','POST','[합성 정기지출] 고정지출 항목이 등록되었습니다.','고정지출 저장 오류: ',['ledger','render','dashboard','open']],
+  recurring_edit:['ledgerRecurringDialog','/api/ledger/recurring/synthetic-recurring','PUT','[합성 정기지출] 고정지출 항목이 수정되었습니다.','고정지출 저장 오류: ',['ledger','render','dashboard','open']],
+  text_import:['ledgerExcelDialog','/api/ledger/transactions','POST','1건의 거래 내역을 일괄 가져왔습니다.'],
+  family_add:['familyManagerDialog','/api/family-members','POST','합성 API 응답',null,[]],
+  family_rename:['familyManagerDialog','/api/family-members/'+encodeURIComponent(oldName),'PUT','합성 API 응답',null,['dashboard']],
+};
+const [dialogId,path,method,message,errorPrefix,after]=configs[testCase];
+const family=testCase.startsWith('family_'), importing=testCase==='text_import', editing=testCase.endsWith('_edit');
+const byId=id=>document.getElementById(id), dialog=byId(dialogId);
+const trace=[],writes=[],blocked=[];
+const original={fetch:window.fetch,alert:window.alert,feedback:window.WealthOperationFeedback,focus:document.activeElement,
+  close:Object.getOwnPropertyDescriptor(dialog,'close'),show:Object.getOwnPropertyDescriptor(dialog,'showModal'),
+  nativeClose:dialog.close,nativeShow:dialog.showModal};
+const formAttrs=[byId('ledgerTxForm'),byId('ledgerCardForm')].map(node=>[node,[...node.attributes].map(a=>[a.name,a.value])]);
+const controls=[...new Set([...dialog.querySelectorAll('input,select,textarea'),...document.querySelectorAll('select[name=owner]')])];
+const fields=controls.map(node=>[node,node.value,node.checked,[...node.childNodes]]);
+const panels=[...document.querySelectorAll('#familyMemberList,#topbarFamilyTabs,#recordsFamilyTabs,#heatmapFamilyTabs,'+
+  '#dividendFamilyTabs,#pnlFamilyTabs,#holdingsFamilyTabs,#familyTabs,#ledgerFamilyTabs,#ledgerCardsList,#ledgerRecurringList,'+
+  '#ledgerCardFormTitle,#ledgerCardFormCancelBtn,#ledgerPayCardName,#ledgerPayUnpaidAmount,#ledgerPayAccountName,'+
+  '#recurringFormTitle,#addRecurringBtn,#cancelRecurringEditBtn,#recAccountGroup')];
+const presentation=panels.map(node=>[node,[...node.childNodes],node.getAttribute('style')]);
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const json=(body,status=200)=>({ok:status===200,status,json:async()=>structuredClone(body)});
+const toast=(text,error=false)=>trace.push(['toast',text,error]);
+const loadDashboard=async()=>{trace.push('dashboard');
+  if(testCase==='family_rename')same([...byId('familyMemberList').querySelectorAll('input')].map(n=>n.value),[owner,newName],
+    'family list refreshed before dashboard');
+};
+const feedback={...original.feedback,requestJson(app,endpoint,verb,payload){
+  trace.push(['shared',endpoint,verb]);
+  return original.feedback.requestJson(app,endpoint,verb,payload);
+}};
+const previewApi=WealthApiClient.create({getStartup:()=>null,invalidateLedgerRead:()=>{}}).api;
+const scopedOptions=new WeakSet();
+function ledgerApi(endpoint,options={}){
+  same(this,undefined,'ledger API remains a standalone call');
+  scopedOptions.add(options);
+  return previewApi(endpoint,options);
+}
+const familyApp={currentOwner:owner,toast,loadDashboard,api(endpoint,options={}){
+  same(this===familyApp,true,'family API keeps app receiver');
+  scopedOptions.add(options);
+  return previewApi(endpoint,options);
+}};
+const members=()=>[...byId('familyMemberList').querySelectorAll('input')].map(n=>n.value);
+const controlState=()=>[...dialog.querySelectorAll('input,select,textarea')].map(n=>[n.value,n.checked]);
+let failed=false;
+try {
+  window.alert=text=>trace.push(['alert',text]);
+  window.WealthOperationFeedback=feedback;
+  dialog.close=function(...args){trace.push('close');return original.nativeClose.apply(this,args);};
+  dialog.showModal=function(...args){trace.push('open');return original.nativeShow.apply(this,args);};
+  window.fetch=async function(input,options={}){
+    const address=new URL(input instanceof Request?input.url:input,location.href);
+    const verb=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    const scoped=scopedOptions.has(options)&&address.origin===location.origin;
+    if(scoped&&address.pathname===path&&verb===method&&!address.search){
+      trace.push('write');writes.push({path:address.pathname,method:verb,contentType:new Headers(options.headers).get('Content-Type'),
+        credentials:options.credentials,body:JSON.parse(options.body)});
+      return (failed||(importing&&writes.length===2))?json({detail:'합성 오류'},503):json({message:'합성 API 응답',members:[owner,newName]});
+    }
+    if(scoped&&verb==='GET'){
+      if(address.pathname==='/api/ledger/cards'){
+        same(address.searchParams.get('owner'),owner,'card list owner');trace.push('cards');return json([card]);
+      }
+      if(address.pathname==='/api/ledger'){
+        same(['owner','year','month'].map(key=>address.searchParams.get(key)),[owner,'2024','10'],'ledger refresh scope');
+        trace.push('ledger');return json(month);
+      }
+      if(address.pathname==='/api/family-members')return json({members:[owner,oldName]});
+    }
+    if(address.origin!==location.origin||!['GET','HEAD'].includes(verb))blocked.push([verb,address.pathname]);
+    return json({detail:'Unexpected request blocked'},403);
+  };
+
+  // Use the real controllers and API client without sharing the live ledger's chart/read state.
+  const localWindow={addEventListener(){},WealthOperationFeedback:feedback,WealthLedgerData,WealthLedgerScreenController,
+    WealthLedgerTransactionsView,WealthLedgerCardsView,WealthLedgerRecurringView};
+  const ledger=family?null:WealthLedgerFeatureController.create({window:localWindow,document,$,html,number,api:ledgerApi,
+    toast,loadDashboard,setupAutoAdvancingDateInput(){},getKstYearMonth:()=>({year:2024,month:10}),
+    getOwner:()=>owner,getUsername:()=> 'DEMO',getReadEpoch:()=>0,
+    getAccounts:()=>({rawBankAccounts:[{id:accountId,owner,bank_name:'합성은행',product_name:'합성통장',balance:500000}]})});
+  ledger?.setData(structuredClone(month));
+  ledger?.setPeriodRenderer(data=>{ledger.setData(data);trace.push('render');});
+  const familyController=family?WealthFamilyFeatureController.create(familyApp):null;
+  function fillForm(id,entries){
+    const form=byId(id);
+    for(const [name,value] of Object.entries(entries))form.elements.namedItem(name).value=value;
+    return form;
+  }
+  function option(select,value,label,data={}){
+    const node=new Option(label,value);Object.assign(node.dataset,data);select.replaceChildren(node);
+  }
+  async function prepare(){
+    if(dialog.open)original.nativeClose.call(dialog);
+    if(family){
+      await familyController.publicActions.openFamilyManager();
+      if(testCase==='family_add'){
+        byId('newMemberName').value=` ${newName} `;
+        return [familyController.actions.addFamilyMember,[{name:newName}]];
+      }
+      const button=[...dialog.querySelectorAll('.family-rename-btn')].find(node=>node.dataset.name===oldName);
+      button.closest('.family-member-row').querySelector('input').value=` ${newName} `;
+      return [()=>familyController.actions.renameFamilyMember(button),[{name:newName}]];
+    }
+    const actions=ledger.actions;
+    if(testCase.startsWith('transaction_')){
+      const type=editing?'expense':'income', category=editing?'식비/외식':'기타수입';
+      option(byId('ledgerTxCategorySelect'),category,category);
+      option(byId('ledgerTxAccountSelect'),accountId,accountName,{name:accountName});
+      option(byId('ledgerTxCardSelect'),cardId,card.card_name,{name:card.card_name,company:card.card_company});
+      const form=fillForm('ledgerTxForm',{...transaction,type,category,pay_method_type:'credit_card'});
+      if(editing)form.dataset.txId='synthetic-tx';else delete form.dataset.txId;
+      form.dataset.newTxId='synthetic-new-tx';byId('ledgerInterestLink').checked=!editing;
+      dialog.showModal();
+      const cardLabel='[신한카드] 합성 카드';
+      return [actions.saveLedgerTransaction,[{...(editing?{}:{id:'synthetic-new-tx'}),mirror_to_dividend_interest:!editing,
+        date,type,amount:12500,category,owner,pay_method:editing?cardLabel:'입금 (합성 통장)',card_id:editing?cardId:'',
+        card_name:editing?cardLabel:'',is_card_payment:editing,account_id:editing?'':accountId,
+        account_name:editing?'':accountName,merchant:transaction.merchant,memo:transaction.memo}]];
+    }
+    if(testCase==='card_payment'){
+      actions.openLedgerCardPayModal(cardId);byId('ledgerPayDateInput').value=date;byId('ledgerPayAmountInput').value='12000';
+      return [actions.executeCardPayment,[{date,amount:12000,account_id:accountId,account_name:accountName}]];
+    }
+    if(testCase.startsWith('card_')){
+      option(byId('ledgerCardLinkedAccountSelect'),accountId,accountName,{name:accountName});
+      const {linked_account_name:displayName,...cardFields}=cardBody;
+      const form=fillForm('ledgerCardForm',cardFields);
+      if(editing)form.dataset.cardId=cardId;else delete form.dataset.cardId;
+      dialog.showModal();return [actions.saveLedgerCard,[cardBody]];
+    }
+    if(testCase.startsWith('recurring_')){
+      actions.openLedgerRecurringModal();
+      for(const [id,value] of Object.entries({recEditId:editing?recurringId:'',recName:recurring.name,recAmount:35000,
+        recDay:9,recCategory:'주거/통신',recOwner:owner,recPayMethod:'자동이체',recAccountSelect:accountId}))byId(id).value=value;
+      byId('recAutoDeduct').checked=true;return [actions.saveNewRecurringItem,[recurringBody]];
+    }
+    byId('ledgerImportOwner').value=owner;
+    byId('ledgerImportText').value='20241009 점심 -12500\n2024-10-09 급여입금 +21000\n무효';
+    dialog.showModal();
+    return [actions.processLedgerTextImport,[{date,type:'expense',amount:12500,category:'식비/외식',owner,merchant:'점심'},
+      {date,type:'income',amount:21000,category:'급여/상여',owner,merchant:'급여입금'}]];
+  }
+
+  for(failed of importing?[false]:[false,true]){
+    const [submit,bodies]=await prepare();
+    same(dialog.open,true,'dialog is open');
+    const before=controlState();
+    trace.length=0;writes.length=0;
+    await submit();
+    same(writes,bodies.map(body=>({path,method,contentType:'application/json',credentials:'include',body})),
+      'exact request and payload');
+    const started=bodies.flatMap(()=>[['shared',path,method],'write']);
+    if(failed){
+      const error=family?['toast','합성 오류',true]:['alert',errorPrefix+'합성 오류'];
+      same(trace,[...started,error],'failure skips close and refresh');
+      same([dialog.open,controlState()],[true,before],'failure keeps inputs');
+    }else{
+      same(trace,importing?[...started,'close',['toast',message,false],'ledger','render']:
+        [...started,['toast',message,false],...after],'success toast and refresh order');
+      same(dialog.open,!(importing||after.includes('close')),'success dialog state');
+      if(testCase.startsWith('card_')&&testCase!=='card_payment')same(byId('ledgerCardForm').elements.namedItem('card_name').value,'','card form reset');
+      if(testCase.startsWith('recurring_'))same(byId('recName').value,'','recurring form reset');
+      if(family)same(members(),[owner,newName],'family list updated');
+      if(testCase==='family_add')same(byId('newMemberName').value,'','add input reset');
+    }
+  }
+  same(blocked,[],'no unexpected write or external request');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.alert=original.alert;window.WealthOperationFeedback=original.feedback;
+  if(original.close)Object.defineProperty(dialog,'close',original.close);else delete dialog.close;
+  if(original.show)Object.defineProperty(dialog,'showModal',original.show);else delete dialog.showModal;
+  if(dialog.open)original.nativeClose.call(dialog);
+  for(const [node,children,style] of presentation){
+    node.replaceChildren(...children);
+    if(style===null)node.removeAttribute('style');else node.setAttribute('style',style);
+  }
+  for(const [node,value,checked,children] of fields){
+    if(node instanceof HTMLSelectElement)node.replaceChildren(...children);
+    node.value=value;
+    if(node instanceof HTMLInputElement)node.checked=checked;
+  }
+  for(const [form,attrs] of formAttrs){
+    for(const key of form.getAttributeNames())form.removeAttribute(key);
+    for(const [key,value] of attrs)form.setAttribute(key,value);
+  }
+  original.focus?.focus({preventScroll:true});
+}
+'''
+    assert evaluate(f'(async(testCase)=>{{{scenario}}})({json.dumps(case)})') is True
+
+
 @pytest.mark.parametrize('kind', ['pnl', 'dividend'])
 def test_income_bulk_clear_boundaries(chrome_preview, kind):
     _, evaluate = start(chrome_preview, 1280, GUARD)
