@@ -19,6 +19,27 @@
     };
   }
 
+  function buildAccountPayload({
+    broker, name, account_no, owner, account_type, isDeductible, income_level,
+    annual_deposit, isa_transfer_amount, isa_transfer_year, yearly_contributions, cash_krw, cash_usd,
+  }) {
+    return {
+      broker,
+      name,
+      account_no,
+      owner,
+      account_type,
+      tax_deductible: isDeductible,
+      income_level,
+      annual_deposit,
+      isa_transfer_amount,
+      isa_transfer_year,
+      yearly_contributions,
+      cash_krw,
+      cash_usd,
+    };
+  }
+
   function create(app, { getSecuritiesDialog }) {
     const editSaveGuard = window.WealthOperationFeedback.createSaveGuard(app);
 
@@ -159,21 +180,9 @@
         const res = await app.api(`/api/accounts/${accountId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            broker,
-            name,
-            account_no,
-            owner,
-            account_type,
-            tax_deductible: isDeductible,
-            income_level,
-            annual_deposit,
-            isa_transfer_amount,
-            isa_transfer_year,
-            yearly_contributions,
-            cash_krw,
-            cash_usd
-          })
+          body: JSON.stringify(buildAccountPayload({
+            ...fields, broker, name, owner, annual_deposit, yearly_contributions,
+          }))
         });
 
         if (account_type === "pension_savings" || account_type === "irp") {
@@ -198,10 +207,8 @@
       if (newSaveGuard.pending) return;
       const form = document.getElementById("accountAddForm");
       if (!form) return;
-      const {
-        broker, name: account_name, account_no, owner, account_type, isDeductible, income_level,
-        annual_deposit, isa_transfer_amount, isa_transfer_year, cash_krw, cash_usd,
-      } = readAccountFormFields(form, { nameField: "account_name", defaultOwner: "모두" });
+      const fields = readAccountFormFields(form, { nameField: "account_name", defaultOwner: "모두" });
+      const { broker, name: account_name, account_type, isDeductible, income_level, annual_deposit } = fields;
 
       if (!broker || !account_name) {
         alert("증권사와 계좌 이름을 모두 입력해 주세요.");
@@ -212,30 +219,17 @@
       newSaveGuard.start(saveBtn);
 
       try {
+        const yearly_contributions = (annual_deposit > 0 && (account_type === 'pension_savings' || account_type === 'irp')) ? [{
+          year: "2026",
+          deposit: annual_deposit,
+          is_deductible: isDeductible,
+          income_level: income_level
+        }] : [];
+        const { broker: payloadBroker, ...payload } = buildAccountPayload({ ...fields, yearly_contributions });
         const res = await app.api("/api/accounts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            broker,
-            account_name,
-            name: account_name,
-            account_no,
-            owner,
-            account_type,
-            tax_deductible: isDeductible,
-            income_level,
-            annual_deposit,
-            isa_transfer_amount,
-            isa_transfer_year,
-            yearly_contributions: (annual_deposit > 0 && (account_type === 'pension_savings' || account_type === 'irp')) ? [{
-              year: "2026",
-              deposit: annual_deposit,
-              is_deductible: isDeductible,
-              income_level: income_level
-            }] : [],
-            cash_krw,
-            cash_usd
-          })
+          body: JSON.stringify({ broker: payloadBroker, account_name, ...payload })
         });
         document.getElementById("accountAddDialog")?.close();
         form.reset();
