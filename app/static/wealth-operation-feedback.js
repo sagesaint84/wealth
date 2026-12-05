@@ -55,13 +55,17 @@
     app.toast(error.message || fallback, true);
   }
 
+  function requestJson(app, endpoint, method, payload) {
+    return app.api(endpoint, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  }
+
   async function saveJsonForm(app, payload, { endpoint, dialogId, successMessage, errorFallback }) {
     try {
-      await app.api(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      await requestJson(app, endpoint, "POST", payload);
       await finishFormSave(app, dialogId, successMessage);
     } catch (error) {
       reportFormSaveError(app, error, errorFallback);
@@ -124,6 +128,6 @@
 
   window.WealthOperationFeedback = Object.freeze({
     createSaveGuard, create, renderEmpty, setButtonPending,
-    finishFormSave, reportFormSaveError, saveJsonForm, confirmAndDelete,
+    finishFormSave, reportFormSaveError, requestJson, saveJsonForm, confirmAndDelete,
   });
 })();

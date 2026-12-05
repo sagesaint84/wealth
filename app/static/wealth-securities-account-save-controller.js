@@ -166,13 +166,11 @@
         document.getElementById("accountEditDialog")?.close();
 
         // 4. 서버 PUT API 전송
-        const res = await app.api(`/api/accounts/${accountId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildAccountPayload({
+        await window.WealthOperationFeedback.requestJson(
+          app, `/api/accounts/${accountId}`, "PUT", buildAccountPayload({
             ...fields, broker, name, owner, annual_deposit, yearly_contributions,
-          }))
-        });
+          }),
+        );
 
         if (account_type === "pension_savings" || account_type === "irp") {
           app.toast(`[${name}] ${isDeductible ? '🎯 세액공제 신청' : '🌿 세액공제 제외(비공제)'} (납입 ₩${app.number(annual_deposit, 0)}) 저장되었습니다.`);
@@ -215,10 +213,8 @@
           income_level: income_level
         }] : [];
         const { broker: payloadBroker, ...payload } = buildAccountPayload({ ...fields, yearly_contributions });
-        const res = await app.api("/api/accounts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ broker: payloadBroker, account_name, ...payload })
+        await window.WealthOperationFeedback.requestJson(app, "/api/accounts", "POST", {
+          broker: payloadBroker, account_name, ...payload,
         });
         document.getElementById("accountAddDialog")?.close();
         form.reset();
