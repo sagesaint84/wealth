@@ -697,3 +697,126 @@ try {
 }
 '''
     assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True
+
+
+@pytest.mark.parametrize('kind', ['pnl', 'dividend'])
+def test_income_bulk_clear_boundaries(chrome_preview, kind):
+    _, evaluate = start(chrome_preview, 1280, GUARD)
+    evaluate(f"location.hash={json.dumps(kind)}")
+    panel = 'realizedPnlPanel' if kind == 'pnl' else 'dividendPanel'
+    wait_for(evaluate, f"document.querySelector('.wealth-workspace').dataset.incomeTab === {json.dumps(kind)}"
+                       f" && WealthStartup.visible({json.dumps(panel)})"
+                       " && !loadAssetDataForUser.pending && !setIncomeTab.pendingTarget")
+    scenario = r'''
+const pnl=kind==='pnl', owner='합성 가족', year='2024', month=4, tradeType='ipo';
+const base=pnl?'/api/realized-pnl':'/api/actual-dividends', endpoint=base+'/clear';
+const subject=pnl?'매도 실현손익':'실제 배당금';
+const confirmation=`정말로 모든 ${subject} 기록을 일괄 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.`;
+const success='합성 일괄 삭제 완료', failure='합성 일괄 삭제 실패';
+const button=document.getElementById(pnl?'clearAllPnlBtn':'clearAllDividendBtn');
+// The broker filter captures the PnL button separately. Invoke the shared-controller action under test.
+const clear=pnl?incomeFeature.actions.clearPnl:()=>button.click();
+const other=document.getElementById(pnl?'clearAllDividendBtn':'clearAllPnlBtn');
+const toastNode=document.getElementById('toast'), toastState=()=>[toastNode.textContent,toastNode.classList.contains('error')];
+const state=incomeFeature.legacyState, yearSelect=document.getElementById('pnlYearSelect');
+const selection=()=>[currentOwner,state.selectedPnlYear,state.selectedPnlMonth,state.currentPnlTradeType,
+  state.selectedDividendYear,state.selectedDividendMonth];
+const original={fetch:window.fetch,confirm:window.confirm,dashboard:window.loadDashboard,
+  overview:window.updateOverviewCardsAllTime,clearDetail:WealthUnifiedTimeseries.clearDetail,
+  renderPnl:window.renderRealizedPnl,dividend:window.loadActualDividends,pnlData:state.pnlData,
+  selection:selection(),yearChildren:[...yearSelect.childNodes],yearValue:yearSelect.value,
+  label:button.getAttribute('data-label'),toastText:toastNode.textContent,toastClass:toastNode.className};
+const busy=control=>[control.disabled,control.getAttribute('aria-busy'),control.textContent];
+const idle=busy(button), otherIdle=busy(other), trace=[],blocked=[];
+let approved=false, respond;
+const incomeView=()=>trace.push(['event',...busy(button)]);
+const same=(actual,expected,label)=>{
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(label+': '+JSON.stringify(actual));
+};
+const frame=()=>new Promise(requestAnimationFrame);
+const json=(body,status=200)=>({ok:status===200,status,json:async()=>body});
+try {
+  currentOwner=owner;
+  state.selectedPnlYear=year;state.selectedPnlMonth=month;state.currentPnlTradeType=tradeType;
+  state.selectedDividendYear=year;state.selectedDividendMonth=month;
+  const expectedSelection=[owner,year,month,tradeType,year,month];
+  window.confirm=message=>{trace.push(['confirm',message]);return approved;};
+  window.fetch=function(input,options={}){
+    const url=new URL(input instanceof Request?input.url:input,location.href);
+    const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(url.origin===location.origin&&method==='POST'&&url.pathname===endpoint&&!url.search){
+      trace.push([method,url.pathname,options.body??null]);
+      return new Promise(resolve=>{respond=resolve;});
+    }
+    if(url.origin!==location.origin||!['GET','HEAD'].includes(method)){
+      blocked.push([method,url.pathname]);
+      return Promise.resolve(json({detail:'Read-only synthetic preview'},403));
+    }
+    // The Unified chart also reads all years independently of the selected-year reload.
+    if(pnl&&method==='GET'&&url.pathname===base&&url.searchParams.get('owner')===owner&&
+       url.searchParams.get('year')!=='all'){
+      trace.push(['reload',url.searchParams.get('owner'),url.searchParams.get('year'),url.searchParams.get('trade_type')]);
+      return Promise.resolve(json({records:[],available_years:[year],bulkClearProbe:true}));
+    }
+    return original.fetch.apply(this,arguments);
+  };
+  WealthUnifiedTimeseries.clearDetail=(key,options)=>{
+    trace.push(['detail',key,options?.render,...toastState()]);
+    original.clearDetail(key,options);
+  };
+  window.renderRealizedPnl=data=>{
+    if(!data?.bulkClearProbe)original.renderPnl(data);
+  };
+  window.loadActualDividends=async (scope, selectedYear,...args)=>{
+    if(scope!==owner)return original.dividend(scope,selectedYear,...args);
+    trace.push(['reload',scope,selectedYear]);
+  };
+  window.loadDashboard=async()=>{trace.push(['dashboard']);};
+  window.updateOverviewCardsAllTime=async scope=>{trace.push(['overview',scope]);};
+  window.addEventListener('wealth:income-view',incomeView);
+
+  const confirmOnly=[['confirm',confirmation]], request=[...confirmOnly,['POST',endpoint,null]];
+  const pending=[true,'true','처리 중…'];
+  const beforeCancel=toastState();
+  clear();
+  await frame();
+  same(trace,confirmOnly,'cancel');
+  same([busy(button),toastState(),selection()],[idle,beforeCancel,expectedSelection],'cancel state');
+
+  approved=true;trace.length=0;
+  clear();
+  same(trace,request,'approved POST');
+  same([busy(button),busy(other)],[pending,otherIdle],'only active button becomes busy');
+  respond(json({message:success}));
+  await frame();
+  const reload=pnl?['reload',owner,year,tradeType]:['reload',owner,year];
+  same(trace,[...request,['detail',kind,false,success,false],reload,['dashboard'],['overview',owner],
+    ['event',...pending]],'success and refresh order');
+  same([busy(button),busy(other),toastState(),selection()],
+    [idle,otherIdle,[success,false],expectedSelection],'success restores busy and preserves selection');
+
+  trace.length=0;
+  clear();
+  same(trace,request,'failure POST');
+  same(busy(button),pending,'busy before failure response');
+  respond(json({detail:failure},503));
+  await frame();
+  same(trace,request,'failure skips refresh');
+  same([busy(button),busy(other),toastState(),selection()],
+    [idle,otherIdle,[failure,true],expectedSelection],'failure restores busy and preserves selection');
+  same(blocked,[],'unexpected writes');
+  return true;
+} finally {
+  window.fetch=original.fetch;window.confirm=original.confirm;window.loadDashboard=original.dashboard;
+  window.updateOverviewCardsAllTime=original.overview;WealthUnifiedTimeseries.clearDetail=original.clearDetail;
+  window.renderRealizedPnl=original.renderPnl;window.loadActualDividends=original.dividend;
+  window.removeEventListener('wealth:income-view',incomeView);
+  [currentOwner,state.selectedPnlYear,state.selectedPnlMonth,state.currentPnlTradeType,
+    state.selectedDividendYear,state.selectedDividendMonth]=original.selection;
+  state.pnlData=original.pnlData;
+  if(pnl){yearSelect.replaceChildren(...original.yearChildren);yearSelect.value=original.yearValue;}
+  if(original.label===null)button.removeAttribute('data-label');else button.setAttribute('data-label',original.label);
+  toastNode.textContent=original.toastText;toastNode.className=original.toastClass;
+}
+'''
+    assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') is True
