@@ -107,6 +107,55 @@
     }
   }
 
+  function prepareHoldingRows(holdings, { search, sortField, sortOrder }) {
+    const query = search.trim().toLowerCase();
+    const rows = holdings.filter((item) => {
+      const assetClass = classifyHolding(item);
+      return [item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" ").toLowerCase().includes(query);
+    });
+
+    const groups = new Map();
+    rows.forEach((item) => {
+      const key = `${item.code}|${item.currency}|${item.name}`;
+      const group = groups.get(key) || {
+        ...item,
+        quantity: 0,
+        market_value_krw: 0,
+        cost_value_krw: 0,
+        profit_krw: 0,
+        day_change_rate: item.day_change_rate || 0,
+        sector: item.sector || '기타',
+        items: [],
+      };
+      group.quantity += Number(item.quantity || 0);
+      group.market_value_krw += Number(item.market_value_krw || 0);
+      group.cost_value_krw += Number(item.cost_value_krw || 0);
+      group.profit_krw += Number(item.profit_krw || 0);
+      group.items.push(item);
+      groups.set(key, group);
+    });
+
+    const sorted = [...groups.values()].map(item => {
+      const rate = item.cost_value_krw ? (item.profit_krw / item.cost_value_krw) * 100 : 0;
+      return { ...item, return_rate: rate };
+    });
+
+    sorted.sort((a, b) => {
+      let valA = a[sortField];
+      let valB = b[sortField];
+
+      if (sortField === 'name' || sortField === 'sector' || sortField === 'account') {
+        valA = String(valA || '').toLowerCase();
+        valB = String(valB || '').toLowerCase();
+        return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      valA = Number(valA || 0);
+      valB = Number(valB || 0);
+      return sortOrder === 'asc' ? valA - valB : valB - valA;
+    });
+    return sorted;
+  }
+
   function computeFilteredClassifications(holdings, accounts, fxRates, owner = '모두', rawData = null, inputs = {}) {
     const usdKrw = (fxRates || {})['USD'] || 1385;
     const groups = {};
@@ -665,7 +714,7 @@
 
   window.WealthDashboardOwnerModel = Object.freeze({
     selectOwnedAccounts, selectAccountsAndHoldings,
-    computeFilteredSummary, classifyHolding, computeFilteredClassifications,
+    computeFilteredSummary, classifyHolding, prepareHoldingRows, computeFilteredClassifications,
     computeFilteredSectors, computeFilteredCurrencySummary, computeFilteredDayChange,
     calculateDashboardDebt, finiteRealizedPnlNumber, summarizeRealizedPnlRows, buildRealizedPnlDisplaySummary,
     buildOwnerDashboard, buildDashboardSummary,
