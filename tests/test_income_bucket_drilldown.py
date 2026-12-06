@@ -284,13 +284,16 @@ SCENARIOS = {
         [modes.YEAR,'2025','2025년',['P2025'],['D2025']]]){
         for(const [kind,expected] of [['pnl',pnlNames],['dividend',divNames]]){
           await render(kind,mode);check(u.getDetail(kind)===null,'no selection null');await select(kind,key);
+          if(kind==='pnl')eq(document.getElementById('pnlYearSelect').value,mode===modes.YEAR?key:ui[2],'PnL dropdown follows only annual drilldowns');
           eq(names(kind),expected,'exact week/year');check(detail(kind).textContent.includes(heading)&&!detail(kind).textContent.includes('NaN'),'mode heading');
           check(target(kind,key).getAttribute('aria-label').includes(heading),'accessible heading');
           const sort=detail(kind).querySelector(kind==='pnl'?'[data-pnl-sort="name"]':'[data-div-sort="name"]');
           check(sort,'sort control');sort.click();eq(names(kind),expected,'sort retains exact rows');check(u.getDetail(kind).key===key,'sort retains key');
           await (kind==='pnl'?u.renderPnl():u.renderDividend());check(u.getDetail(kind).key===key,'rerender retains key');
+          if(kind==='pnl')eq(document.getElementById('pnlYearSelect').value,mode===modes.YEAR?key:ui[2],'PnL dropdown survives chart rerender');
           u.clearDetail(kind);check(u.getDetail(kind)===null&&!host(kind).querySelector('.is-selected'),'clear markers');
           eq(names(kind),kind==='pnl'?['P2026','P7a','P7b','P8']:['D2026','D7a','D7b','D8','I7','I8'],'legacy restored');
+          if(kind==='pnl')eq(document.getElementById('pnlYearSelect').value,ui[2],'PnL dropdown restored on dismissal');
         }
       }
       eq([selectedPnlYear,selectedPnlMonth,selectedDividendYear,selectedDividendMonth],before,'legacy vars untouched');

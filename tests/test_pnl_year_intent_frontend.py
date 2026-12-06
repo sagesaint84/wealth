@@ -17,7 +17,7 @@ class PnlYearIntentFrontendTests(unittest.TestCase):
 
     def test_loader_registers_pnl_year_intent_after_shared_period_filter(self) -> None:
         self.assertIn("wealthPnlYearIntentScript", self.loader_js)
-        self.assertIn("/static/wealth-pnl-year-intent.js?v=10.6f2", self.loader_js)
+        self.assertIn("/static/wealth-pnl-year-intent.js?v=2.1.24-pnl-year-sync1", self.loader_js)
         self.assertLess(
             self.loader_js.index("wealthIncomePeriodBrokerFilterScript"),
             self.loader_js.index("wealthPnlYearIntentScript"),
