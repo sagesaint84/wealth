@@ -410,10 +410,7 @@
         const result = await res.json();
         closeKisImportModal();
 
-        kisRealizedState.selectedIndices.forEach(idx => {
-          kisRealizedState.importedIndices.add(idx);
-        });
-        kisRealizedState.selectedIndices.clear();
+        brokerRealizedFeedController.markSelectedRowsImported(kisRealizedState);
         kisRealizedState.previewTicket = null;
 
         renderKisFeedTable(kisRealizedState.rows, kisRealizedState.fetchedMarket, 'ok');
@@ -445,22 +442,11 @@
 
 
 
-      document.getElementById('kisSelectAll')?.addEventListener('change', (e) => {
-        const checked = e.target.checked;
-        if (kisRealizedState.rows) {
-          kisRealizedState.rows.forEach((_, idx) => {
-            if (!kisRealizedState.importedIndices.has(idx)) {
-              if (checked) {
-                kisRealizedState.selectedIndices.add(idx);
-              } else {
-                kisRealizedState.selectedIndices.delete(idx);
-              }
-            }
-          });
-          renderKisFeedTable(kisRealizedState.rows, kisRealizedState.fetchedMarket, 'ok');
-          updateKisSelectionUI();
-        }
-      });
+      kisScreenController.bindSelectAll(
+        'kisSelectAll',
+        () => renderKisFeedTable(kisRealizedState.rows, kisRealizedState.fetchedMarket, 'ok'),
+        updateKisSelectionUI,
+      );
 
       document.getElementById('kisDestinationAccount')?.addEventListener('change', (e) => {
         const key = kisRealizedState.sourceAccountKey;

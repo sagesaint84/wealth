@@ -152,7 +152,10 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
             self.assertIn(label, UI)
 
     def test_each_provider_sends_common_metadata_without_rebuilding_row(self) -> None:
-        self.assertIn("brokerImportSelectedItem(tossWtsState, idx)", broker_function(FEATURE, "openWtsImportPreview"))
+        for caller in ("openWtsImportPreview", "commitWtsImport"):
+            with self.subTest(caller=caller):
+                self.assertIn("selectedImportItems(tossWtsState, brokerImportSelectedItem)",
+                              broker_function(FEATURE, caller))
         for prefix, state in (("kis", "kisRealizedState"), ("nh", "nhRealizedState"),
                               ("kiwoom", "kiwoomRealizedState"), ("kb", "kbRealizedState")):
             with self.subTest(state=state):

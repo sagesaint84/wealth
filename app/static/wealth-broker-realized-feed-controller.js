@@ -59,6 +59,11 @@
         .filter(Boolean);
     }
 
+    function markSelectedRowsImported(state) {
+      state.selectedIndices.forEach(index => state.importedIndices.add(index));
+      state.selectedIndices.clear();
+    }
+
     function clearImportPreview(state) {
       state.preview = null;
       state.previewTicket = null;
@@ -164,8 +169,7 @@
         const res = await request(accountId);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw data;
-        state.selectedIndices.forEach(index => state.importedIndices.add(index));
-        state.selectedIndices.clear();
+        markSelectedRowsImported(state);
         state.previewTicket = null;
         closeModal();
         renderFeedTable();
@@ -182,7 +186,7 @@
     }
 
     return Object.freeze({
-      applySuccessfulFeed, selectedImportItems, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
+      applySuccessfulFeed, selectedImportItems, markSelectedRowsImported, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
       mappedDestinationAccountId, previewOpenApiImport, commitOpenApiImport,
     });
   }
