@@ -149,8 +149,8 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 sandbox.WealthBrokerRealizedScreenController = {
-  create: () => ({
-    renderLoading() {},
+  create: ({ state }) => ({
+    setLoading(loading) { state.loading = loading; },
     showMessage: (message, type) => { sandbox.message = { message, type }; },
     hideMessage: () => { sandbox.message = { hidden: true }; },
     renderFeedTable: rows => {

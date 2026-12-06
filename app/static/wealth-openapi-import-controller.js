@@ -139,6 +139,12 @@
       populateDestinationAccounts: populateNhDestinationAccounts, updateCommitButton: updateNhCommitButton,
     });
 
+    const {
+      showMessage: showNhMessage,
+      hideMessage: hideNhMessage,
+      setLoading: setNhLoading,
+    } = nhScreenController;
+
     const nhMappedImport = createMappedImport({
       state: nhRealizedState, providerName: 'NH',
       previewUrl: '/api/nh/realized-feed/import-preview',
@@ -152,16 +158,6 @@
       updateSelectionUI: updateNhSelectionUI, errorText: nhSafeError,
     });
 
-    function showNhMessage(message, type = 'info') {
-      return nhScreenController.showMessage(message, type);
-    }
-    function hideNhMessage() {
-      return nhScreenController.hideMessage();
-    }
-    function setNhLoading(loading) {
-      nhRealizedState.loading = loading;
-      nhScreenController.renderLoading(loading);
-    }
     function nhSafeError(error, fallback) { return brokerUI.brokerErrorText(error, fallback); }
     function nhSelectedItems() {
       return brokerRealizedFeedController.selectedImportItems(nhRealizedState, brokerImportSelectedItem);
@@ -241,6 +237,12 @@
       populateDestinationAccounts: populateKiwoomDestinationAccounts, updateCommitButton: updateKiwoomCommitButton,
     });
 
+    const {
+      showMessage: showKiwoomMessage,
+      hideMessage: hideKiwoomMessage,
+      setLoading: setKiwoomLoading,
+    } = kiwoomScreenController;
+
     const kiwoomMappedImport = createMappedImport({
       state: kiwoomRealizedState, providerName: '키움',
       previewUrl: '/api/kiwoom/realized-feed/import-preview',
@@ -255,16 +257,6 @@
       reportMappingResult: true,
     });
 
-    function showKiwoomMessage(message, type = 'info') {
-      return kiwoomScreenController.showMessage(message, type);
-    }
-    function hideKiwoomMessage() {
-      return kiwoomScreenController.hideMessage();
-    }
-    function setKiwoomLoading(loading) {
-      kiwoomRealizedState.loading = loading;
-      kiwoomScreenController.renderLoading(loading);
-    }
     function kiwoomSafeError(error, fallback) { return brokerUI.brokerErrorText(error, fallback); }
     function kiwoomSelectedItems() {
       return brokerRealizedFeedController.selectedImportItems(kiwoomRealizedState, brokerImportSelectedItem);
@@ -337,7 +329,7 @@
     function initKiwoomRealizedUI() {
       kiwoomScreenController.bindImportEvents({
         confirmButtonId: 'btnKiwoomConfirmCommit', closeButtonId: 'btnKiwoomModalClose', cancelButtonId: 'btnKiwoomModalCancel',
-        setLoading: setKiwoomLoading, openPreview: openKiwoomImportPreview, closeModal: closeKiwoomImportModal,
+        openPreview: openKiwoomImportPreview, closeModal: closeKiwoomImportModal,
         updateCommitButton: updateKiwoomCommitButton, commit: commitKiwoomImport,
         sourceAccountChanged: key => {
           kiwoomRealizedState.sourceAccountKey = key;
@@ -361,6 +353,12 @@
       populateDestinationAccounts: populateKbDestinationAccounts, updateCommitButton: updateKbCommitButton,
     });
 
+    const {
+      showMessage: showKbMessage,
+      hideMessage: hideKbMessage,
+      setLoading: setKbLoading,
+    } = kbScreenController;
+
     const kbMappedImport = createMappedImport({
       state: kbRealizedState, providerName: 'KB',
       previewUrl: '/api/kb/realized-feed/import-preview',
@@ -375,16 +373,6 @@
       reportMappingResult: true,
     });
 
-    function showKbMessage(message, type = 'info') {
-      return kbScreenController.showMessage(message, type);
-    }
-    function hideKbMessage() {
-      return kbScreenController.hideMessage();
-    }
-    function setKbLoading(loading) {
-      kbRealizedState.loading = loading;
-      kbScreenController.renderLoading(loading);
-    }
     function kbSafeError(error, fallback) { return brokerUI.brokerErrorText(error, fallback); }
     function kbSelectedItems() {
       return brokerRealizedFeedController.selectedImportItems(kbRealizedState, brokerImportSelectedItem);
@@ -460,7 +448,7 @@
     function initKbRealizedUI() {
       kbScreenController.bindImportEvents({
         confirmButtonId: 'btnKbConfirmCommit', closeButtonId: 'btnKbModalClose', cancelButtonId: 'btnKbModalCancel',
-        setLoading: setKbLoading, openPreview: openKbImportPreview, closeModal: closeKbImportModal,
+        openPreview: openKbImportPreview, closeModal: closeKbImportModal,
         updateCommitButton: updateKbCommitButton, commit: commitKbImport,
         sourceAccountChanged: key => {
           kbRealizedState.sourceAccountKey = key;
@@ -480,7 +468,7 @@
     function initNhRealizedUI() {
       nhScreenController.bindImportEvents({
         confirmButtonId: 'btnNhConfirmCommit', closeButtonId: 'btnNhModalClose', cancelButtonId: 'btnNhModalCancel',
-        setLoading: setNhLoading, openPreview: openNhImportPreview, closeModal: closeNhImportModal,
+        openPreview: openNhImportPreview, closeModal: closeNhImportModal,
         updateCommitButton: updateNhCommitButton, commit: commitNhImport,
         sourceAccountChanged: key => {
           const mappedId = brokerRealizedFeedController.mappedDestinationAccountId(nhRealizedState, key);

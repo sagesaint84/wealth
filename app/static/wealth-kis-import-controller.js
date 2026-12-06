@@ -54,21 +54,14 @@
       },
     });
 
-    function showKisMessage(msg, type = 'info') {
-      return kisScreenController.showMessage(msg, type);
-    }
-
-    function hideKisMessage() {
-      kisScreenController.hideMessage();
-    }
+    const {
+      showMessage: showKisMessage,
+      hideMessage: hideKisMessage,
+      setLoading: setKisLoading,
+    } = kisScreenController;
 
     function updateKisStatusUI(text, stateClass) {
       brokerUI.renderBrokerState('kis', stateClass, text);
-    }
-
-    function setKisLoading(isLoading) {
-      kisRealizedState.loading = isLoading;
-      kisScreenController.renderLoading(isLoading);
     }
 
     function checkKisFormStale() {

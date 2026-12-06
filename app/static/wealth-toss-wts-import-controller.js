@@ -45,13 +45,11 @@
       },
     });
 
-    function showTossWtsMessage(msg, type = 'info') {
-      return tossWtsScreenController.showMessage(msg, type);
-    }
-
-    function hideTossWtsMessage() {
-      tossWtsScreenController.hideMessage();
-    }
+    const {
+      showMessage: showTossWtsMessage,
+      hideMessage: hideTossWtsMessage,
+      setLoading: setTossWtsLoading,
+    } = tossWtsScreenController;
 
     function clearTossWtsFetchLoadingRow(message = '조회에 실패했습니다. 조건을 확인한 뒤 다시 시도하세요.') {
       const tbody = document.getElementById('tossWtsTableBody');
@@ -62,11 +60,6 @@
     function updateTossWtsStatusUI(text, stateClass) {
       const semantic = stateClass === 'confirmed' ? 'ready' : stateClass === 'ready' || stateClass === 'action_required' ? 'action_required' : 'error';
       brokerUI.renderBrokerState('toss', semantic, text);
-    }
-
-    function setTossWtsLoading(isLoading) {
-      tossWtsState.loading = isLoading;
-      tossWtsScreenController.renderLoading(isLoading);
     }
 
     function checkTossWtsFormStale() {
