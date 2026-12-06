@@ -89,7 +89,10 @@
   } = window.WealthTimeseriesPresentation.create({
     core, MODE_ORDER, MODE_LABEL, modes,
     getOwner: currentOwnerValue,
-    markSelection: kind => markSelection(kind),
+    markSelection(kind) {
+      markSelection(kind);
+      if (kind === 'pnl') window.syncPnlYearSelect?.();
+    },
     drilldown: {
       pnl: {
         filters: () => [activeBroker('pnlBrokerFilter'), activePnlTradeType()],
@@ -579,6 +582,7 @@
     dividendPreparations.clear();
     committedDividend = null;
     resetDetail('pnl');
+    window.syncPnlYearSelect?.(null);
     resetDetail('dividend');
     flow.nextRender('pnl');
     flow.nextRender('dividend');

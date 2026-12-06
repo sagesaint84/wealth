@@ -27,6 +27,25 @@
 
     function syncPnlMonthNavUI() {
       syncIncomeMonthNavUI('pnl', selectedPnlYear, selectedPnlMonth);
+      syncPnlYearSelect();
+    }
+
+    function syncPnlYearSelect(bucketDetail = window.WealthUnifiedTimeseries?.getDetail?.('pnl')) {
+      const select = document.getElementById("pnlYearSelect");
+      if (!select) return;
+
+      // An annual drilldown projects its year onto the control without changing the request scope.
+      const bucketYear = bucketDetail?.mode === '1Y' ? String(bucketDetail.key) : null;
+      const year = bucketYear || String(selectedPnlYear || 'all');
+      if (select.value === year) return;
+      if (!Array.from(select.options).some(option => option.value === year)) {
+        if (!bucketYear) {
+          select.selectedIndex = 0;
+          return;
+        }
+        select.add(new Option(year + '년', year), select.options[select.options.length - 1] || null);
+      }
+      select.value = year;
     }
 
     function setSelectedPnlPeriod(year, month) {
@@ -68,15 +87,12 @@
     function updatePnlYearOptions(years) {
       const sel = document.getElementById("pnlYearSelect");
       if (!sel) return;
-      const currentVal = selectedPnlYear;
       const allYears = Array.from(new Set([new Date().getFullYear().toString(), ...years])).sort().reverse();
 
       const opts = allYears.map(y => `<option value="${y}">${y}년</option>`);
       opts.push('<option value="all">전체 기간</option>');
       sel.innerHTML = opts.join('');
-      if (allYears.includes(currentVal) || currentVal === 'all') {
-        sel.value = currentVal;
-      }
+      syncPnlYearSelect();
     }
 
     function renderRealizedPnl(data) {
@@ -263,6 +279,7 @@
       if (bucketDetail) month = bucketDetail.key;
       const container = app.$("#pnlMonthlyDetail");
       if (!container || (!pnlData && !bucketDetail)) return;
+      syncPnlYearSelect(bucketDetail);
 
       const allRecords = bucketDetail?.items || pnlData.records || [];
       const records = allRecords.filter(r => {
@@ -819,8 +836,10 @@
     function bindPnlYearSelect() {
       // 실현손익 연도 셀렉트 변경 이벤트
       document.getElementById("pnlYearSelect")?.addEventListener("change", (e) => {
+        const year = e.target.value;
         window.WealthUnifiedTimeseries?.clearDetail('pnl', {render:false});
-        selectedPnlYear = e.target.value;
+        selectedPnlYear = year;
+        syncPnlYearSelect(null);
         selectedPnlMonth = null;
         loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType);
       });
@@ -829,6 +848,7 @@
     return {
       publicActions: {
         syncPnlMonthNavUI,
+        syncPnlYearSelect,
         loadRealizedPnl,
         updatePnlYearOptions,
         renderRealizedPnl,

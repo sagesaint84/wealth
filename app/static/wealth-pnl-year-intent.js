@@ -19,20 +19,19 @@
 
     const textEl = document.getElementById('pnlCurrentMonthText');
     const pickerEl = document.getElementById('pnlMonthPicker');
-    const selectEl = document.getElementById('pnlYearSelect');
     const year = String(selectedPnlYear || 'all');
 
     if (year === 'all') {
       if (textEl) textEl.textContent = '전체 기간';
       if (pickerEl) pickerEl.value = '';
-      if (selectEl && selectEl.value !== 'all') selectEl.value = 'all';
+      window.syncPnlYearSelect?.();
       return;
     }
 
     if (typeof selectedPnlMonth !== 'undefined' && selectedPnlMonth === null) {
       if (textEl) textEl.textContent = period.scopeLabel(year, null);
       if (pickerEl) pickerEl.value = '';
-      if (selectEl && selectEl.value !== year) selectEl.value = year;
+      window.syncPnlYearSelect?.();
       return;
     }
 
