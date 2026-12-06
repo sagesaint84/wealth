@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
-  function create({ period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions }) {
+  function create({
+    period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions, filterNewestRecords,
+  }) {
     const text = period.text;
 
     let selectedBroker = 'all';
@@ -50,8 +52,7 @@
       const scope = key === 'month'
         ? { year: 'all', month: value }
         : { year: String(value), month: null };
-      const items = period.filterRecords(records, scope)
-        .sort((a, b) => text(b?.date).localeCompare(text(a?.date)));
+      const items = filterNewestRecords(records, scope);
 
       let total = 0;
       let wins = 0;

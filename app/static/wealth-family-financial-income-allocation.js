@@ -162,10 +162,10 @@
     try {
       await loadScriptOnce('wealthPeriodFilterCoreScript', '/static/wealth-period-filter-core.js?v=10.6f1');
       await Promise.all([
-        loadScriptOnce('wealthDividendPeriodBrokerFilterScript', '/static/wealth-dividend-period-broker-filter.js?v=2.1.20-income-broker1'),
-        loadScriptOnce('wealthRealizedPnlBrokerFilterScript', '/static/wealth-realized-pnl-broker-filter.js?v=2.1.20-income-broker1'),
+        loadScriptOnce('wealthDividendPeriodBrokerFilterScript', '/static/wealth-dividend-period-broker-filter.js?v=2.1.24-income-list-filter1'),
+        loadScriptOnce('wealthRealizedPnlBrokerFilterScript', '/static/wealth-realized-pnl-broker-filter.js?v=2.1.24-income-list-filter1'),
       ]);
-      await loadScriptOnce('wealthIncomePeriodBrokerFilterScript', '/static/wealth-income-period-broker-filter.js?v=2.1.20-income-broker1');
+      await loadScriptOnce('wealthIncomePeriodBrokerFilterScript', '/static/wealth-income-period-broker-filter.js?v=2.1.24-income-list-filter1');
       await loadScriptOnce('wealthPnlYearIntentScript', '/static/wealth-pnl-year-intent.js?v=10.6f2');
       await loadScriptOnce('wealthLedgerPeriodFilterScript', '/static/wealth-ledger-period-filter.js?v=2.1.3-p0');
       await loadScriptOnce('wealthIpoEventMonthsScript', '/static/wealth-ipo-event-months.js?v=10.6i1');
