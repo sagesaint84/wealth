@@ -27,7 +27,7 @@ class IncomePeriodBrokerFilterFrontendTests(unittest.TestCase):
 
     def test_loader_registers_shared_core_before_income_filter(self) -> None:
         self.assertIn("wealthPeriodFilterCoreScript", self.loader_js)
-        self.assertIn("/static/wealth-period-filter-core.js?v=10.6f1", self.loader_js)
+        self.assertIn("/static/wealth-period-filter-core.js?v=2.1.24-record-date-sort1", self.loader_js)
         self.assertIn("wealthIncomePeriodBrokerFilterScript", self.loader_js)
         self.assertRegex(
             self.loader_js,
