@@ -81,6 +81,20 @@
       renderLoading(loading);
     }
 
+    function bindSelectAll(id, renderRows, updateSelection) {
+      document.getElementById(id)?.addEventListener('change', event => {
+        if (!state.rows) return;
+        const checked = event.target.checked;
+        state.rows.forEach((_, index) => {
+          if (state.importedIndices.has(index)) return;
+          if (checked) state.selectedIndices.add(index);
+          else state.selectedIndices.delete(index);
+        });
+        renderRows();
+        updateSelection();
+      });
+    }
+
     function bindImportEvents({
       confirmButtonId, closeButtonId, cancelButtonId, openPreview, closeModal, updateCommitButton, commit,
       sourceAccountChanged,
@@ -91,15 +105,7 @@
         setLoading(false);
       });
       document.getElementById(`${prefix}DestinationAccount`)?.addEventListener('change', updateSelectionUI);
-      document.getElementById(`${prefix}SelectAll`)?.addEventListener('change', event => {
-        state.rows.forEach((_, index) => {
-          if (state.importedIndices.has(index)) return;
-          if (event.target.checked) state.selectedIndices.add(index);
-          else state.selectedIndices.delete(index);
-        });
-        renderFeedTable();
-        updateSelectionUI();
-      });
+      bindSelectAll(prefix + 'SelectAll', renderFeedTable, updateSelectionUI);
       document.getElementById(importButtonId)?.addEventListener('click', openPreview);
       document.getElementById(closeButtonId)?.addEventListener('click', closeModal);
       document.getElementById(cancelButtonId)?.addEventListener('click', closeModal);
@@ -108,7 +114,7 @@
     }
 
     return Object.freeze({
-      showMessage, hideMessage, setLoading, renderLoading, renderFeedTable, updateSelectionUI, renderPreviewModal, bindImportEvents,
+      showMessage, hideMessage, setLoading, renderLoading, renderFeedTable, updateSelectionUI, renderPreviewModal, bindSelectAll, bindImportEvents,
     });
   }
 

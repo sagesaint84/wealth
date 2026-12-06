@@ -372,9 +372,7 @@
         return;
       }
 
-      const selectedItems = Array.from(tossWtsState.selectedIndices).sort((a, b) => a - b).map(idx => {
-        return brokerImportSelectedItem(tossWtsState, idx);
-      }).filter(Boolean);
+      const selectedItems = shared.brokerRealizedFeedController.selectedImportItems(tossWtsState, brokerImportSelectedItem);
 
       setTossWtsLoading(true);
       try {
@@ -466,9 +464,7 @@
       const dupCheckbox = document.getElementById('wtsIncludePossibleDuplicates');
       const includeDup = Boolean(dupCheckbox?.checked);
 
-      const selectedItems = Array.from(tossWtsState.selectedIndices).sort((a, b) => a - b).map(idx => {
-        return brokerImportSelectedItem(tossWtsState, idx);
-      }).filter(Boolean);
+      const selectedItems = shared.brokerRealizedFeedController.selectedImportItems(tossWtsState, brokerImportSelectedItem);
 
       const commitBtn = document.getElementById('btnWtsConfirmCommit');
       if (commitBtn) commitBtn.disabled = true;
@@ -496,10 +492,7 @@
         const result = await res.json();
         closeWtsImportModal();
 
-        for (const idx of tossWtsState.selectedIndices) {
-          tossWtsState.importedIndices.add(idx);
-        }
-        tossWtsState.selectedIndices.clear();
+        shared.brokerRealizedFeedController.markSelectedRowsImported(tossWtsState);
 
         showTossWtsMessage(`${result.imported}건을 Wealth 실현손익에 추가했습니다. (중복 제외: ${result.already_imported}건)`, 'success');
         renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok');
@@ -880,22 +873,11 @@
       document.getElementById('btnConfirmTossWtsSession')?.addEventListener('click', confirmTossWtsSession);
 
       // Import bar listeners
-      document.getElementById('wtsSelectAll')?.addEventListener('change', (e) => {
-        const checked = e.target.checked;
-        if (tossWtsState.rows) {
-          tossWtsState.rows.forEach((_, idx) => {
-            if (!tossWtsState.importedIndices.has(idx)) {
-              if (checked) {
-                tossWtsState.selectedIndices.add(idx);
-              } else {
-                tossWtsState.selectedIndices.delete(idx);
-              }
-            }
-          });
-          renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok');
-          updateWtsSelectionUI();
-        }
-      });
+      tossWtsScreenController.bindSelectAll(
+        'wtsSelectAll',
+        () => renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok'),
+        updateWtsSelectionUI,
+      );
 
       document.getElementById('wtsDestinationAccount')?.addEventListener('change', updateWtsSelectionUI);
       document.getElementById('btnWtsImportSelected')?.addEventListener('click', openWtsImportPreview);
