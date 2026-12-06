@@ -36,6 +36,14 @@
     };
   }
 
+  function compareRecordDatesNewestFirst(a, b) {
+    return text(b?.date).localeCompare(text(a?.date));
+  }
+
+  function filterNewestRecords(records, scope) {
+    return period.filterRecords(records, scope).sort(compareRecordDatesNewestFirst);
+  }
+
   function escapeOption(value) {
     return window.WealthFormat.escapeHtml(text(value));
   }
@@ -74,7 +82,10 @@
     return selected;
   }
 
-  const shared = { period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions };
+  const shared = {
+    period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions,
+    compareRecordDatesNewestFirst, filterNewestRecords,
+  };
   const dividend = window.WealthDividendPeriodBrokerFilter.create(shared);
   dividend.replaceLoader();
   const pnl = window.WealthRealizedPnlBrokerFilter.create(shared);

@@ -1,7 +1,10 @@
 (() => {
   'use strict';
 
-  function create({ period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions }) {
+  function create({
+    period, brokerMatches, brokerChoicesFromRecords, ensureBrokerSelect, syncBrokerOptions,
+    compareRecordDatesNewestFirst, filterNewestRecords,
+  }) {
     const text = period.text;
 
     let selectedDividendBroker = 'all';
@@ -65,8 +68,7 @@
     }
 
     function buildDividendMonthBucket(records, month) {
-      const items = period.filterRecords(records, { year: 'all', month })
-        .sort((a, b) => text(b?.date).localeCompare(text(a?.date)));
+      const items = filterNewestRecords(records, { year: 'all', month });
       return {
         month,
         total_krw: Math.round(items.reduce((sum, record) => sum + dividendAmountKrw(record), 0)),
@@ -75,8 +77,7 @@
     }
 
     function buildDividendYearBucket(records, year) {
-      const items = period.filterRecords(records, { year, month: null })
-        .sort((a, b) => text(b?.date).localeCompare(text(a?.date)));
+      const items = filterNewestRecords(records, { year, month: null });
       return {
         year: String(year),
         total_krw: Math.round(items.reduce((sum, record) => sum + dividendAmountKrw(record), 0)),
@@ -95,10 +96,10 @@
         : allDividends.filter((record) => brokerMatches(record, broker));
       const records = allDividends
         .filter((record) => dividendRecordMatches(record, selectedYear, broker))
-        .sort((a, b) => text(b?.date).localeCompare(text(a?.date)));
+        .sort(compareRecordDatesNewestFirst);
       const interestRecords = allInterest
         .filter((record) => dividendRecordMatches(record, selectedYear, broker))
-        .sort((a, b) => text(b?.date).localeCompare(text(a?.date)));
+        .sort(compareRecordDatesNewestFirst);
       const totalDividend = records.reduce((sum, record) => sum + dividendAmountKrw(record), 0);
       const totalInterest = interestRecords.reduce((sum, record) => sum + dividendAmountKrw(record), 0);
       const payingCodes = new Set(records.map((record) => text(record?.code)).filter(Boolean));
