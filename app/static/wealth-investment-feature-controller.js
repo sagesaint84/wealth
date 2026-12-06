@@ -462,45 +462,30 @@
 
       // 선택된 필터에 따른 표시 대상 보유종목 및 예수금 결정
       let filteredHoldings = [];
-      let filterTitle = '🌿 절세계좌 전체 보유종목';
-      let filterSubtitle = 'IRP · 연금저축 · 중개형 ISA 전체 합산';
-      let filterBadgeName = '전체';
+      let filterAccountCount;
+      let targetAcc;
       let currentFilterCash = 0;
 
       if (currentTaxAccountFilter === 'isa') {
         filteredHoldings = isaHoldings;
-        filterTitle = '🔄 중개형 ISA 보유종목';
-        filterSubtitle = `중개형 ISA 계좌 (${isaAccounts.length}개 계좌)`;
-        filterBadgeName = 'ISA';
+        filterAccountCount = isaAccounts.length;
         currentFilterCash = isaCash;
       } else if (currentTaxAccountFilter === 'irp') {
         filteredHoldings = irpHoldings;
-        filterTitle = '🛡️ 개인형 IRP 보유종목';
-        filterSubtitle = `개인형 IRP 계좌 (${irpAccounts.length}개 계좌)`;
-        filterBadgeName = 'IRP';
+        filterAccountCount = irpAccounts.length;
         currentFilterCash = irpCash;
       } else if (currentTaxAccountFilter === 'pension_savings') {
         filteredHoldings = pensionHoldings;
-        filterTitle = '💎 연금저축 보유종목';
-        filterSubtitle = `연금저축 계좌 (${pensionAccounts.length}개 계좌)`;
-        filterBadgeName = '연금저축';
+        filterAccountCount = pensionAccounts.length;
         currentFilterCash = pensionCash;
       } else if (currentTaxAccountFilter.startsWith('acc_')) {
         const accId = currentTaxAccountFilter.replace('acc_', '');
-        const targetAcc = taxAccountMap.get(accId);
+        targetAcc = taxAccountMap.get(accId);
         filteredHoldings = taxHoldings.filter(h => h._matchedAccountId === accId);
-        if (targetAcc) {
-          currentFilterCash = getAccountCash(targetAcc);
-          filterTitle = `📁 ${targetAcc.name} 보유종목`;
-          filterSubtitle = `${targetAcc.broker || ''} [${targetAcc.owner || '모두'}]`;
-          filterBadgeName = targetAcc.name;
-        }
+        if (targetAcc) currentFilterCash = getAccountCash(targetAcc);
       } else {
         currentTaxAccountFilter = 'all';
         filteredHoldings = taxHoldings;
-        filterTitle = '🌿 절세계좌 전체 보유종목';
-        filterSubtitle = 'IRP · 연금저축 · 중개형 ISA 전체 합산';
-        filterBadgeName = '전체';
         currentFilterCash = allCash;
       }
 
@@ -560,43 +545,22 @@
       const filteredStats = calcHoldingStats(filteredHoldings);
       const filteredTotalMarket = filteredStats.market + currentFilterCash;
 
-      assetRecordsScreenController.updateTaxToolbar(sortedGroups.length, filterBadgeName);
+      const filterLabels = taxAccountsView.describeFilter(currentTaxAccountFilter, filterAccountCount, targetAcc);
+      assetRecordsScreenController.updateTaxToolbar(sortedGroups.length, filterLabels.filterBadgeName);
       const chartWrap = taxAccountsView.prepareScreen(app.$, {
         o, empty: !taxHoldings.length && allCash === 0,
       });
       if (!chartWrap) return;
 
-      let cashAccountLabel;
       let holdingRowsData;
       if (!(!sortedGroups.length && currentFilterCash <= 0)) {
-        if (currentFilterCash > 0) {
-          cashAccountLabel = '절세계좌 합산';
-          if (currentTaxAccountFilter === 'isa') cashAccountLabel = `ISA (${isaAccounts.length}개 계좌)`;
-          else if (currentTaxAccountFilter === 'irp') cashAccountLabel = `IRP (${irpAccounts.length}개 계좌)`;
-          else if (currentTaxAccountFilter === 'pension_savings') cashAccountLabel = `연금저축 (${pensionAccounts.length}개 계좌)`;
-          else if (currentTaxAccountFilter.startsWith('acc_')) {
-            const accId = currentTaxAccountFilter.replace('acc_', '');
-            const targetAcc = taxAccountMap.get(accId);
-            if (targetAcc) cashAccountLabel = `${targetAcc.broker || ''} ${targetAcc.name}`;
-          }
-        }
-
-        holdingRowsData = sortedGroups.map((item) => {
-          const accounts = item.items.map((detail) => {
-            const acct = detail._matchedAccount || taxAccountMap.get(detail.account_id) || {};
-            const acctName = acct.name || detail.account_name || '절세계좌';
-            const acctBroker = acct.broker || detail.broker || '';
-            const acctOwner = detail.owner || acct.owner || '';
-            const ownerLabel = (o === '모두' && acctOwner) ? ` [${acctOwner}]` : '';
-
-            return {
-              broker: acctBroker, accountName: acctName, ownerLabel,
-              quantity: detail.quantity, id: detail.id,
-            };
-          });
-
-          return { item, accounts };
-        });
+        holdingRowsData = sortedGroups.map(item => ({
+          item,
+          accounts: item.items.map(detail => {
+            const account = detail._matchedAccount || taxAccountMap.get(detail.account_id) || {};
+            return taxAccountsView.describeHoldingAccount(detail, account, o);
+          }),
+        }));
       }
 
       // 현재 필터(전체 / 카테고리 / 개별 계좌)의 누적 절세액 산출
@@ -610,8 +574,6 @@
       } else if (currentTaxAccountFilter === 'isa') {
         taxBenefit = { kind: 'isa' };
       } else if (currentTaxAccountFilter.startsWith('acc_')) {
-        const accId = currentTaxAccountFilter.replace('acc_', '');
-        const targetAcc = taxAccountMap.get(accId);
         if (targetAcc) {
           const cat = app.getTaxCategory(targetAcc);
           const isDed = app.isAccountTaxDeductible(targetAcc);
@@ -630,8 +592,8 @@
       }
 
       taxAccountsView.renderChart(chartWrap, {
-        filterTitle, sortedGroups, filterSubtitle, filteredTotalMarket, filteredStats, currentFilterCash, taxBenefit,
-        taxHoldingSortField, taxHoldingSortOrder, cashAccountLabel, holdingRowsData,
+        ...filterLabels, sortedGroups, filteredTotalMarket, filteredStats, currentFilterCash, taxBenefit,
+        taxHoldingSortField, taxHoldingSortOrder, holdingRowsData,
       });
 
       // 3. 좌측 사이드 패널: 절세계좌 카드 목록 렌더링
