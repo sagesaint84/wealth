@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tests.test_broker_realized_ipo_frontend import (
-    FEATURE as JS, MODEL, assert_explicit_broker_tab, broker_function,
+    FEATURE as JS, MODEL, UI, assert_explicit_broker_tab, broker_function,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,8 +68,12 @@ class KisRealizedFrontendTests(unittest.TestCase):
         self.assertIn("function realizedDestinationAccounts(accounts, provider, candidateIds)", JS)
         self.assertIn("realizedBrokerId(account.broker) === provider", JS)
         self.assertIn("candidate_account_ids", JS)
-        self.assertIn("해당 증권사 계좌를 먼저 등록하세요.", JS)
-        self.assertIn("realizedDestinationAccounts(accounts, 'kis'", broker_function(JS, "populateKisDestinationAccounts"))
+        self.assertIn("해당 증권사 계좌를 먼저 등록하세요.", broker_function(UI, "setRealizedDestinationEmptyMessage"))
+        self.assertIn("setRealizedDestinationEmptyMessage(select)", broker_function(UI, "populateBrokerDestinationAccountSelect"))
+        kis_destination = broker_function(JS, "populateKisDestinationAccounts")
+        self.assertIn("realizedDestinationAccounts(accounts, 'kis'", kis_destination)
+        self.assertIn("brokerUI.populateBrokerDestinationAccountSelect(", kis_destination)
+        self.assertIn("select, allowedAccounts, getMappedAccount, maskAccountDisplayLabel", kis_destination)
         self.assertIn("realizedDestinationAccounts(accounts, broker, source?.candidate_account_ids)",
                       broker_function(JS, "populateOpenApiDestinationAccounts"))
         for provider, title in (("nh", "Nh"), ("kiwoom", "Kiwoom"), ("kb", "Kb")):

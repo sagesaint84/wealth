@@ -327,23 +327,32 @@
       return select.value;
     }
 
-    function populateBrokerDestinationAccountSelect(select, accounts, preferred, maskAccountDisplayLabel) {
+    function setRealizedDestinationEmptyMessage(select) {
+      if (select && select.options.length === 1) {
+        select.options[0].textContent = '해당 증권사 계좌를 먼저 등록하세요.';
+      }
+    }
+
+    function populateBrokerDestinationAccountSelect(
+      select, accounts, mappedAccount, maskAccountDisplayLabel, { defaultBroker = 'Wealth' } = {},
+    ) {
       const current = select.value;
       select.innerHTML = '<option value="">귀속 계좌 선택...</option>';
+      const preferred = typeof mappedAccount === 'function' ? mappedAccount() : mappedAccount;
       accounts.forEach(account => {
         const id = String(account.id || '');
         const name = maskAccountDisplayLabel(account.account_name || account.name || `계좌 ${id}`);
         const owner = account.owner ? ` (${account.owner})` : '';
-        appendSelectOption(select, id, `[${account.broker || 'Wealth'}] ${name}${owner}`);
+        appendSelectOption(select, id, `[${account.broker || defaultBroker}] ${name}${owner}`);
       });
-      if (select.options.length === 1) {
-        select.options[0].textContent = '해당 증권사 계좌를 먼저 등록하세요.';
-      }
+      setRealizedDestinationEmptyMessage(select);
       const hasOption = value => Array.from(select.options).some(option => option.value === value);
       if (current && hasOption(current)) {
         select.value = current;
       } else if (preferred && hasOption(String(preferred))) {
         select.value = String(preferred);
+      } else {
+        select.value = '';
       }
     }
 
@@ -445,7 +454,7 @@
       `</div>`;
     }
 
-    return Object.freeze({ renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
+    return Object.freeze({ renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, setRealizedDestinationEmptyMessage, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
   }
   window.WealthBrokerUI = Object.freeze({ create });
 })();
