@@ -279,54 +279,14 @@
     function renderHoldings(data) {
       data = data || app.dashboard || app.rawDashboard || {};
       syncHoldingSignalsContext();
-      const query = app.$("#searchInput")?.value.trim().toLowerCase() || "";
-      const rows = (data.holdings || []).filter((item) => {
-        const assetClass = typeof app.classifyHolding === 'function' ? app.classifyHolding(item) : '';
-        return [item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" ").toLowerCase().includes(query);
-      });
-
-      const groups = new Map();
-      rows.forEach((item) => {
-        const key = `${item.code}|${item.currency}|${item.name}`;
-        const group = groups.get(key) || {
-          ...item,
-          quantity: 0,
-          market_value_krw: 0,
-          cost_value_krw: 0,
-          profit_krw: 0,
-          day_change_rate: item.day_change_rate || 0,
-          sector: item.sector || '기타',
-          items: [],
-        };
-        group.quantity += Number(item.quantity || 0);
-        group.market_value_krw += Number(item.market_value_krw || 0);
-        group.cost_value_krw += Number(item.cost_value_krw || 0);
-        group.profit_krw += Number(item.profit_krw || 0);
-        group.items.push(item);
-        groups.set(key, group);
-      });
-
-      let sorted = [...groups.values()].map(item => {
-        const rate = item.cost_value_krw ? (item.profit_krw / item.cost_value_krw) * 100 : 0;
-        return { ...item, return_rate: rate };
-      });
-
-      sorted.sort((a, b) => {
-        let valA = a[holdingSortField];
-        let valB = b[holdingSortField];
-
-        if (holdingSortField === 'name' || holdingSortField === 'sector' || holdingSortField === 'account') {
-          valA = String(valA || '').toLowerCase();
-          valB = String(valB || '').toLowerCase();
-          return holdingSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        }
-        valA = Number(valA || 0);
-        valB = Number(valB || 0);
-        return holdingSortOrder === 'asc' ? valA - valB : valB - valA;
+      const items = app.prepareHoldingRows(data.holdings || [], {
+        search: app.$("#searchInput")?.value ?? "",
+        sortField: holdingSortField,
+        sortOrder: holdingSortOrder,
       });
 
       holdingRows.renderTable({
-        document, $: app.$, items: sorted, sortField: holdingSortField, sortOrder: holdingSortOrder,
+        document, $: app.$, items, sortField: holdingSortField, sortOrder: holdingSortOrder,
         getAccountDetails: item => item.items.map(detail => ({
           broker: detail.broker, accountName: detail.account_name, quantity: detail.quantity, id: detail.id,
         })),

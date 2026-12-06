@@ -185,7 +185,7 @@ const investmentFeature = window.WealthInvestmentFeatureController.create({
   get attachStockAutoFill() { return attachStockAutoFill; },
   calcAccountCumulativeTaxSaved: pensionTaxModel.calcAccountCumulativeTaxSaved,
   calculateOwnerYearPensionTaxBenefits: pensionTaxModel.calculateOwnerYearPensionTaxBenefits,
-  classifyHolding: dashboardOwnerModel.classifyHolding,
+  prepareHoldingRows: dashboardOwnerModel.prepareHoldingRows,
   get currentOwner() { return currentOwner; },
   get currentUserProfile() { return currentUserProfile; },
   get currentWealthView() { return currentWealthView; },
