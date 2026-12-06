@@ -8,9 +8,11 @@
       captureIncomeRecordScroll,
       clearIncomeRecords,
       fetchHistoricalFxRate,
+      getIncomeDetailSortOrder,
       isCurrentIncomeRead,
       readIncomeRecordFields,
       resolveIncomeRecordStock,
+      sortIncomeDetailRows,
       syncIncomeMonthNavUI,
     } = shared;
 
@@ -394,31 +396,11 @@
         : month ? `${selectedDividendYear && selectedDividendYear !== 'all' ? `${selectedDividendYear}년 ` : ''}${month}월` : '전체';
       title = `📅 ${period} 실제 배당·이자 내역 (배당 ${dividendCount}건 · 이자 ${interestCount}건 · 합계 ${detailMoney(sumKrw)})`;
 
-      // 배당금 내역 컬럼 정렬 (보유종목과 동일 UX)
-      items.sort((a, b) => {
-        let valA, valB;
-        if (currentDivSortField === 'date') {
-          valA = a.date || '';
-          valB = b.date || '';
-          return currentDivSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentDivSortField === 'owner') {
-          valA = a.owner || '모두';
-          valB = b.owner || '모두';
-          return currentDivSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentDivSortField === 'name') {
-          valA = a.name || a.code || '';
-          valB = b.name || b.code || '';
-          return currentDivSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentDivSortField === 'amount') {
-          valA = Number(a.amount || 0);
-          valB = Number(b.amount || 0);
-          return currentDivSortOrder === 'asc' ? valA - valB : valB - valA;
-        } else if (currentDivSortField === 'amount_krw') {
-          valA = Number(a.amount_krw || 0);
-          valB = Number(b.amount_krw || 0);
-          return currentDivSortOrder === 'asc' ? valA - valB : valB - valA;
-        }
-        return 0;
+      sortIncomeDetailRows(items, currentDivSortField, currentDivSortOrder, (a, b, ascending) => {
+        if (currentDivSortField !== 'amount' && currentDivSortField !== 'amount_krw') return 0;
+        const valA = Number(a[currentDivSortField] || 0);
+        const valB = Number(b[currentDivSortField] || 0);
+        return ascending ? valA - valB : valB - valA;
       });
 
       window.WealthActualDividendDetailView.render({
@@ -613,12 +595,8 @@
 
     function sortDividendDetail(divTh) {
       const sortField = divTh.dataset.divSort;
-      if (currentDivSortField === sortField) {
-        currentDivSortOrder = currentDivSortOrder === 'asc' ? 'desc' : 'asc';
-      } else {
-        currentDivSortField = sortField;
-        currentDivSortOrder = (sortField === 'name' || sortField === 'owner') ? 'asc' : 'desc';
-      }
+      currentDivSortOrder = getIncomeDetailSortOrder(sortField, currentDivSortField, currentDivSortOrder);
+      currentDivSortField = sortField;
       renderActualDividendDetail(selectedDividendMonth, window.WealthUnifiedTimeseries?.getDetail('dividend') || null);
     }
 

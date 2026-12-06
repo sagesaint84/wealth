@@ -8,9 +8,11 @@
       captureIncomeRecordScroll,
       clearIncomeRecords,
       fetchHistoricalFxRate,
+      getIncomeDetailSortOrder,
       isCurrentIncomeRead,
       readIncomeRecordFields,
       resolveIncomeRecordStock,
+      sortIncomeDetailRows,
       syncIncomeMonthNavUI,
     } = shared;
 
@@ -300,37 +302,25 @@
 
 
 
-      // 매도 실현손익 내역 컬럼 정렬 (보유종목과 동일 UX)
-      items.sort((a, b) => {
-        let valA, valB;
-        if (currentPnlSortField === 'date') {
-          valA = a.date || '';
-          valB = b.date || '';
-          return currentPnlSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentPnlSortField === 'owner') {
-          valA = a.owner || '모두';
-          valB = b.owner || '모두';
-          return currentPnlSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentPnlSortField === 'name') {
-          valA = a.name || a.code || '';
-          valB = b.name || b.code || '';
-          return currentPnlSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentPnlSortField === 'is_ipo') {
-          valA = a.is_ipo ? '1' : (a.asset_type === 'real_estate' ? '2' : '0');
-          valB = b.is_ipo ? '1' : (b.asset_type === 'real_estate' ? '2' : '0');
-          return currentPnlSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-        } else if (currentPnlSortField === 'pnl') {
-          valA = Number(a.pnl || 0);
-          valB = Number(b.pnl || 0);
-          return currentPnlSortOrder === 'asc' ? valA - valB : valB - valA;
-        } else if (currentPnlSortField === 'pnl_krw') {
-          valA = app.finiteRealizedPnlNumber(a.pnl_krw);
-          valB = app.finiteRealizedPnlNumber(b.pnl_krw);
+      sortIncomeDetailRows(items, currentPnlSortField, currentPnlSortOrder, (a, b, ascending) => {
+        if (currentPnlSortField === 'is_ipo') {
+          const valA = a.is_ipo ? '1' : (a.asset_type === 'real_estate' ? '2' : '0');
+          const valB = b.is_ipo ? '1' : (b.asset_type === 'real_estate' ? '2' : '0');
+          return ascending ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        if (currentPnlSortField === 'pnl') {
+          const valA = Number(a.pnl || 0);
+          const valB = Number(b.pnl || 0);
+          return ascending ? valA - valB : valB - valA;
+        }
+        if (currentPnlSortField === 'pnl_krw') {
+          const valA = app.finiteRealizedPnlNumber(a.pnl_krw);
+          const valB = app.finiteRealizedPnlNumber(b.pnl_krw);
           if (valA === null || valB === null) {
             if (valA === valB) return 0;
             return valA === null ? 1 : -1;
           }
-          return currentPnlSortOrder === 'asc' ? valA - valB : valB - valA;
+          return ascending ? valA - valB : valB - valA;
         }
         return 0;
       });
@@ -678,12 +668,8 @@
 
     function sortPnlDetail(pnlTh) {
       const sortField = pnlTh.dataset.pnlSort;
-      if (currentPnlSortField === sortField) {
-        currentPnlSortOrder = currentPnlSortOrder === 'asc' ? 'desc' : 'asc';
-      } else {
-        currentPnlSortField = sortField;
-        currentPnlSortOrder = (sortField === 'name' || sortField === 'owner') ? 'asc' : 'desc';
-      }
+      currentPnlSortOrder = getIncomeDetailSortOrder(sortField, currentPnlSortField, currentPnlSortOrder);
+      currentPnlSortField = sortField;
       renderPnlMonthlyDetail(selectedPnlMonth, window.WealthUnifiedTimeseries?.getDetail('pnl') || null);
     }
 
