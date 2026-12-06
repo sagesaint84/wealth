@@ -76,8 +76,13 @@
       brokerUI.setAccountFeedButtonsDisabled(statusButtonId, fetchButtonId, loading, state.sourceAccountKey);
     }
 
+    function setLoading(loading) {
+      state.loading = loading;
+      renderLoading(loading);
+    }
+
     function bindImportEvents({
-      confirmButtonId, closeButtonId, cancelButtonId, setLoading, openPreview, closeModal, updateCommitButton, commit,
+      confirmButtonId, closeButtonId, cancelButtonId, openPreview, closeModal, updateCommitButton, commit,
       sourceAccountChanged,
     }) {
       document.getElementById(`${prefix}SourceAccount`)?.addEventListener('change', event => {
@@ -103,7 +108,7 @@
     }
 
     return Object.freeze({
-      showMessage, hideMessage, renderLoading, renderFeedTable, updateSelectionUI, renderPreviewModal, bindImportEvents,
+      showMessage, hideMessage, setLoading, renderLoading, renderFeedTable, updateSelectionUI, renderPreviewModal, bindImportEvents,
     });
   }
 
