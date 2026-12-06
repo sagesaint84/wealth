@@ -300,12 +300,6 @@
       ));
     }
 
-    function setRealizedDestinationEmptyMessage(select) {
-      if (select && select.options.length === 1) {
-        select.options[0].textContent = '해당 증권사 계좌를 먼저 등록하세요.';
-      }
-    }
-
     function switchRealizedBroker(broker) {
       brokerUI.showBrokerScreen(realizedBrokerScreens, broker);
     }
@@ -318,7 +312,6 @@
       maskAccountDisplayLabel,
       realizedDestinationAccounts,
       renderBrokerImportPreviewDetails,
-      setRealizedDestinationEmptyMessage,
       syncBrokerRowImportOptions,
     };
     const toss = window.WealthTossWtsImportController.create(app, shared);
@@ -395,7 +388,7 @@
       maskAccountDisplayLabel,
       realizedBrokerId,
       realizedDestinationAccounts,
-      setRealizedDestinationEmptyMessage,
+      setRealizedDestinationEmptyMessage: brokerUI.setRealizedDestinationEmptyMessage,
       switchRealizedBroker,
     });
 

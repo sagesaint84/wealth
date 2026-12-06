@@ -12,7 +12,6 @@
       maskAccountDisplayLabel,
       realizedDestinationAccounts,
       renderBrokerImportPreviewDetails,
-      setRealizedDestinationEmptyMessage,
       syncBrokerRowImportOptions,
     } = shared;
 
@@ -251,36 +250,15 @@
         ? dashboard.accounts
         : (typeof window !== 'undefined' && Array.isArray(window.pnlState?.accounts) ? window.pnlState.accounts : []);
 
-      const curVal = select.value;
-      select.innerHTML = '<option value="">귀속 계좌 선택...</option>';
-
-      const key = kisRealizedState.sourceAccountKey || '';
-      const localMapped = key ? localStorage.getItem('kis_account_map_' + key) : null;
-      const mappedId = kisRealizedState.mappedDestAccountId || localMapped;
-
-      realizedDestinationAccounts(accounts, 'kis', kisRealizedState.status?.candidate_account_ids).forEach(acc => {
-        const id = String(acc.id || '');
-        const broker = acc.broker || '';
-        const name = maskAccountDisplayLabel(acc.account_name || acc.name || `계좌 ${id}`);
-        const owner = acc.owner ? ` (${acc.owner})` : '';
-        const label = `[${broker}] ${name}${owner}`;
-
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = label;
-        select.appendChild(opt);
-      });
-      setRealizedDestinationEmptyMessage(select);
-
-      // First use: DO NOT auto-select based on broker name or single account.
-      // Require explicit choice unless a verified persistent mapping exists.
-      if (curVal && Array.from(select.options).some(o => o.value === curVal)) {
-        select.value = curVal;
-      } else if (mappedId && Array.from(select.options).some(o => o.value === String(mappedId))) {
-        select.value = String(mappedId);
-      } else {
-        select.value = '';
-      }
+      const allowedAccounts = realizedDestinationAccounts(accounts, 'kis', kisRealizedState.status?.candidate_account_ids);
+      const getMappedAccount = () => {
+        const key = kisRealizedState.sourceAccountKey || '';
+        const localMapped = key ? localStorage.getItem('kis_account_map_' + key) : null;
+        return kisRealizedState.mappedDestAccountId || localMapped;
+      };
+      brokerUI.populateBrokerDestinationAccountSelect(
+        select, allowedAccounts, getMappedAccount, maskAccountDisplayLabel, { defaultBroker: '' },
+      );
     }
 
     function kisSelectedItems() {
