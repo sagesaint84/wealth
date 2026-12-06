@@ -77,9 +77,44 @@
     });
   }
 
+  async function testNotificationChannel({
+    buttonId, errorId, endpoint, successMessage, errorFallback, loadingLabel, afterSuccess, restore,
+  }) {
+    const owner = session.capture();
+    if (!session.isCurrent(owner)) return;
+    const button = byId(buttonId);
+    setError(errorId);
+    try {
+      if (loadingLabel === undefined) {
+        busy(button, true);
+      } else {
+        button.dataset.label ??= button.textContent;
+        button.disabled = true;
+        button.textContent = loadingLabel;
+      }
+      await api(endpoint, {method: 'POST'});
+      if (!session.isCurrent(owner)) return;
+      toast(successMessage);
+      if (afterSuccess) await afterSuccess();
+    } catch (error) {
+      if (!session.isCurrent(owner)) return;
+      const message = safeMessage(error, errorFallback);
+      setError(errorId, message);
+      toast(message, true);
+    } finally {
+      if (session.isCurrent(owner)) {
+        if (loadingLabel === undefined) busy(button, false);
+        else button.textContent = button.dataset.label;
+        restore();
+        await notificationHistory.reloadNotificationHistory().catch(() => {});
+      }
+    }
+  }
+
   const channelDependencies = {
     byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, bindSecretClear,
     reloadNotificationHistory: notificationHistory.reloadNotificationHistory,
+    testNotificationChannel,
   };
   const telegramSettings = window.WealthSettingsTelegram.create({
     ...channelDependencies, parseOptionalId, getSystemSnapshot: systemSettings.getSnapshot,

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function create({ byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, reloadNotificationHistory, bindSecretClear }) {
+  function create({ byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, testNotificationChannel, bindSecretClear }) {
     let discordSnapshot = null;
     let clearDiscordWebhook = false;
 
@@ -65,28 +65,15 @@
       }
     }
 
-    async function testDiscord() {
-      const owner = session.capture();
-      if (!session.isCurrent(owner)) return;
-      const button = byId('settingsDiscordTest');
-      setError('settingsDiscordError');
-      try {
-        busy(button, true);
-        await api('/api/settings/discord/test', {method: 'POST'});
-        if (!session.isCurrent(owner)) return;
-        toast('Discord 테스트 메시지를 전송했습니다.');
-      } catch (error) {
-        if (!session.isCurrent(owner)) return;
-        const message = safeMessage(error, 'Discord 테스트 메시지를 보내지 못했습니다.');
-        setError('settingsDiscordError', message);
-        toast(message, true);
-      } finally {
-        if (session.isCurrent(owner)) {
-          busy(button, false);
-          render(discordSnapshot || {});
-          await reloadNotificationHistory().catch(() => {});
-        }
-      }
+    function testDiscord() {
+      return testNotificationChannel({
+        buttonId: 'settingsDiscordTest',
+        errorId: 'settingsDiscordError',
+        endpoint: '/api/settings/discord/test',
+        successMessage: 'Discord 테스트 메시지를 전송했습니다.',
+        errorFallback: 'Discord 테스트 메시지를 보내지 못했습니다.',
+        restore: () => render(discordSnapshot || {}),
+      });
     }
 
     function reset() {
