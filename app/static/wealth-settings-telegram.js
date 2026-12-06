@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function create({ byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, reloadNotificationHistory, bindSecretClear, parseOptionalId, getSystemSnapshot }) {
+  function create({ byId, api, busy, toast, setError, safeMessage, session, setStatus, reloadSettings, reloadNotificationHistory, testNotificationChannel, bindSecretClear, parseOptionalId, getSystemSnapshot }) {
     let clearBotToken = false;
     let clearWebhookSecret = false;
     let notificationsSnapshot = null;
@@ -153,10 +153,23 @@
       clearBotToken = clearWebhookSecret = false;
     }
 
+    function testTelegram() {
+      return testNotificationChannel({
+        buttonId: 'settingsSendTest',
+        errorId: 'settingsTelegramError',
+        endpoint: '/api/settings/telegram/test',
+        loadingLabel: '전송 중…',
+        successMessage: 'Telegram 테스트 메시지를 전송했습니다.',
+        errorFallback: 'Telegram 작업을 완료하지 못했습니다.',
+        afterSuccess: checkTelegramStatus,
+        restore: updateManagementButtons,
+      });
+    }
+
     function bindEvents() {
       byId('settingsSaveTelegram')?.addEventListener('click', saveTelegram);
       byId('settingsCheckTelegram')?.addEventListener('click', checkTelegramStatus);
-      byId('settingsSendTest')?.addEventListener('click', () => runManagementOperation('settingsSendTest','/api/settings/telegram/test','전송 중…','Telegram 테스트 메시지를 전송했습니다.',true));
+      byId('settingsSendTest')?.addEventListener('click', testTelegram);
       byId('settingsConnectWebhook')?.addEventListener('click', () => {
         if (webhookSnapshot?.configured && !webhookSnapshot.matches_expected && !window.confirm('현재 Telegram webhook이 다른 URL을 사용 중입니다. Wealth URL로 변경하시겠습니까?')) return;
         runManagementOperation('settingsConnectWebhook','/api/settings/telegram/webhook/connect','연결 중…','Telegram webhook을 연결했습니다.');
