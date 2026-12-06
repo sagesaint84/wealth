@@ -38,6 +38,10 @@
     return (Array.isArray(records) ? records : []).filter((record) => matchesPeriod(record, scope));
   }
 
+  function compareRecordDatesNewestFirst(a, b) {
+    return text(b?.date).localeCompare(text(a?.date));
+  }
+
   function availableYears(records, { dateField = 'date', fallbackYear = null } = {}) {
     const years = [...new Set((Array.isArray(records) ? records : [])
       .map((record) => recordYear(record, dateField))
@@ -93,6 +97,7 @@
     recordMonth,
     matchesPeriod,
     filterRecords,
+    compareRecordDatesNewestFirst,
     availableYears,
     fixedYearRange,
     scopeLabel,

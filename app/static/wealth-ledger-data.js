@@ -29,7 +29,7 @@
   }
 
   function mergeAnnualLedger(months, owner, year) {
-    const normalizeText = globalThis.WealthPeriodFilter.text;
+    const { text: normalizeText, compareRecordDatesNewestFirst } = globalThis.WealthPeriodFilter;
     const monthRows = months.filter(Boolean);
     const totalIncome = monthRows.reduce((sum, row) => sum + moneyNumber(row.total_income), 0);
     const totalExpense = monthRows.reduce((sum, row) => sum + moneyNumber(row.total_expense), 0);
@@ -38,7 +38,7 @@
     const last = monthRows.at(-1) || {};
     const transactions = monthRows
       .flatMap((row) => Array.isArray(row.transactions) ? row.transactions : [])
-      .sort((a, b) => normalizeText(b?.date).localeCompare(normalizeText(a?.date)));
+      .sort(compareRecordDatesNewestFirst);
 
     return {
       ...last,

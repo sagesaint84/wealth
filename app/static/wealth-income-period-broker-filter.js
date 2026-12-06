@@ -7,7 +7,7 @@
     return;
   }
 
-  const text = period.text;
+  const { text, compareRecordDatesNewestFirst } = period;
 
   function brokerLabel(record) {
     return text(record?.broker);
@@ -34,10 +34,6 @@
       rows: [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ko')),
       unassigned,
     };
-  }
-
-  function compareRecordDatesNewestFirst(a, b) {
-    return text(b?.date).localeCompare(text(a?.date));
   }
 
   function filterNewestRecords(records, scope) {
