@@ -163,15 +163,39 @@
         () => refreshClearedIncome(kind));
     }
 
+    function sortIncomeDetailRows(items, field, order, compareFeatureField) {
+      const ascending = order === 'asc';
+      let textValue;
+      switch (field) {
+        case 'date': textValue = (item) => item.date || ''; break;
+        case 'owner': textValue = (item) => item.owner || '모두'; break;
+        case 'name': textValue = (item) => item.name || item.code || ''; break;
+      }
+
+      items.sort((a, b) => {
+        if (!textValue) return compareFeatureField(a, b, ascending);
+        const valueA = textValue(a);
+        const valueB = textValue(b);
+        return ascending ? valueA.localeCompare(valueB) : valueB.localeCompare(valueA);
+      });
+    }
+
+    function getIncomeDetailSortOrder(nextField, currentField, currentOrder) {
+      if (nextField === currentField) return currentOrder === 'asc' ? 'desc' : 'asc';
+      return nextField === 'name' || nextField === 'owner' ? 'asc' : 'desc';
+    }
+
     const shared = {
       bindMonthNavigation,
       beginIncomeRead,
       captureIncomeRecordScroll,
       clearIncomeRecords,
       fetchHistoricalFxRate,
+      getIncomeDetailSortOrder,
       isCurrentIncomeRead,
       readIncomeRecordFields,
       resolveIncomeRecordStock,
+      sortIncomeDetailRows,
       syncIncomeMonthNavUI,
     };
     const dividend = window.WealthDividendFeatureController.create(app, shared);
