@@ -50,6 +50,20 @@ def spac_name_key(ipo: dict[str, Any]) -> str:
     return name
 
 
+def official_ipo_identifiers_conflict(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    def identifiers(record: dict[str, Any]) -> tuple[str, str, str]:
+        sources = record.get("sources")
+        sources = sources if isinstance(sources, dict) else {}
+        kind = sources.get("kind")
+        stock = str(record.get("stock_code") or "").strip()
+        corp = str(record.get("corp_code") or "").strip()
+        procedure = (record.get("kind_bz_procs_no") or sources.get("kind_bz_procs_no")
+                     or (kind.get("kind_bz_procs_no") if isinstance(kind, dict) else None))
+        return normalize_ipo_stock_code(stock) or stock, corp, str(procedure or "").strip()
+
+    return any(a and b and a != b for a, b in zip(identifiers(left), identifiers(right)))
+
+
 def generate_ipo_id(
     company_name: str,
     stock_code: str | None = None,

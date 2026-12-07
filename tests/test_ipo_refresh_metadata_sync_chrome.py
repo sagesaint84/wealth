@@ -16,7 +16,6 @@ def test_old_get_cannot_leave_stale_refresh_diagnostics(reference_browser, get_f
       __old = structuredClone(__ipo);
       __latest = structuredClone(__ipo);
       __latest.score = {score:61.9,grade:'C',coverage:75,core_missing:[],is_calculating:false};
-      __latest.presentation_month_sort_dates = {'2026-10':'2026-10-12','2026-11':'2026-11-05'};
       __getCalls = 0; __postCalls = 0; __renderFrames = [];
       __getGate = new Promise(resolve=>window.__resolveGet=resolve);
       __postGate = new Promise(resolve=>window.__resolvePost=resolve);
@@ -52,13 +51,11 @@ def test_old_get_cannot_leave_stale_refresh_diagnostics(reference_browser, get_f
     assert evaluate("document.querySelector('.ipo-metalogos-reference').textContent") == TEXT
     assert evaluate('WealthIpoState.getMarketIpos()[0].score.coverage') == 75
     assert evaluate("(()=>{const c=document.querySelector('.ipo-card'),b=c.querySelector('.ipo-card-detail-toggle');b.click();const v=c.classList.contains('ipo-card-expanded');b.click();return v!==c.classList.contains('ipo-card-expanded');})()")
-    evaluate("document.getElementById('ipoNextMonthBtn').click()")
-    evaluate(FRAMES)
-    assert evaluate('WealthIpoState.getMarketIpos()[0].presentation_sort_date') == '2026-11-05'
+    evaluate("""document.querySelector('[data-filter-group="LISTED"]').click()""")
+    assert evaluate("!document.querySelector('[data-ipo-id=synthetic-ms]')")
+    evaluate("""document.querySelector('[data-filter-group="ACTIVE"]').click()""")
     assert evaluate("document.querySelector('.ipo-score-box').textContent.includes('61.9')")
-    evaluate("document.getElementById('ipoPrevMonthBtn').click()")
-    evaluate(FRAMES)
-    assert evaluate('WealthIpoState.getMarketIpos()[0].presentation_sort_date') == '2026-10-12'
+    assert evaluate("document.querySelector('.ipo-score-diagnostic')===null")
     assert evaluate('__getCalls') == 1
 
 
@@ -72,7 +69,17 @@ def test_refresh_failure_preserves_snapshot_and_numeric_score_fail_safe(referenc
     evaluate(FRAMES)
     after = evaluate("({snapshot:JSON.stringify(WealthIpoState.getMarketIpos()),diagnostic:document.querySelector('.ipo-score-diagnostic').textContent,reference:document.querySelector('.ipo-metalogos-reference').textContent})")
     assert after == before
-    assert evaluate("!!document.querySelector('.ipo-refresh-error')")
+    assert evaluate("document.querySelectorAll('.ipo-refresh-error[role=alert]').length===1")
+    evaluate("window.__refreshAlert=document.querySelector('.ipo-refresh-error');document.getElementById('ipoRefreshBtn').click()")
+    evaluate(FRAMES)
+    assert evaluate("document.querySelectorAll('.ipo-refresh-error').length===1 && document.querySelector('.ipo-refresh-error')===window.__refreshAlert")
+    assert evaluate("!document.getElementById('ipoRefreshBtn').disabled && !document.getElementById('ipoRefreshBtn').hasAttribute('aria-busy')")
+    evaluate("window.fetchJson=async()=>({market:{ipos:[__ipo]},refresh:{status:'partial'}});document.getElementById('ipoRefreshBtn').click()")
+    evaluate(FRAMES)
+    assert evaluate("document.querySelectorAll('.ipo-refresh-error[role=alert]').length===1 && document.querySelector('.ipo-refresh-error').textContent.includes('일부만')")
+    evaluate("window.fetchJson=async()=>({market:{ipos:[__ipo]},refresh:{status:'ok'}});document.getElementById('ipoRefreshBtn').click()")
+    evaluate(FRAMES)
+    assert evaluate("!document.querySelector('.ipo-refresh-error')")
     # Even an internally inconsistent status cannot show missing-data text
     # alongside an already numeric canonical score.
     evaluate("__ipo.score.score=61.9;WealthIpoState.setMarketIpos([__ipo]);WealthIpoState.renderIpoList()")
