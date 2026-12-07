@@ -160,7 +160,7 @@
     }
     try {
       const [allocation, market] = await Promise.all([
-        jsonFetch(`/api/ipo/applications/${encodeURIComponent(context.ipoId)}/applicants/${encodeURIComponent(context.owner)}/allocation`),
+        window.WealthIpoApplicantApi.loadAllocation(context.ipoId, context.owner, jsonFetch),
         marketRecord(context.ipoId),
       ]);
       const remaining = number(allocation?.allocation?.remaining_quantity);
@@ -201,8 +201,8 @@
   }
 
   async function refreshSaleCandidates(context, preferredId = '', preferredQuantity = 0) {
-    const response = await jsonFetch(`/api/ipo/applications/${encodeURIComponent(context.ipoId)}/applicants/${encodeURIComponent(context.owner)}/allocation/sale-candidates`);
-    const sales = Array.isArray(response?.candidates) ? response.candidates : [];
+    const candidates = await window.WealthIpoApplicantApi.loadSaleCandidates(context.ipoId, context.owner, jsonFetch);
+    const sales = Array.isArray(candidates) ? candidates : [];
     const select = context.saleSelect;
     if (!select) return false;
     const placeholder = document.createElement('option');
