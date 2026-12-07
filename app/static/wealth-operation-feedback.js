@@ -74,7 +74,7 @@
 
   async function confirmAndDelete(app, {
     confirmMessage, request, successMessage, afterSuccess,
-    reloadDashboard = true, errorFallback = '삭제 실패',
+    reloadDashboard = true, errorFallback = '삭제 실패', onError,
   }) {
     if (!confirm(confirmMessage)) return;
     try {
@@ -83,6 +83,7 @@
       if (reloadDashboard) await app.loadDashboard();
       if (afterSuccess) await afterSuccess();
     } catch (error) {
+      if (onError) return onError(error);
       const message = errorFallback === null ? error.message : error.message || errorFallback;
       app.toast(message, true);
     }
