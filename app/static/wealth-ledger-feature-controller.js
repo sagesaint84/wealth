@@ -493,15 +493,17 @@
     }
 
     async function deleteLedgerCard(cardId) {
-      if (!confirm("이 카드를 삭제하시겠습니까? (이전 거래 내역은 유지됩니다)")) return;
-      try {
-        await api(`/api/ledger/cards/${cardId}`, { method: "DELETE" });
-        toast("카드가 삭제되었습니다.");
-        await refreshLedgerCardsList();
-        await loadLedger();
-      } catch (err) {
-        alert(`카드 삭제 오류: ${err.message}`);
-      }
+      return window.WealthOperationFeedback.confirmAndDelete({ toast }, {
+        confirmMessage: "이 카드를 삭제하시겠습니까? (이전 거래 내역은 유지됩니다)",
+        request: () => api(`/api/ledger/cards/${cardId}`, { method: "DELETE" }),
+        successMessage: "카드가 삭제되었습니다.",
+        reloadDashboard: false,
+        afterSuccess: async () => {
+          await refreshLedgerCardsList();
+          await loadLedger();
+        },
+        onError: error => alert(`카드 삭제 오류: ${error.message}`),
+      });
     }
 
     function openLedgerCardPayModal(cardId) {
@@ -551,14 +553,14 @@
     }
 
     async function deleteLedgerTransaction(txId) {
-      if (!confirm("이 거래 내역을 삭제하시겠습니까?")) return;
-      try {
-        await api(`/api/ledger/transactions/${txId}`, { method: "DELETE" });
-        toast("내역이 삭제되었습니다.");
-        await loadLedger();
-      } catch (err) {
-        alert(`삭제 중 오류: ${err.message}`);
-      }
+      return window.WealthOperationFeedback.confirmAndDelete({ toast }, {
+        confirmMessage: "이 거래 내역을 삭제하시겠습니까?",
+        request: () => api(`/api/ledger/transactions/${txId}`, { method: "DELETE" }),
+        successMessage: "내역이 삭제되었습니다.",
+        reloadDashboard: false,
+        afterSuccess: loadLedger,
+        onError: error => alert(`삭제 중 오류: ${error.message}`),
+      });
     }
 
     // 고정지출 모달 관리
@@ -660,16 +662,18 @@
     }
 
     async function deleteRecurringItem(recId) {
-      if (!confirm("이 고정지출 항목을 삭제하시겠습니까?")) return;
-      try {
-        await api(`/api/ledger/recurring/${recId}`, { method: "DELETE" });
-        toast("고정지출 항목이 삭제되었습니다.");
-        await loadLedger();
-        await loadDashboard();
-        openLedgerRecurringModal();
-      } catch (err) {
-        alert(`삭제 중 오류: ${err.message}`);
-      }
+      return window.WealthOperationFeedback.confirmAndDelete({ toast }, {
+        confirmMessage: "이 고정지출 항목을 삭제하시겠습니까?",
+        request: () => api(`/api/ledger/recurring/${recId}`, { method: "DELETE" }),
+        successMessage: "고정지출 항목이 삭제되었습니다.",
+        reloadDashboard: false,
+        afterSuccess: async () => {
+          await loadLedger();
+          await loadDashboard();
+          openLedgerRecurringModal();
+        },
+        onError: error => alert(`삭제 중 오류: ${error.message}`),
+      });
     }
 
     // 엑셀/텍스트 일괄 가져오기
