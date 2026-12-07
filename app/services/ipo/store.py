@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.services.ipo.identity import find_matching_ipo, generate_ipo_id
+from app.services.ipo.identity import find_matching_ipo, generate_ipo_id, official_ipo_identifiers_conflict
 from app.services.ipo.models import IpoRecord
 from app.services.ipo.display import (
     annotate_visibility,
@@ -165,6 +165,8 @@ def merge_ipo_record(store: dict[str, Any], incoming: dict[str, Any]) -> tuple[d
     now_iso = datetime.now().astimezone().isoformat()
 
     if matched is not None:
+        if official_ipo_identifiers_conflict(incoming, matched):
+            return incoming, True
         canonical_ipo_id = matched.get("ipo_id")
         for k, v in incoming.items():
             if k == "ipo_id":
@@ -218,6 +220,9 @@ def merge_ipo_record(store: dict[str, Any], incoming: dict[str, Any]) -> tuple[d
                 corp_code=rec_dict.get("corp_code"),
                 subscription_start=rec_dict.get("subscription_start"),
             )
+        if any(row.get("ipo_id") == rec_dict["ipo_id"] for row in existing_list):
+            # A generated or supplied ID is not proof that two offerings match.
+            return rec_dict, True
         rec_dict.setdefault("listing_track", "general")
         rec_dict.setdefault("lead_managers", [])
         rec_dict.setdefault("features", {})

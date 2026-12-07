@@ -53,6 +53,25 @@
       return ipoLoadPending;
     }
 
+    function setRefreshAlert(wrapper, text) {
+      if (!wrapper) return;
+      let message = wrapper.querySelector('.ipo-refresh-error');
+      if (!text) {
+        message?.remove();
+        return;
+      }
+      if (!message) {
+        message = document.createElement('p');
+        message.className = 'empty-text ipo-refresh-error';
+        message.dataset.ui = 'alert';
+        message.setAttribute('role', 'alert');
+        message.textContent = text;
+        wrapper.prepend(message);
+      } else if (message.textContent !== text) {
+        message.textContent = text;
+      }
+    }
+
     async function refreshIpoSchedule() {
       if (refreshInFlight || isHistoricalImportInFlight()) return;
       const button = document.getElementById('ipoRefreshBtn');
@@ -67,28 +86,19 @@
       if (historicalButton) historicalButton.disabled = true;
       try {
         const data = await window.fetchJson('/api/ipo/market/refresh', { method: 'POST' });
-        if (Array.isArray(data.market?.ipos)) {
-          setMarketIpos(data.market.ipos);
-          renderIpoList();
-          const calendar = window.WealthCalendar;
-          if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();
+        if (data?.refresh?.status === 'preserved' || !Array.isArray(data?.market?.ipos)) {
+          throw new Error('IPO refresh did not return a market snapshot');
         }
-        if (data.refresh?.status === 'partial' && wrapper) {
-          const message = document.createElement('p');
-          message.className = 'empty-text ipo-refresh-error';
-          message.textContent = 'Npay 일정을 일부만 확인했습니다. 확인하지 못한 일정은 기존 정보를 유지합니다.';
-          wrapper.prepend(message);
-        }
+        setMarketIpos(data.market.ipos);
+        renderIpoList();
+        const calendar = window.WealthCalendar;
+        if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();
+        setRefreshAlert(wrapper, data.refresh?.status === 'partial'
+          ? 'Npay 일정을 일부만 확인했습니다. 확인하지 못한 일정은 기존 정보를 유지합니다.'
+          : '');
       } catch (err) {
         console.error('Failed to refresh IPO market data:', err);
-        if (wrapper) {
-          const message = document.createElement('p');
-          message.className = 'empty-text ipo-refresh-error';
-          message.dataset.ui = 'alert';
-          message.setAttribute('role', 'alert');
-          message.textContent = '공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.';
-          wrapper.prepend(message);
-        }
+        setRefreshAlert(wrapper, '공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.');
       } finally {
         refreshInFlight = false;
         if (button) {

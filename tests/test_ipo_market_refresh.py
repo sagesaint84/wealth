@@ -11,8 +11,11 @@ from fastapi.testclient import TestClient
 
 import app.main as main
 from app.services import portfolio
-from app.services.ipo.orchestrator import IpoRefreshAlreadyRunning, refresh_ipo_market, run_ipo_daily_pipeline
-from app.services.ipo.store import read_market_store
+from app.services.ipo import refresh_adapter
+from app.services.ipo.identity import generate_ipo_id
+from app.services.ipo.orchestrator import IpoRefreshAlreadyRunning, run_ipo_daily_pipeline
+from app.services.ipo.source_discovery import discover_and_merge_primary_sources
+from app.services.ipo.store import IpoStorageError, read_market_store
 
 
 class IpoMarketRefreshTests(unittest.TestCase):
@@ -53,6 +56,89 @@ class IpoMarketRefreshTests(unittest.TestCase):
         self.addCleanup(self.ipo_dir_patch.stop)
         self.addCleanup(self.user_dir_patch.stop)
         self.addCleanup(self.openapi_file_patch.stop)
+
+    def test_primary_refresh_quarantines_generated_id_collision_and_keeps_valid_observations(self):
+        old_observation = {
+            "company_name": "합성투자제1호기업인수목적",
+            "subscription_start": "2026-12-10",
+            "subscription_end": "2026-12-11",
+        }
+        original_id = generate_ipo_id(
+            old_observation["company_name"], subscription_start=old_observation["subscription_start"],
+        )
+        retained = {
+            "ipo_id": original_id, "company_name": "합성투자제1호스팩",
+            "stock_code": "0123A0", "corp_code": "01000001",
+            "subscription_start": "2026-12-17", "subscription_end": "2026-12-18",
+        }
+        self.market_file.write_text(
+            json.dumps({"schema_version": 1, "ipos": [retained]}), encoding="utf-8",
+        )
+        portfolio_snapshot = json.loads(self.portfolio_file.read_bytes())
+        applications = portfolio_snapshot["settings"]["ipo"]["applications"]
+        applications[original_id] = {
+            "applied_owners": ["아빠"],
+            "applicants": {"아빠": {"allocation": {
+                "quantity": 2, "links": [{"pnl_record_id": "fixture-sale", "matched_quantity": 1}],
+            }}},
+        }
+        self.portfolio_file.write_text(json.dumps(portfolio_snapshot), encoding="utf-8")
+        before = self.portfolio_file.read_bytes()
+        new_observation = {
+            "company_name": "합성신규기업", "corp_code": "01000002",
+            "subscription_start": "2026-12-22", "subscription_end": "2026-12-23",
+        }
+        conflict = {
+            **old_observation, "stock_code": "0123B0", "corp_code": "01000003",
+            "subscription_start": "2026-12-12", "subscription_end": "2026-12-13",
+        }
+        provider = MagicMock()
+        provider.fetch_upcoming_ipos.return_value = [
+            old_observation, conflict, new_observation, new_observation,
+            {**new_observation, "stock_code": "0123C0"},
+        ]
+
+        result = discover_and_merge_primary_sources(
+            username=self.username, target_date_str="2026-12-08", npay_client=provider,
+        )
+
+        market = read_market_store()
+        expected_new_id = generate_ipo_id(new_observation["company_name"], corp_code="01000002")
+        ids = [row["ipo_id"] for row in market["ipos"]]
+        self.assertEqual(ids, [original_id, expected_new_id])
+        self.assertEqual(len(ids), len(set(ids)))
+        original, added = market["ipos"]
+        self.assertEqual({key: original[key] for key in retained}, retained)
+        attempt = original["sources"]["schedule_refresh_attempts"]["npay"]
+        self.assertEqual(attempt["outcome"], "read_ok")
+        self.assertTrue(attempt["last_attempt_at"])
+        self.assertEqual({key: added[key] for key in new_observation}, new_observation)
+        self.assertEqual(added["stock_code"], "0123C0")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["review_required"], 2)
+        self.assertEqual(
+            [(review["status"], review["reason"], review["candidate_ipo_ids"])
+             for review in market["schedule_reviews"]],
+            [("review_required", "duplicate_ipo_id", [original_id]),
+             ("review_required", "conflicting_official_identifier", [original_id])],
+        )
+        self.assertEqual(self.portfolio_file.read_bytes(), before)
+
+    def test_primary_refresh_rejects_preexisting_duplicate_ids_before_fetch(self):
+        self.market_file.write_text(json.dumps({"schema_version": 1, "ipos": [
+            {"ipo_id": "existing", "company_name": "첫째"},
+            {"ipo_id": "existing", "company_name": "둘째"},
+        ]}), encoding="utf-8")
+        before = self.market_file.read_bytes()
+        provider = MagicMock()
+
+        with self.assertRaisesRegex(IpoStorageError, "duplicate ipo_id"):
+            discover_and_merge_primary_sources(
+                username=self.username, target_date_str="2026-12-08", npay_client=provider,
+            )
+
+        provider.fetch_upcoming_ipos.assert_not_called()
+        self.assertEqual(self.market_file.read_bytes(), before)
 
     def test_market_only_pipeline_never_notifies_or_mutates_applications(self):
         notifier = MagicMock()
@@ -126,11 +212,27 @@ class IpoMarketRefreshTests(unittest.TestCase):
                 run_ipo_daily_pipeline(target_date_str="2026-09-18", market_only=True, **kwargs)
                 self.assertEqual(self.market_file.read_bytes(), before)
 
-    def test_refresh_wrapper_uses_market_only_mode(self):
-        with patch("app.services.ipo.orchestrator.run_ipo_daily_pipeline", return_value={"status": "ok"}) as pipeline:
-            refresh_ipo_market(username=self.username)
-        self.assertTrue(pipeline.call_args.kwargs["market_only"])
-        self.assertEqual(pipeline.call_args.kwargs["username"], self.username)
+    def test_refresh_wrapper_uses_npay_only_discovery(self):
+        target = "2026-12-08"
+        discovery_result = {
+            "status": "partial", "statuses": {"npay": "sync_partial"},
+            "total_ipos": 3, "relevant": 2, "review_required": 1, "failed": 1,
+            "npay_observed_at": "2026-12-08T02:54:03+09:00",
+        }
+        with patch.object(refresh_adapter, "discover_and_merge_primary_sources",
+                          return_value=discovery_result) as discovery:
+            result = refresh_adapter.refresh_ipo_market(username=self.username, target_date_str=target)
+
+        discovery.assert_called_once_with(username=self.username, target_date_str=target)
+        self.assertEqual(result["mode"], "npay_only")
+        self.assertEqual(result["target_date"], target)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["sources"], discovery_result["statuses"])
+        self.assertEqual(result["total_ipos"], 3)
+        self.assertEqual(result["npay"], {
+            "status": "sync_partial", "relevant": 2, "review_required": 1, "failed": 1,
+            "observed_at": discovery_result["npay_observed_at"],
+        })
 
     def test_refresh_api_requires_authentication(self):
         response = TestClient(main.app).post("/api/ipo/market/refresh")
@@ -235,10 +337,16 @@ class IpoMarketRefreshTests(unittest.TestCase):
         self.assertEqual(self.market_file.read_bytes(), before)
 
     def test_frontend_refresh_uses_post_and_keeps_existing_rows_on_failure(self):
-        source = (Path(__file__).resolve().parents[1] / "app" / "static" / "wealth-ipo.js").read_text(encoding="utf-8")
+        static = Path(__file__).resolve().parents[1] / "app" / "static"
+        entrypoint = (static / "wealth-ipo.js").read_text(encoding="utf-8")
+        self.assertIn("window.WealthIpoMarketController.create(", entrypoint)
+        self.assertIn("getElementById('ipoRefreshBtn')?.addEventListener('click', refreshIpoSchedule)", entrypoint)
+        source = (static / "wealth-ipo-market-controller.js").read_text(encoding="utf-8")
         self.assertIn("window.fetchJson('/api/ipo/market/refresh', { method: 'POST' })", source)
         self.assertRegex(
-            source, r"if \(Array\.isArray\(data\.market\?\.ipos\)\)\s*\{\s*setMarketIpos\(data\.market\.ipos\)",
+            source,
+            r"""if \(data\?\.refresh\?\.status === 'preserved' \|\| !Array\.isArray\(data\?\.market\?\.ipos\)\) \{\s*"""
+            r"""throw new Error\([^)]*\);\s*\}\s*setMarketIpos\(data\.market\.ipos\)""",
         )
         self.assertIn("공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.", source)
         self.assertIn("button.disabled = false;", source)

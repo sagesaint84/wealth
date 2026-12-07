@@ -15,13 +15,13 @@ from app.services.ipo.dart_offering_schedule import (
     select_dart_schedule_filing,
 )
 from app.services.ipo.display import npay_schedule_field_confirmed, schedule_field_confirmed
-from app.services.ipo.identity import is_spac_ipo, normalize_company_name, spac_name_key
+from app.services.ipo.identity import is_spac_ipo, normalize_company_name, official_ipo_identifiers_conflict, spac_name_key
 from app.services.ipo.kind_client import KindClient
 from app.services.ipo.metalogos_client import MetalogosIpoClient, metalogos_identity_matches
 from app.services.ipo.naver_client import NaverIpoClient, NaverIpoClientError, normalize_naver_ipo_code
 from app.services.ipo.naver_discovery import NaverIpoDiscoveryClient, naver_ipo_offering_status
 from app.services.ipo.npay_client import NPAY_IPO_URL, NPAY_STOCK_IPO_URL, NpayIpoCalendarIncomplete, NpayIpoClient
-from app.services.ipo.store import merge_ipo_record, read_market_store, write_market_store
+from app.services.ipo.store import merge_ipo_record, read_market_store, validate_market_store, write_market_store
 from app.services.network_policy import ExternalNetworkDisabled
 
 
@@ -730,8 +730,7 @@ def _apply_observation(store: dict[str, Any], item: dict[str, Any], *, source_na
                 return item, True
             if corporate_matches:
                 target = corporate_matches[0]
-    if target is not None and any(item.get(key) and target.get(key) and item[key] != target[key]
-                                  for key in ("stock_code", "corp_code")):
+    if target is not None and official_ipo_identifiers_conflict(item, target):
         if _schedule_is_current_at(target, observed_at):
             _set_schedule_reconciliation(
                 target, item, source_name=source_name, status="review_required",
@@ -767,15 +766,24 @@ def _apply_observation(store: dict[str, Any], item: dict[str, Any], *, source_na
 
     if target is None:
         name_candidates = _exact_name_candidates(item, existing)
+        conflicting_aliases = [
+            row for row in existing
+            if is_spac_ipo(item) and is_spac_ipo(row) and spac_name_key(item) == spac_name_key(row)
+            and official_ipo_identifiers_conflict(item, row)
+        ]
+        if conflicting_aliases:
+            _record_schedule_review(
+                store, item, source_name=source_name, reason="conflicting_official_identifier",
+                candidate_ids=[str(row.get("ipo_id") or "") for row in conflicting_aliases],
+                observed_at=observed_at, observed_schedule=observed_schedule,
+            )
+            return item, True
         # A name-only collision is kept outside the IPO list for review. It
         # cannot create a second offering or redirect any applicant records.
         if name_candidates or schedule_conflict:
             review_reason = "invalid_schedule" if schedule_conflict else "identity_or_schedule_ambiguous"
             candidate_ids = [str(row.get("ipo_id") or "") for row in name_candidates]
-            if (len(name_candidates) == 1 and not any(
-                    item.get(key) and name_candidates[0].get(key)
-                    and item[key] != name_candidates[0][key]
-                    for key in ("stock_code", "corp_code"))
+            if (len(name_candidates) == 1 and not official_ipo_identifiers_conflict(item, name_candidates[0])
                     and _schedule_is_current_at(name_candidates[0], observed_at)):
                 _set_schedule_reconciliation(
                     name_candidates[0], item, source_name=source_name,
@@ -846,9 +854,13 @@ def _apply_observation(store: dict[str, Any], item: dict[str, Any], *, source_na
             item["sources"]["final_offer_price"] = primary_price_evidence()
         saved, review = merge_ipo_record(store, item)
         if review:
+            rejected_id = saved.get("ipo_id")
+            collision = bool(rejected_id) and any(row.get("ipo_id") == rejected_id for row in existing)
             _record_schedule_review(
-                store, item, source_name=source_name, reason="identity_or_schedule_ambiguous",
-                candidate_ids=[], observed_at=observed_at,
+                store, item, source_name=source_name,
+                reason="duplicate_ipo_id" if collision else "identity_or_schedule_ambiguous",
+                candidate_ids=[rejected_id] if collision else [], observed_at=observed_at,
+                observed_schedule=observed_schedule,
             )
         return saved, review
 
@@ -1536,6 +1548,8 @@ def discover_and_merge_primary_sources(
     del username, kind_client, naver_client, metalogos_client, dart_client, kind_schedule_snapshot
     start, end = _month_window(target_date_str)
     market = copy.deepcopy(read_market_store())
+    # Distinguish an invalid saved snapshot from collisions in new observations.
+    validate_market_store(market)
     statuses = {
         "kind_discovery": "not_requested (npay_only_policy)",
         "naver_progress_discovery": "not_requested (npay_only_policy)",
