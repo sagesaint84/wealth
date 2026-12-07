@@ -59,6 +59,10 @@
     });
     renderTableRows({ document, bodyId: `${prefix}ModalItemsBody`, items: data.items || [],
       html, statusLabel, formatNumber, pnlDigits, defaultCurrency });
+    showPreview({ brokerUI, data, overlayId, updateCommitButton, renderDetails });
+  }
+
+  function showPreview({ brokerUI, data, overlayId, updateCommitButton, renderDetails }) {
     updateCommitButton();
     renderDetails(data, overlayId);
     brokerUI.setModalVisible(overlayId, true);
@@ -86,5 +90,5 @@
     });
   }
 
-  window.WealthBrokerImportPreviewScreenController = Object.freeze({ renderRows, renderDetails, renderTableRows, renderPreviewModal });
+  window.WealthBrokerImportPreviewScreenController = Object.freeze({ renderRows, renderDetails, renderTableRows, renderPreviewModal, showPreview });
 })();

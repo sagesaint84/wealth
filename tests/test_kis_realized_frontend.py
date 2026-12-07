@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tests.test_broker_realized_ipo_frontend import (
-    FEATURE as JS, MODEL, UI, assert_explicit_broker_tab, broker_function,
+    FEATURE as JS, MODEL, PREVIEW_SCREEN, UI, assert_explicit_broker_tab, broker_function,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,14 @@ class KisRealizedFrontendTests(unittest.TestCase):
                 self.assertIn(marker, HTML)
         self.assertIn("selectedImportItems(kisRealizedState, brokerImportSelectedItem)", broker_function(JS, "kisSelectedItems"))
         self.assertIn("syncBrokerRowImportOptions", JS.split("const kisScreenController", 1)[1].split("\n    });", 1)[0])
-        self.assertIn("renderBrokerImportPreviewDetails(data, 'kisImportModalOverlay')", JS)
+        preview = broker_function(JS, "renderKisPreviewModal")
+        self.assertIn("WealthBrokerImportPreviewScreenController.showPreview(", preview)
+        self.assertIn("overlayId: 'kisImportModalOverlay'", preview)
+        self.assertIn("renderDetails: renderBrokerImportPreviewDetails", preview)
+        shared = broker_function(PREVIEW_SCREEN, "showPreview")
+        steps = ("updateCommitButton();", "renderDetails(data, overlayId);", "setModalVisible(overlayId, true)")
+        offsets = [shared.index(step) for step in steps]
+        self.assertEqual(offsets, sorted(offsets))
 
     def test_kis_tab_status_fetch_and_import_are_explicit(self) -> None:
         assert_explicit_broker_tab(self, "kis", "Kis")

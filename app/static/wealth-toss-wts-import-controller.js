@@ -428,9 +428,11 @@
         duplicate: { wrapId: 'wtsDupOverrideWrap', checkboxId: 'wtsIncludePossibleDuplicates',
           visible: counts.possible_duplicate > 0, presence: 'both', resetFirst: true },
       });
-      updateWtsCommitButton();
-      renderBrokerImportPreviewDetails(data, 'wtsImportModalOverlay');
-      brokerUI.setModalVisible('wtsImportModalOverlay', true);
+      window.WealthBrokerImportPreviewScreenController.showPreview({
+        brokerUI, data, overlayId: 'wtsImportModalOverlay',
+        updateCommitButton: updateWtsCommitButton,
+        renderDetails: renderBrokerImportPreviewDetails,
+      });
     }
 
     function updateWtsCommitButton() {
