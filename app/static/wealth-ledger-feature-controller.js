@@ -300,6 +300,17 @@
       dialog.showModal();
     }
 
+    async function saveLedgerRecord({ endpoint, id, payload, created, updated, afterSave, errorPrefix }) {
+      try {
+        const url = id ? `${endpoint}/${id}` : endpoint;
+        await window.WealthOperationFeedback.requestJson(jsonRequestClient, url, id ? "PUT" : "POST", payload);
+        toast(id ? updated : created);
+        await afterSave();
+      } catch (error) {
+        alert(`${errorPrefix}: ${error.message}`);
+      }
+    }
+
     async function saveLedgerTransaction() {
       const form = document.getElementById("ledgerTxForm");
       if (!form) return;
@@ -385,23 +396,22 @@
         memo: memoVal
       };
 
-      try {
-        if (txId) {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/transactions/${txId}`, "PUT", payload);
-          toast("내역이 수정되었습니다.");
-        } else {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/transactions", "POST", payload);
-          toast("내역이 등록되었습니다.");
-        }
-        document.getElementById("ledgerTxDialog")?.close();
-        await loadLedger();
-        // 은행 계좌 연동 변동 시 대시보드 새로고침
-        if (accountIdVal && !isCard) {
-          loadDashboard();
-        }
-      } catch (err) {
-        alert(`저장 중 오류: ${err.message}`);
-      }
+      return saveLedgerRecord({
+        endpoint: "/api/ledger/transactions",
+        id: txId,
+        payload,
+        created: "내역이 등록되었습니다.",
+        updated: "내역이 수정되었습니다.",
+        afterSave: async () => {
+          document.getElementById("ledgerTxDialog")?.close();
+          await loadLedger();
+          // 은행 계좌 연동 변동 시 대시보드 새로고침
+          if (accountIdVal && !isCard) {
+            loadDashboard();
+          }
+        },
+        errorPrefix: "저장 중 오류",
+      });
     }
 
     // ---------------------------------------------------------------------------
@@ -476,20 +486,19 @@
         memo: memo
       };
 
-      try {
-        if (cardId) {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/cards/${cardId}`, "PUT", payload);
-          toast("카드 정보가 수정되었습니다.");
-        } else {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/cards", "POST", payload);
-          toast("신규 카드가 등록되었습니다.");
-        }
-        resetLedgerCardForm();
-        await refreshLedgerCardsList();
-        await loadLedger();
-      } catch (err) {
-        alert(`카드 저장 오류: ${err.message}`);
-      }
+      return saveLedgerRecord({
+        endpoint: "/api/ledger/cards",
+        id: cardId,
+        payload,
+        created: "신규 카드가 등록되었습니다.",
+        updated: "카드 정보가 수정되었습니다.",
+        afterSave: async () => {
+          resetLedgerCardForm();
+          await refreshLedgerCardsList();
+          await loadLedger();
+        },
+        errorPrefix: "카드 저장 오류",
+      });
     }
 
     async function deleteLedgerCard(cardId) {
@@ -643,22 +652,20 @@
         auto_deduct,
       };
 
-      try {
-        if (editId) {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, `/api/ledger/recurring/${editId}`, "PUT", payload);
-          toast(`[${name}] 고정지출 항목이 수정되었습니다.`);
-        } else {
-          await window.WealthOperationFeedback.requestJson(jsonRequestClient, "/api/ledger/recurring", "POST", payload);
-          toast(`[${name}] 고정지출 항목이 등록되었습니다.`);
-        }
-
-        cancelRecurringEdit();
-        await loadLedger();
-        await loadDashboard();
-        openLedgerRecurringModal();
-      } catch (err) {
-        alert(`고정지출 저장 오류: ${err.message}`);
-      }
+      return saveLedgerRecord({
+        endpoint: "/api/ledger/recurring",
+        id: editId,
+        payload,
+        created: `[${name}] 고정지출 항목이 등록되었습니다.`,
+        updated: `[${name}] 고정지출 항목이 수정되었습니다.`,
+        afterSave: async () => {
+          cancelRecurringEdit();
+          await loadLedger();
+          await loadDashboard();
+          openLedgerRecurringModal();
+        },
+        errorPrefix: "고정지출 저장 오류",
+      });
     }
 
     async function deleteRecurringItem(recId) {
