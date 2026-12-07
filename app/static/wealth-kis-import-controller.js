@@ -270,9 +270,9 @@
       const selectedItems = kisSelectedItems();
       if (selectedItems.length === 0) return;
 
-      setKisLoading(true);
-      try {
-        const res = await fetch('/api/kis/realized-feed/import-preview', {
+      return brokerRealizedFeedController.previewDirectImport({
+        state: kisRealizedState,
+        request: () => fetch('/api/kis/realized-feed/import-preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -280,27 +280,18 @@
             account_id: accountId,
             market: kisRealizedState.fetchedMarket || 'kr',
           }),
-        });
-
-        if (!res.ok) {
-          kisRealizedState.previewTicket = null;
-          updateKisCommitButton();
-          const err = await res.json().catch(() => ({}));
-          showKisMessage(err.detail?.message || '미리보기 검증 실패', 'error');
-          return;
-        }
-
-        const data = await res.json();
-        kisRealizedState.previewTicket = data.preview_ticket;
-        kisRealizedState.currentPreviewClassification = data;
-        renderKisPreviewModal(data);
-      } catch (err) {
-        kisRealizedState.previewTicket = null;
-        updateKisCommitButton();
-        showKisMessage('미리보기 통신 오류', 'error');
-      } finally {
-        setKisLoading(false);
-      }
+        }),
+        setLoading: setKisLoading,
+        updateCommitButton: updateKisCommitButton,
+        showMessage: showKisMessage,
+        responseError: error => error.detail?.message || '미리보기 검증 실패',
+        requestError: '미리보기 통신 오류',
+        acceptPreview(data) {
+          kisRealizedState.previewTicket = data.preview_ticket;
+          kisRealizedState.currentPreviewClassification = data;
+          renderKisPreviewModal(data);
+        },
+      });
     }
 
     function renderKisPreviewModal(data) {

@@ -133,6 +133,35 @@
       return sourceAccount?.auto_selected_account_id || sourceAccount?.mapped_destination_account_id || '';
     }
 
+    async function previewDirectImport({
+      state, request, setLoading, updateCommitButton, showMessage, acceptPreview,
+      responseError, requestError, invalidateResponseTicket,
+    }) {
+      function invalidatePreview() {
+        state.previewTicket = null;
+        invalidateResponseTicket?.();
+        updateCommitButton();
+      }
+
+      setLoading(true);
+      try {
+        const response = await request();
+        if (!response.ok) {
+          invalidatePreview();
+          const error = await response.json().catch(() => ({}));
+          showMessage(responseError(error, response.status), 'error');
+          return;
+        }
+
+        acceptPreview(await response.json());
+      } catch {
+        invalidatePreview();
+        showMessage(requestError, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
     async function previewOpenApiImport({
       state, request, setLoading, hideMessage, showMessage, renderPreviewModal,
       updateCommitButton, errorText, errorFallback,
@@ -187,7 +216,7 @@
 
     return Object.freeze({
       applySuccessfulFeed, selectedImportItems, markSelectedRowsImported, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
-      mappedDestinationAccountId, previewOpenApiImport, commitOpenApiImport,
+      mappedDestinationAccountId, previewDirectImport, previewOpenApiImport, commitOpenApiImport,
     });
   }
 
