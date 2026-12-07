@@ -188,6 +188,31 @@
       }
     }
 
+    async function commitDirectImport({
+      state, request, closeModal, onCommitted, showMessage, responseError, requestError,
+      recoverButton, finish,
+    }) {
+      try {
+        const response = await request();
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          showMessage(responseError(error, response.status), 'error');
+          recoverButton?.();
+          return;
+        }
+
+        const result = await response.json();
+        closeModal();
+        markSelectedRowsImported(state);
+        onCommitted(result);
+      } catch {
+        showMessage(requestError, 'error');
+        recoverButton?.();
+      } finally {
+        finish?.();
+      }
+    }
+
     async function commitOpenApiImport({
       state, destinationAccountId, request, updateCommitButton, updateSelectionUI,
       closeModal, renderFeedTable, showResult, refreshResults, showMessage, errorText, errorFallback,
@@ -216,7 +241,7 @@
 
     return Object.freeze({
       applySuccessfulFeed, selectedImportItems, markSelectedRowsImported, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
-      mappedDestinationAccountId, previewDirectImport, previewOpenApiImport, commitOpenApiImport,
+      mappedDestinationAccountId, previewDirectImport, previewOpenApiImport, commitDirectImport, commitOpenApiImport,
     });
   }
 

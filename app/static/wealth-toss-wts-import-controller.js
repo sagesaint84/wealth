@@ -463,8 +463,9 @@
       const commitBtn = document.getElementById('btnWtsConfirmCommit');
       if (commitBtn) commitBtn.disabled = true;
 
-      try {
-        const res = await fetch('/api/toss-wts/realized-feed/import', {
+      return shared.brokerRealizedFeedController.commitDirectImport({
+        state: tossWtsState,
+        request: () => fetch('/api/toss-wts/realized-feed/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -474,33 +475,26 @@
             include_possible_duplicates: includeDup,
             profit_rate_basis: tossWtsState.fetchedBasis || 'KRW',
           }),
-        });
+        }),
+        closeModal: closeWtsImportModal,
+        showMessage: showTossWtsMessage,
+        responseError: (error, status) => `실현손익 추가 실패: ${error.detail?.message || error.detail?.code || status}`,
+        requestError: '실현손익 추가 중 네트워크 오류가 발생했습니다.',
+        onCommitted(result) {
+          showTossWtsMessage(`${result.imported}건을 Wealth 실현손익에 추가했습니다. (중복 제외: ${result.already_imported}건)`, 'success');
+          renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok');
+          updateWtsSelectionUI();
 
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showTossWtsMessage(`실현손익 추가 실패: ${err.detail?.message || err.detail?.code || res.status}`, 'error');
+          if (typeof loadRealizedPnl === 'function') {
+            loadRealizedPnl();
+          } else if (typeof loadDashboard === 'function') {
+            loadDashboard();
+          }
+        },
+        recoverButton() {
           if (commitBtn) commitBtn.disabled = false;
-          return;
-        }
-
-        const result = await res.json();
-        closeWtsImportModal();
-
-        shared.brokerRealizedFeedController.markSelectedRowsImported(tossWtsState);
-
-        showTossWtsMessage(`${result.imported}건을 Wealth 실현손익에 추가했습니다. (중복 제외: ${result.already_imported}건)`, 'success');
-        renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok');
-        updateWtsSelectionUI();
-
-        if (typeof loadRealizedPnl === 'function') {
-          loadRealizedPnl();
-        } else if (typeof loadDashboard === 'function') {
-          loadDashboard();
-        }
-      } catch (err) {
-        showTossWtsMessage('실현손익 추가 중 네트워크 오류가 발생했습니다.', 'error');
-        if (commitBtn) commitBtn.disabled = false;
-      }
+        },
+      });
     }
 
     function renderTossWtsFeedTable(rows, basis = 'KRW', status = 'ok') {

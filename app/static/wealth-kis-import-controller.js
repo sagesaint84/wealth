@@ -381,8 +381,9 @@
       const selectedItems = kisSelectedItems();
 
       setKisLoading(true);
-      try {
-        const res = await fetch('/api/kis/realized-feed/import', {
+      return brokerRealizedFeedController.commitDirectImport({
+        state: kisRealizedState,
+        request: () => fetch('/api/kis/realized-feed/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -392,39 +393,33 @@
             include_possible_duplicates: includePossibleDuplicates,
             market: kisRealizedState.fetchedMarket || 'kr',
           }),
-        });
+        }),
+        closeModal: closeKisImportModal,
+        showMessage: showKisMessage,
+        responseError: error => error.detail?.message || '가져오기 실패',
+        requestError: '가져오기 처리 중 네트워크 오류가 발생했습니다.',
+        onCommitted(result) {
+          kisRealizedState.previewTicket = null;
 
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showKisMessage(err.detail?.message || '가져오기 실패', 'error');
-          return;
-        }
+          renderKisFeedTable(kisRealizedState.rows, kisRealizedState.fetchedMarket, 'ok');
+          updateKisSelectionUI();
 
-        const result = await res.json();
-        closeKisImportModal();
+          showKisMessage(`한국투자증권 실현손익 ${result.imported}건을 성공적으로 Wealth 계좌에 가져왔습니다.`, 'success');
 
-        brokerRealizedFeedController.markSelectedRowsImported(kisRealizedState);
-        kisRealizedState.previewTicket = null;
-
-        renderKisFeedTable(kisRealizedState.rows, kisRealizedState.fetchedMarket, 'ok');
-        updateKisSelectionUI();
-
-        showKisMessage(`한국투자증권 실현손익 ${result.imported}건을 성공적으로 Wealth 계좌에 가져왔습니다.`, 'success');
-
-        if (typeof loadPnlRecords === 'function') {
-          loadPnlRecords();
-        }
-        if (typeof fetchDashboard === 'function') {
-          fetchDashboard();
-        }
-      } catch (err) {
-        showKisMessage('가져오기 처리 중 네트워크 오류가 발생했습니다.', 'error');
-      } finally {
-        kisRealizedState.importing = false;
-        setKisLoading(false);
-        updateKisCommitButton();
-        updateKisSelectionUI();
-      }
+          if (typeof loadPnlRecords === 'function') {
+            loadPnlRecords();
+          }
+          if (typeof fetchDashboard === 'function') {
+            fetchDashboard();
+          }
+        },
+        finish() {
+          kisRealizedState.importing = false;
+          setKisLoading(false);
+          updateKisCommitButton();
+          updateKisSelectionUI();
+        },
+      });
     }
 
     function initKisRealizedUI() {
