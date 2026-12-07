@@ -374,9 +374,9 @@
 
       const selectedItems = shared.brokerRealizedFeedController.selectedImportItems(tossWtsState, brokerImportSelectedItem);
 
-      setTossWtsLoading(true);
-      try {
-        const res = await fetch('/api/toss-wts/realized-feed/import-preview', {
+      return shared.brokerRealizedFeedController.previewDirectImport({
+        state: tossWtsState,
+        request: () => fetch('/api/toss-wts/realized-feed/import-preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -384,29 +384,21 @@
             account_id: destAccountId,
             profit_rate_basis: tossWtsState.fetchedBasis || 'KRW',
           }),
-        });
-
-        if (!res.ok) {
-          tossWtsState.previewTicket = null;
+        }),
+        setLoading: setTossWtsLoading,
+        updateCommitButton: updateWtsCommitButton,
+        showMessage: showTossWtsMessage,
+        responseError: (error, status) => `가져오기 미리보기 실패: ${error.detail?.message || error.detail?.code || status}`,
+        requestError: '가져오기 미리보기 중 네트워크 오류가 발생했습니다.',
+        invalidateResponseTicket() {
           if (currentPreviewData) currentPreviewData.preview_ticket = null;
-          updateWtsCommitButton();
-          const err = await res.json().catch(() => ({}));
-          showTossWtsMessage(`가져오기 미리보기 실패: ${err.detail?.message || err.detail?.code || res.status}`, 'error');
-          return;
-        }
-
-        const data = await res.json();
-        currentPreviewData = data;
-        tossWtsState.previewTicket = data.preview_ticket;
-        renderWtsImportModal(data);
-      } catch (err) {
-        tossWtsState.previewTicket = null;
-        if (currentPreviewData) currentPreviewData.preview_ticket = null;
-        updateWtsCommitButton();
-        showTossWtsMessage('가져오기 미리보기 중 네트워크 오류가 발생했습니다.', 'error');
-      } finally {
-        setTossWtsLoading(false);
-      }
+        },
+        acceptPreview(data) {
+          currentPreviewData = data;
+          tossWtsState.previewTicket = data.preview_ticket;
+          renderWtsImportModal(data);
+        },
+      });
     }
 
     function renderWtsImportModal(data) {
