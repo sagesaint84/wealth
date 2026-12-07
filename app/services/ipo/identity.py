@@ -5,6 +5,12 @@ import re
 from typing import Any
 
 
+def normalize_ipo_stock_code(value: object) -> str:
+    """Canonical domestic IPO code, without coercing away leading zeros."""
+    code = str(value or "").strip()
+    return code.upper() if re.fullmatch(r"[A-Za-z0-9]{6}", code) else ""
+
+
 def normalize_company_name(name: str) -> str:
     if not name:
         return ""
@@ -36,6 +42,7 @@ def spac_name_key(ipo: dict[str, Any]) -> str:
             name = latin + name[len(korean):]
             break
     name = re.sub(r"기업인수목적(?:회사)?", "스팩", name)
+    name = re.sub(r"^신영해피투모로우(?=(?:제)?\d+호스팩$)", "신영", name)
     # KB제34호스팩 and KB스팩34호 describe the same numbered offering.
     match = re.fullmatch(r"(.+?)(?:제)?(\d+)호스팩", name)
     if match:

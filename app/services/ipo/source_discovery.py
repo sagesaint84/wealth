@@ -366,6 +366,14 @@ def _unique_name_match(item: dict[str, Any], existing: list[dict[str, Any]]) -> 
         if any(item.get(key) and row.get(key) and item[key] != row[key]
                for key in ("stock_code", "payment_date")):
             return False
+        def kind_id(record):
+            sources = record.get("sources") or {}
+            kind = sources.get("kind")
+            return (record.get("kind_bz_procs_no") or sources.get("kind_bz_procs_no")
+                    or (kind.get("kind_bz_procs_no") if isinstance(kind, dict) else None))
+        left, right = kind_id(item), kind_id(row)
+        if left and right and left != right:
+            return False
         if (item.get("final_offer_price") is not None and row.get("final_offer_price") is not None
                 and item["final_offer_price"] != row["final_offer_price"]):
             return False

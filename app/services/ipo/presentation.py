@@ -12,6 +12,7 @@ from app.services import portfolio
 from app.services.broker_registry import normalize_broker, get_display_name
 from app.services.pnl_records import read_pnl_records_readonly
 from app.services.ipo.display import (
+    completed_listing_date,
     current_schedule,
     display_records,
     npay_offering_restriction,
@@ -73,6 +74,9 @@ def _date(value: object) -> date | None:
 
 def derive_market_state(ipo: dict[str, Any], today: date | None = None) -> str:
     today = today or current_market_date()
+    completed = _date(completed_listing_date(ipo))
+    if completed and completed <= today:
+        return "LISTED"
     condition = schedule_condition(ipo)
     if npay_offering_restriction(ipo):
         if condition == "withdrawn":

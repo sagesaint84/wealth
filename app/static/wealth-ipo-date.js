@@ -27,14 +27,28 @@
   };
 
   const hasConfirmedListing = ipo => {
-    const date = ipo?.actual_listing_date;
-    const sources = ipo?.sources || {};
-    return /^\d{4}-\d{2}-\d{2}$/.test(date || '') &&
-      Number.isFinite(Date.parse(date)) &&
-      date <= new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10) &&
-      Boolean(sources.official_historical_import || sources.official_historical_online ||
-        (sources.krx?.listing_confirmation_source === 'finder_stkisu' &&
-         sources.naver?.actual_listing_date === date));
+    const listing = dateParts(ipo?.actual_listing_date)?.value;
+    if (!listing || listing > todayKst()) return false;
+    const sources = ipo.sources || {};
+    const evidence = sources.schedule_fields?.actual_listing_date;
+    const observations = Array.isArray(sources.npay_historical_observations) ? sources.npay_historical_observations : [];
+    const code = String(ipo.stock_code || '').trim();
+    const completedDates = new Set([...observations, sources.npay]
+      .filter(row => row?.schedule_source === 'npay_stock_completed_ipo' && row.ipo_status === '상장' &&
+        typeof row.actual_listing_date === 'string' && String(row.stock_code || '').trim().toUpperCase() === code.toUpperCase())
+      .map(row => row.actual_listing_date));
+    if (evidence?.source === 'npay' && typeof evidence.value === 'string' &&
+        evidence.raw_field === 'lcalDate (LISTING response, ipoStatus=상장)') completedDates.add(evidence.value);
+    const naver = sources.naver;
+    const naverCode = String(naver?.ipo_code || '').trim().replace(/^A(?=[a-z0-9]{6}$)/i, '');
+    if (naver?.listing_confirmation_source === 'ipo_progress_LISTING' && naver.ipo_status === '상장' &&
+        naverCode.toUpperCase() === code.toUpperCase() && typeof naver.actual_listing_date === 'string') {
+      completedDates.add(naver.actual_listing_date);
+    }
+    const sourceConfirmed = /^[A-Za-z0-9]{6}$/.test(code) && completedDates.size === 1 && completedDates.has(listing);
+    return Boolean(sources.official_historical_import || sources.official_historical_online ||
+      (sources.krx?.listing_confirmation_source === 'finder_stkisu' &&
+       sources.naver?.actual_listing_date === listing) || (ipo.market_state === 'LISTED' && sourceConfirmed));
   };
 
   const ipoMonthKey = (ipo) => {

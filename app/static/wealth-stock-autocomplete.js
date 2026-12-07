@@ -130,6 +130,7 @@ function attachStockAutoFill(formId, updateFieldsFn) {
   const codeInput = form.querySelector("[name='code']");
   const nameInput = form.querySelector("[name='name']");
   const currSelect = form.querySelector("[name='currency']");
+  const pnlDialog = formId === 'pnlRecordForm' ? form.closest('dialog') : null;
 
   form._stockUpdateFieldsFn = updateFieldsFn;
 
@@ -165,12 +166,16 @@ function attachStockAutoFill(formId, updateFieldsFn) {
   }
   function isCurrentSearch(request) {
     return request.generation === searchGeneration && form.isConnected &&
+      (!pnlDialog || pnlDialog.open) &&
       request.code === codeInput?.value && request.name === nameInput?.value &&
       request.currency === currSelect?.value;
   }
   form._stockInvalidateSearch = invalidateSearch;
   form.addEventListener('reset', invalidateSearch);
   currSelect?.addEventListener('change', invalidateSearch);
+  pnlDialog?.addEventListener('close', () => {
+    if (!pnlDialog.open) invalidateSearch();
+  });
 
   function highlightAutofill(inputEl) {
     if (!inputEl) return;
@@ -181,6 +186,8 @@ function attachStockAutoFill(formId, updateFieldsFn) {
       inputEl.classList.remove("input-autofill-flash");
     }, 1300);
   }
+
+  const isMixedDomesticCode = value => /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{6}$/i.test(value);
 
   function onCodeChanged() {
     invalidateSearch();
@@ -202,9 +209,11 @@ function attachStockAutoFill(formId, updateFieldsFn) {
       return;
     }
 
+    const mixedCode = isMixedDomesticCode(raw);
     const all = getAllKnownStockList();
     const found = all.find(s => s.code.toUpperCase() === raw || s.code.toUpperCase().replace(/\s+/g, '') === raw.replace(/\s+/g, ''));
     if (found) {
+      if (mixedCode) codeInput.value = raw;
       if (nameInput) {
         nameInput.value = found.name;
         highlightAutofill(nameInput);
@@ -216,7 +225,9 @@ function attachStockAutoFill(formId, updateFieldsFn) {
       const request = searchSnapshot();
       api(`/api/stock-search?q=${encodeURIComponent(raw)}`).then(res => {
         if (!isCurrentSearch(request)) return;
+        if (mixedCode && String(res?.code || '').toUpperCase() !== raw) return;
         if (res && res.found && res.name) {
+          if (mixedCode) codeInput.value = raw;
           if (nameInput) {
             nameInput.value = res.name;
             highlightAutofill(nameInput);
@@ -423,7 +434,8 @@ function attachStockAutoFill(formId, updateFieldsFn) {
         }
 
         // 검색 성공 시 코드 입력칸 업데이트 (기존 코드와 무관하게 종목명에 맞추어 갱신)
-        if (res.found && res.code) {
+        if (res.found && res.code &&
+            (!isMixedDomesticCode(raw) || res.code.toUpperCase() === raw.toUpperCase())) {
           if (codeInput) {
             codeInput.value = res.code;
             highlightAutofill(codeInput);
