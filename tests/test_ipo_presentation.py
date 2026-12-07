@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import subprocess
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 import app.services.ipo.applications  # Ensure patch target module is loaded.
+from app.services import stock_master
 from app.services.ipo.store import get_ipo_calendar_events
-from app.services.ipo.display import market_day
+from app.services.ipo.display import display_records, market_day
+from app.services.ipo.identity import spac_name_key
+from app.services.ipo.presentation import derive_filter_group, derive_market_state
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +91,57 @@ class IpoPresentationTests(unittest.TestCase):
         self.assertEqual([event["title"] for event in subscription_events], ["🎯 기간테스트 청약 첫째날", "🎯 기간테스트 청약 마지막날"])
         self.assertTrue(all(event["owner"] == "모두" for event in events))
         self.assertTrue(all(event["meta"]["company_name"] == "기간테스트" for event in events))
+
+    def test_saved_npay_listing_evidence_restores_actual_date_only_in_projection(self):
+        ipo = {"ipo_id": "completed", "stock_code": "0227d0", "sources": {
+            "schedule_fields": {"actual_listing_date": {
+                "source": "npay", "value": "2026-10-30",
+                "raw_field": "lcalDate (LISTING response, ipoStatus=상장)",
+            }},
+        }}
+        today = date(2026, 12, 7)
+        projected, = display_records([ipo], today)
+        self.assertEqual(projected["stock_code"], "0227D0")
+        self.assertEqual(projected["actual_listing_date"], "2026-10-30")
+        self.assertEqual(derive_market_state(projected, today), "LISTED")
+        self.assertEqual(derive_filter_group("LISTED", "ALLOCATED_UNSOLD"), "ACTIVE")
+        self.assertNotIn("actual_listing_date", ipo)
+        self.assertNotIn("actual_listing_date", display_records([ipo], date(2026, 10, 29))[0])
+        ipo["sources"]["npay_historical_observations"] = [{
+            "schedule_source": "npay_stock_completed_ipo", "ipo_status": "상장",
+            "stock_code": "0227D0", "actual_listing_date": "2026-10-31",
+        }]
+        self.assertNotIn("actual_listing_date", display_records([ipo], today)[0])
+
+    def test_spac_display_preserves_ids_and_refuses_conflicting_official_codes(self):
+        legal = {"ipo_id": "legal", "company_name": "신영해피투모로우제12호기업인수목적",
+                 "corp_code": "01000001", "subscription_start": "2026-10-12"}
+        alias = {**legal, "ipo_id": "alias", "company_name": "신영스팩12호", "stock_code": "0231Y0"}
+        self.assertEqual(spac_name_key(legal), spac_name_key(alias))
+        projected, = display_records([legal, alias])
+        self.assertEqual(projected["ipo_id"], "legal")
+        self.assertEqual(projected["stock_code"], "0231Y0")
+        self.assertEqual(projected["identity_alias_ids"], ["alias"])
+        self.assertEqual(len(display_records([{**legal, "stock_code": "0227D0"}, alias])), 2)
+        unrelated = {**alias, "corp_code": "01000002"}
+        self.assertEqual(len(display_records([legal, unrelated])), 2)
+
+    def test_stock_search_resolves_public_ipo_name_and_code_to_krw(self):
+        market = {"ipos": [
+            {"company_name": "합성공모주", "stock_code": "0227D0"},
+            {"company_name": "합성스팩", "stock_code": "0231Y0"},
+        ]}
+        cases = (("0227d0", "0227D0", "합성공모주"), ("합성공모주", "0227D0", "합성공모주"),
+                 ("0231y0", "0231Y0", "합성스팩"), ("합성스팩", "0231Y0", "합성스팩"))
+        with patch.object(stock_master, "_INITIALIZED", True), \
+             patch.object(stock_master, "_NAME_TO_CODE_MAP", {}), \
+             patch("app.services.ipo.store.read_market_store_read_only", return_value=market):
+            for query, code, name in cases:
+                with self.subTest(query=query):
+                    expected = {"code": code, "name": name, "currency": "KRW"}
+                    result = stock_master.search_stock_by_name(query)
+                    self.assertEqual(result, {"found": True, **expected, "suggestions": [expected]})
+                    self.assertEqual(asyncio.run(stock_master.async_search_stock_by_name(query)), result)
 
     def test_actual_listing_date_has_priority_and_expected_is_fallback(self):
         market = {"schema_version": 1, "ipos": [

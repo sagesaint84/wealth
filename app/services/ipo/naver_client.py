@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.services.ipo.identity import normalize_ipo_stock_code
 from app.services.network_policy import require_external_network
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,6 @@ NAVER_STOCK_BASE_URL = "https://stock.naver.com"
 NAVER_IPO_PROGRESS_PATH = "/api/domestic/market/ipo/progress"
 NAVER_OFFICIAL_HOSTS = frozenset({"stock.naver.com"})
 
-_STOCK_CODE_PATTERN = re.compile(r"^[A-Z0-9]{6}$")
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -47,12 +47,10 @@ def normalize_naver_ipo_code(value: Any) -> str:
     if not raw:
         raise NaverIpoClientError("NAVER ipoCode is blank")
 
-    if raw.startswith("A") and len(raw) > 1:
-        code = raw[1:].strip().upper()
-    else:
-        code = raw.upper()
-
-    if not _STOCK_CODE_PATTERN.match(code):
+    if raw[:1].upper() == "A" and len(raw) == 7:
+        raw = raw[1:]
+    code = normalize_ipo_stock_code(raw)
+    if not code:
         raise NaverIpoClientError(
             f"NAVER stock code format invalid (expected 6 ASCII uppercase alphanumeric): {value}"
         )

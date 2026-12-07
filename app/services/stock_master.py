@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 import httpx
 
+from app.services.ipo.identity import is_spac_ipo, normalize_ipo_stock_code, spac_name_key
 from app.services.network_policy import external_network_allowed
 
 logger = logging.getLogger(__name__)
@@ -576,6 +577,84 @@ def _merge_naver_results(
     return (is_found, best_code, best_name, best_curr, suggestions[:8])
 
 
+def _search_public_ipo(query: str) -> tuple[dict[str, Any] | None, bool]:
+    """Return public IPO matches and whether the result represents an exact query."""
+    from app.services.ipo.store import IpoStorageError, read_market_store_read_only
+
+    code = normalize_ipo_stock_code(query)
+    key = _normalize_key(query)
+    if not code and (query.isascii() or len(key) < 2):
+        return None, False
+    if code and code in US_STOCK_CODE_MAP:
+        return None, False
+    if code and code.isdigit() and code in _CODE_TO_NAME_MAP:
+        row = {"code": code, "name": _CODE_TO_NAME_MAP[code], "currency": "KRW"}
+        return {"found": True, **row, "suggestions": [row]}, True
+    try:
+        records = read_market_store_read_only()["ipos"]
+    except (IpoStorageError, OSError):
+        return None, False
+
+    exact_code, exact_name, partial = {}, {}, {}
+    for item in records:
+        if not isinstance(item, dict):
+            continue
+        item_code = normalize_ipo_stock_code(item.get("stock_code"))
+        name = str(item.get("company_name") or "").strip()
+        if not item_code or not name:
+            continue
+        row = {"code": item_code, "name": name, "currency": "KRW"}
+        name_key = _normalize_key(name)
+        if code and item_code == code:
+            exact_code.setdefault(item_code, row)
+        elif not query.isascii() and name_key == key:
+            exact_name.setdefault(item_code, row)
+        elif not query.isascii() and key in name_key:
+            partial.setdefault(item_code, row)
+
+    query_ipo = {"company_name": query}
+    if not code and not exact_name and is_spac_ipo(query_ipo):
+        alias_key = spac_name_key(query_ipo)
+        related = [
+            item for item in records if isinstance(item, dict)
+            and is_spac_ipo(item) and spac_name_key(item) == alias_key
+        ]
+        if related or "기업인수목적" in query:
+            from app.services.ipo.display import display_records
+
+            known_alias = any(_normalize_key(str(item.get("company_name") or "")) == key for item in related)
+
+            coded = [item for item in related if normalize_ipo_stock_code(item.get("stock_code"))]
+            official_codes = {normalize_ipo_stock_code(item["stock_code"]) for item in coded}
+            # A spelling match only selects candidates. The existing projection
+            # must prove that every candidate belongs to the same offering.
+            if (not known_alias or len(official_codes) != 1 or not all(item.get("ipo_id") for item in related)
+                    or len(display_records(related)) != 1):
+                return {"found": False, "code": "", "name": query, "currency": "KRW", "suggestions": []}, True
+            official_code = next(iter(official_codes))
+            exact_name[official_code] = {
+                "code": official_code,
+                "name": str(coded[0]["company_name"]).strip(),
+                "currency": "KRW",
+            }
+
+    exact = exact_code or exact_name
+    local_code = _NAME_TO_CODE_MAP.get(query) or _NAME_TO_CODE_MAP.get(key)
+    if exact_name and local_code:
+        exact_name.setdefault(local_code, {
+            "code": local_code,
+            "name": _CODE_TO_NAME_MAP.get(local_code, query),
+            "currency": "USD" if local_code in US_STOCK_CODE_MAP else "KRW",
+        })
+    if not exact and not partial:
+        return None, False
+    suggestions = list((exact or partial).values())
+    if len(exact) == 1:
+        return {"found": True, **next(iter(exact.values())), "suggestions": suggestions[:8]}, True
+    # An ambiguous or partial IPO name is a suggestion, not an autofill decision.
+    return {"found": False, "code": "", "name": query, "currency": "KRW", "suggestions": suggestions[:8]}, bool(exact)
+
+
 def search_stock_by_name(query: str) -> dict[str, Any]:
     """종목명 또는 약칭으로 최적의 종목코드와 통화를 검색한다 (네이버 증권 동기 Fallback 포함)."""
     if not _INITIALIZED:
@@ -644,6 +723,10 @@ def search_stock_by_name(query: str) -> dict[str, Any]:
                 ]
             }
 
+    ipo_result, exact_ipo_match = _search_public_ipo(q)
+    if exact_ipo_match:
+        return ipo_result
+
     code, name, curr = resolve_stock_info(code="", name=q)
     is_found = bool(code and code != q)
 
@@ -693,6 +776,11 @@ def search_stock_by_name(query: str) -> dict[str, Any]:
         best_name = name if is_found else (suggestions[0]["name"] if suggestions else q)
         best_curr = curr if is_found else (suggestions[0]["currency"] if suggestions else "KRW")
 
+    if ipo_result:
+        by_code = {item["code"]: item for item in suggestions}
+        for item in ipo_result["suggestions"]:
+            by_code.setdefault(item["code"], item)
+        suggestions = list(by_code.values())[:8]
     return {
         "found": bool(best_code),
         "code": best_code,
@@ -770,6 +858,10 @@ async def async_search_stock_by_name(query: str) -> dict[str, Any]:
                 ]
             }
 
+    ipo_result, exact_ipo_match = _search_public_ipo(q)
+    if exact_ipo_match:
+        return ipo_result
+
     code, name, curr = resolve_stock_info(code="", name=q)
     is_found = bool(code and code != q)
 
@@ -819,6 +911,11 @@ async def async_search_stock_by_name(query: str) -> dict[str, Any]:
         best_name = name if is_found else (suggestions[0]["name"] if suggestions else q)
         best_curr = curr if is_found else (suggestions[0]["currency"] if suggestions else "KRW")
 
+    if ipo_result:
+        by_code = {item["code"]: item for item in suggestions}
+        for item in ipo_result["suggestions"]:
+            by_code.setdefault(item["code"], item)
+        suggestions = list(by_code.values())[:8]
     return {
         "found": bool(best_code),
         "code": best_code,

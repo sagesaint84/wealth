@@ -298,6 +298,7 @@ class NpayIpoClient:
                     "response_url": "https://stock.naver.com/api/domestic/market/ipo/progress?IpoProgressType=LISTING",
                     "observed_at": datetime.now(KST).isoformat(),
                     "schedule_source": "npay_stock_completed_ipo", "ipo_status": row["ipo_status"],
+                    "stock_code": row["stock_code"], "actual_listing_date": row["actual_listing_date"],
                     "field_paths": {"actual_listing_date": "lcalDate (LISTING response, ipoStatus=상장)"}}}})
         return observations
 

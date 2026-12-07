@@ -3,6 +3,8 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import re
 
+from app.services.ipo.identity import is_spac_ipo, normalize_ipo_stock_code, spac_name_key
+
 
 def market_day():
     return datetime.now(timezone(timedelta(hours=9))).date().isoformat()
@@ -172,16 +174,73 @@ def current_schedule(ipo, today=None):
     return {**ipo, "sources": sources, **dict.fromkeys(suppressed)}
 
 
+def _npay_listing_observations(sources):
+    rows = sources.get("npay_historical_observations")
+    return (rows if isinstance(rows, list) else []) + [sources.get("npay")]
+
+
+def completed_listing_date(ipo):
+    """Recover a unique completed LISTING date from saved Naver or Npay evidence."""
+    code = normalize_ipo_stock_code(ipo.get("stock_code"))
+    if not code:
+        return None
+    sources = ipo.get("sources")
+    if not isinstance(sources, dict):
+        return None
+    evidence = _schedule_field_evidence(ipo, "actual_listing_date")
+    dates = set()
+    if (evidence.get("source") == "npay" and isinstance(evidence.get("value"), str)
+            and evidence.get("raw_field") == "lcalDate (LISTING response, ipoStatus=상장)"):
+        dates.add(evidence["value"])
+    naver = sources.get("naver")
+    if isinstance(naver, dict) and naver.get("listing_confirmation_source") == "ipo_progress_LISTING":
+        raw_code = str(naver.get("ipo_code") or "").strip()
+        if len(raw_code) == 7 and raw_code[:1].upper() == "A":
+            raw_code = raw_code[1:]
+        value = naver.get("actual_listing_date")
+        if normalize_ipo_stock_code(raw_code) == code and naver.get("ipo_status") == "상장" and isinstance(value, str):
+            dates.add(value)
+    for row in _npay_listing_observations(sources):
+        if (isinstance(row, dict) and row.get("schedule_source") == "npay_stock_completed_ipo"
+                and row.get("ipo_status") == "상장"
+                and normalize_ipo_stock_code(row.get("stock_code")) == code
+                and isinstance(row.get("actual_listing_date"), str)):
+            dates.add(row["actual_listing_date"])
+    if len(dates) != 1:
+        return None
+    value = dates.pop()
+    try:
+        valid = datetime.strptime(value, "%Y-%m-%d").date().isoformat() == value
+    except (TypeError, ValueError):
+        return None
+    return value if valid and ipo.get("actual_listing_date") in (None, "", value) else None
+
+
 def _same_offering(a, b):
     # Never merge by a name suffix; conflicting authoritative IDs fail closed.
+    if is_spac_ipo(a) and is_spac_ipo(b) and spac_name_key(a) != spac_name_key(b):
+        return False
     for field in ("corp_code", "stock_code"):
-        if a.get(field) and b.get(field) and a[field] != b[field]:
-            return False
+        if a.get(field) and b.get(field):
+            left, right = a[field], b[field]
+            if field == "stock_code":
+                left = normalize_ipo_stock_code(left) or left
+                right = normalize_ipo_stock_code(right) or right
+            if left != right:
+                return False
     sa, sb = a.get("sources") or {}, b.get("sources") or {}
+    def kind_id(row, sources):
+        kind = sources.get("kind")
+        return (row.get("kind_bz_procs_no") or sources.get("kind_bz_procs_no")
+                or (kind.get("kind_bz_procs_no") if isinstance(kind, dict) else None))
+
+    ka, kb = kind_id(a, sa), kind_id(b, sb)
+    if ka and kb and ka != kb:
+        return False
     identifiers = [(a.get("corp_code"), b.get("corp_code"), r"\d{8}"),
-                   (a.get("stock_code"), b.get("stock_code"), r"\d{6}"),
-                   (a.get("kind_bz_procs_no") or sa.get("kind_bz_procs_no") or sa.get("kind", {}).get("kind_bz_procs_no"),
-                    b.get("kind_bz_procs_no") or sb.get("kind_bz_procs_no") or sb.get("kind", {}).get("kind_bz_procs_no"), r"[A-Za-z0-9_-]+")]
+                   (normalize_ipo_stock_code(a.get("stock_code")),
+                    normalize_ipo_stock_code(b.get("stock_code")), r"[A-Z0-9]{6}"),
+                   (ka, kb, r"[A-Za-z0-9_-]+")]
     provider_a = {key for key in visibility_keys(a) if key.startswith("metalogos:")}
     provider_b = {key for key in visibility_keys(b) if key.startswith("metalogos:")}
     if not (provider_a & provider_b) and not any(x and x == y and re.fullmatch(pattern, str(x)) for x, y, pattern in identifiers):
@@ -199,12 +258,19 @@ def display_records(records, today=None):
     This is an in-memory preview, not a persisted merge. Pairwise evidence
     prevents a third ambiguous record from bridging two incompatible issuers.
     """
+    current_day = today.isoformat() if today is not None else market_day()
     groups = []
     for original in records:
         row = deepcopy(original)
         if not isinstance(row.get("sources"), dict):
             row["sources"] = {}
         sources = row["sources"]
+        code = normalize_ipo_stock_code(row.get("stock_code"))
+        if code:
+            row["stock_code"] = code
+        completed = completed_listing_date(row)
+        if completed and completed <= current_day:
+            row["actual_listing_date"] = completed
         for key in ("dart", "dart_schedule", "dart_schedule_status", "dart_schedule_verification",
                     "kind", "schedule_fields", "schedule_reconciliation", "schedule_refresh_attempts"):
             if key in sources and not isinstance(sources[key], dict):
@@ -225,6 +291,30 @@ def display_records(records, today=None):
                           if isinstance(e, dict))
             return (primary, bool(source), str(source.get("source_date") or ""), str(source.get("rcept_no") or ""))
         canonical = max(group, key=rank)
+        coded = [row for row in group if normalize_ipo_stock_code(row.get("stock_code"))]
+        if coded and not canonical.get("stock_code"):
+            # The group already passed the identifier and date checks. Keep its original display ID.
+            canonical["stock_code"] = coded[0]["stock_code"]
+        for row in coded:
+            if row is canonical:
+                continue
+            completed = completed_listing_date(row)
+            if (completed and completed <= current_day
+                    and canonical.get("actual_listing_date") in (None, "", completed)
+                    and not completed_listing_date(canonical)):
+                evidence = _schedule_field_evidence(row, "actual_listing_date")
+                target = canonical["sources"]
+                if isinstance(row["sources"].get("naver"), dict):
+                    target.setdefault("naver", row["sources"]["naver"])
+                if (evidence.get("source") == "npay" and evidence.get("value") == completed
+                        and evidence.get("raw_field") == "lcalDate (LISTING response, ipoStatus=상장)"):
+                    target.setdefault("schedule_fields", {}).setdefault("actual_listing_date", evidence)
+                target["npay_historical_observations"] = [
+                    item for source in (target, row["sources"])
+                    for item in _npay_listing_observations(source) if isinstance(item, dict)
+                ]
+                if completed_listing_date(canonical) == completed:
+                    canonical["actual_listing_date"] = completed
         ids = list(dict.fromkeys(str(value) for r in group for value in
                    ([r["ipo_id"]] + r.get("application_record_ids", [])) if value))
         ids = [str(canonical["ipo_id"])] + sorted(value for value in ids if value != canonical["ipo_id"])
@@ -257,8 +347,10 @@ def display_records(records, today=None):
 def visibility_keys(ipo):
     """Stable explicit identities only; never infer identity from a similar name."""
     keys = ["id:" + str(i) for i in ipo.get("application_record_ids", [ipo["ipo_id"]])]
-    for field, pattern in (("corp_code", r"\d{8}"), ("stock_code", r"\d{6}")):
+    for field, pattern in (("corp_code", r"\d{8}"), ("stock_code", r"[A-Z0-9]{6}")):
         value = str(ipo.get(field) or "")
+        if field == "stock_code":
+            value = normalize_ipo_stock_code(value)
         if re.fullmatch(pattern, value):
             keys.append(field + ":" + value)
     source = (ipo.get("sources") or {}).get("metalogos160") or {}

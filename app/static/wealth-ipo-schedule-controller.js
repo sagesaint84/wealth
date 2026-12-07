@@ -38,11 +38,19 @@
       const wrapper = document.getElementById('ipoListWrapper');
       if (!wrapper) return;
 
-      const managers = [...new Map(source.canonicalMarketIpos.flatMap(brokerFilters)
+      const hasOfficialCode = ipo => /^[A-Za-z0-9]{6}$/.test(String(ipo.stock_code || '').trim());
+      const hasApplication = ipo => [ipo.ipo_id, ...(ipo.identity_alias_ids || [])].some(id => {
+        const app = getApplication(id);
+        return Boolean(app.applied_owners?.length || Object.keys(app.applicants || {}).length);
+      });
+      const scheduled = source.canonicalMarketIpos.filter(hasOfficialCode);
+      const retainedApplications = source.canonicalMarketIpos.filter(ipo =>
+        !hasOfficialCode(ipo) && !ipo.user_excluded && hasApplication(ipo));
+      const managers = [...new Map(scheduled.flatMap(brokerFilters)
         .map(item => [item.key, item.display_name])).entries()]
         .sort(([, left], [, right]) => left.localeCompare(right, 'ko'));
       if (ipoBrokerFilter && !managers.some(([key]) => key === ipoBrokerFilter)) ipoBrokerFilter = '';
-      const brokerIpos = source.canonicalMarketIpos.filter(ipo =>
+      const brokerIpos = (showExcludedSchedules ? source.canonicalMarketIpos : scheduled).filter(ipo =>
         (showExcludedSchedules ? ipo.user_excluded : !ipo.user_excluded) &&
         (showExcludedSchedules || !ipoBrokerFilter ||
           brokerFilters(ipo).some(item => item.key === ipoBrokerFilter)));
@@ -126,6 +134,11 @@
           fallbackIpos.forEach(ipo => { html += renderScheduleCard(ipo); });
           html += '</div>';
         }
+      }
+
+      if (!showExcludedSchedules && retainedApplications.length) {
+        html += '<div class="ipo-fallback-heading">기존 신청 기록 · 공식 종목코드 미확인</div>';
+        html += '<div class="ipo-cards-container">' + retainedApplications.map(renderScheduleCard).join('') + '</div>';
       }
 
       wrapper.innerHTML = html;
