@@ -347,9 +347,11 @@
         itemsBody.innerHTML = rowsHtml.join('');
       }
 
-      updateKisCommitButton();
-      renderBrokerImportPreviewDetails(data, 'kisImportModalOverlay');
-      brokerUI.setModalVisible('kisImportModalOverlay', true);
+      window.WealthBrokerImportPreviewScreenController.showPreview({
+        brokerUI, data, overlayId: 'kisImportModalOverlay',
+        updateCommitButton: updateKisCommitButton,
+        renderDetails: renderBrokerImportPreviewDetails,
+      });
     }
 
     function updateKisCommitButton() {
