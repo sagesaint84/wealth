@@ -146,8 +146,9 @@ class IpoPresentationTests(unittest.TestCase):
         self.assertIn("WealthIpoApplicantView.renderAccountStatus(status, result.resolution_status)", account)
         self.assertIn("AUTO_SELECTED", view)
         self.assertIn("AMBIGUOUS_ACCOUNT", view)
-        self.assertIn("/applicants/${encodeURIComponent(owner)}/account", account)
-        self.assertIn("/account/remap", account)
+        self.assertIn("/applicants/${encodeURIComponent(owner)}", api)
+        self.assertIn("isRemap ? '/account/remap' : '/account'", api)
+        self.assertIn("WealthIpoApplicantApi.saveAccount(ipoId, owner, isRemap, payload)", account)
         self.assertIn("expected_current_account_id = currentMapping.account_id", account)
         self.assertIn("계좌 변경", account)
         for source in (ipo, account, api, view, model):

@@ -17,6 +17,11 @@
       const acceptRevision=revision=>{controlRevision=revision;if(!sameIdentity())return false;source.setRevision(revision);return true;};
       const runMutation=async action=>{if(pending||!control.isConnected||!sameIdentity())return;pending=true;control.inert=true;try{await action();}finally{pending=false;control.inert=false;}};
       const ipoId = control.dataset.ipo;
+      const applyMutationResult = async (result, updateView) => {
+        if (!acceptRevision(result.revision)) return;
+        updateView?.();
+        await refreshApplicantViews(ipoId);
+      };
       const owner = control.dataset.owner;
       const brokerSelect = control.querySelector('.ipo-applicant-broker');
       const accountSelect = control.querySelector('.ipo-applicant-account-select');
@@ -62,25 +67,17 @@
           try {
             const isRemap = Boolean(currentMapping);
             if (isRemap && !window.confirm('현재 연결된 청약 계좌를 변경하시겠습니까?')) return;
-            const endpoint = isRemap
-              ? `/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/account/remap`
-              : `/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/account`;
             const payload = { broker: brokerSelect.value, account_id: accountSelect.value, revision: controlRevision };
             if (isRemap) payload.expected_current_account_id = currentMapping.account_id;
-            const response = await fetch(endpoint, {
-              method: 'PUT', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
+            const result = await window.WealthIpoApplicantApi.saveAccount(ipoId, owner, isRemap, payload);
+            await applyMutationResult(result, () => {
+              source.userApplications[ipoId] = source.userApplications[ipoId] || {};
+              source.userApplications[ipoId].applicants = source.userApplications[ipoId].applicants || {};
+              currentMapping = { broker_id: result.broker_id, account_id: result.account_id };
+              source.userApplications[ipoId].applicants[owner] = currentMapping;
+              saveButton.textContent = '계좌 변경';
+              status.textContent = isRemap ? '계좌 변경됨' : '계좌 연결됨';
             });
-            if (!response.ok) throw new Error('account mapping rejected');
-            const result = await response.json();
-            if(!acceptRevision(result.revision))return;
-            source.userApplications[ipoId] = source.userApplications[ipoId] || {};
-            source.userApplications[ipoId].applicants = source.userApplications[ipoId].applicants || {};
-            currentMapping = { broker_id: result.broker_id, account_id: result.account_id };
-            source.userApplications[ipoId].applicants[owner] = currentMapping;
-            saveButton.textContent = '계좌 변경';
-            status.textContent = isRemap ? '계좌 변경됨' : '계좌 연결됨';
-            await refreshApplicantViews(ipoId);
           } catch (err) {
             status.textContent = '계좌 연결에 실패했습니다';
           } finally {
@@ -113,11 +110,8 @@
             saleLinks.querySelectorAll('.ipo-sale-unlink').forEach(button => button.addEventListener('click', () => runMutation(async () => {
               if (!window.confirm('이 매도 기록과 공모주 배정의 연결을 해제하시겠습니까?\n실현손익 기록 자체는 삭제되지 않습니다.')) return;
               try {
-                const response = await fetch(`/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation/links/${encodeURIComponent(button.dataset.pnlRecordId)}`, {
-                  method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: controlRevision }),
-                });
-                if (!response.ok) throw new Error('sale unlink rejected');
-                const result = await response.json(); if(!acceptRevision(result.revision))return; await refreshApplicantViews(ipoId);
+                const result = await window.WealthIpoApplicantApi.unlinkSale(ipoId, owner, button.dataset.pnlRecordId, { revision: controlRevision });
+                await applyMutationResult(result);
               } catch (err) { allocationSummary.textContent = '매도 연결 해제에 실패했습니다'; }
             })));
           } else allocationSummary.textContent = '공모가 기준 배정수량을 입력하세요';
@@ -129,12 +123,8 @@
         };
         allocationSave.addEventListener('click', () => runMutation(async () => {
           try {
-            const response = await fetch(`/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation`, {
-              method: 'PUT', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ quantity: allocationInput.value, revision: controlRevision }),
-            });
-            if (!response.ok) throw new Error('allocation rejected');
-            const result = await response.json(); if(!acceptRevision(result.revision))return; await refreshApplicantViews(ipoId);
+            const result = await window.WealthIpoApplicantApi.saveAllocation(ipoId, owner, { quantity: allocationInput.value, revision: controlRevision });
+            await applyMutationResult(result);
           } catch (err) { allocationSummary.textContent = '배정수량 저장에 실패했습니다'; }
         }));
         saleSelect.addEventListener('change', () => {
@@ -144,12 +134,8 @@
         });
         saleLinkSave.addEventListener('click', () => runMutation(async () => {
           try {
-            const response = await fetch(`/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation/links`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ pnl_record_id: saleSelect.value, matched_quantity: saleQuantity.value, revision: controlRevision }),
-            });
-            if (!response.ok) throw new Error('sale link rejected');
-            const result = await response.json(); if(!acceptRevision(result.revision))return; await refreshApplicantViews(ipoId);
+            const result = await window.WealthIpoApplicantApi.linkSale(ipoId, owner, { pnl_record_id: saleSelect.value, matched_quantity: saleQuantity.value, revision: controlRevision });
+            await applyMutationResult(result);
           } catch (err) { allocationSummary.textContent = '매도 연결에 실패했습니다'; }
         }));
         await reloadCandidates();

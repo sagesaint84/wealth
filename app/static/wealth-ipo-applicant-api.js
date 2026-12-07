@@ -24,5 +24,34 @@
     return response.ok ? (await response.json()).candidates || [] : [];
   }
 
-  window.WealthIpoApplicantApi = Object.freeze({ loadBrokers, loadAccountCandidates, loadAllocation, loadSaleCandidates });
+  async function writeApplicant(ipoId, owner, path, method, payload, errorMessage) {
+    const endpoint = `/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}${path}`;
+    const response = await fetch(endpoint, {
+      method, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error(errorMessage);
+    return response.json();
+  }
+
+  function saveAccount(ipoId, owner, isRemap, payload) {
+    return writeApplicant(ipoId, owner, isRemap ? '/account/remap' : '/account', 'PUT', payload, 'account mapping rejected');
+  }
+
+  function saveAllocation(ipoId, owner, payload) {
+    return writeApplicant(ipoId, owner, '/allocation', 'PUT', payload, 'allocation rejected');
+  }
+
+  function linkSale(ipoId, owner, payload) {
+    return writeApplicant(ipoId, owner, '/allocation/links', 'POST', payload, 'sale link rejected');
+  }
+
+  function unlinkSale(ipoId, owner, recordId, payload) {
+    return writeApplicant(ipoId, owner, '/allocation/links/' + encodeURIComponent(recordId), 'DELETE', payload, 'sale unlink rejected');
+  }
+
+  window.WealthIpoApplicantApi = Object.freeze({
+    loadBrokers, loadAccountCandidates, loadAllocation, loadSaleCandidates,
+    saveAccount, saveAllocation, linkSale, unlinkSale,
+  });
 })();
