@@ -6,12 +6,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIDGE_JS = ROOT / "app" / "static" / "wealth-ipo-sale-bridge.js"
+APPLICANT_API = ROOT / "app" / "static" / "wealth-ipo-applicant-api.js"
 
 
 class IpoManualSaleBridgeFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = BRIDGE_JS.read_text(encoding="utf-8")
+        cls.api = APPLICANT_API.read_text(encoding="utf-8")
 
     def test_bridge_records_into_existing_realized_pnl_ledger(self) -> None:
         self.assertIn("jsonFetch('/api/realized-pnl'", self.source)
@@ -37,7 +39,8 @@ class IpoManualSaleBridgeFrontendTests(unittest.TestCase):
         self.assertIn("account_name: text(account.name || account.account_name)", self.source)
 
     def test_bridge_respects_listing_date_and_remaining_allocation(self) -> None:
-        self.assertIn("/allocation`", self.source)
+        self.assertIn("/allocation`", self.api)
+        self.assertIn("loadAllocation(context.ipoId, context.owner, jsonFetch)", self.source)
         self.assertIn("remaining_quantity", self.source)
         self.assertIn("today < listingDate", self.source)
         self.assertIn("quantity > context.remainingQuantity", self.source)
@@ -47,7 +50,8 @@ class IpoManualSaleBridgeFrontendTests(unittest.TestCase):
         self.assertIn("date > today", self.source)
 
     def test_saved_record_is_refetched_through_canonical_sale_candidate_endpoint(self) -> None:
-        self.assertIn("allocation/sale-candidates", self.source)
+        self.assertIn("allocationUrl(ipoId, owner) + '/sale-candidates'", self.api)
+        self.assertIn("loadSaleCandidates(context.ipoId, context.owner, jsonFetch)", self.source)
         self.assertIn("refreshSaleCandidates(context, recordId, quantity)", self.source)
         self.assertIn("매도 연결", self.source)
         self.assertNotIn("allocation/links',", self.source)

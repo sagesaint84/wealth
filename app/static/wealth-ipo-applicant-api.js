@@ -13,14 +13,22 @@
     return response.json();
   }
 
-  async function loadAllocation(ipoId, owner) {
-    const response = await fetch(`/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation`);
+  function allocationUrl(ipoId, owner) {
+    return `/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation`;
+  }
+
+  async function loadAllocation(ipoId, owner, requestJson) {
+    const url = allocationUrl(ipoId, owner);
+    if (requestJson) return requestJson(url);
+    const response = await fetch(url);
     if (!response.ok) return undefined;
     return response.json();
   }
 
-  async function loadSaleCandidates(ipoId, owner) {
-    const response = await fetch(`/api/ipo/applications/${encodeURIComponent(ipoId)}/applicants/${encodeURIComponent(owner)}/allocation/sale-candidates`);
+  async function loadSaleCandidates(ipoId, owner, requestJson) {
+    const url = allocationUrl(ipoId, owner) + '/sale-candidates';
+    if (requestJson) return (await requestJson(url))?.candidates;
+    const response = await fetch(url);
     return response.ok ? (await response.json()).candidates || [] : [];
   }
 
