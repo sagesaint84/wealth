@@ -171,7 +171,7 @@ class IpoMarketRefreshTests(unittest.TestCase):
             )
 
         result = refresh()
-        naver.fetch_completed_listings.assert_called_once_with(max_pages=3)
+        naver.fetch_completed_listings.assert_called_once_with(max_pages=4)
         market = read_market_store()
         saved = {row["ipo_id"]: row for row in market["ipos"]}
         self.assertEqual(list(saved), [row["ipo_id"] for row in originals])

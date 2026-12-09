@@ -37,7 +37,8 @@ KST = timezone(timedelta(hours=9))
 _NPAY_CALENDAR_FIELDS = ("subscription_start", "subscription_end", "expected_listing_date")
 _COMPLETED_LISTING_SOURCE = "naver_completed"
 _COMPLETED_LISTING_URL = f"{NAVER_STOCK_BASE_URL}{NAVER_IPO_PROGRESS_PATH}?IpoProgressType=LISTING"
-_COMPLETED_LISTING_MAX_PAGES = 3
+# Allow a terminal page after three full pages without accepting truncated data.
+_COMPLETED_LISTING_MAX_PAGES = 4
 
 
 def _shift_month(first: date, months: int) -> date:
