@@ -85,12 +85,12 @@ class AutomationDispatcherTests(unittest.TestCase):
             mock_close.assert_not_called()
 
     # 2. Section 50: TEST — MORNING REFRESH (07:30 default, exactly 1 call)
-    def test_morning_refresh_dispatches_once_for_global_owner(self):
+    def test_morning_partial_refresh_dispatches_once_for_global_owner(self):
         now = self._make_kst_dt(7, 30)
         with patch("app.services.automation.dispatcher.list_users", return_value=self.mock_users), \
              patch("app.services.automation.dispatcher.resolve_global_automation_owner", return_value="alice"), \
              patch("app.services.automation.dispatcher.get_effective_settings", return_value=default_settings()), \
-             patch("app.services.automation.dispatcher.refresh_ipo_market_enriched", return_value={"status": "ok", "total_ipos": 5}) as mock_refresh:
+             patch("app.services.automation.dispatcher.refresh_ipo_market_enriched", return_value={"status": "partial", "total_ipos": 5}) as mock_refresh:
 
             due = resolve_due_jobs(now)
             refresh_jobs = [j for j in due if j["job"] == "ipo_refresh_morning"]
@@ -106,7 +106,11 @@ class AutomationDispatcherTests(unittest.TestCase):
             executed_refresh = [j for j in result["jobs"] if j["job"] == "ipo_refresh_morning"]
             self.assertEqual(len(executed_refresh), 1)
             self.assertEqual(executed_refresh[0]["status"], "success")
-            self.assertEqual(executed_refresh[0]["details"]["total_ipos"], 5)
+            self.assertEqual(executed_refresh[0]["details"], {"total_ipos": 5, "status": "partial"})
+            repeated = asyncio.run(run_due_automation(now=now))
+            repeated_refresh = next(job for job in repeated["jobs"] if job["job"] == "ipo_refresh_morning")
+            self.assertEqual(repeated_refresh["reason"], "ALREADY_SUCCESS")
+            self.assertEqual(mock_refresh.call_count, 1)
 
     # 3. Section 51: TEST — EVENING REFRESH (18:30 default, exactly 1 call)
     def test_evening_refresh_dispatches_once_for_global_owner(self):
@@ -128,6 +132,23 @@ class AutomationDispatcherTests(unittest.TestCase):
             executed_evening = [j for j in result["jobs"] if j["job"] == "ipo_refresh_evening"]
             self.assertEqual(len(executed_evening), 1)
             self.assertEqual(executed_evening[0]["status"], "success")
+
+    def test_preserved_ipo_snapshot_enters_existing_retry_path(self):
+        now = self._make_kst_dt(18, 30)
+        with patch("app.services.automation.dispatcher.list_users", return_value=self.mock_users), \
+             patch("app.services.automation.dispatcher.resolve_global_automation_owner", return_value="alice"), \
+             patch("app.services.automation.dispatcher.get_effective_settings", return_value=default_settings()), \
+             patch("app.services.automation.dispatcher.refresh_ipo_market_enriched",
+                   side_effect=[{"status": "preserved"}, {"status": "ok"}]) as refresh:
+            result = asyncio.run(run_due_automation(now=now))
+            evening = next(job for job in result["jobs"] if job["job"] == "ipo_refresh_evening")
+            self.assertEqual(evening["status"], "failed")
+            self.assertEqual(evening["details"]["status"], "preserved")
+            result = asyncio.run(run_due_automation(now=now + timedelta(minutes=1)))
+            evening = next(job for job in result["jobs"] if job["job"] == "ipo_refresh_evening")
+            self.assertTrue(evening["is_retry"])
+            self.assertEqual(evening["status"], "success")
+            self.assertEqual(refresh.call_count, 2)
 
     # 4. Section 52: TEST — REMINDER 09:00
     def test_reminder_0900_dispatches_for_users(self):

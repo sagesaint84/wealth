@@ -5,6 +5,11 @@ import pytest
 from tests.test_account_reorder_runtime import chrome_preview, wait_for, ReorderPreview
 
 BOOT = r"""
+const NativeDate=Date;
+window.Date=class extends NativeDate {
+  constructor(...args){super(...(args.length?args:['2026-10-19T03:00:00Z']));}
+  static now(){return NativeDate.parse('2026-10-19T03:00:00Z');}
+};
 window.__uiErrors=[];window.__uiUnhandled=[];window.addEventListener('error',e=>__uiErrors.push(e.message));
 window.addEventListener('unhandledrejection',e=>{__uiUnhandled.push(String(e.reason));__uiErrors.push(String(e.reason));});
 const naturalError=console.error;console.error=function(...args){__uiErrors.push(args.map(String).join(' '));return naturalError.apply(this,args);};
@@ -16,7 +21,10 @@ const make=(id,name,state,user)=>({ipo_id:id,company_name:name,market:'KOSDAQ',s
  market_state:state,user_state:user,filter_group:'ACTIVE',lead_managers:['가상증권'],final_offer_price:12000,
  updated_at:'2026-10-19T12:00:00+09:00',sources:{metalogos160:{},dart_schedule:{},kind:{},npay:{},naver:{}}});
 window.__uiRows=[make('long','가상기업 아주 긴 기업명 및 출처 문자열 레이아웃 검증','SUBSCRIPTION_OPEN','APPLIED'),
- make('listing','가상 상장예정 기업','LISTING_UPCOMING','ALLOCATED_UNSOLD'),
+ {...make('listing','가상 상장예정 기업','LISTING_UPCOMING','ALLOCATED_UNSOLD'),
+  subscription_start:'2026-10-17',subscription_end:'2026-10-18',presentation_sort_date:'2026-10-17'},
+ {...make('past','가상 과거 일정 기업','LISTING_UPCOMING','APPLIED'),
+  subscription_start:'2026-10-01',subscription_end:'2026-10-02',expected_listing_date:'2026-10-15',presentation_sort_date:'2026-10-01'},
  {...make('listed','가상 상장완료 기업','LISTED','PARTIALLY_SOLD'),actual_listing_date:'2026-09-30',sources:{official_historical_import:{source:'krx'}}},
  make('unknown','가상 일정 확인 기업','DATE_UNKNOWN','NOT_APPLIED'),
  make('excluded','가상 제외 후 일정 변경 기업','UPCOMING','NOT_APPLIED')];
@@ -56,7 +64,6 @@ def ipo_ui_diagnostic(evaluate):
       tabs:[...document.querySelectorAll('#ipoListWrapper .ipo-filter')].map(button=>({
         label:button.childNodes[0]?.textContent?.trim(),count:button.querySelector('span')?.textContent?.trim(),
         selected:button.getAttribute('aria-pressed'),active:button.classList.contains('active')})),
-      separateCheckIds:[...document.querySelectorAll('#ipoListWrapper .ipo-fallback-heading + .ipo-cards-container .ipo-card')].map(card=>card.dataset.ipoId),
       api:window.__uiApiRequests,filterGroup:window.WealthIpoState?.getFilterGroup?.(),
       errors:window.__uiErrors,unhandled:window.__uiUnhandled
     })"""))
@@ -74,16 +81,59 @@ def open_list(call, evaluate, port, width):
         wait_for(evaluate,"document.querySelectorAll('#ipoListWrapper .ipo-filter').length===2 && __uiApiRequests.some(r=>r.path==='/api/ipo/market'&&r.status===200)")
     except pytest.fail.Exception as error:
         pytest.fail(f'{error}; IPO render diagnostic={ipo_ui_diagnostic(evaluate)}')
-    actual_ids = evaluate("[...document.querySelectorAll('#ipoListWrapper .ipo-card')].map(card=>card.dataset.ipoId)")
-    # ACTIVE has two ordinary cards (listing, long) and DATE_UNKNOWN in the
-    # explicitly labeled fallback area. The officially evidenced listing
-    # (listed) belongs to LISTED and is outside selected October; excluded is
-    # hidden by the initial visibility filter.
-    expected_ids = ['listing', 'long', 'unknown']
-    assert actual_ids == expected_ids, (
-        f'ACTIVE should render confirmed active cards and the separately marked unknown schedule; '
-        f'expected IDs={expected_ids}; {ipo_ui_diagnostic(evaluate)}'
-    )
+    # The fixture has a current subscription window and a future listing
+    # estimate, so DATE_UNKNOWN changes the badge without moving the card.
+    assert evaluate("""(()=>{
+      const ipo=WealthIpoState.getCanonicalMarketIpos().find(row=>row.ipo_id==='unknown');
+      const today=window.WealthIpoDate.todayKst();
+      const rules=window.WealthIpoDateRules;
+      return {today, confirmed:rules.hasConfirmedListing(ipo,today), ...rules.classifySchedule(ipo,today)};
+    })()""") == {'today': '2026-10-19', 'confirmed': False, 'group': 'ACTIVE', 'status': 'DATE_UNKNOWN'}
+
+    counts, cards, review = evaluate("""(()=>{
+      const wrapper=document.querySelector('#ipoListWrapper');
+      const readCards=selector=>[...wrapper.querySelectorAll(selector)].map(card=>({
+        id:card.dataset.ipoId,status:card.querySelector('.ipo-subscription-status').textContent
+      }));
+      const details=wrapper.querySelector('#ipoNeedsReview');
+      const card=details.querySelector('.ipo-card');
+      // A closed details slot can retain layout boxes while skipping rendering.
+      const readReviewState=()=>({
+        open:details.open,
+        cardVisible:card.checkVisibility({visibilityProperty:true,opacityProperty:true})
+      });
+      const summary=details.querySelector('summary');
+      const count=Number(summary.querySelector('span').textContent);
+      const initial=readReviewState();
+      summary.click();
+      const expanded=readReviewState();
+      const reviewCards=readCards('#ipoNeedsReview .ipo-card');
+      summary.click();
+      const collapsed=readReviewState();
+      const tabs=[...wrapper.querySelectorAll('.ipo-filter')].map(button=>button.dataset.filterGroup);
+      const cards={};
+      for (const tab of tabs) {
+        wrapper.querySelector('.ipo-filter[data-filter-group="'+tab+'"]').click();
+        cards[tab]=readCards('#ipoScheduleCards .ipo-card');
+      }
+      const counts=Object.fromEntries([...wrapper.querySelectorAll('.ipo-filter')].map(
+        button=>[button.dataset.filterGroup,Number(button.querySelector('span').textContent)]));
+      return [counts,cards,{initial,expanded,collapsed,count,cards:reviewCards}];
+    })()""")
+    ids = {tab: [card['id'] for card in rows] for tab, rows in cards.items()}
+    assert ids == {'ACTIVE': ['listing', 'long', 'unknown'], 'LISTED': []}, ipo_ui_diagnostic(evaluate)
+    assert review['initial'] == {'open': False, 'cardVisible': False}
+    assert review['expanded'] == {'open': True, 'cardVisible': True}
+    assert review['collapsed'] == {'open': False, 'cardVisible': False}
+    assert review['count'] == 1
+    assert review['cards'] == [{'id': 'past', 'status': '상장 미확인'}]
+    assert counts == {tab: len(rows) for tab, rows in cards.items()}
+    all_ids = [ipo_id for tab_ids in ids.values() for ipo_id in tab_ids] + [card['id'] for card in review['cards']]
+    assert len(all_ids) == len(set(all_ids))
+    assert cards['ACTIVE'][-1]['status'] == '일정 확인 필요'
+    assert evaluate("!document.querySelector('#ipoListWrapper .ipo-fallback-heading') && !!document.querySelector('#ipoMonthPicker')")
+    evaluate("""document.querySelector('[data-filter-group="ACTIVE"]').click()""")
+    assert evaluate("!document.querySelector('#ipoListWrapper .ipo-fallback-heading')")
 
 
 
@@ -141,10 +191,10 @@ def test_ipo_calendar_dark_ui_and_actions(ui_chrome_preview, width, tmp_path):
     open_list(call,evaluate,port,width)
     assert evaluate("document.documentElement.scrollWidth<=innerWidth"), width
     assert evaluate("parseFloat(getComputedStyle(document.querySelector('.ipo-schedule-notice')).fontSize)<=12"), width
-    assert evaluate("parseFloat(getComputedStyle(document.querySelector('.ipo-source-meta')).fontSize)<=11.5"), width
-    assert evaluate("[...document.querySelectorAll('.ipo-card-actions .button')].every(b=>{const s=getComputedStyle(b);return parseFloat(s.fontSize)<=12&&b.offsetHeight>=30&&b.offsetHeight<=36})"), width
-    assert evaluate("[...document.querySelectorAll('.ipo-card')].every(c=>{const a=c.querySelector('.ipo-card-actions').getBoundingClientRect(),t=c.querySelector('.ipo-card-title-group').getBoundingClientRect();return a.left>=t.right-1||a.top>=t.bottom-1})"), width
-    assert evaluate("[...document.querySelectorAll('.ipo-source-meta')].every(n=>n.clientWidth>0&&getComputedStyle(n).overflowWrap==='anywhere')"), width
+    assert evaluate("parseFloat(getComputedStyle(document.querySelector('#ipoScheduleCards .ipo-source-meta')).fontSize)<=11.5"), width
+    assert evaluate("[...document.querySelectorAll('#ipoScheduleCards .ipo-card-actions .button')].every(b=>{const s=getComputedStyle(b);return parseFloat(s.fontSize)<=12&&b.offsetHeight>=30&&b.offsetHeight<=36})"), width
+    assert evaluate("[...document.querySelectorAll('#ipoScheduleCards .ipo-card')].every(c=>{const a=c.querySelector('.ipo-card-actions').getBoundingClientRect(),t=c.querySelector('.ipo-card-title-group').getBoundingClientRect();return a.left>=t.right-1||a.top>=t.bottom-1})"), width
+    assert evaluate("[...document.querySelectorAll('#ipoScheduleCards .ipo-source-meta')].every(n=>n.clientWidth>0&&getComputedStyle(n).overflowWrap==='anywhere')"), width
     screenshot(call,tmp_path/'list.png')
     evaluate("document.querySelector('[data-ipo-id=long] .ipo-card-detail-toggle').click();true")
     assert evaluate("document.querySelector('[data-ipo-id=long] .ipo-card-body').getClientRects().length>0 && document.querySelector('[data-ipo-id=long] .ipo-member-chk').getClientRects().length>0")

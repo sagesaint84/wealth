@@ -3,6 +3,7 @@
 
   const HEALTH = {
     success: ['정상', 'success'],
+    partial: ['부분 성공', 'partial'],
     failed: ['실패', 'failed'],
     running: ['실행 중', 'running'],
     stale: ['멈춤 의심', 'failed'],
@@ -199,7 +200,11 @@
       const duration = formatDuration(item.duration_seconds);
       meta.textContent = formatTime(item.completed_at || item.last_attempt_at || item.scheduled_at) + (duration ? ' · ' + duration : '') + ' · 시도 ' + String(item.attempt_count || 0) + '회';
       main.append(title, meta);
-      const health = item.status === 'SUCCESS' ? 'success' : item.status === 'RUNNING' ? 'running' : item.status === 'FAILED' ? 'failed' : 'unknown';
+      let health = item.status === 'SUCCESS' ? 'success' : item.status === 'RUNNING' ? 'running' : item.status === 'FAILED' ? 'failed' : 'unknown';
+      if (health === 'success' && (item.job === 'ipo_refresh_morning' || item.job === 'ipo_refresh_evening')) {
+        if (item.details?.status === 'partial') health = 'partial';
+        if (item.details?.status === 'preserved') health = 'failed';
+      }
       row.append(main, makeBadge(health));
       list.append(row);
     }

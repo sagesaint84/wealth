@@ -401,29 +401,43 @@ class NaverIpoClientTests(unittest.TestCase):
         mock_http = MagicMock()
         mock_client_cls.return_value = mock_http
 
-        def make_page(idx: int):
+        def make_page(page_index: int, size: int):
             return MagicMock(
                 status_code=200,
                 text=json.dumps({
                     "ipoStatusType": "LISTING",
                     "listingList": [
                         {
-                            "ipoCode": f"A0000{idx:02d}",
-                            "compName": f"종목{idx}",
+                            "ipoCode": f"A{row_index:06d}",
+                            "compName": f"종목{row_index}",
                             "marketType": "KOSDAQ",
                             "lcalDate": "2026-09-10",
                             "ipoStatus": "상장",
                         }
+                        for row_index in range(page_index * 2, page_index * 2 + size)
                     ],
                 }),
             )
 
-        mock_http.get.side_effect = [make_page(i) for i in range(3)]
-
         client = NaverIpoClient()
-        with self.assertRaises(NaverIpoClientError) as ctx:
-            client.fetch_completed_listings(page_size=1, max_pages=3)
-        self.assertIn("exhausted with full pages", str(ctx.exception))
+        cases = [(3, 0, None), (4, 0, 6), (4, 1, 7), (4, 2, None)]
+        for max_pages, final_size, expected_count in cases:
+            with self.subTest(max_pages=max_pages, final_size=final_size):
+                mock_http.get.reset_mock()
+                mock_http.get.side_effect = [make_page(i, 2) for i in range(3)] + [make_page(3, final_size)]
+                if expected_count is None:
+                    with self.assertRaisesRegex(NaverIpoClientError, "exhausted with full pages"):
+                        client.fetch_completed_listings(page_size=2, max_pages=max_pages)
+                else:
+                    rows = client.fetch_completed_listings(page_size=2, max_pages=max_pages)
+                    self.assertEqual(
+                        [row["stock_code"] for row in rows],
+                        [f"{i:06d}" for i in range(expected_count)],
+                    )
+                self.assertEqual(
+                    [call.kwargs["params"]["startIdx"] for call in mock_http.get.call_args_list],
+                    list(range(max_pages)),
+                )
 
 
 if __name__ == "__main__":

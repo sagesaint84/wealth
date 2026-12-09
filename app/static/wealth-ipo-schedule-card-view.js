@@ -60,7 +60,7 @@
   }
 
   function renderCard(ipo, {
-    expanded, revision, getApplication, renderApplicationControls, escapeHtml, formatMoney, hasConfirmedListing,
+    expanded, revision, getApplication, renderApplicationControls, escapeHtml, formatMoney, scheduleStatus,
   }) {
     const ipoId = ipo.ipo_id;
     const detailHidden = expanded ? '' : ' hidden';
@@ -93,14 +93,14 @@
       ? (ipo.offering_amount ? `${formatMoney(ipo.offering_amount)} 원` : '미수집')
       : null;
     const listingDate = ipo.actual_listing_date || ipo.expected_listing_date || '미정';
-    const marketStateLabels = { POSTPONED: '청약 연기 · 새 일정 확인 필요', WITHDRAWN: '공모 철회', UPCOMING: '청약예정', SUBSCRIPTION_OPEN: '청약중', SUBSCRIPTION_CLOSED: '청약마감', LISTING_UPCOMING: '상장예정', LISTED: '상장완료', DATE_UNKNOWN: '일정 확인 필요' };
+    const marketStateLabels = { POSTPONED: '청약 연기 · 새 일정 확인 필요', WITHDRAWN: '공모 철회', UPCOMING: '청약예정', SUBSCRIPTION_OPEN: '청약중', SUBSCRIPTION_CLOSED: '청약마감', LISTING_UPCOMING: '상장예정', LISTED: '상장완료', LISTING_UNCONFIRMED: '상장 미확인', DATE_UNKNOWN: '일정 확인 필요' };
     const userStateLabels = { NOT_APPLIED: '미신청', APPLIED: '신청완료', ALLOCATED_UNSOLD: '배정 보유', PARTIALLY_SOLD: '일부 매도', FULLY_SOLD: '매도 완료', LINK_DATA_MISSING: '연결 확인 필요' };
     const reasonLabels = {api_key_missing:'DART 인증 미설정',api_key_invalid:'DART 인증 오류',network_error:'공시 통신 오류',network_disabled:'외부 통신 차단',refresh_failed:'공시 갱신 실패',legacy_not_checked:'이전 저장 일정 · 공식 확인 전',cache_not_current:'최근 공식 확인 필요',end_date_not_confirmed:'종료일 확인 필요',schedule_date_conflict:'출처 간 일정 충돌',identity_or_schedule_ambiguous:'기업 동일성 확인 필요',invalid_schedule:'일정 형식 확인 필요',conflicting_official_identifier:'기업 식별자 충돌',duplicate_stock_identifier:'종목 코드 중복 확인 필요',ambiguous_corporate_identifier:'법인 식별자 확인 필요'};
     const missingSchedule = Object.keys(ipo.sources?.npay_schedule_missing || {}).length > 0;
     const reason = ipo.sources?.schedule_reconciliation?.reason || ipo.sources?.dart_schedule_verification?.reason;
-    const marketStateLabel = (hasConfirmedListing(ipo) ? '상장완료' : ipo.market_state === 'LISTED' ? '상장 상태 미확인' : (marketStateLabels[ipo.market_state] || '일정 확인 필요'))
+    const marketStateLabel = (marketStateLabels[scheduleStatus] || '일정 확인 필요')
       + (missingSchedule ? ' · 최신 Npay 일정에서 미확인'
-        : ipo.market_state === 'DATE_UNKNOWN' && reasonLabels[reason] ? ' · ' + reasonLabels[reason] : '')
+        : scheduleStatus === 'DATE_UNKNOWN' && reasonLabels[reason] ? ' · ' + reasonLabels[reason] : '')
       + (ipo.identity_review_required ? ' · 기업 동일성 확인 필요' : '');
     const userStateLabel = userStateLabels[ipo.user_state] || '미신청';
     const managers = (ipo.lead_managers && ipo.lead_managers.length > 0)
@@ -213,7 +213,7 @@
               <small class="ipo-source-meta">일정 출처 · ${escapeHtml(scheduleSources.join(' / ') || '확인 필요')} · 마지막 출처 관측 ${escapeHtml(scheduleObserved)}${refreshAttemptText}</small>
             </div>
             <div class="ipo-status-badges">
-              <span class="ipo-subscription-status" data-state="${escapeHtml(ipo.market_state || 'DATE_UNKNOWN')}">${escapeHtml(marketStateLabel)}</span>
+              <span class="ipo-subscription-status" data-state="${escapeHtml(scheduleStatus || 'DATE_UNKNOWN')}">${escapeHtml(marketStateLabel)}</span>
               <span class="ipo-user-status" data-state="${escapeHtml(ipo.user_state || 'NOT_APPLIED')}">${escapeHtml(userStateLabel)}</span>
             </div>
             ${scoreBoxHtml}

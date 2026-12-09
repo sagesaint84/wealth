@@ -527,7 +527,8 @@ async def execute_job(
             else:
                 res = await asyncio.to_thread(runner, username=owner, target_date_str=target_date_str)
 
-            return {
+            sync_status = res.get("status")
+            result = {
                 "job": job_type,
                 "scope": "global",
                 "owner": owner,
@@ -535,9 +536,12 @@ async def execute_job(
                 "status": "success",
                 "details": {
                     "total_ipos": res.get("total_ipos", 0),
-                    "status": res.get("status", "ok"),
+                    "status": sync_status,
                 },
             }
+            if sync_status not in ("ok", "partial"):
+                result.update(status="failed", error="IPO_MARKET_REFRESH_FAILED")
+            return result
         except Exception as exc:
             logger.exception("Global IPO refresh job '%s' failed", job_type)
             return {

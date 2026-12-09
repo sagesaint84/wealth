@@ -94,7 +94,7 @@
         const calendar = window.WealthCalendar;
         if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();
         setRefreshAlert(wrapper, data.refresh?.status === 'partial'
-          ? 'Npay 일정을 일부만 확인했습니다. 확인하지 못한 일정은 기존 정보를 유지합니다.'
+          ? '공모주 일정 동기화가 부분 성공했습니다. 확인하지 못한 일정은 기존 정보를 유지합니다.'
           : '');
       } catch (err) {
         console.error('Failed to refresh IPO market data:', err);

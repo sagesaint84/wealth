@@ -321,6 +321,13 @@ def _health_status(
         return "never_run"
     status = str(last_record.get("status") or "").upper()
     if status == "SUCCESS":
+        job = last_record.get("job")
+        if job in ("ipo_refresh_morning", "ipo_refresh_evening"):
+            sync_status = _safe_details(job, last_record.get("details")).get("status")
+            if sync_status == "partial":
+                return "partial"
+            if sync_status == "preserved":
+                return "failed"
         return "success"
     if status == "FAILED":
         return "failed"
@@ -546,7 +553,7 @@ def build_automation_status(
         "warning": sum(
             1
             for job in jobs
-            if job["health"] in {"failed", "stale", "missed"}
+            if job["health"] in {"partial", "failed", "stale", "missed"}
         ),
         "running": sum(1 for job in jobs if job["health"] == "running"),
         "enabled": sum(1 for job in jobs if job["enabled"]),

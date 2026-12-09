@@ -14,11 +14,19 @@ from app.services.ipo.dart_offering_schedule import (
     find_verified_offering_withdrawal,
     select_dart_schedule_filing,
 )
-from app.services.ipo.display import npay_schedule_field_confirmed, schedule_field_confirmed
-from app.services.ipo.identity import is_spac_ipo, normalize_company_name, official_ipo_identifiers_conflict, spac_name_key
+from app.services.ipo.display import (
+    completed_listing_date, npay_offering_restriction, npay_schedule_field_confirmed,
+    schedule_condition, schedule_field_confirmed,
+)
+from app.services.ipo.identity import (
+    is_spac_ipo, normalize_company_name, normalize_ipo_stock_code, official_ipo_identifiers_conflict, spac_name_key,
+)
 from app.services.ipo.kind_client import KindClient
 from app.services.ipo.metalogos_client import MetalogosIpoClient, metalogos_identity_matches
-from app.services.ipo.naver_client import NaverIpoClient, NaverIpoClientError, normalize_naver_ipo_code
+from app.services.ipo.naver_client import (
+    NAVER_IPO_PROGRESS_PATH, NAVER_STOCK_BASE_URL, NaverIpoClient, NaverIpoClientError,
+    normalize_naver_ipo_code,
+)
 from app.services.ipo.naver_discovery import NaverIpoDiscoveryClient, naver_ipo_offering_status
 from app.services.ipo.npay_client import NPAY_IPO_URL, NPAY_STOCK_IPO_URL, NpayIpoCalendarIncomplete, NpayIpoClient
 from app.services.ipo.store import merge_ipo_record, read_market_store, validate_market_store, write_market_store
@@ -27,6 +35,10 @@ from app.services.network_policy import ExternalNetworkDisabled
 
 KST = timezone(timedelta(hours=9))
 _NPAY_CALENDAR_FIELDS = ("subscription_start", "subscription_end", "expected_listing_date")
+_COMPLETED_LISTING_SOURCE = "naver_completed"
+_COMPLETED_LISTING_URL = f"{NAVER_STOCK_BASE_URL}{NAVER_IPO_PROGRESS_PATH}?IpoProgressType=LISTING"
+# Allow a terminal page after three full pages without accepting truncated data.
+_COMPLETED_LISTING_MAX_PAGES = 4
 
 
 def _shift_month(first: date, months: int) -> date:
@@ -527,6 +539,7 @@ def _resolve_schedule_reviews(
     incoming_start = str(item.get("subscription_start") or "")[:10]
     for review in reviews:
         if (not isinstance(review, dict) or review.get("status") != "review_required"
+                or review.get("source") == _COMPLETED_LISTING_SOURCE
                 or review.get("normalized_company_name") != name):
             continue
         review_start = str((review.get("observed_schedule") or {}).get("subscription_start") or "")[:10]
@@ -1528,6 +1541,124 @@ def _reconcile_missing_npay_schedules(npay, market, raw_items, *, target, end, a
     return failed, reviews
 
 
+def _sync_completed_listings(
+    market: dict[str, Any], *, as_of: date, naver_client: Any | None,
+) -> tuple[str, int]:
+    """Supplement existing IPOs only, after a complete bounded LISTING read."""
+    by_code: dict[str, list[dict[str, Any]]] = {}
+    candidates = set()
+    tomorrow = as_of + timedelta(days=1)
+    for ipo in market["ipos"]:
+        code = normalize_ipo_stock_code(ipo.get("stock_code"))
+        if not code:
+            continue
+        by_code.setdefault(code, []).append(ipo)
+        sources = ipo.get("sources")
+        sources = sources if isinstance(sources, dict) else {}
+        actual = ipo.get("actual_listing_date")
+        if completed_listing_date(ipo) or (actual and (
+                sources.get("official_historical_import") or sources.get("official_historical_online"))):
+            continue
+        if (_date_in_window(ipo.get("subscription_start"), tomorrow, date.max)
+                or _date_in_window(ipo.get("subscription_end"), as_of, date.max)
+                or _date_in_window(ipo.get("expected_listing_date"), tomorrow, date.max)):
+            continue
+        if (_date_in_window(ipo.get("expected_listing_date"), date.min, as_of)
+                or _date_in_window(ipo.get("subscription_end"), date.min, as_of)
+                or _date_in_window(actual, date.min, as_of)):
+            candidates.add(code)
+
+    if not candidates:
+        return "not_requested (no_unconfirmed_candidates)", 0
+
+    try:
+        client = naver_client if naver_client is not None else NaverIpoClient()
+        rows = client.fetch_completed_listings(max_pages=_COMPLETED_LISTING_MAX_PAGES)
+        if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows):
+            raise NaverIpoClientError("Invalid completed IPO observations")
+    except ExternalNetworkDisabled:
+        return "source_unavailable (external_network_disabled)", 0
+    except Exception as exc:
+        return f"source_error ({type(exc).__name__})", 0
+
+    matched: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        code = normalize_ipo_stock_code(row.get("stock_code"))
+        if code in candidates:
+            matched.setdefault(code, []).append(row)
+
+    observed_at = datetime.now(KST).isoformat()
+    reviews = updated = 0
+    for code, observations in matched.items():
+        targets = by_code[code]
+        ipo = targets[0]
+        sources = ipo.get("sources")
+        sources = sources if isinstance(sources, dict) else {}
+        signatures = sorted({(str(row.get("ipo_status") or ""), str(row.get("actual_listing_date") or ""))
+                             for row in observations})
+        status, listing_day = signatures[0]
+        evidence = {
+            "listing_confirmation_source": "ipo_progress_LISTING",
+            "ipo_code": observations[0].get("raw_ipo_code"),
+            "ipo_status": status,
+            "actual_listing_date": listing_day,
+            "url": _COMPLETED_LISTING_URL,
+            "observed_at": observed_at,
+        }
+        prior = sources.get("naver")
+        prior = prior if isinstance(prior, dict) else {}
+        prior_conflict = False
+        if prior.get("listing_confirmation_source") == "ipo_progress_LISTING":
+            prior_conflict = any(prior.get(key) not in (None, "", evidence[key])
+                                 for key in ("actual_listing_date", "ipo_status"))
+            if prior.get("ipo_code"):
+                try:
+                    prior_conflict |= normalize_naver_ipo_code(prior["ipo_code"]) != code
+                except NaverIpoClientError:
+                    prior_conflict = True
+        next_sources = {**sources, "naver": {**prior, **evidence}}
+        completion = completed_listing_date({**ipo, "sources": next_sources})
+        subscription_boundary = max(str(ipo.get(field) or "") for field in ("subscription_start", "subscription_end"))
+        if (len(targets) == 1 and len(signatures) == 1 and status == "상장"
+                and not prior_conflict and completion == listing_day
+                and subscription_boundary <= listing_day <= as_of.isoformat()
+                and schedule_condition(ipo) not in {"postponed", "withdrawn"}
+                and not npay_offering_restriction(ipo)):
+            ipo["actual_listing_date"] = listing_day
+            ipo["sources"] = next_sources
+            updated += 1
+            for review in market.get("schedule_reviews") or []:
+                if (isinstance(review, dict) and review.get("status") == "review_required"
+                        and review.get("source") == _COMPLETED_LISTING_SOURCE
+                        and review.get("candidate_ipo_ids") == [ipo["ipo_id"]]):
+                    review.update(status="resolved", resolved_at=observed_at, resolved_ipo_id=ipo["ipo_id"])
+            continue
+
+        candidate_ids = [target["ipo_id"] for target in targets]
+        review_details = {
+            "stock_code": code,
+            "actual_listing_candidates": [
+                {"ipo_status": observed_status, "actual_listing_date": day}
+                for observed_status, day in signatures
+            ],
+        }
+        if not any(isinstance(review, dict) and review.get("status") == "review_required"
+                   and review.get("source") == _COMPLETED_LISTING_SOURCE
+                   and review.get("candidate_ipo_ids") == candidate_ids
+                   and review.get("observed_schedule") == review_details
+                   for review in market.get("schedule_reviews") or []):
+            _record_schedule_review(
+                market, {**ipo, "sources": {_COMPLETED_LISTING_SOURCE: evidence}},
+                source_name=_COMPLETED_LISTING_SOURCE, reason="listing_completion_evidence_conflict",
+                candidate_ids=candidate_ids, observed_at=observed_at, observed_schedule=review_details,
+            )
+        reviews += 1
+
+    unconfirmed = len(candidates) - updated
+    outcome = "partial" if unconfirmed else "read_ok"
+    return f"{outcome} (updated={updated}, review_required={reviews}, unconfirmed={unconfirmed})", reviews
+
+
 def discover_and_merge_primary_sources(
     *,
     username: str | None,
@@ -1539,13 +1670,8 @@ def discover_and_merge_primary_sources(
     dart_client: DartClient | None = None,
     kind_schedule_snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Refresh the shared IPO schedule from Npay's public schedule only.
-
-    Legacy provider arguments remain accepted for source compatibility but are
-    intentionally never instantiated or called. Existing records are merged
-    in place and are never deleted when Npay returns an empty result or fails.
-    """
-    del username, kind_client, naver_client, metalogos_client, dart_client, kind_schedule_snapshot
+    """Refresh Npay schedules and supplement existing IPOs with proven listing dates."""
+    del username, kind_client, metalogos_client, dart_client, kind_schedule_snapshot
     start, end = _month_window(target_date_str)
     market = copy.deepcopy(read_market_store())
     # Distinguish an invalid saved snapshot from collisions in new observations.
@@ -1553,6 +1679,7 @@ def discover_and_merge_primary_sources(
     statuses = {
         "kind_discovery": "not_requested (npay_only_policy)",
         "naver_progress_discovery": "not_requested (npay_only_policy)",
+        "naver_completed": "not_requested (schedule_read_unavailable)",
         "metalogos160": "not_requested (npay_only_policy)",
         "dart_schedule": "not_requested (npay_only_policy)",
         "dart_feed": "not_requested (npay_only_policy)",
@@ -1670,6 +1797,12 @@ def discover_and_merge_primary_sources(
         )
         failed += calendar_failures
         reviews += calendar_reviews
+    as_of = min(date.fromisoformat(target_date_str), datetime.now(KST).date())
+    completed_status, completed_reviews = _sync_completed_listings(
+        market, as_of=as_of, naver_client=naver_client,
+    )
+    statuses[_COMPLETED_LISTING_SOURCE] = completed_status
+    completed_partial = completed_status.startswith(("partial", "source_error", "source_unavailable"))
     outcome = "read_ok" if failed == 0 else "partial_item_error"
     _record_schedule_attempt(market, source_name="npay", start=start, end=end,
                              attempted_at=attempted_at, outcome=outcome)
@@ -1678,9 +1811,9 @@ def discover_and_merge_primary_sources(
     summary = "sync_partial" if failed else "sync_ok"
     statuses["npay"] = f"{summary} (relevant={len(relevant_items)}, review_required={reviews}, failed={failed})"
     return {
-        "status": "partial" if failed else "ok", "statuses": statuses, "timings": timings,
+        "status": "partial" if failed or completed_partial else "ok", "statuses": statuses, "timings": timings,
         "window_start": start.isoformat(), "window_end": end.isoformat(),
         "total_ipos": len(market.get("ipos", [])), "relevant": len(relevant_items),
-        "review_required": reviews, "failed": failed,
+        "review_required": reviews + completed_reviews, "failed": failed,
         "npay_observed_at": observed_at,
     }

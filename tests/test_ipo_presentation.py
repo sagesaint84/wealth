@@ -58,6 +58,57 @@ class IpoPresentationTests(unittest.TestCase):
         invalid = {"subscription_start": "2026-02-30", "subscription_end": "2026-03-01"}
         self.assertEqual(_run_ipo_date_js(f"window.WealthIpoDate.subscriptionStatus({json.dumps(invalid)}, '2026-02-28')"), "null")
 
+    def test_ipo_schedule_tabs_use_kst_dates_and_official_listing_evidence(self):
+        past = {"ipo_id": "synthetic", "identity_alias_ids": ["legacy"], "stock_code": "179880",
+                "subscription_start": "2026-10-01", "subscription_end": "2026-10-02",
+                "expected_listing_date": "2026-10-15", "market_state": "LISTING_UPCOMING"}
+        cases = [
+            (past, "PAST_SCHEDULE", "LISTING_UNCONFIRMED"),
+            ({**past, "market_state": "LISTED", "actual_listing_date": "2026-10-15"},
+             "PAST_SCHEDULE", "LISTING_UNCONFIRMED"),
+            ({**past, "actual_listing_date": "2026-10-15", "sources": {"official_historical_import": {}}},
+             "LISTED", "LISTED"),
+            ({**past, "expected_listing_date": "2026-12-15"}, "ACTIVE", "LISTING_UPCOMING"),
+            ({**past, "expected_listing_date": "2026-12-08"}, "ACTIVE", "LISTING_UPCOMING"),
+            ({"expected_listing_date": "2026-12-15", "market_state": "DATE_UNKNOWN"},
+             "ACTIVE", "DATE_UNKNOWN"),
+            ({"expected_listing_date": "2026-12-15", "market_state": "DATE_UNKNOWN",
+              "sources": {"schedule_reconciliation": {"status": "review_required"}}},
+             "PAST_SCHEDULE", "DATE_UNKNOWN"),
+            ({"subscription_start": "2026-12-07", "subscription_end": "2026-12-08"},
+             "ACTIVE", "SUBSCRIPTION_OPEN"),
+            ({"subscription_start": "2026-12-09", "subscription_end": "2026-12-10",
+              "expected_listing_date": "2026-12-15"}, "ACTIVE", "UPCOMING"),
+            ({"subscription_start": "2026-12-09", "market_state": "UPCOMING"}, "ACTIVE", "UPCOMING"),
+            ({"subscription_end": "2026-12-08", "market_state": "SUBSCRIPTION_OPEN"},
+             "ACTIVE", "SUBSCRIPTION_OPEN"),
+            ({"subscription_end": "2026-12-07"}, "PAST_SCHEDULE", "SUBSCRIPTION_CLOSED"),
+            ({**past, "market_state": "POSTPONED"}, "PAST_SCHEDULE", "POSTPONED"),
+            ({**past, "market_state": "WITHDRAWN"}, "PAST_SCHEDULE", "WITHDRAWN"),
+            ({**past, "market_state": "DATE_UNKNOWN"}, "PAST_SCHEDULE", "DATE_UNKNOWN"),
+            ({"subscription_start": "2026-12-10", "subscription_end": "2026-12-08"},
+             "PAST_SCHEDULE", "DATE_UNKNOWN"),
+            ({"actual_listing_date": "2026-11-31", "sources": {"official_historical_import": {}}},
+             "PAST_SCHEDULE", "DATE_UNKNOWN"),
+            ({"actual_listing_date": "2026-12-09", "sources": {"official_historical_import": {}}},
+             "PAST_SCHEDULE", "DATE_UNKNOWN"),
+            ({}, "PAST_SCHEDULE", "DATE_UNKNOWN"),
+        ]
+        rows = json.dumps([ipo for ipo, _, _ in cases])
+        result = _run_ipo_date_js(f"""JSON.stringify((() => {{
+          const rows = {rows};
+          const original = JSON.stringify(rows);
+          const today = window.WealthIpoDate.todayKst(new Date('2026-12-07T15:00:00Z'));
+          const dates = window.WealthIpoDateRules;
+          return {{today, unchanged: original === JSON.stringify(rows.map(row => {{
+            dates.classifySchedule(row, today); return row;
+          }})), tabs: rows.map(row => dates.classifySchedule(row, today))}};
+        }})())""")
+        self.assertEqual(json.loads(result), {
+            "today": "2026-12-08", "unchanged": True,
+            "tabs": [{"group": group, "status": status} for _, group, status in cases],
+        })
+
     def test_score_labels_and_presentation_only_contract(self):
         static = ROOT / "app" / "static"
         card_view = (static / "wealth-ipo-schedule-card-view.js").read_text(encoding="utf-8")
@@ -175,7 +226,8 @@ class IpoPresentationTests(unittest.TestCase):
         self.assertIn("button.setAttribute('aria-busy', 'true');", market)
         self.assertIn("button.disabled = false;", market)
         self.assertIn("refreshInFlight = false;", market)
-        self.assertIn("if (Array.isArray(data.market?.ipos)) {", market)
+        self.assertIn("!Array.isArray(data?.market?.ipos)", market)
+        self.assertIn("공모주 일정 동기화가 부분 성공했습니다.", market)
         self.assertIn("setMarketIpos(data.market.ipos);", market)
         self.assertIn("if (calendar?.isCalendarPanelActive?.()) await calendar.loadCalendar();", market)
 
