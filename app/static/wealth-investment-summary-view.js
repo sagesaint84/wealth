@@ -12,18 +12,17 @@
       if (cashBadge) cashBadge.textContent = `(예수금 ${money(cash, currency)})`;
     }
 
-    function renderDailyPnl({ profit, rate, partial, date }) {
+    function renderDailyPnl({ profit, rate, date }) {
       const profitEl = $("#dayProfitVal");
       if (profitEl) {
         profitEl.title = '당일 가격변동 손익 ÷ 총 주식자산';
         if (profit === null) {
-          profitEl.textContent = '일 수익 — (—)';
+          profitEl.textContent = '일 수익 —';
           profitEl.style.color = "#94a3b8";
         } else {
-          const rateText = rate === null ? '—' : `${rate >= 0 ? '+' : ''}${rate.toFixed(2)}%`;
+          const rateText = rate === null ? '' : ` (${rate >= 0 ? '+' : ''}${rate.toFixed(2)}%)`;
           const sign = profit >= 0 ? "+" : "";
-          const note = partial ? ' · 일부 종목 기준 없음' : '';
-          profitEl.textContent = `일 수익 ${sign}${money(profit)} (${rateText})${note}`;
+          profitEl.textContent = `일 수익 ${sign}${money(profit)}${rateText}`;
           profitEl.style.color = profit >= 0 ? "#f43f5e" : "#38bdf8";
         }
       }

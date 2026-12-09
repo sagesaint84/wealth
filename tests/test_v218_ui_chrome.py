@@ -106,12 +106,12 @@ def test_profit_summary_uses_session_money_not_record_delta(chrome_preview):
     baseline=evaluate('[document.getElementById("totalProfit").textContent,document.getElementById("profitRate").textContent]')
     evaluate('window.__summaryInput=structuredClone(dashboard);__summaryInput.day_change={date:"2026-10-01",day_profit_krw:12345,price_profit_status:"partial",record_change_krw:999999,record_change_rate:99};renderSummary(__summaryInput)')
     text=evaluate('document.getElementById("dayProfitVal").textContent')
-    assert '12,345' in text and '일부 종목 기준 없음' in text and '(—)' in text
+    assert text == '일 수익 +₩12,345'
     assert '999,999' not in text and '99%' not in text
     assert evaluate('[document.getElementById("totalProfit").textContent,document.getElementById("profitRate").textContent]')==baseline
     assert evaluate('document.getElementById("dayCaption").textContent')=='2026-10-01 기록 기준'
     evaluate('__summaryInput.day_change.day_profit_krw=null;renderSummary(__summaryInput)')
-    assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 — (—)'
+    assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 —'
     assert not evaluate('!!document.getElementById("recordChangeVal")')
 
 
@@ -138,9 +138,10 @@ def test_daily_profit_rate_current_stock_value_and_owner_scope(chrome_preview):
         sample.day_change={date:'2026-10-27',day_profit_krw:profit,price_profit_status:status,record_change_rate:99,value_krw:1};
         renderSummary(sample);
         const text=document.getElementById('dayProfitVal').textContent;
-        check(text.includes('('+expected+')'),'rate '+String([profit,value,status])+': '+text);
+        const rateShown=expected==='—' ? !text.includes('(') : text.endsWith('('+expected+')');
+        check(rateShown,'rate '+String([profit,value,status])+': '+text);
         if(Number.isFinite(profit))check(text.includes(money(profit)),'price profit preserved');
-        if(status==='partial')check(text.includes('일부 종목 기준 없음'),'partial warning retained');
+        check(!text.includes('일부 종목 기준 없음'),'partial warning removed');
         check(JSON.stringify(totals())===JSON.stringify(baseline),'other totals unchanged');
         check(document.getElementById('dayCaption').textContent==='2026-10-27 기록 기준','date unchanged');
         check(!text.includes('99%'),'record change not reused');
