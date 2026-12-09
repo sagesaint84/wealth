@@ -2,8 +2,8 @@
 (() => {
   'use strict';
 
-  const { currentKstYearMonth, shiftIpoMonth } = window.WealthIpoDate;
-  const { hasConfirmedListing } = window.WealthIpoDateRules;
+  const { currentKstYearMonth, shiftIpoMonth, todayKst } = window.WealthIpoDate;
+  const { classifySchedule } = window.WealthIpoDateRules;
 
   let currentRevision = 0;
   let familyMembers = ['아빠', '엄마', '자녀'];
@@ -87,7 +87,7 @@
       get familyMembers() { return applicationSource.familyMembers; },
       get currentRevision() { return applicationSource.currentRevision; },
     },
-    escapeHtml, formatMoney, hasConfirmedListing, currentKstYearMonth, shiftIpoMonth,
+    escapeHtml, formatMoney, classifySchedule, todayKst, currentKstYearMonth, shiftIpoMonth,
     renderApplicationControls, setIpoScheduleExcluded, attachCheckboxListeners, hydrateApplicantAccountControls,
   });
   const { renderIpoList } = schedule;

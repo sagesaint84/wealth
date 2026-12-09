@@ -15,7 +15,7 @@ def _target_date(target_date_str: str | None) -> str:
 
 
 def _refresh_npay_only(*, username: str | None, target_date_str: str | None) -> dict[str, Any]:
-    """Run the single-provider schedule refresh under the existing process lock."""
+    """Run Npay schedule refresh and listing supplementation under the existing process lock."""
     resolved_target = _target_date(target_date_str)
     started = perf_counter()
     try:
@@ -49,12 +49,12 @@ def _refresh_npay_only(*, username: str | None, target_date_str: str | None) -> 
 
 
 def refresh_ipo_market(*, username: str | None = None, target_date_str: str | None = None) -> dict[str, Any]:
-    """Interactive manual refresh using Npay only; retained market data survives failures."""
+    """Refresh Npay schedules and supplement existing IPOs with verified listing dates."""
     return _refresh_npay_only(username=username, target_date_str=target_date_str)
 
 
 def refresh_ipo_market_enriched(
     *, username: str | None = None, target_date_str: str | None = None
 ) -> dict[str, Any]:
-    """Scheduled refresh uses the same Npay-only path and does not recalculate legacy scores."""
+    """Use the same schedule and listing refresh without recalculating legacy scores."""
     return _refresh_npay_only(username=username, target_date_str=target_date_str)

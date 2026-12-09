@@ -17,9 +17,10 @@ URL = 'https://metalogos.ai/160ipo/stock/B_SYNTHETIC'
 TEXT = '160 원문 · 매력지수 86'
 FRAMES = '(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);return true;})()'
 SETUP = r'''(async()=>{
+const today=window.WealthIpoDate.todayKst();
 window.__ipo={ipo_id:'synthetic-ms',company_name:'엠에스바이오',stock_code:'0123A0',
-subscription_start:'2026-10-12',subscription_end:'2026-10-13',market_state:'UPCOMING',
-presentation_sort_date:'2026-10-12',lead_managers:['KB증권'],
+subscription_start:today,subscription_end:today,market_state:'SUBSCRIPTION_OPEN',
+presentation_sort_date:today,lead_managers:['KB증권'],
 score:{score:null,is_calculating:true,coverage:60,core_missing:['tradable_share_ratio']},
 sources:{metalogos160:{url:'https://metalogos.ai/160ipo/stock/B_SYNTHETIC',
 attractiveness_score:86,demand_participant_count_reference:2269,

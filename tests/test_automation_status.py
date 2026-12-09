@@ -135,6 +135,33 @@ class AutomationStatusTests(unittest.TestCase):
         self.assertEqual(morning["last_execution"]["duration_seconds"], 3.0)
         self.assertEqual(morning["last_execution"]["details"]["total_ipos"], 14)
 
+    def test_ipo_sync_details_drive_health_without_changing_execution_record(self):
+        for sync_status, health in (("ok", "success"), ("partial", "partial"), ("preserved", "failed")):
+            with self.subTest(sync_status=sync_status):
+                self._write([self._record(
+                    key="global:ipo_refresh_morning:2026-09-26:0730",
+                    job="ipo_refresh_morning",
+                    scope="global",
+                    username=None,
+                    owner="alice",
+                    scheduled_time="07:30",
+                    details={"status": sync_status},
+                )])
+                with self._patch_system():
+                    result = build_automation_status(
+                        "alice", settings=self.settings, now=self.now, state_path=self.path,
+                    )
+                morning = next(job for job in result["jobs"] if job["job"] == "ipo_refresh_morning")
+                self.assertEqual(morning["health"], health)
+                self.assertEqual(morning["last_execution"]["status"], "SUCCESS")
+                self.assertEqual(result["recent"][0]["details"]["status"], sync_status)
+                self.assertEqual(result["recent"][0]["completed_at"], "2026-09-26T12:00:02+09:00")
+                if sync_status == "ok":
+                    normal_counts = result["counts"]
+                else:
+                    self.assertEqual(result["counts"]["warning"], normal_counts["warning"] + 1)
+                    self.assertEqual(result["counts"]["success"], normal_counts["success"] - 1)
+
     def test_detects_missed_expected_slot_after_grace(self):
         self.settings["automation"]["daily_close"] = {
             "enabled": True,

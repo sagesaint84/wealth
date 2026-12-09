@@ -4,6 +4,7 @@ import copy
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -12,8 +13,11 @@ from fastapi.testclient import TestClient
 import app.main as main
 from app.services import portfolio
 from app.services.ipo import refresh_adapter
+from app.services.ipo.display import completed_listing_date
 from app.services.ipo.identity import generate_ipo_id
+from app.services.ipo.naver_client import NaverIpoClientError
 from app.services.ipo.orchestrator import IpoRefreshAlreadyRunning, run_ipo_daily_pipeline
+from app.services.ipo.presentation import derive_market_state
 from app.services.ipo.source_discovery import discover_and_merge_primary_sources
 from app.services.ipo.store import IpoStorageError, read_market_store
 
@@ -123,6 +127,93 @@ class IpoMarketRefreshTests(unittest.TestCase):
              ("review_required", "conflicting_official_identifier", [original_id])],
         )
         self.assertEqual(self.portfolio_file.read_bytes(), before)
+
+    def test_primary_refresh_supplements_existing_ipos_from_bounded_naver_listing_read(self):
+        def ipo(ipo_id, code, **fields):
+            return {"ipo_id": ipo_id, "stock_code": code, "company_name": ipo_id,
+                    "subscription_start": "2026-10-01", "subscription_end": "2026-10-02",
+                    "expected_listing_date": "2026-10-15", **fields}
+
+        def listing(code, listing_date="2026-10-15", status="상장"):
+            return {"stock_code": code, "raw_ipo_code": "A" + code, "ipo_status": status,
+                    "actual_listing_date": listing_date}
+
+        originals = [
+            ipo("melcon-fixture", "179880"), ipo("spac-fixture", "0231y0"),
+            ipo("missing-fixture", "123456"), ipo("conflict-fixture", "654321"),
+            ipo("future-fixture", "777777") | {"expected_listing_date": "2026-12-15"},
+            ipo("open-fixture", "888888") | {"subscription_start": "2026-12-07",
+                                            "subscription_end": "2026-12-08",
+                                            "expected_listing_date": "2026-12-15"},
+            ipo("prior-fixture", "999999", actual_listing_date="2026-10-15",
+                sources={"official_historical_import": {"source": "krx"}}),
+        ]
+        self.market_file.write_text(json.dumps({"schema_version": 1, "ipos": originals}), encoding="utf-8")
+        portfolio_data = json.loads(self.portfolio_file.read_bytes())
+        portfolio_data["settings"]["ipo"]["applications"]["melcon-fixture"] = {
+            "applied_owners": ["아빠"], "applicants": {"아빠": {"allocation": {
+                "quantity": 2, "links": [{"pnl_record_id": "fixture-sale", "matched_quantity": 1}],
+            }}},
+        }
+        self.portfolio_file.write_text(json.dumps(portfolio_data), encoding="utf-8")
+        before_portfolio = self.portfolio_file.read_bytes()
+        npay, naver = MagicMock(), MagicMock()
+        npay.fetch_upcoming_ipos.return_value = []
+        naver.fetch_completed_listings.return_value = [
+            listing("179880"), listing("0231Y0"), listing("111111"),
+            listing("654321"), listing("654321", "2026-10-16", "청약마감"),
+            listing("777777"), listing("888888"),
+        ]
+
+        def refresh():
+            return discover_and_merge_primary_sources(
+                username=self.username, target_date_str="2026-12-08", npay_client=npay, naver_client=naver,
+            )
+
+        result = refresh()
+        naver.fetch_completed_listings.assert_called_once_with(max_pages=3)
+        market = read_market_store()
+        saved = {row["ipo_id"]: row for row in market["ipos"]}
+        self.assertEqual(list(saved), [row["ipo_id"] for row in originals])
+        for original in originals:
+            row = saved[original["ipo_id"]]
+            for key in ("stock_code", "subscription_start", "subscription_end", "expected_listing_date"):
+                self.assertEqual(row[key], original[key])
+        for key in ("melcon-fixture", "spac-fixture"):
+            self.assertEqual(saved[key]["actual_listing_date"], "2026-10-15")
+            self.assertEqual(completed_listing_date(saved[key]), "2026-10-15")
+            self.assertEqual(derive_market_state(saved[key], date(2026, 12, 8)), "LISTED")
+        for key in ("missing-fixture", "conflict-fixture", "future-fixture", "open-fixture"):
+            self.assertNotIn("actual_listing_date", saved[key])
+        self.assertEqual(saved["prior-fixture"], originals[-1])
+        review, = market["schedule_reviews"]
+        self.assertEqual(review["candidate_ipo_ids"], ["conflict-fixture"])
+        self.assertEqual(review["status"], "review_required")
+        self.assertEqual(len(review["observed_schedule"]["actual_listing_candidates"]), 2)
+        self.assertEqual(result["status"], "partial")
+
+        def without_attempt_metadata(snapshot):
+            rows = copy.deepcopy(snapshot["ipos"])
+            for row in rows:
+                row.get("sources", {}).pop("schedule_refresh_attempts", None)
+            return rows
+
+        refresh()
+        repeated = read_market_store()
+        self.assertEqual(without_attempt_metadata(repeated), without_attempt_metadata(market))
+        self.assertEqual(repeated["schedule_reviews"], market["schedule_reviews"])
+        naver.fetch_completed_listings.return_value = [listing("111111")]
+        unresolved = refresh()
+        self.assertEqual(unresolved["status"], "partial")
+        self.assertEqual(unresolved["statuses"]["naver_completed"],
+                         "partial (updated=0, review_required=0, unconfirmed=2)")
+        self.assertEqual(without_attempt_metadata(read_market_store()), without_attempt_metadata(market))
+        naver.fetch_completed_listings.side_effect = NaverIpoClientError("synthetic failure")
+        failed = refresh()
+        self.assertEqual(failed["status"], "partial")
+        self.assertTrue(failed["statuses"]["naver_completed"].startswith("source_error"))
+        self.assertEqual(without_attempt_metadata(read_market_store()), without_attempt_metadata(market))
+        self.assertEqual(self.portfolio_file.read_bytes(), before_portfolio)
 
     def test_primary_refresh_rejects_preexisting_duplicate_ids_before_fetch(self):
         self.market_file.write_text(json.dumps({"schema_version": 1, "ipos": [

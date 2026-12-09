@@ -193,6 +193,9 @@ class FixedDate extends NativeDate {{
 globalThis.Date = FixedDate;
 
 for (const source of {json.dumps(sources)}) eval(source);
+const setFixtureIpos = rows => window.WealthIpoState.setMarketIpos(rows.map((row, i) => ({{
+  stock_code: String(i + 1).padStart(6, '0'), ...row
+}})));
 
 {script_body}
 """
@@ -215,10 +218,10 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
           { ipo_id: 'ipo-1', company_name: '과거1', market_state: 'LISTED', actual_listing_date: '2026-08-10', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-10' },
           { ipo_id: 'ipo-2', company_name: '과거2', market_state: 'LISTED', actual_listing_date: '2026-08-25', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-25' },
           { ipo_id: 'ipo-3', company_name: '과거3', market_state: 'LISTED', actual_listing_date: '2026-08-15', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-15' },
-          { ipo_id: 'up-1', company_name: '예정1', filter_group: 'UPCOMING', presentation_sort_date: '2026-10-20' },
-          { ipo_id: 'up-2', company_name: '예정2', filter_group: 'UPCOMING', presentation_sort_date: '2026-10-05' },
+          { ipo_id: 'up-1', company_name: '예정1', subscription_start: '2026-10-20', presentation_sort_date: '2026-10-20' },
+          { ipo_id: 'up-2', company_name: '예정2', subscription_start: '2026-10-05', presentation_sort_date: '2026-10-05' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
 
         // 1. PAST: should sort DESC (2026-08-25 first, then 08-15, then 08-10)
         window.WealthIpoState.setFilterGroup('LISTED');
@@ -253,7 +256,7 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
         window.WealthIpoState.setHistoryInitialized(false);
         window.WealthIpoState.setHistoryYear(null);
         window.WealthIpoState.setHistoryMonth(null);
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
 
         window.WealthIpoState.setFilterGroup('LISTED');
         window.WealthIpoState.renderIpoList();
@@ -269,34 +272,36 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
         self.assertEqual(output["month"], 9)
         self.assertEqual(output["cards"], ["ipo-aug2", "ipo-aug1", "ipo-july"])
 
-    def test_active_shows_unlisted_rows_across_months(self):
+    def test_active_and_needs_review_have_separate_counts(self):
         script = """
         const cur = window.WealthIpoDate.currentKstYearMonth();
         const testData = [
           { ipo_id: 'past-sep', company_name: '과거', market_state: 'LISTED', actual_listing_date: '2026-09-20', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-09-20' },
-          { ipo_id: 'active-sep', company_name: '진행', filter_group: 'ACTIVE', presentation_sort_date: '2026-09-10' },
-          { ipo_id: 'upcoming-sep', company_name: '예정', filter_group: 'UPCOMING', presentation_sort_date: '2026-09-05' },
+          { ipo_id: 'active-sep', company_name: '진행', subscription_start: '2026-09-10', subscription_end: '2026-09-30', presentation_sort_date: '2026-09-10' },
+          { ipo_id: 'upcoming-sep', company_name: '예정', subscription_start: '2026-10-05', presentation_sort_date: '2026-10-05' },
           { ipo_id: 'other-month', company_name: '다른월', market_state: 'LISTED', actual_listing_date: '2026-08-30', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-30' },
           { ipo_id: 'invalid-date', company_name: '일정미정', filter_group: 'ACTIVE', presentation_sort_date: 'not-a-date' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('ACTIVE');
         window.WealthIpoState.renderIpoList();
         process.stdout.write(JSON.stringify({
           cur,
           year: window.WealthIpoState.getHistoryYear(),
           month: window.WealthIpoState.getHistoryMonth(),
-          cards: mockWrapper.querySelectorAll('.ipo-card').map(c => c.dataset.ipoId),
+          cards: mockWrapper.querySelector('#ipoScheduleCards').querySelectorAll('.ipo-card').map(c => c.dataset.ipoId),
+          reviewCards: mockWrapper.querySelector('#ipoNeedsReview').querySelectorAll('.ipo-card').map(c => c.dataset.ipoId),
           html: mockWrapper.innerHTML,
         }));
         """
         output = json.loads(_run_js_suite(script))
         self.assertEqual(output["cur"], {"year": 2026, "month": 9, "key": "2026-09"})
         self.assertEqual((output["year"], output["month"]), (None, None))
-        self.assertEqual(output["cards"][:3], ["upcoming-sep", "active-sep", "invalid-date"])
-        self.assertNotIn("other-month", output["cards"])
-        self.assertIn("invalid-date", output["cards"])
-        self.assertIn('data-filter-group="ACTIVE">진행중 <span>3</span>', output["html"])
+        self.assertEqual(output["cards"], ["active-sep", "upcoming-sep"])
+        self.assertEqual(output["reviewCards"], ["invalid-date"])
+        self.assertIn('data-filter-group="ACTIVE">진행 중 <span>2</span>', output["html"])
+        self.assertIn('<details id="ipoNeedsReview">', output["html"])
+        self.assertIn('확인 필요&nbsp;<span>1</span>건', output["html"])
         self.assertIn('data-filter-group="LISTED">상장완료 <span>2</span>', output["html"])
         self.assertEqual(output["html"].count('data-filter-group='), 2)
         self.assertNotIn('id="ipoMonthPicker"', output["html"])
@@ -307,9 +312,9 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
         const testData = [
           { ipo_id: 'past-july', company_name: '7월', market_state: 'LISTED', actual_listing_date: '2026-07-21', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-07-21' },
           { ipo_id: 'past-aug', company_name: '8월', market_state: 'LISTED', actual_listing_date: '2026-08-22', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-22' },
-          { ipo_id: 'active-sep', company_name: '9월', filter_group: 'ACTIVE', presentation_sort_date: '2026-09-10' },
+          { ipo_id: 'active-sep', company_name: '9월', subscription_start: '2026-09-10', subscription_end: '2026-09-30', presentation_sort_date: '2026-09-10' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('LISTED');
         window.WealthIpoState.renderIpoList();
         const allFirst = [window.WealthIpoState.getHistoryYear(), window.WealthIpoState.getHistoryMonth()];
@@ -334,7 +339,7 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
         const testData = [
           { ipo_id: 'ipo-aug', company_name: '8월종목', market_state: 'LISTED', actual_listing_date: '2026-08-15', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-15' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('LISTED');
         window.WealthIpoState.setHistoryYear(2026);
         window.WealthIpoState.setHistoryMonth(7);
@@ -394,7 +399,7 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
         script = """
         const curKst = window.WealthIpoDate.currentKstYearMonth();
         const testData = [{ ipo_id: 'p-item', company_name: '과거아이템', market_state: 'LISTED', actual_listing_date: '2026-08-10', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-10' }];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('LISTED');
         window.WealthIpoState.setHistoryYear(2025);
         window.WealthIpoState.setHistoryMonth(3);
@@ -419,9 +424,9 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
           { ipo_id: 'p1', company_name: '과거1', market_state: 'LISTED', actual_listing_date: '2026-08-10', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-10' },
           { ipo_id: 'p2', company_name: '과거2', market_state: 'LISTED', actual_listing_date: '2026-08-20', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-20' },
           { ipo_id: 'p3', company_name: '과거3', market_state: 'LISTED', actual_listing_date: '2026-07-05', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-07-05' },
-          { ipo_id: 'a1', company_name: '진행1', filter_group: 'ACTIVE', presentation_sort_date: '2026-09-15' },
+          { ipo_id: 'a1', company_name: '진행1', subscription_start: '2026-09-15', subscription_end: '2026-09-30', presentation_sort_date: '2026-09-15' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setHistoryYear(2026);
         window.WealthIpoState.setHistoryMonth(7);
         window.WealthIpoState.setHistoryInitialized(true);
@@ -470,30 +475,20 @@ class IpoHistoryMonthFrontendTests(unittest.TestCase):
           { ipo_id: 'p-nodate', company_name: '날짜없음과거', market_state: 'DATE_UNKNOWN', presentation_sort_date: '' },
           { ipo_id: 'p-bad', company_name: '날짜오류과거', market_state: 'DATE_UNKNOWN', presentation_sort_date: 'invalid-date' },
         ];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('ACTIVE');
-        window.WealthIpoState.setHistoryYear(2026);
-        window.WealthIpoState.setHistoryMonth(8);
-        window.WealthIpoState.setHistoryInitialized(true);
         window.WealthIpoState.renderIpoList();
-
-        const html = mockWrapper.innerHTML;
-        const allCardIds = mockWrapper.querySelectorAll('.ipo-card').map(c => c.dataset.ipoId);
-        const hasFallbackHeading = html.includes('별도 확인 · 연기·철회·일정 또는 상장 상태 미확인');
-
-        process.stdout.write(JSON.stringify({ allCardIds, hasFallbackHeading }));
+        const allCardIds = mockWrapper.querySelector('#ipoNeedsReview').querySelectorAll('.ipo-card').map(c => c.dataset.ipoId);
+        process.stdout.write(JSON.stringify(allCardIds));
         """
         output = json.loads(_run_js_suite(script))
-        self.assertIn("p-valid", output["allCardIds"])
-        self.assertIn("p-nodate", output["allCardIds"])
-        self.assertIn("p-bad", output["allCardIds"])
-        self.assertTrue(output["hasFallbackHeading"])
+        self.assertEqual(output, ["p-valid", "p-bad", "p-nodate"])
 
     def test_listed_has_month_controls_and_no_empty_message(self):
         script = """
         const curKst = window.WealthIpoDate.currentKstYearMonth();
         const testData = [{ ipo_id: 'p-item', company_name: '과거아이템', market_state: 'LISTED', actual_listing_date: '2026-08-10', sources: {official_historical_import: {source: 'krx'}}, presentation_sort_date: '2026-08-10' }];
-        window.WealthIpoState.setMarketIpos(testData);
+        setFixtureIpos(testData);
         window.WealthIpoState.setFilterGroup('LISTED');
         window.WealthIpoState.setHistoryYear(curKst.year);
         window.WealthIpoState.setHistoryMonth(curKst.month);

@@ -23,6 +23,7 @@ class AutomationStatusFrontendTests(unittest.TestCase):
         surface = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
         for label in (
             "정상",
+            "부분 성공",
             "실패",
             "실행 중",
             "멈춤 의심",
@@ -37,6 +38,8 @@ class AutomationStatusFrontendTests(unittest.TestCase):
         self.assertIn("최근 실행 기록", surface)
         self.assertIn("다음 예정", STATUS_JS)
         self.assertIn("시도 횟수", STATUS_JS)
+        self.assertIn("item.details?.status === 'partial'", STATUS_JS)
+        self.assertIn("job.last_execution.completed_at || job.last_execution.last_attempt_at", STATUS_JS)
 
     def test_status_refresh_uses_authenticated_same_origin_settings_endpoint(self):
         self.assertIn("getJson('/api/settings/automation')", STATUS_JS)

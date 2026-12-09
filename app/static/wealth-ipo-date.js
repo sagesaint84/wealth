@@ -26,9 +26,9 @@
     return '마감';
   };
 
-  const hasConfirmedListing = ipo => {
+  const hasConfirmedListing = (ipo, today = todayKst()) => {
     const listing = dateParts(ipo?.actual_listing_date)?.value;
-    if (!listing || listing > todayKst()) return false;
+    if (!listing || listing > today) return false;
     const sources = ipo.sources || {};
     const evidence = sources.schedule_fields?.actual_listing_date;
     const observations = Array.isArray(sources.npay_historical_observations) ? sources.npay_historical_observations : [];
@@ -50,6 +50,36 @@
       (sources.krx?.listing_confirmation_source === 'finder_stkisu' &&
        sources.naver?.actual_listing_date === listing) || (ipo.market_state === 'LISTED' && sourceConfirmed));
   };
+
+  function classifySchedule(ipo, today = todayKst()) {
+    if (hasConfirmedListing(ipo, today)) return { group: 'LISTED', status: 'LISTED' };
+
+    const state = ipo.market_state;
+    const uncertain = state === 'DATE_UNKNOWN';
+    const past = status => ({ group: 'PAST_SCHEDULE', status });
+    const active = status => ({ group: 'ACTIVE', status: uncertain ? state : status });
+    if (state === 'POSTPONED' || state === 'WITHDRAWN') return past(state);
+    if (uncertain && (ipo.identity_review_required || ipo.sources?.npay_offering_restriction ||
+        ipo.sources?.schedule_reconciliation?.status === 'review_required')) return past(state);
+
+    const start = dateParts(ipo.subscription_start)?.value;
+    const end = dateParts(ipo.subscription_end)?.value;
+    const expected = dateParts(ipo.expected_listing_date)?.value;
+    const actual = dateParts(ipo.actual_listing_date)?.value;
+    if ((start && end && start > end) || (expected && expected < (end || start || ''))) {
+      return past('DATE_UNKNOWN');
+    }
+
+    if (start && start > today) return active('UPCOMING');
+    if (end && end >= today && (start || state === 'SUBSCRIPTION_OPEN')) {
+      return active('SUBSCRIPTION_OPEN');
+    }
+    if (expected && expected >= today) return active('LISTING_UPCOMING');
+    if (uncertain) return past(state);
+    if (expected || (actual && actual <= today)) return past('LISTING_UNCONFIRMED');
+    if (end && end < today) return past('SUBSCRIPTION_CLOSED');
+    return past('DATE_UNKNOWN');
+  }
 
   const ipoMonthKey = (ipo) => {
     const raw = typeof ipo?.presentation_sort_date === 'string' ? ipo.presentation_sort_date.trim() : '';
@@ -94,5 +124,5 @@
   };
 
   // Internal dependency of the IPO schedule controller.
-  window.WealthIpoDateRules = Object.freeze({ hasConfirmedListing });
+  window.WealthIpoDateRules = Object.freeze({ hasConfirmedListing, classifySchedule });
 })();

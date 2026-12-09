@@ -2,7 +2,7 @@
   'use strict';
 
   function create({
-    source, escapeHtml, formatMoney, hasConfirmedListing, currentKstYearMonth, shiftIpoMonth,
+    source, escapeHtml, formatMoney, classifySchedule, todayKst, currentKstYearMonth, shiftIpoMonth,
     renderApplicationControls, setIpoScheduleExcluded, attachCheckboxListeners, hydrateApplicantAccountControls,
   }) {
     // Expansion is presentation state, independent of the canonical snapshot.
@@ -10,11 +10,11 @@
 
     const getApplication = ipoId => source.userApplications[ipoId] || {};
 
-    function renderScheduleCard(ipo) {
+    function renderScheduleCard(ipo, scheduleStatus) {
       return window.WealthIpoScheduleCardView.renderCard(ipo, {
         expanded: expandedIpoIds.has(ipo.ipo_id),
         revision: source.currentRevision,
-        getApplication, renderApplicationControls, escapeHtml, formatMoney, hasConfirmedListing,
+        getApplication, renderApplicationControls, escapeHtml, formatMoney, scheduleStatus,
       });
     }
 
@@ -33,10 +33,13 @@
     let ipoAllMonthInitialized = false;
     let ipoMonthExplicitlySelected = false;
     let showExcludedSchedules = false;
+    let needsReviewOpen = false;
 
     function renderIpoList() {
       const wrapper = document.getElementById('ipoListWrapper');
       if (!wrapper) return;
+      const reviewSection = wrapper.querySelector('#ipoNeedsReview');
+      if (reviewSection) needsReviewOpen = Boolean(reviewSection.open);
 
       const hasOfficialCode = ipo => /^[A-Za-z0-9]{6}$/.test(String(ipo.stock_code || '').trim());
       const hasApplication = ipo => [ipo.ipo_id, ...(ipo.identity_alias_ids || [])].some(id => {
@@ -54,14 +57,19 @@
         (showExcludedSchedules ? ipo.user_excluded : !ipo.user_excluded) &&
         (showExcludedSchedules || !ipoBrokerFilter ||
           brokerFilters(ipo).some(item => item.key === ipoBrokerFilter)));
-      const listed = brokerIpos.filter(hasConfirmedListing).filter(ipo =>
-        !ipoMonthExplicitlySelected || ipo.actual_listing_date.slice(0, 7) ===
-          `${ipoHistoryYear}-${String(ipoHistoryMonth).padStart(2, '0')}`);
-      const active = brokerIpos.filter(ipo => !hasConfirmedListing(ipo));
-      const counts = { ACTIVE: active.length, LISTED: listed.length };
-      const labels = { ACTIVE: '진행중', LISTED: '상장완료' };
+      const today = todayKst();
+      const groups = { ACTIVE: [], LISTED: [], PAST_SCHEDULE: [] };
+      const statuses = new Map();
+      for (const ipo of brokerIpos) {
+        const { group, status } = classifySchedule(ipo, today);
+        statuses.set(ipo, status);
+        if (group === 'LISTED' && ipoMonthExplicitlySelected &&
+            ipo.actual_listing_date.slice(0, 7) !== `${ipoHistoryYear}-${String(ipoHistoryMonth).padStart(2, '0')}`) continue;
+        groups[group].push(ipo);
+      }
+      const labels = { ACTIVE: '진행 중', LISTED: '상장완료' };
       const controls = Object.entries(labels).map(([group, label]) =>
-        `<button type="button" class="button secondary compact ipo-filter${ipoFilterGroup === group ? ' active' : ''}" aria-pressed="${ipoFilterGroup === group}" data-filter-group="${group}">${label} <span>${counts[group]}</span></button>`
+        `<button type="button" class="button secondary compact ipo-filter${ipoFilterGroup === group ? ' active' : ''}" aria-pressed="${ipoFilterGroup === group}" data-filter-group="${group}">${label} <span>${groups[group].length}</span></button>`
       ).join('');
       const sortDate = ipo => {
         const value = String(ipo.presentation_sort_date || '');
@@ -76,7 +84,6 @@
       const sortAsc = (left, right) => compareSchedule(left, right, 1);
 
       let visibleIpos = [];
-      let fallbackIpos = [];
       let monthControlHtml = '';
 
       if (showExcludedSchedules) {
@@ -84,14 +91,13 @@
         // currently selected ACTIVE/LISTED tab, month, or broker filter.
         visibleIpos = brokerIpos.slice().sort(sortAsc);
       } else if (ipoFilterGroup === 'ACTIVE') {
-        visibleIpos = active.filter(ipo => !['POSTPONED', 'WITHDRAWN', 'DATE_UNKNOWN', 'LISTED'].includes(ipo.market_state)).sort(sortAsc);
-        fallbackIpos = active.filter(ipo => !visibleIpos.includes(ipo)).sort(sortAsc);
+        visibleIpos = groups.ACTIVE.sort(sortAsc);
       } else {
-        visibleIpos = listed.slice().sort((a, b) => b.actual_listing_date.localeCompare(a.actual_listing_date));
+        visibleIpos = groups.LISTED.sort((a, b) => b.actual_listing_date.localeCompare(a.actual_listing_date));
         const current = currentKstYearMonth();
         ipoHistoryYear ??= current.year;
         ipoHistoryMonth ??= current.month;
-        const monthCountText = ipoMonthExplicitlySelected ? `${ipoHistoryMonth}월 · ${listed.length}건` : `전체 · ${listed.length}건`;
+        const monthCountText = ipoMonthExplicitlySelected ? `${ipoHistoryMonth}월 · ${groups.LISTED.length}건` : `전체 · ${groups.LISTED.length}건`;
         const pickerVal = `${ipoHistoryYear}-${String(ipoHistoryMonth).padStart(2, '0')}`;
         monthControlHtml = `
         <div class="ipo-month-control money-month-nav" role="group" aria-label="공모주 월 선택">
@@ -104,14 +110,14 @@
         </div>`;
       }
 
-      let html = `<div class="ipo-filter-toolbar" role="group" aria-label="공모주 일정 필터">${controls}</div><div class="ipo-list-tools"><label class="ipo-broker-filter" for="ipoBrokerFilter">주관 증권사</label><select id="ipoBrokerFilter" class="wealth-ui-select" data-ui="select" data-select-variant="default" aria-label="공모주 주관 증권사"><option value="">전체 증권사</option>${managers.map(([key, name]) => `<option value="${escapeHtml(key)}"${key === ipoBrokerFilter ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></div><p class="ipo-sort-notice">청약 시작일 기준 · 청약일이 없으면 상장 예정일, 실제 상장일 순 · ${!showExcludedSchedules && ipoFilterGroup === 'LISTED' ? '최신순' : '오래된순'} · 날짜 미확인 항목은 마지막에 표시</p>`;
+      let html = `<div class="ipo-filter-toolbar" role="group" aria-label="공모주 일정 필터">${controls}</div><div class="ipo-list-tools"><label class="ipo-broker-filter" for="ipoBrokerFilter">주관 증권사</label><select id="ipoBrokerFilter" class="wealth-ui-select" data-ui="select" data-select-variant="default" aria-label="공모주 주관 증권사"><option value="">전체 증권사</option>${managers.map(([key, name]) => `<option value="${escapeHtml(key)}"${key === ipoBrokerFilter ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></div><p class="ipo-sort-notice">청약 시작일 기준 · 청약일이 없으면 상장 예정일, 실제 상장일 순 · ${!showExcludedSchedules && ipoFilterGroup !== 'ACTIVE' ? '최신순' : '오래된순'} · 날짜 미확인 항목은 마지막에 표시</p>`;
       if (monthControlHtml) {
         html += monthControlHtml;
       }
 
       html += `<div class="ipo-schedule-toolbar"><p class="ipo-schedule-notice">제공처 일정 참고용 · 실제 청약 가능 여부는 증권사에서 확인하세요. 제외는 원본·신청·배정 기록을 지우지 않습니다.</p><button type="button" class="button secondary compact ipo-schedule-control" id="ipoExcludedToggle">${showExcludedSchedules ? "일정 목록으로" : "제외 목록 / 다시 표시"}</button></div>`;
 
-      if (visibleIpos.length === 0 && fallbackIpos.length === 0) {
+      if (visibleIpos.length === 0) {
         if (monthControlHtml) {
           const scopeLabel = ipoFilterGroup === 'LISTED' ? '과거 공모주 일정' : '공모주 일정';
           html += `<p class="empty-text" data-ui="empty-state" style="padding:28px;text-align:center;">선택한 월(${ipoHistoryYear}년 ${ipoHistoryMonth}월)에 해당하는 ${scopeLabel}이 없습니다.</p>`;
@@ -119,26 +125,26 @@
           html += '<p class="empty-text" data-ui="empty-state" style="padding:28px;text-align:center;">해당 조건에 맞는 공모주 일정이 없습니다.</p>';
         }
       } else {
-        if (visibleIpos.length > 0) {
-          html += '<div class="ipo-cards-container">';
-          visibleIpos.forEach(ipo => { html += renderScheduleCard(ipo); });
-          html += '</div>';
-        } else if (monthControlHtml) {
-          const scopeLabel = ipoFilterGroup === 'LISTED' ? '과거 공모주 일정' : '공모주 일정';
-          html += `<p class="empty-text" data-ui="empty-state" style="padding:28px;text-align:center;">선택한 월(${ipoHistoryYear}년 ${ipoHistoryMonth}월)에 해당하는 ${scopeLabel}이 없습니다.</p>`;
-        }
+        html += '<div id="ipoScheduleCards" class="ipo-cards-container">';
+        visibleIpos.forEach(ipo => { html += renderScheduleCard(ipo, statuses.get(ipo)); });
+        html += '</div>';
+      }
 
-        if (fallbackIpos.length > 0) {
-          html += '<div class="ipo-fallback-heading">별도 확인 · 연기·철회·일정 또는 상장 상태 미확인</div>';
-          html += '<div class="ipo-cards-container">';
-          fallbackIpos.forEach(ipo => { html += renderScheduleCard(ipo); });
-          html += '</div>';
+      if (!showExcludedSchedules) {
+        const needsReview = groups.PAST_SCHEDULE.sort((a, b) => compareSchedule(a, b, -1));
+        html += `<details id="ipoNeedsReview"${needsReviewOpen ? ' open' : ''}>
+          <summary class="button secondary compact ipo-schedule-control">확인 필요&nbsp;<span>${needsReview.length}</span>건</summary>`;
+        if (needsReview.length) {
+          html += '<div class="ipo-cards-container">' + needsReview.map(ipo => renderScheduleCard(ipo, statuses.get(ipo))).join('') + '</div>';
+        } else {
+          html += '<p class="empty-text" data-ui="empty-state">확인이 필요한 공모주 일정이 없습니다.</p>';
         }
+        html += '</details>';
       }
 
       if (!showExcludedSchedules && retainedApplications.length) {
         html += '<div class="ipo-fallback-heading">기존 신청 기록 · 공식 종목코드 미확인</div>';
-        html += '<div class="ipo-cards-container">' + retainedApplications.map(renderScheduleCard).join('') + '</div>';
+        html += '<div class="ipo-cards-container">' + retainedApplications.map(ipo => renderScheduleCard(ipo, classifySchedule(ipo, today).status)).join('') + '</div>';
       }
 
       wrapper.innerHTML = html;
@@ -173,7 +179,7 @@
       });
 
       wrapper.querySelectorAll('.ipo-filter').forEach(button => button.addEventListener('click', () => {
-        ipoFilterGroup = button.dataset.filterGroup === 'LISTED' ? 'LISTED' : 'ACTIVE';
+        ipoFilterGroup = button.dataset.filterGroup;
         renderIpoList();
         wrapper.querySelector('.ipo-filter.active')?.focus();
       }));
@@ -261,7 +267,9 @@
     return {
       renderIpoList,
       getFilterGroup: () => ipoFilterGroup,
-      setFilterGroup: (g) => { ipoFilterGroup = ['LISTED', 'PAST'].includes(g) ? 'LISTED' : 'ACTIVE'; },
+      setFilterGroup: (g) => {
+        ipoFilterGroup = ['LISTED', 'PAST'].includes(g) ? 'LISTED' : 'ACTIVE';
+      },
       getHistoryYear: () => ipoHistoryYear,
       setHistoryYear: (y) => { ipoHistoryYear = y; },
       getHistoryMonth: () => ipoHistoryMonth,
