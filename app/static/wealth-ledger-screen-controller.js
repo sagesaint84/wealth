@@ -2,12 +2,31 @@
   'use strict';
 
   function create({ document, $, html, number, renderLedgerChart, renderLedgerTransactions }) {
-    function render(data) {
-      // 1. 헤더 월 텍스트 & 소유자 뱃지 & 월 피커 동기화
-      const monthText = document.getElementById("ledgerCurrentMonthText");
-      if (monthText) monthText.textContent = `${data.year}년 ${data.month}월`;
-      const monthPicker = document.getElementById("ledgerMonthPicker");
-      if (monthPicker) monthPicker.value = `${data.year}-${String(data.month).padStart(2, '0')}`;
+    function syncPeriodDisplay(data, annual) {
+      const month = annual ? null : data.month;
+      const monthText = document.getElementById('ledgerCurrentMonthText');
+      if (monthText) {
+        monthText.textContent = window.WealthPeriodFilter?.scopeLabel(data.year, month)
+          ?? `${data.year}년 ${data.month}월`;
+      }
+      const picker = document.getElementById('ledgerMonthPicker');
+      if (picker) picker.value = annual ? '' : `${data.year}-${String(month).padStart(2, '0')}`;
+
+      const scope = annual ? '연간' : '이번 달';
+      const incomeLabel = document.querySelector('.ledger-stat-income .saving-stat-label');
+      const expenseLabel = document.querySelector('.ledger-stat-expense .saving-stat-label');
+      if (incomeLabel) incomeLabel.textContent = `💰 ${scope} 총 수입`;
+      if (expenseLabel) expenseLabel.textContent = `💳 ${scope} 총 지출`;
+
+      if (window.WealthLedgerChartModule?.state === 'failed') {
+        const panel = document.getElementById('ledgerTrendContainer')?.closest('.ledger-sub-panel');
+        const title = panel?.querySelector('h3');
+        if (title) title.textContent = annual ? `${data.year}년 1월 ~ 12월 현금흐름 추이` : '최근 6개월 현금흐름 추이';
+      }
+    }
+
+    function render(data, { annual = false } = {}) {
+      syncPeriodDisplay(data, annual);
       const ownerPill = document.getElementById("ledgerOwnerPill");
       if (ownerPill) ownerPill.textContent = `소유자: ${data.owner || "모두"}`;
 
@@ -58,7 +77,7 @@
       }).join("");
     }
 
-    function renderLedgerTrendFallback(trend, year, month) {
+    function renderLedgerTrendFallback(trend, year, month, annualYear = null) {
       if (window.WealthLedgerChartModule.state !== 'failed') return;
       const container = document.getElementById("ledgerTrendContainer");
       if (!container) return;
@@ -75,9 +94,14 @@
         const incH = Math.round((t.income / maxVal) * 100);
         const expH = Math.round((t.expense / maxVal) * 100);
         const isCurrent = t.month === month && t.year === year;
+        const rowMonth = window.WealthPeriodFilter?.normalizeMonth(t.month) ?? null;
+        const canSelectMonth = annualYear !== null && Number(t.year) === annualYear && rowMonth !== null;
+        const monthLink = canSelectMonth
+          ? ` data-ledger-month="${rowMonth}" style="cursor:pointer;" title="${annualYear}년 ${rowMonth}월 상세 보기"`
+          : '';
 
         return `
-          <div class="ledger-trend-col">
+          <div class="ledger-trend-col"${monthLink}>
             <div class="ledger-trend-bars">
               <div class="ledger-bar-inc" style="height:${Math.max(2, incH)}%;" title="수입 ₩${number(t.income, 0)}"></div>
               <div class="ledger-bar-exp" style="height:${Math.max(2, expH)}%;" title="지출 ₩${number(t.expense, 0)}"></div>

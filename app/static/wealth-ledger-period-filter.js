@@ -13,11 +13,6 @@
     return new Date().getFullYear();
   }
 
-  function ledgerYearOptions() {
-    const selected = ledger.getYear();
-    return period.fixedYearRange(currentKstYear(), 6, selected);
-  }
-
   function ensureLedgerYearFilter() {
     const monthControl = document.querySelector('.ledger-month-control');
     if (!monthControl) return null;
@@ -50,64 +45,18 @@
       });
     }
 
-    const years = ledgerYearOptions();
+    const year = ledger.getYear();
+    const years = period.fixedYearRange(currentKstYear(), 6, year);
     const html = years.map((year) => `<option value="${year}">${year}년</option>`).join('');
     if (select.innerHTML !== html) select.innerHTML = html;
-    select.value = String(ledger.getYear());
+    select.value = String(year);
     return select;
   }
 
-  function updateLedgerHeaderForAnnual(data) {
-    const monthText = document.getElementById('ledgerCurrentMonthText');
-    const picker = document.getElementById('ledgerMonthPicker');
-    if (monthText) monthText.textContent = period.scopeLabel(data.year, null);
-    if (picker) picker.value = '';
-
-    const incomeLabel = document.querySelector('.ledger-stat-income .saving-stat-label');
-    const expenseLabel = document.querySelector('.ledger-stat-expense .saving-stat-label');
-    if (incomeLabel) incomeLabel.textContent = '💰 연간 총 수입';
-    if (expenseLabel) expenseLabel.textContent = '💳 연간 총 지출';
-
-    const trendPanel = document.getElementById('ledgerTrendContainer')?.closest('.ledger-sub-panel');
-    const trendTitle = trendPanel?.querySelector('h3');
-    if (trendTitle && window.WealthLedgerChartModule?.state === 'failed') trendTitle.textContent = `${data.year}년 1월 ~ 12월 현금흐름 추이`;
-
-    const cols = [...document.querySelectorAll('#ledgerTrendContainer .ledger-trend-col')];
-    cols.forEach((col, idx) => {
-      const month = idx + 1;
-      col.dataset.ledgerMonth = String(month);
-      col.style.cursor = 'pointer';
-      col.title = `${data.year}년 ${month}월 상세 보기`;
-    });
-  }
-
-  function updateLedgerHeaderForMonthly(data) {
-    const incomeLabel = document.querySelector('.ledger-stat-income .saving-stat-label');
-    const expenseLabel = document.querySelector('.ledger-stat-expense .saving-stat-label');
-    if (incomeLabel) incomeLabel.textContent = '💰 이번 달 총 수입';
-    if (expenseLabel) expenseLabel.textContent = '💳 이번 달 총 지출';
-
-    const trendPanel = document.getElementById('ledgerTrendContainer')?.closest('.ledger-sub-panel');
-    const trendTitle = trendPanel?.querySelector('h3');
-    if (trendTitle && window.WealthLedgerChartModule?.state === 'failed') trendTitle.textContent = '최근 6개월 현금흐름 추이';
-
-    document.querySelectorAll('#ledgerTrendContainer .ledger-trend-col').forEach((col) => {
-      delete col.dataset.ledgerMonth;
-      col.style.cursor = '';
-    });
-    const select = ensureLedgerYearFilter();
-    if (select) select.value = String(data?.year ?? ledger.getYear());
-  }
-
   function renderLedgerPeriodAware(data, render) {
-    if (data.__ledger_annual_view || ledger.isAnnualView()) {
-      render({ ...data, month: Number(ledger.getMonth()) || 1 });
-      updateLedgerHeaderForAnnual(data);
-    } else {
-      render(data);
-      updateLedgerHeaderForMonthly(data);
-    }
+    const annual = Boolean(data.__ledger_annual_view || ledger.isAnnualView());
     ensureLedgerYearFilter();
+    render(annual ? { ...data, month: Number(ledger.getMonth()) || 1 } : data, { annual });
   }
 
   ledger.setPeriodRenderer(renderLedgerPeriodAware);
@@ -125,8 +74,8 @@
   document.addEventListener('click', (event) => {
     const col = event.target?.closest?.('#ledgerTrendContainer .ledger-trend-col[data-ledger-month]');
     if (!col || !ledger.isAnnualView()) return;
-    const month = Number(col.dataset.ledgerMonth);
-    if (!Number.isInteger(month) || month < 1 || month > 12) return;
+    const month = period.normalizeMonth(col.dataset.ledgerMonth);
+    if (month === null) return;
     void ledger.selectMonth(ledger.getYear(), month);
   });
 

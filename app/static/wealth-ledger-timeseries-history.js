@@ -60,11 +60,6 @@
       .map(([, row]) => row);
   }
 
-  function isAnnualView(data) {
-    if (data?.__ledger_annual_view) return true;
-    return Boolean(window.WealthLedgerPeriodFilter?.isAnnualView?.());
-  }
-
   function ensureYearLabelStyles() {
     if (document.getElementById(YEAR_STYLE_ID)) return;
     const style = document.createElement('style');
@@ -131,24 +126,6 @@
       const lastText = `${last.year}년 ${last.month}월`;
       title.textContent = `${firstText} ~ ${lastText} 현금흐름 추이`;
     }
-  }
-
-  function restoreAnnualMonthLinks(trend, data) {
-    const annual = isAnnualView(data);
-    const selectedYear = Number(data?.year);
-    document.querySelectorAll('#ledgerTrendContainer .ledger-trend-col').forEach((col, index) => {
-      const row = trend[index];
-      const clickable = annual && row && Number(row.year) === selectedYear;
-      if (clickable) {
-        col.dataset.ledgerMonth = String(row.month);
-        col.style.cursor = 'pointer';
-        col.title = `${selectedYear}년 ${row.month}월 상세 보기`;
-      } else {
-        delete col.dataset.ledgerMonth;
-        col.style.cursor = '';
-        col.removeAttribute('title');
-      }
-    });
   }
 
   function viewportScale(viewport, chart) {
@@ -225,7 +202,6 @@
       renderLedgerTrendFallback(merged);
       annotateYearLabels(merged);
       updateTrendHeader(merged);
-      restoreAnnualMonthLinks(merged, rawLedgerData);
       restoreVisibleCount(previousCount, merged.length);
     } catch (error) {
       console.error('가계부 과거 현금흐름 확장 오류:', error);
