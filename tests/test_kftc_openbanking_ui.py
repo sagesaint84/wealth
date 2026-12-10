@@ -30,8 +30,10 @@ class KftcOpenBankingUITests(unittest.TestCase):
         self.assertNotIn('id="openapiKftcTestbedBadge"', self.index_html)
 
     def test_other_openapi_controls_stay_available(self):
-        for marker in ('settingsApiPanel', 'openapiTossKey', 'openapiKbKey', 'openapiDartKey'):
+        for marker in ('settingsApiPanel', 'openapiDartKey'):
             self.assertIn(f'id="{marker}"', self.index_html)
+        for marker in ('openapiTossKey', 'openapiKbKey'):
+            self.assertIn(f'"id": "{marker}"', self.index_html)
         credentials = (self.static_dir / 'wealth-user-credentials-feature-controller.js').read_text(encoding='utf-8')
         self.assertIn('function renderDartOpenApiStatus', credentials)
 

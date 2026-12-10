@@ -1,6 +1,72 @@
 /* Settings markup only. Layout creates it directly in its final page; no dialog or reparenting. */
 (() => {
   'use strict';
+  // Static display configuration. Credentials are populated by the existing controller.
+  const brokerCards = [
+    {
+      broker: "toss", title: "🟦 토스증권 (Toss)", color: "#60a5fa",
+      badgeId: "openapiTossBadge", deleteId: "openapiTossDeleteBtn", deleteTitle: "토스증권 연결 삭제",
+      key: {"id": "openapiTossKey", "label": "Client ID (App Key)", "placeholder": "Client ID 입력"},
+      secret: {"id": "openapiTossSecret", "label": "Client Secret", "placeholder": "Client Secret 입력"},
+    },
+    {
+      broker: "kb", title: "🟨 KB증권", color: "#facc15",
+      badgeId: "openapiKbBadge", deleteId: "openapiKbDeleteBtn", deleteTitle: "KB증권 연결 삭제",
+      key: {"id": "openapiKbKey", "label": "App Key", "placeholder": "KB App Key 입력"},
+      secret: {"id": "openapiKbSecret", "label": "App Secret", "placeholder": "KB App Secret 입력"},
+      account: {"id": "openapiKbAccountNo", "label": "KB증권 계좌번호 (11자리)", "placeholder": "하이픈 없이 11자리 계좌번호를 입력하세요.", "note": "하이픈 없이 11자리 계좌번호를 입력하세요."},
+    },
+    {
+      broker: "nh", title: "🟩 NH투자증권 (나무)", color: "#4ade80",
+      badgeId: "openapiNhBadge", deleteId: "openapiNhDeleteBtn", deleteTitle: "나무증권 연결 삭제",
+      key: {"id": "openapiNhKey", "label": "App Key", "placeholder": "나무 App Key 입력"},
+      secret: {"id": "openapiNhSecret", "label": "App Secret", "placeholder": "나무 App Secret 입력"},
+    },
+    {
+      broker: "kis", title: "🟧 한국투자증권 (KIS)", color: "#f97316",
+      badgeId: "openapiKisBadge", deleteId: "openapiKisDeleteBtn", deleteTitle: "한국투자증권 연결 삭제",
+      key: {"id": "openapiKisKey", "label": "App Key", "placeholder": "한투 App Key 입력"},
+      secret: {"id": "openapiKisSecret", "label": "App Secret", "placeholder": "한투 App Secret 입력"},
+      account: {"id": "openapiKisAccountNo", "label": "계좌번호 (CANO 8자리 또는 8자리-01)", "placeholder": "예: 12345678-01 또는 12345678"},
+    },
+    {
+      broker: "kiwoom", title: "🟪 키움증권 (Kiwoom)", color: "#c084fc",
+      badgeId: "openapiKiwoomBadge", deleteId: "openapiKiwoomDeleteBtn", deleteTitle: "키움증권 연결 삭제",
+      key: {"id": "openapiKiwoomKey", "label": "App Key", "placeholder": "키움 App Key 입력"},
+      secret: {"id": "openapiKiwoomSecret", "label": "App Secret", "placeholder": "키움 App Secret 입력"},
+      account: {"id": "openapiKiwoomAccountNo", "label": "계좌번호 (선택 · API에서 자동 조회)", "placeholder": "입력하지 않아도 됩니다"},
+    },
+  ];
+
+  function renderBrokerField({ id, label, placeholder }, type, autocomplete) {
+    return `<label class="openapi-label" style="display:block;margin-bottom:4px;" for="${id}">${label}</label>
+      <input id="${id}" class="openapi-input" type="${type}" placeholder="${placeholder}" autocomplete="${autocomplete}" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />`;
+  }
+
+  function renderBrokerCard(card) {
+    const { account } = card;
+    const accountMarkup = account ? `<div>
+            ${renderBrokerField(account, 'text', 'off')}
+            ${account.note ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px;">${account.note}</div>` : ''}
+          </div>` : '';
+    return `<div class="openapi-broker-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-weight:700;color:${card.color};font-size:13.5px;display:flex;align-items:center;gap:6px;">
+              ${card.title}
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="${card.badgeId}" class="openapi-badge disconnected">확인 중...</span>
+              <button id="${card.deleteId}" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('${card.broker}')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="${card.deleteTitle}">🗑️ 삭제</button>
+            </div>
+          </div>
+          <div class="settings-api-fields">
+            <div>${renderBrokerField(card.key, 'text', 'off')}</div>
+            <div>${renderBrokerField(card.secret, 'password', 'new-password')}</div>
+          </div>
+          ${accountMarkup}
+        </div>`;
+  }
+
   window.WealthSettingsSurfaceMarkup = () => `<div id="settingsSurface" class="settings-surface">
   <div id="settingsTabs" class="wealth-section-tabs settings-tabs" role="tablist" aria-label="설정 분류">
     <button id="settingsApiTab" type="button" role="tab" aria-selected="true" aria-controls="settingsApiPanel" data-settings-tab="api" tabindex="0">API 연결</button>
@@ -15,120 +81,7 @@
       <h3 class="settings-group-title">증권사 OpenAPI</h3>
     <p class="settings-help">각 증권사에서 발급받은 인증정보를 등록합니다. 저장된 비밀정보는 다시 표시하지 않습니다.</p>
     <form id="userOpenApiForm" onsubmit="handleSaveUserOpenApi(event)">
-      <div class="settings-api-grid"><div class="openapi-broker-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:#60a5fa;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-              🟦 토스증권 (Toss)
-            </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="openapiTossBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiTossDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('toss')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="토스증권 연결 삭제">🗑️ 삭제</button>
-            </div>
-          </div>
-          <div class="settings-api-fields">
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiTossKey">Client ID (App Key)</label>
-              <input id="openapiTossKey" class="openapi-input" type="text" placeholder="Client ID 입력" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiTossSecret">Client Secret</label>
-              <input id="openapiTossSecret" class="openapi-input" type="password" placeholder="Client Secret 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-          </div>
-        </div><div class="openapi-broker-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:#facc15;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-              🟨 KB증권
-            </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="openapiKbBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiKbDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('kb')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="KB증권 연결 삭제">🗑️ 삭제</button>
-            </div>
-          </div>
-          <div class="settings-api-fields">
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKbKey">App Key</label>
-              <input id="openapiKbKey" class="openapi-input" type="text" placeholder="KB App Key 입력" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKbSecret">App Secret</label>
-              <input id="openapiKbSecret" class="openapi-input" type="password" placeholder="KB App Secret 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-          </div>
-          <div>
-            <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKbAccountNo">KB증권 계좌번호 (11자리)</label>
-            <input id="openapiKbAccountNo" class="openapi-input" type="text" placeholder="하이픈 없이 11자리 계좌번호를 입력하세요." autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">하이픈 없이 11자리 계좌번호를 입력하세요.</div>
-          </div>
-        </div><div class="openapi-broker-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:#4ade80;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-              🟩 NH투자증권 (나무)
-            </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="openapiNhBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiNhDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('nh')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="나무증권 연결 삭제">🗑️ 삭제</button>
-            </div>
-          </div>
-          <div class="settings-api-fields">
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiNhKey">App Key</label>
-              <input id="openapiNhKey" class="openapi-input" type="text" placeholder="나무 App Key 입력" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiNhSecret">App Secret</label>
-              <input id="openapiNhSecret" class="openapi-input" type="password" placeholder="나무 App Secret 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-          </div>
-        </div><div class="openapi-broker-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:#f97316;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-              🟧 한국투자증권 (KIS)
-            </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="openapiKisBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiKisDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('kis')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="한국투자증권 연결 삭제">🗑️ 삭제</button>
-            </div>
-          </div>
-          <div class="settings-api-fields">
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKisKey">App Key</label>
-              <input id="openapiKisKey" class="openapi-input" type="text" placeholder="한투 App Key 입력" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKisSecret">App Secret</label>
-              <input id="openapiKisSecret" class="openapi-input" type="password" placeholder="한투 App Secret 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-          </div>
-          <div>
-            <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKisAccountNo">계좌번호 (CANO 8자리 또는 8자리-01)</label>
-            <input id="openapiKisAccountNo" class="openapi-input" type="text" placeholder="예: 12345678-01 또는 12345678" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-          </div>
-        </div><div class="openapi-broker-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:#c084fc;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-              🟪 키움증권 (Kiwoom)
-            </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="openapiKiwoomBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiKiwoomDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('kiwoom')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="키움증권 연결 삭제">🗑️ 삭제</button>
-            </div>
-          </div>
-          <div class="settings-api-fields">
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKiwoomKey">App Key</label>
-              <input id="openapiKiwoomKey" class="openapi-input" type="text" placeholder="키움 App Key 입력" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-            <div>
-              <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKiwoomSecret">App Secret</label>
-              <input id="openapiKiwoomSecret" class="openapi-input" type="password" placeholder="키움 App Secret 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-            </div>
-          </div>
-          <div>
-            <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiKiwoomAccountNo">계좌번호 (선택 · API에서 자동 조회)</label>
-            <input id="openapiKiwoomAccountNo" class="openapi-input" type="text" placeholder="입력하지 않아도 됩니다" autocomplete="off" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
-          </div>
-        </div></div>
+      <div class="settings-api-grid">${brokerCards.map(renderBrokerCard).join('')}</div>
       <p class="settings-help">등록된 인증키는 마스킹되어 표시됩니다. 빈 비밀정보·계좌 입력은 기존 저장값을 유지하며, 삭제 버튼으로만 연결을 해제합니다.</p>
       <div id="openapiStatusMsg" class="settings-error" role="alert" style="display:none;"></div>
       <div class="settings-actions"><button id="saveUserOpenApiBtn" class="button primary" type="submit">💾 설정 저장</button></div>
