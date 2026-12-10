@@ -129,7 +129,7 @@ class KbRealizedFrontendTests(unittest.TestCase):
     def test_kb_openapi_settings_ui_elements(self) -> None:
         for element_id in ("openapiKbKey", "openapiKbSecret", "openapiKbAccountNo"):
             with self.subTest(element_id=element_id):
-                self.assertIn(f'id="{element_id}"', HTML)
+                self.assertIn(f'"id": "{element_id}"', HTML)
         # Separate product input is absent from normal UI
         self.assertNotIn('id="openapiKbProductNo"', HTML)
         self.assertNotIn("openapiKbProductNo", APP)
