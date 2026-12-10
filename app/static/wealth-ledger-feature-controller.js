@@ -41,17 +41,19 @@
       annualView = Boolean(value);
     }
 
-    function selectAnnualYear(year) {
+    function selectPeriod(year, month, annual) {
       currentLedgerYear = year;
-      setAnnualView(true);
+      currentLedgerMonth = month;
+      setAnnualView(annual);
       return loadLedger();
     }
 
+    function selectAnnualYear(year) {
+      return selectPeriod(year, currentLedgerMonth, true);
+    }
+
     function selectMonth(year, month) {
-      setAnnualView(false);
-      currentLedgerYear = year;
-      currentLedgerMonth = month;
-      return loadLedger();
+      return selectPeriod(year, month, false);
     }
 
     function setPeriodRenderer(render) {
@@ -119,10 +121,10 @@
       return entry.promise;
     }
 
-    function renderScreen(data) {
+    function renderScreen(data, period) {
       window.WealthStartup?.count('render');
       setData(data);
-      ledgerScreenController.render(data);
+      ledgerScreenController.render(data, period);
     }
 
     function renderLedger(data) {
@@ -168,7 +170,9 @@
     }
 
     function renderLedgerTrendFallback(trend) {
-      ledgerScreenController.renderLedgerTrendFallback(trend, currentLedgerYear, currentLedgerMonth);
+      const annual = rawLedgerData?.__ledger_annual_view || isAnnualView();
+      const annualYear = annual ? Number(rawLedgerData?.year ?? currentLedgerYear) : null;
+      ledgerScreenController.renderLedgerTrendFallback(trend, currentLedgerYear, currentLedgerMonth, annualYear);
     }
 
     const ledgerTransactionsView = window.WealthLedgerTransactionsView.create({ document, html, number });

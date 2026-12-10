@@ -15,6 +15,7 @@ class LedgerPeriodFilterAndKftcRetirementFrontendTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.ledger_js = LEDGER_JS.read_text(encoding="utf-8")
         cls.feature_js = (ROOT / "app/static/wealth-ledger-feature-controller.js").read_text(encoding="utf-8")
+        cls.screen_js = (ROOT / "app/static/wealth-ledger-screen-controller.js").read_text(encoding="utf-8")
         cls.data_js = (ROOT / "app/static/wealth-ledger-data.js").read_text(encoding="utf-8")
         cls.index_html = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
         cls.wealth_js = (ROOT / "app/static/wealth.js").read_text(encoding="utf-8")
@@ -45,7 +46,10 @@ class LedgerPeriodFilterAndKftcRetirementFrontendTests(unittest.TestCase):
         self.assertIn("ledgerYearSelect", self.ledger_js)
         self.assertIn("가계부 연도 선택", self.ledger_js)
         self.assertIn("period.fixedYearRange", self.ledger_js)
-        self.assertIn("period.scopeLabel", self.ledger_js)
+        self.assertIn("window.WealthPeriodFilter?.scopeLabel(data.year, month)", self.screen_js)
+        self.assertIn("picker.value = annual ? '' :", self.screen_js)
+        self.assertIn("const annual = Boolean(data.__ledger_annual_view || ledger.isAnnualView())", self.ledger_js)
+        self.assertIn("ensureLedgerYearFilter();", self.ledger_js)
 
     def test_ledger_annual_view_reads_twelve_months_without_mutating_data(self) -> None:
         read = self.feature_js.split("async function loadLedger()", 1)[1].split("function renderScreen", 1)[0]
@@ -76,10 +80,14 @@ class LedgerPeriodFilterAndKftcRetirementFrontendTests(unittest.TestCase):
     def test_ledger_month_bar_drills_back_into_monthly_scope(self) -> None:
         self.assertIn("data-ledger-month", self.ledger_js)
         self.assertIn("void ledger.selectMonth(ledger.getYear(), month)", self.ledger_js)
-        select_month = self.feature_js.split("function selectMonth(year, month)", 1)[1].split("function setPeriodRenderer", 1)[0]
-        self.assertIn("setAnnualView(false)", select_month)
-        self.assertIn("currentLedgerMonth = month", select_month)
-        self.assertIn("return loadLedger()", select_month)
+        self.assertIn("onMonthSelected: selectMonth", self.feature_js)
+        self.assertIn("void ledger.selectAnnualYear(year)", self.ledger_js)
+        self.assertIn("return selectPeriod(year, month, false)", self.feature_js)
+        self.assertIn("return selectPeriod(year, currentLedgerMonth, true)", self.feature_js)
+        transition = self.feature_js.split("function selectPeriod(year, month, annual)", 1)[1].split("function selectAnnualYear", 1)[0]
+        self.assertIn("setAnnualView(annual)", transition)
+        self.assertIn("currentLedgerMonth = month", transition)
+        self.assertIn("return loadLedger()", transition)
 
     def test_retired_ui_is_never_generated_instead_of_removed_afterward(self) -> None:
         for marker in ("kftcOpenBankingCard", "openapiKftcSection", "wealthKftcRetirementStyle"):

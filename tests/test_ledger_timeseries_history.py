@@ -7,6 +7,7 @@ class LedgerTimeseriesHistoryTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-ledger-timeseries-history.js").read_text(encoding="utf-8")
+        cls.screen = (root / "app/static/wealth-ledger-screen-controller.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
     def test_expansion_is_triggered_only_at_loaded_widest_range(self):
@@ -36,9 +37,9 @@ class LedgerTimeseriesHistoryTests(unittest.TestCase):
         self.assertIn("if (!event.isTrusted", self.js)
 
     def test_annual_current_year_month_links_are_preserved(self):
-        self.assertIn("restoreAnnualMonthLinks", self.js)
-        self.assertIn("Number(row.year) === selectedYear", self.js)
-        self.assertIn("col.dataset.ledgerMonth = String(row.month)", self.js)
+        self.assertIn("renderLedgerTrendFallback(merged);", self.js)
+        self.assertIn("Number(t.year) === annualYear", self.screen)
+        self.assertIn('data-ledger-month="${rowMonth}"', self.screen)
 
     def test_header_reports_actual_loaded_history_range(self):
         self.assertNotIn("MONTH CASHFLOW TREND", self.js)
@@ -54,7 +55,7 @@ class LedgerTimeseriesHistoryTests(unittest.TestCase):
 
     def test_loader_adds_history_extension_after_shared_panzoom(self):
         panzoom = self.loader.index("/static/wealth-timeseries-panzoom.js?v=10.6j2")
-        history = self.loader.index("/static/wealth-ledger-timeseries-history.js?v=10.6j4")
+        history = self.loader.index("/static/wealth-ledger-timeseries-history.js?v=2.1.25-ledger-period-display1")
         self.assertLess(panzoom, history)
         self.assertIn("data-wealth-ledger-timeseries-history", self.loader)
 
