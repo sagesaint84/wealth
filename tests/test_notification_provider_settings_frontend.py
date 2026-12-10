@@ -22,7 +22,12 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
             "settingsSaveDiscord",
             "settingsDiscordError",
         ):
-            self.assertIn(f'id="{control_id}"', HTML)
+            self.assertTrue(
+                f'id="{control_id}"' in HTML or any(
+                    f"{field}: '{control_id}'" in HTML for field in ("statusId", "inputId", "clearId")
+                ),
+                control_id,
+            )
         self.assertIn("/api/settings/discord", JS)
         for endpoint in (
             "/api/settings/discord/secrets",
@@ -40,7 +45,12 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
             "settingsClearKakaoClientSecret",
             "settingsSaveKakaoSecrets",
         ):
-            self.assertIn(f'id="{control_id}"', HTML)
+            self.assertTrue(
+                f'id="{control_id}"' in HTML or any(
+                    f"{field}: '{control_id}'" in HTML for field in ("statusId", "inputId", "clearId")
+                ),
+                control_id,
+            )
         self.assertIn("/api/settings/kakao/secrets", KAKAO_JS)
 
     def test_new_provider_secret_values_are_never_rendered_or_persisted_client_side(self):

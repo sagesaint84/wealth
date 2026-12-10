@@ -67,6 +67,14 @@
         </div>`;
   }
 
+  function renderSecretCard({ title, statusId, inputId, label, clearId }) {
+    return `<div class="settings-secret-card">
+              <div><strong>${title}</strong><span id="${statusId}" class="settings-source">미설정</span></div>
+              <input id="${inputId}" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="${label}">
+              <button id="${clearId}" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
+            </div>`;
+  }
+
   window.WealthSettingsSurfaceMarkup = () => `<div id="settingsSurface" class="settings-surface">
   <div id="settingsTabs" class="wealth-section-tabs settings-tabs" role="tablist" aria-label="설정 분류">
     <button id="settingsApiTab" type="button" role="tab" aria-selected="true" aria-controls="settingsApiPanel" data-settings-tab="api" tabindex="0">API 연결</button>
@@ -165,16 +173,20 @@
             <label class="settings-switch"><input id="settingsTelegramEnabled" type="checkbox"><span>사용</span></label>
           </div>
           <div class="settings-secret-grid">
-            <div class="settings-secret-card">
-              <div><strong>Bot Token</strong><span id="settingsBotStatus" class="settings-source">미설정</span></div>
-              <input id="settingsBotToken" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="새 Telegram Bot Token">
-              <button id="settingsClearBot" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
-            </div>
-            <div class="settings-secret-card">
-              <div><strong>Webhook Secret</strong><span id="settingsWebhookStatus" class="settings-source">미설정</span></div>
-              <input id="settingsWebhookSecret" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="새 Telegram Webhook Secret">
-              <button id="settingsClearWebhook" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
-            </div>
+            ${renderSecretCard({
+              title: 'Bot Token',
+              statusId: 'settingsBotStatus',
+              inputId: 'settingsBotToken',
+              label: '새 Telegram Bot Token',
+              clearId: 'settingsClearBot',
+            })}
+            ${renderSecretCard({
+              title: 'Webhook Secret',
+              statusId: 'settingsWebhookStatus',
+              inputId: 'settingsWebhookSecret',
+              label: '새 Telegram Webhook Secret',
+              clearId: 'settingsClearWebhook',
+            })}
           </div>
           <div class="settings-fields">
             <label>Chat ID<input id="settingsChatId" type="text" inputmode="numeric" autocomplete="off"></label>
@@ -217,11 +229,13 @@
             <label class="settings-switch"><input id="settingsDiscordEnabled" type="checkbox"><span>사용</span></label>
           </div>
           <div class="settings-secret-grid">
-            <div class="settings-secret-card">
-              <div><strong>Webhook URL</strong><span id="settingsDiscordWebhookStatus" class="settings-source">미설정</span></div>
-              <input id="settingsDiscordWebhookUrl" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="새 Discord Webhook URL">
-              <button id="settingsClearDiscordWebhook" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
-            </div>
+            ${renderSecretCard({
+              title: 'Webhook URL',
+              statusId: 'settingsDiscordWebhookStatus',
+              inputId: 'settingsDiscordWebhookUrl',
+              label: '새 Discord Webhook URL',
+              clearId: 'settingsClearDiscordWebhook',
+            })}
           </div>
           <div class="settings-management-actions">
             <button id="settingsDiscordTest" type="button" class="button secondary compact">테스트 메시지 보내기</button>
@@ -239,16 +253,20 @@
             <label class="settings-switch"><input id="settingsKakaoEnabled" type="checkbox"><span>사용</span></label>
           </div>
           <div class="settings-secret-grid">
-            <div class="settings-secret-card">
-              <div><strong>REST API Key</strong><span id="settingsKakaoRestApiKeyStatus" class="settings-source">미설정</span></div>
-              <input id="settingsKakaoRestApiKey" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="새 Kakao REST API Key">
-              <button id="settingsClearKakaoRestApiKey" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
-            </div>
-            <div class="settings-secret-card">
-              <div><strong>Client Secret</strong><span id="settingsKakaoClientSecretStatus" class="settings-source">미설정</span></div>
-              <input id="settingsKakaoClientSecret" type="password" autocomplete="new-password" placeholder="변경할 때만 새 값을 입력하세요" aria-label="새 Kakao Client Secret">
-              <button id="settingsClearKakaoClientSecret" type="button" class="button secondary compact settings-clear">저장된 값 삭제</button>
-            </div>
+            ${renderSecretCard({
+              title: 'REST API Key',
+              statusId: 'settingsKakaoRestApiKeyStatus',
+              inputId: 'settingsKakaoRestApiKey',
+              label: '새 Kakao REST API Key',
+              clearId: 'settingsClearKakaoRestApiKey',
+            })}
+            ${renderSecretCard({
+              title: 'Client Secret',
+              statusId: 'settingsKakaoClientSecretStatus',
+              inputId: 'settingsKakaoClientSecret',
+              label: '새 Kakao Client Secret',
+              clearId: 'settingsClearKakaoClientSecret',
+            })}
           </div>
           <div class="settings-status-grid">
             <div><strong>카카오 앱 설정</strong><span id="settingsKakaoAppStatus">확인 중</span></div>
