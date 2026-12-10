@@ -157,7 +157,7 @@ if (typeof document !== 'undefined') {
       if (typeof window.WealthTimeseriesInteraction?.create === 'function') { loadPresentation(); return; }
       if (document.querySelector('script[data-wealth-timeseries-interaction]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-interaction.js?v=2.1.23-presentation1';
+      script.src = '/static/wealth-timeseries-interaction.js?v=2.1.25-investment-period-sync1';
       script.async = false;
       script.dataset.wealthTimeseriesInteraction = '1';
       script.addEventListener('load', loadPresentation, { once: true });

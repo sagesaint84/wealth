@@ -4,7 +4,7 @@
   function create(app) {
     let allAssetRecords = [];
     let assetRecords = [];
-    let currentRecordPeriod = 'ALL'; // '1M' | '3M' | '6M' | '1Y' | 'ALL'
+    let currentRecordPeriod = 'ALL';
     let currentRecordView = window.WealthInvestTabState?.current() === 'tax_accounts' ? 'tax_accounts' : 'combo';
     let currentTaxAccountFilter = 'all'; // 'all' | 'isa' | 'irp' | 'pension_savings' | acc_<id>
     // Stock page is intentionally stock-focused; the former asset/stock UI toggle
@@ -22,55 +22,44 @@
     let currentMarketPeriod = '1D';
     let currentMarketAllSub = '3Y';
 
-    function setDashboardPeriod(period, subOption = null) {
-      if (!period) return;
-      const p = period.toUpperCase();
+    // Keep the unified chart default until a dashboard period has been selected.
+    let recordPeriodSelected = false;
 
-      let mktPeriod = p;      // 주요지수: 1D, 1W, 1M, 1Y, ALL
-      let recPeriod = p;      // 자산기록: 1D, 1W, 1M, 1Y, ALL
-      let hmPeriod = p;       // 자산히트맵: 1D, 1W, 1M, 1Y, TOTAL
-
-      if (p === 'TOTAL') {
-        mktPeriod = 'ALL';
-        recPeriod = 'ALL';
-        hmPeriod = 'TOTAL';
-      } else if (p === 'ALL' || ['3Y', '5Y', '10Y', 'MAX'].includes(p)) {
-        mktPeriod = 'ALL';
-        recPeriod = 'ALL';
-        hmPeriod = 'TOTAL';
-        if (['3Y', '5Y', '10Y', 'MAX'].includes(p)) {
-          currentMarketAllSub = p;
-        }
-      }
-
-      if (subOption && ['3Y', '5Y', '10Y', 'MAX'].includes(subOption.toUpperCase())) {
-        currentMarketAllSub = subOption.toUpperCase();
-      }
-
-      // 1. 주요지수 탭 동기화
-      currentMarketPeriod = mktPeriod;
-      window.WealthApplyPeriodButtonSelection(document.querySelectorAll("#marketPeriodTabs .heatmap-tab"), mktPeriod);
-      const selectEl = document.getElementById("marketPeriodSelect");
-      if (selectEl && selectEl.value !== currentMarketAllSub) {
-        selectEl.value = currentMarketAllSub;
-      }
-      if (app.marketView.hasData()) {
-        app.renderMarkets(app.marketView.getData());
-      }
-
-      // 2. 자산기록 탭 동기화
-      currentRecordPeriod = recPeriod;
-      window.WealthApplyPeriodButtonSelection(document.querySelectorAll("#recordPeriodTabs .heatmap-tab"), recPeriod);
-      if (assetRecords) renderAssetRecords(assetRecords);
-
-      // 3. 자산히트맵 탭 동기화
-      heatmapPeriod = hmPeriod;
-      localStorage.setItem("heatmap_period", heatmapPeriod);
-      window.WealthApplyPeriodButtonSelection(document.querySelectorAll("#heatmapPeriodTabs .heatmap-tab"), hmPeriod);
-      if (app.dashboard) {
-        renderHeatmaps(app.dashboard);
-      }
+    function syncUnifiedStockPeriod() {
+      const modes = window.WealthUnifiedTimeseries?.modes;
+      if (recordPeriodSelected && modes) modes.stock = currentRecordPeriod;
     }
+
+    const { setDashboardPeriod, bindMarketPeriod, bindPeriodTabList } = window.WealthDashboardPeriodControls.create({
+      document,
+      market: {
+        setPeriod(period) { currentMarketPeriod = period; },
+        getAllSub: () => currentMarketAllSub,
+        setAllSub(period) { currentMarketAllSub = period; },
+        render() {
+          if (app.marketView.hasData()) app.renderMarkets(app.marketView.getData());
+        },
+      },
+      records: {
+        setPeriod(period) {
+          currentRecordPeriod = period;
+          recordPeriodSelected = true;
+          syncUnifiedStockPeriod();
+        },
+        render() {
+          if (assetRecords) renderAssetRecords(assetRecords);
+        },
+      },
+      heatmap: {
+        setPeriod(period) {
+          heatmapPeriod = period;
+          localStorage.setItem('heatmap_period', heatmapPeriod);
+        },
+        render() {
+          if (app.dashboard) renderHeatmaps(app.dashboard);
+        },
+      },
+    });
 
     const sectorView = window.WealthSectorView.create({
       $: app.$, html: app.html, money: app.money, number: app.number, signClass: app.signClass, document, window, renderHoldings,
@@ -702,23 +691,6 @@
       await stockChartView.setPeriod(chartTab);
     }
 
-    function bindMarketPeriod() {
-      document.addEventListener("click", (e) => {
-        const btn = e.target.closest("#marketPeriodTabs .heatmap-tab");
-        if (!btn) return;
-        const period = btn.dataset.period;
-        if (!period) return;
-        setDashboardPeriod(period);
-      });
-
-      // 주요지수 전체 서브선택 드롭다운 이벤트 등록
-      document.addEventListener("change", (e) => {
-        if (e.target && e.target.id === "marketPeriodSelect") {
-          setDashboardPeriod("ALL", e.target.value);
-        }
-      });
-    }
-
     function bindSectorColors() {
       window.addEventListener('wealth:colors',()=>{if(app.dashboard || app.rawDashboard)renderClassifications(app.dashboard?.classifications || app.rawDashboard?.classifications || []);});
     }
@@ -728,14 +700,8 @@
       window.addEventListener('wealth:assets-ready', syncHoldingSignalsContext);
     }
 
-    function bindPeriodTabList(id) {
-      document.getElementById(id)?.addEventListener('click', (e) => {
-        const tab = e.target.closest('.heatmap-tab');
-        if (tab) setDashboardPeriod(tab.dataset.period);
-      });
-    }
-
     function bindInvestmentControls() {
+      window.addEventListener('wealth:unified-ready', syncUnifiedStockPeriod);
       window.addEventListener('wealth:auth-session', ({ detail }) => {
         if (!detail.authenticated) {
           allAssetRecords = [];
