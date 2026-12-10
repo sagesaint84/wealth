@@ -5,6 +5,65 @@
     window.WealthIncomeTabsController.applyTabSelection(buttons, 'period', period, false);
   };
 
+  const dashboardPeriods = ['1D', '1W', '1M', '1Y', 'ALL', 'TOTAL'];
+  const marketAllPeriods = ['3Y', '5Y', '10Y', 'MAX'];
+  const normalizePeriod = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
+
+  function createDashboardPeriodControls({ document, market, records, heatmap }) {
+    function applyPeriod(id, period, area, syncControls) {
+      area.setPeriod(period);
+      window.WealthApplyPeriodButtonSelection(document.querySelectorAll(`#${id} .heatmap-tab`), period);
+      syncControls?.();
+      area.render();
+    }
+
+    function syncMarketDropdown() {
+      const select = document.getElementById('marketPeriodSelect');
+      const subPeriod = market.getAllSub();
+      if (select && select.value !== subPeriod) select.value = subPeriod;
+    }
+
+    function setDashboardPeriod(period, subOption = null) {
+      const code = normalizePeriod(period);
+      const isMarketSub = marketAllPeriods.includes(code);
+      if (!dashboardPeriods.includes(code) && !isMarketSub) return;
+
+      const explicitSub = normalizePeriod(subOption);
+      if (marketAllPeriods.includes(explicitSub)) market.setAllSub(explicitSub);
+      else if (isMarketSub) market.setAllSub(code);
+
+      const all = isMarketSub || code === 'ALL' || code === 'TOTAL';
+      const commonPeriod = all ? 'ALL' : code;
+      applyPeriod('marketPeriodTabs', commonPeriod, market, syncMarketDropdown);
+      applyPeriod('recordPeriodTabs', commonPeriod, records);
+      applyPeriod('heatmapPeriodTabs', all ? 'TOTAL' : code, heatmap);
+    }
+
+    function bindTabs(target, selector) {
+      target?.addEventListener('click', event => {
+        const button = event.target.closest(selector);
+        if (button) setDashboardPeriod(button.dataset.period);
+      });
+    }
+
+    function bindMarketPeriod() {
+      bindTabs(document, '#marketPeriodTabs .heatmap-tab');
+      document.addEventListener('change', event => {
+        if (event.target?.id === 'marketPeriodSelect') {
+          setDashboardPeriod('ALL', event.target.value);
+        }
+      });
+    }
+
+    function bindPeriodTabList(id) {
+      bindTabs(document.getElementById(id), '.heatmap-tab');
+    }
+
+    return { setDashboardPeriod, bindMarketPeriod, bindPeriodTabList };
+  }
+
+  window.WealthDashboardPeriodControls = Object.freeze({ create: createDashboardPeriodControls });
+
 
   // Presentation only. Never substitute legacy valuation fields for paid-in
   // principal, nor combine period-based pensions with lump-sum/refund inputs.

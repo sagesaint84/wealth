@@ -191,7 +191,7 @@ assert.equal(charts, 1);
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertIn("/static/wealth-timeseries-presentation.js?v=2.1.23-presentation1", self.loader)
         self.assertIn("script.addEventListener('load', loadPresentation", self.loader)
-        self.assertIn("/static/wealth-timeseries-interaction.js?v=2.1.23-presentation1", self.loader)
+        self.assertIn("/static/wealth-timeseries-interaction.js?v=2.1.25-investment-period-sync1", self.loader)
         self.assertIn("script.addEventListener('load', loadInteraction", self.loader)
         self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.23-aggregation-owner1", self.loader)
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)

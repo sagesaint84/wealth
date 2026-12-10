@@ -59,6 +59,11 @@
         event.preventDefault();
         event.stopImmediatePropagation();
       }
+      // The investment record tabs share the dashboard period, including their chart mode.
+      if (existing && kind === 'stock' && typeof window.setDashboardPeriod === 'function') {
+        window.setDashboardPeriod(mode);
+        return;
+      }
       onPeriod(kind, mode, controls);
       queue(kind);
     }
