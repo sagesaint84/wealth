@@ -5,15 +5,22 @@
     const types = {general:'일반',isa:'ISA',pension_savings:'연금저축',pension:'연금저축',irp:'IRP'};
     const select = $('#holdingAccountSelect');
     if (select) {
-      select.innerHTML = '<option value="">직접 입력 또는 등록 계좌 선택</option>' +
-        accounts.map(a => `<option value="${html(a.id)}" data-broker="${html(a.broker)}" data-name="${html(a.name)}" data-owner="${html(a.owner || '모두')}">${html(a.owner || '모두')} · ${html(a.broker)} · ${html(a.name)} · ${html(types[a.account_type || 'general'])}</option>`).join('');
-      select.setCustomValidity('');
+      const options = accounts.map(account => {
+        const { id, broker, name, owner = '모두', account_type: type } = account;
+        const displayedOwner = owner || '모두';
+        return {
+          value: id ?? '',
+          label: `${displayedOwner} · ${broker ?? ''} · ${name ?? ''} · ${types[type || 'general'] ?? ''}`,
+          data: { broker, name, owner: displayedOwner },
+        };
+      });
       if (validationMessage) {
         // Never turn a missing edit link into an implicit new manual account.
-        const option = new Option('기존 연결 계좌 확인 필요', selectedId);
-        select.add(option);
-        select.setCustomValidity(validationMessage);
+        const label = '기존 연결 계좌 확인 필요';
+        options.push({ label, value: selectedId === undefined ? label : selectedId });
       }
+      window.WealthSelectOptionsView.replace(select, options, '직접 입력 또는 등록 계좌 선택');
+      select.setCustomValidity(validationMessage || '');
       select.value = selectedId;
     }
     const names = $('#holdingAccountDatalist');

@@ -27,18 +27,9 @@
     const normalized = [...new Set((owners || []).map(text).filter((value) => value && value !== '모두'))];
     const options = normalized.length ? normalized : ['모두'];
 
-    select.replaceChildren();
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = '소유자를 선택하세요';
-    select.appendChild(placeholder);
-
-    options.forEach((owner) => {
-      const option = document.createElement('option');
-      option.value = owner;
-      option.textContent = owner;
-      select.appendChild(option);
-    });
+    window.WealthSelectOptionsView.replace(
+      select, options.map(owner => ({ value: owner, label: owner })), '소유자를 선택하세요',
+    );
 
     const preferred = options.includes(previous)
       ? previous
