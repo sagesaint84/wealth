@@ -20,12 +20,23 @@
     field.readOnly = started;
     document.getElementById('savingCurrentPaidNotice').hidden = !started;
   }
-  function resetForm() {
+  function renderWithdrawAccounts(row) {
+    const options = banks.filter(compatible).map(bank => ({
+      value: String(bank.id ?? ''),
+      label: `${bank.bank_name || ''} · ${bank.account_name || '은행계좌'}`,
+    }));
+    const previousId = row?.withdraw_account_id;
+    if (previousId && !options.some(option => option.value === previousId)) {
+      options.push({ value: previousId, label: `${row.withdraw_account_name} (과거 계좌)` });
+    }
+    window.WealthSelectOptionsView.replace(input('withdraw_account_id'), options, '선택 안 함');
+  }
+  function resetForm(row) {
     form().reset();
     editingId = '';
     requestId = crypto.randomUUID();
     input('date').value = window.WealthDateHelper.getKstIsoDate();
-    input('withdraw_account_id').innerHTML = '<option value="">선택 안 함</option>' + banks.filter(compatible).map(b => `<option value="${html(b.id)}">${html(b.bank_name || '')} · ${html(b.account_name || '은행계좌')}</option>`).join('');
+    renderWithdrawAccounts(row);
     document.getElementById('savingContributionSave').textContent = '납입 기록 저장';
     document.getElementById('savingContributionCancelEdit').hidden = true;
     window.WealthMoneyInput?.scan(form());
@@ -58,12 +69,8 @@
   function edit(id) {
     const row = saving.contributions.find(r => r.id === id);
     if (!row || row.source !== 'manual') return;
-    resetForm(); editingId = id;
+    resetForm(row); editingId = id;
     for (const key of ['date', 'amount', 'memo']) input(key).value = row[key];
-    if (row.withdraw_account_id && ![...input('withdraw_account_id').options].some(o => o.value === row.withdraw_account_id)) {
-      const option = new Option(`${row.withdraw_account_name} (과거 계좌)`, row.withdraw_account_id);
-      input('withdraw_account_id').add(option);
-    }
     input('withdraw_account_id').value = row.withdraw_account_id;
     document.getElementById('savingContributionSave').textContent = '납입 기록 수정';
     document.getElementById('savingContributionCancelEdit').hidden = false;
