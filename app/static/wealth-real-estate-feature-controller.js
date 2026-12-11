@@ -464,7 +464,8 @@
       if (ownerEl) {
         const familyMembers = (app.rawDashboard && app.rawDashboard.family_members) || ['아빠', '엄마'];
         const opts = ['모두', ...familyMembers];
-        ownerEl.innerHTML = Array.from(new Set(opts)).map(m => `<option value="${m}">${m}</option>`).join('');
+        const options = [...new Set(opts)].map(owner => ({ value: String(owner), label: String(owner) }));
+        window.WealthSelectOptionsView.replace(ownerEl, options);
       }
 
       if (editPnlItem) {

@@ -43,7 +43,9 @@
           select.selectedIndex = 0;
           return;
         }
-        select.add(new Option(year + '년', year), select.options[select.options.length - 1] || null);
+        window.WealthSelectOptionsView.insertBefore(
+          select, { value: year, label: `${year}년` }, select.options[select.options.length - 1] || null
+        );
       }
       select.value = year;
     }

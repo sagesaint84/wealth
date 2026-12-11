@@ -389,7 +389,7 @@
   const load = () => {
     if (document.querySelector('script[data-accountinfo-import]')) return;
     const script = document.createElement('script');
-    script.src = '/static/wealth-accountinfo-import.js?v=2.1.9-accountinfo-money1';
+    script.src = '/static/wealth-accountinfo-import.js?v=2.1.25-owner-year-select1';
     script.defer = true;
     script.dataset.accountinfoImport = 'true';
     document.head.appendChild(script);
@@ -403,7 +403,7 @@
   const load = () => {
     if (document.querySelector('script[data-accountinfo-owner-options]')) return;
     const script = document.createElement('script');
-    script.src = '/static/wealth-accountinfo-owner-options.js?v=2.1.25-shared-select-options1';
+    script.src = '/static/wealth-accountinfo-owner-options.js?v=2.1.25-owner-year-select1';
     script.defer = true;
     script.dataset.accountinfoOwnerOptions = 'true';
     document.head.appendChild(script);

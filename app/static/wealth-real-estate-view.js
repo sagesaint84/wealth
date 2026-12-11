@@ -16,11 +16,9 @@
       }
     }
 
-    function jointOwnershipRowContent(r, members) {
+    function jointOwnershipRowContent(r) {
       return `
-      <select class="re-joint-owner-select" style="flex:1;">
-        ${members.map(m => `<option value="${html(m)}" ${m === r.owner ? 'selected' : ''}>${html(m)}</option>`).join('')}
-      </select>
+      <select class="re-joint-owner-select" style="flex:1;"></select>
       <div style="display:flex;align-items:center;gap:4px;width:110px;">
         <input type="number" class="re-joint-ratio-input" value="${html(r.ratio)}" min="1" max="100" step="1" style="width:70px;text-align:right;" />
         <span style="font-size:12px;color:#94a3b8;">%</span>
@@ -29,18 +27,31 @@
   `;
     }
 
+    function renderJointOwnerOptions(select, row, members) {
+      const options = members.map(owner => ({
+        value: owner ?? '',
+        label: owner ?? '',
+        defaultSelected: owner === row.owner,
+      }));
+      window.WealthSelectOptionsView.replace(select, options);
+    }
+
     function renderJointOwnershipRows(container, rows, members) {
       container.innerHTML = rows.map(row => `
-    <div class="re-joint-row" style="display:flex;align-items:center;gap:8px;">${jointOwnershipRowContent(row, members)}
+    <div class="re-joint-row" style="display:flex;align-items:center;gap:8px;">${jointOwnershipRowContent(row)}
     </div>
   `).join('');
+      container.querySelectorAll('.re-joint-owner-select').forEach((select, index) => {
+        renderJointOwnerOptions(select, rows[index], members);
+      });
     }
 
     function appendJointOwnershipRow(container, row, members) {
       const element = container.ownerDocument.createElement("div");
       element.className = "re-joint-row";
       element.style.cssText = "display:flex;align-items:center;gap:8px;";
-      element.innerHTML = jointOwnershipRowContent(row, members);
+      element.innerHTML = jointOwnershipRowContent(row);
+      renderJointOwnerOptions(element.querySelector('.re-joint-owner-select'), row, members);
       container.appendChild(element);
     }
 
