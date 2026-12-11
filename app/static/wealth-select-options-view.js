@@ -4,9 +4,10 @@
 
   function replace(select, entries, placeholder, { selectedValue, reuse = false } = {}) {
     const rows = placeholder === undefined ? entries : [{ value: '', label: placeholder }, ...entries];
-    if (!reuse || rows.length !== select.options.length || !rows.every(({ value, label, data }, index) => {
+    if (!reuse || rows.length !== select.options.length || !rows.every(({ value, label, data, options, disabled, defaultSelected }, index) => {
       const option = select.options[index];
-      return !data && option.attributes.length === 1 && option.hasAttribute('value')
+      return !options && !data && !disabled && !defaultSelected && option.parentNode === select
+        && option.attributes.length === 1 && option.hasAttribute('value')
         && option.value === String(value) && option.textContent === label;
     })) {
       replaceNodes(select, rows);
@@ -17,18 +18,31 @@
   function replaceNodes(select, rows) {
     const document = select.ownerDocument;
     const fragment = document.createDocumentFragment();
-    for (const { value, label, data } of rows) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      if (data) {
-        for (const [key, value] of Object.entries(data)) {
-          option.dataset[key] = value ?? '';
-        }
+    for (const entry of rows) {
+      if (entry.options) {
+        const group = document.createElement('optgroup');
+        group.label = entry.label;
+        for (const child of entry.options) group.append(createOption(document, child));
+        fragment.append(group);
+      } else {
+        fragment.append(createOption(document, entry));
       }
-      fragment.append(option);
     }
     select.replaceChildren(fragment);
+  }
+
+  function createOption(document, { value, label, data, disabled, defaultSelected }) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    if (disabled) option.disabled = true;
+    if (defaultSelected) option.defaultSelected = true;
+    if (data) {
+      for (const [key, value] of Object.entries(data)) {
+        option.dataset[key] = value ?? '';
+      }
+    }
+    return option;
   }
 
   function renderYears(select, years, { includeAll = false, ...options } = {}) {
