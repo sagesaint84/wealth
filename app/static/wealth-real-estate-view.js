@@ -124,13 +124,17 @@
     }
 
     function emptySold() {
-      return `
-        <div class="empty" style="grid-column:1/-1;padding:32px 16px;text-align:center;">
+      return window.WealthOperationFeedback.emptyHtml(document, '', {
+        fullWidth: true,
+        padding: '32px 16px',
+        align: 'center',
+        markState: false,
+        trustedHtml: `
           <p style="font-size:15px;color:#f8fafc;font-weight:700;margin-bottom:6px;">🏷️ 기록된 부동산 매도 내역이 없습니다.</p>
           <p style="font-size:12px;color:#94a3b8;margin-bottom:14px;">보유 부동산 카드의 [🏢] 버튼을 누르거나, 우측 상단의 [➕ 매도 기록 추가] 버튼으로 등록할 수 있습니다.</p>
           <button type="button" class="button secondary compact" onclick="openDirectAddSoldReDialog()" style="font-size:12px;color:#f59e0b;border-color:rgba(245,158,11,0.4);">➕ 매도 기록 직접 추가</button>
-        </div>
-      `;
+        `,
+      });
     }
 
     function soldCard({ sold, ownerBadgeText, titleName, purch, isPartial, rawPurch, sell, rawSell, exp, rawExp, profitColor, profitSign, pnl, profitRate }) {
@@ -300,7 +304,12 @@
     `;
     }
 
-    function emptyProperties() { return '<div class="empty" style="grid-column:1/-1;">등록된 부동산 자산이 없습니다. 상단 [🏠 부동산 추가] 버튼을 눌러보세요.</div>'; }
+    function emptyProperties() {
+      return window.WealthOperationFeedback.emptyHtml(
+        document, '등록된 부동산 자산이 없습니다. 상단 [🏠 부동산 추가] 버튼을 눌러보세요.',
+        { fullWidth: true, markState: false }
+      );
+    }
 
     function title({ re }) { return re.dong_ho
       ? `${html(re.name)} <span style="font-size:12.5px;font-weight:normal;opacity:0.85;">(${html(re.dong_ho)})</span>`

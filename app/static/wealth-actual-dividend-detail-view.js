@@ -6,16 +6,16 @@
     return `<div class="div-detail-header">${title}${button}</div>`;
   }
 
-  function emptyDetail(message) {
-    return `<div class="empty" style="padding:16px;">${message}</div>`;
-  }
-
   function render({ container, title, items, month, hasBucketDetail, currentDivSortField, currentDivSortOrder, html, money, number }) {
     const header = detailHeader(title, month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
     if (!items.length) {
       container.innerHTML = `
         ${header}
-        ${emptyDetail(`등록된 실제 배당금 내역이 없습니다. 상단의 <strong>[➕ 배당 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 입금 내역을 기록해보세요.`)}
+        ${window.WealthOperationFeedback.emptyHtml(container.ownerDocument, '', {
+          padding: '16px',
+          markState: false,
+          trustedHtml: '등록된 실제 배당금 내역이 없습니다. 상단의 <strong>[➕ 배당 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 입금 내역을 기록해보세요.',
+        })}
       `;
       return;
     }
@@ -78,7 +78,7 @@
       const emptyMsg = month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `배당(분배금)을 지급하는 보유 종목이 없습니다. (무배당/성장형 종목)`;
       container.innerHTML = `
         ${detailHeader(title)}
-        ${emptyDetail(emptyMsg)}
+        ${window.WealthOperationFeedback.emptyHtml(container.ownerDocument, emptyMsg, { padding: '16px', markState: false })}
       `;
       return;
     }

@@ -61,9 +61,11 @@
           ${title}
           ${month ? `<button type="button" class="button text compact" id="clearPnlMonthBtn" style="font-size:11px;margin-left:auto;">✕ ${hasBucketDetail ? '선택 해제' : '전체 보기'}</button>` : ''}
         </div>
-        <div class="empty" style="padding:16px;">
-          등록된 매도 실현손익 내역이 없습니다. 상단의 <strong>[➕ 손익 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 매도 기록을 등록해보세요.
-        </div>
+        ${window.WealthOperationFeedback.emptyHtml(container.ownerDocument, '', {
+          padding: '16px',
+          markState: false,
+          trustedHtml: '등록된 매도 실현손익 내역이 없습니다. 상단의 <strong>[➕ 손익 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 매도 기록을 등록해보세요.',
+        })}
       `;
       return;
     }
