@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function render({ $, html, accounts, selectedId, validationMessage }) {
+  function render({ $, accounts, selectedId, validationMessage }) {
     const types = {general:'일반',isa:'ISA',pension_savings:'연금저축',pension:'연금저축',irp:'IRP'};
     const select = $('#holdingAccountSelect');
     if (select) {
@@ -24,7 +24,7 @@
       select.value = selectedId;
     }
     const names = $('#holdingAccountDatalist');
-    if (names) names.innerHTML = [...new Set(accounts.map(a => a.name).filter(Boolean))].map(name => `<option value="${html(name)}"></option>`).join('');
+    if (names) window.WealthSelectOptionsView.renderAccountNames(names, accounts);
   }
 
   window.WealthHoldingAccountOptionsView = Object.freeze({ render });

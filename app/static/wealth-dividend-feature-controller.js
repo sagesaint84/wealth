@@ -429,10 +429,7 @@
       }
 
       const acctDatalist = app.$("#divAccountDatalist");
-      if (acctDatalist) {
-        const uniqueNames = [...new Set(accounts.map(a => a.name).filter(Boolean))];
-        acctDatalist.innerHTML = uniqueNames.map(name => `<option value="${app.html(name)}"></option>`).join('');
-      }
+      if (acctDatalist) window.WealthSelectOptionsView.renderAccountNames(acctDatalist, accounts);
 
       app.populateStockDatalists();
       app.attachStockAutoFill("dividendRecordForm", updateDivFormFields);

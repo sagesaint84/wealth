@@ -107,20 +107,16 @@ function populateStockDatalists() {
   const nameListEl = document.getElementById("holdingNameList");
 
   if (codeListEl) {
-    codeListEl.replaceChildren(...list.map(s => {
-      const option = document.createElement('option');
-      option.value = s.code;
-      option.textContent = `${s.name} (${s.currency})`;
-      return option;
-    }));
+    window.WealthSelectOptionsView.replace(codeListEl, list.map(s => ({
+      value: s.code,
+      label: `${s.name} (${s.currency})`,
+    })));
   }
   if (nameListEl) {
-    nameListEl.replaceChildren(...list.map(s => {
-      const option = document.createElement('option');
-      option.value = s.name;
-      option.textContent = `${s.code} · ${s.currency}`;
-      return option;
-    }));
+    window.WealthSelectOptionsView.replace(nameListEl, list.map(s => ({
+      value: s.name,
+      label: `${s.code} · ${s.currency}`,
+    })));
   }
 }
 

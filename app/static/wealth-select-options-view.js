@@ -48,5 +48,10 @@
     replace(select, entries, '-- 직접 입력 또는 등록된 계좌 선택 --');
   }
 
-  window.WealthSelectOptionsView = Object.freeze({ replace, renderYears, renderRecordAccounts });
+  function renderAccountNames(datalist, accounts) {
+    const names = [...new Set(accounts.map(account => account.name).filter(Boolean))];
+    replace(datalist, names.map(value => ({ value, label: '' })));
+  }
+
+  window.WealthSelectOptionsView = Object.freeze({ replace, renderYears, renderRecordAccounts, renderAccountNames });
 })();
