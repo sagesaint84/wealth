@@ -94,11 +94,14 @@
     if (label !== undefined) button.textContent = label;
   }
 
-  function renderEmpty(container, message, { fullWidth = false, markState = true, padding, paragraphStyle } = {}) {
-    const empty = container.ownerDocument.createElement("div");
+  function createEmpty(document, message, {
+    fullWidth = false, markState = true, padding, paragraphStyle, align,
+  } = {}) {
+    const empty = document.createElement("div");
     empty.className = "empty";
     if (markState) empty.dataset.ui = "empty-state";
-    const style = (fullWidth ? "grid-column:1/-1;" : "") + (padding ? "padding:" + padding + ";" : "");
+    const style = (fullWidth ? "grid-column:1/-1;" : "") + (padding ? "padding:" + padding + ";" : "")
+      + (align ? "text-align:" + align + ";" : "");
     if (style) empty.setAttribute("style", style);
     if (paragraphStyle !== undefined) {
       const paragraph = empty.ownerDocument.createElement("p");
@@ -108,7 +111,18 @@
     } else {
       empty.textContent = message;
     }
-    container.replaceChildren(empty);
+    return empty;
+  }
+
+  function renderEmpty(container, message, options) {
+    container.replaceChildren(createEmpty(container.ownerDocument, message, options));
+  }
+
+  function emptyHtml(document, message, options) {
+    const empty = createEmpty(document, message, options);
+    // Only caller-owned static markup belongs here. Plain messages use textContent.
+    if (options?.trustedHtml !== undefined) empty.innerHTML = options.trustedHtml;
+    return empty.outerHTML;
   }
 
   function createSaveGuard(app) {
@@ -128,7 +142,7 @@
   }
 
   window.WealthOperationFeedback = Object.freeze({
-    createSaveGuard, create, renderEmpty, setButtonPending,
+    createSaveGuard, create, renderEmpty, emptyHtml, setButtonPending,
     finishFormSave, reportFormSaveError, requestJson, saveJsonForm, confirmAndDelete,
   });
 })();
