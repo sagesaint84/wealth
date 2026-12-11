@@ -37,7 +37,7 @@
       let currentMapping = source.userApplications[ipoId]?.applicants?.[owner] || null;
       try {
         const brokers = await window.WealthIpoApplicantApi.loadBrokers(ipoId);
-        window.WealthIpoApplicantView.renderOptions(brokerSelect, brokers.map(item => ({ id: item.broker_id, label: item.display_name })), brokers.length ? '' : '증권사 정보 없음', escapeHtml);
+        window.WealthIpoApplicantView.renderOptions(brokerSelect, brokers.map(item => ({ id: item.broker_id, label: item.display_name })), brokers.length ? '' : '증권사 정보 없음');
         brokerSelect.disabled = brokers.length === 0;
         if (currentMapping && brokers.some(item => item.broker_id === currentMapping.broker_id)) {
           brokerSelect.value = currentMapping.broker_id;
@@ -52,7 +52,7 @@
           const remap = Boolean(currentMapping && currentMapping.broker_id !== broker);
           const result = await window.WealthIpoApplicantApi.loadAccountCandidates(ipoId, owner, broker, remap);
           if(!sameIdentity()||!control.isConnected||generation!==candidateGeneration||broker!==brokerSelect.value)return;
-          window.WealthIpoApplicantView.renderOptions(accountSelect, window.WealthIpoApplicantModel.accountOptions(result.candidates), '계좌를 선택하세요', escapeHtml);
+          window.WealthIpoApplicantView.renderOptions(accountSelect, window.WealthIpoApplicantModel.accountOptions(result.candidates), '계좌를 선택하세요');
           const preferredId = currentMapping?.broker_id === result.broker_id ? currentMapping.account_id : result.auto_selected_account_id;
           if (preferredId) accountSelect.value = preferredId;
           accountSelect.disabled = (result.candidates || []).length === 0 || result.resolution_status === 'MAPPING_CONFLICT';
@@ -116,7 +116,11 @@
             })));
           } else allocationSummary.textContent = '공모가 기준 배정수량을 입력하세요';
           const sales = await window.WealthIpoApplicantApi.loadSaleCandidates(ipoId, owner);
-          saleSelect.innerHTML = '<option value="">매도 후보 선택</option>' + sales.map(item => `<option value="${escapeHtml(item.pnl_record_id)}" data-available="${escapeHtml(item.available_quantity)}">${escapeHtml(item.date)} · ${escapeHtml(item.available_quantity)}주</option>`).join('');
+          window.WealthIpoApplicantView.renderOptions(saleSelect, sales.map(item => ({
+            id: item.pnl_record_id,
+            label: `${item.date ?? ''} · ${item.available_quantity ?? ''}주`,
+            data: { available: item.available_quantity },
+          })), '매도 후보 선택');
           saleSelect.disabled = !allocation || sales.length === 0;
           saleQuantity.disabled = saleSelect.disabled;
           saleLinkSave.disabled = saleSelect.disabled;
@@ -141,7 +145,7 @@
         await reloadCandidates();
         await loadAllocation();
       } catch (err) {
-        if (brokerSelect) brokerSelect.innerHTML = '<option value="">증권사 정보 없음</option>';
+        if (brokerSelect) window.WealthIpoApplicantView.renderOptions(brokerSelect, [], '증권사 정보 없음');
         if (status) status.textContent = '계좌 후보를 불러오지 못했습니다';
       }
     }
