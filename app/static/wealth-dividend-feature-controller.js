@@ -198,9 +198,7 @@
       const currentVal = selectedDividendYear;
       const allYears = Array.from(new Set([new Date().getFullYear().toString(), ...years])).sort().reverse();
 
-      const opts = allYears.map(y => `<option value="${y}">${y}년</option>`);
-      opts.push('<option value="all">전체 기간</option>');
-      sel.innerHTML = opts.join('');
+      window.WealthSelectOptionsView.renderYears(sel, allYears, { includeAll: true });
       if (allYears.includes(currentVal) || currentVal === 'all') {
         sel.value = currentVal;
       }
@@ -422,12 +420,7 @@
       const accounts = app.dashboard?.accounts || [];
       const acctSel = app.$("#dividendAccountSelect");
       if (acctSel) {
-        acctSel.innerHTML = '<option value="">-- 직접 입력 또는 등록된 계좌 선택 --</option>' +
-          accounts.map(a => `
-        <option value="${app.html(a.id)}" data-broker="${app.html(a.broker)}" data-name="${app.html(a.name)}" data-owner="${app.html(a.owner || '모두')}">
-          [${app.html(a.broker)}] ${app.html(a.name)} (${app.html(a.owner || '모두')})
-        </option>
-      `).join('');
+        window.WealthSelectOptionsView.renderRecordAccounts(acctSel, accounts);
 
         const matchedAcct = accounts.find(a => record?.account_id && a.id === record.account_id)
           || accounts.find(a => record?.destination_account_id && a.id === record.destination_account_id)
