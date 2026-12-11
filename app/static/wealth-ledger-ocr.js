@@ -68,8 +68,9 @@
   function selectControl(row, key, label, values) {
     const wrapper = node('label',label), control = document.createElement('select');
     control.dataset.field=key;control.setAttribute('aria-label',label);
-    control.append(new Option('직접 선택 · 미확인',''));
-    for (const [value,name] of values) control.append(new Option(name,value));
+    window.WealthSelectOptionsView.replace(
+      control, values.map(([value, name]) => ({ value, label: name })), '직접 선택 · 미확인'
+    );
     control.value=row[key];
     control.addEventListener('change',()=>{
       row[key]=control.value;
