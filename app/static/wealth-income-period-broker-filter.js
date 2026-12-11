@@ -40,10 +40,6 @@
     return period.filterRecords(records, scope).sort(compareRecordDatesNewestFirst);
   }
 
-  function escapeOption(value) {
-    return window.WealthFormat.escapeHtml(text(value));
-  }
-
   function ensureBrokerSelect(yearId, selectId, label, onChange) {
     const yearSelect = document.getElementById(yearId);
     if (!yearSelect?.parentElement) return null;
@@ -67,14 +63,12 @@
     if (unassigned) values.add('__unassigned__');
     const selected = values.has(currentBroker) ? currentBroker : 'all';
 
-    const options = [
-      '<option value="all">전체 증권사</option>',
-      ...rows.map(([broker, count]) => `<option value="${escapeOption(broker)}">${escapeOption(broker)} (${count})</option>`),
-      ...(unassigned ? [`<option value="__unassigned__">증권사 미지정 (${unassigned})</option>`] : []),
+    const entries = [
+      { value: 'all', label: '전체 증권사' },
+      ...rows.map(([broker, count]) => ({ value: text(broker), label: `${text(broker)} (${count})` })),
     ];
-    const html = options.join('');
-    if (select.innerHTML !== html) select.innerHTML = html;
-    select.value = selected;
+    if (unassigned) entries.push({ value: '__unassigned__', label: `증권사 미지정 (${unassigned})` });
+    window.WealthSelectOptionsView.replace(select, entries, undefined, { selectedValue: selected, reuse: true });
     return selected;
   }
 

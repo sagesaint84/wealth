@@ -47,9 +47,7 @@
 
     const year = ledger.getYear();
     const years = period.fixedYearRange(currentKstYear(), 6, year);
-    const html = years.map((year) => `<option value="${year}">${year}년</option>`).join('');
-    if (select.innerHTML !== html) select.innerHTML = html;
-    select.value = String(year);
+    window.WealthSelectOptionsView.renderYears(select, years, { selectedValue: year, reuse: true });
     return select;
   }
 
