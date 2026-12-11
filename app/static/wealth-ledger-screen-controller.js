@@ -132,7 +132,8 @@
       };
 
       const cats = (categories?.[type]) || defaultCats[type] || [];
-      catSelect.innerHTML = cats.map(c => `<option value="${html(c)}" ${c === selectedCat ? 'selected' : ''}>${html(c)}</option>`).join("");
+      const options = cats.map(c => ({ value: c ?? '', label: c ?? '', defaultSelected: c === selectedCat }));
+      window.WealthSelectOptionsView.replace(catSelect, options);
     }
 
     function populateLedgerAccountOptions(selectedAccountId = '', filterOwner = '모두', { rawDashboard, dashboard, rawBankAccounts, rawSavingsAccounts }) {
@@ -153,55 +154,51 @@
       const filteredSavings = filterFn(savings);
       const filteredSecurities = filterFn(securities);
 
-      let html = `<option value="">-- 계좌 연동 안 함 (단순 기록) --</option>`;
+      const groups = [];
 
       if (filteredBanks.length > 0) {
-        html += `<optgroup label="🏦 은행 자유입출금 통장">`;
-        filteredBanks.forEach(b => {
+        const options = filteredBanks.map(b => {
           const name = `${b.bank_name || '은행'} ${b.account_name || b.alias || '자유통장'}`.trim();
           const bal = Number(b.balance) || 0;
           const ownerBadge = b.owner && b.owner !== '모두' ? ` (${b.owner})` : '';
-          html += `<option value="${b.id}" data-balance="${bal}" data-name="${name}" ${b.id === selectedAccountId ? 'selected' : ''}>${name}${ownerBadge} (잔액 ₩${number(bal, 0)})</option>`;
+          return { value: b.id, label: `${name}${ownerBadge} (잔액 ₩${number(bal, 0)})`, data: { balance: bal, name }, defaultSelected: b.id === selectedAccountId };
         });
-        html += `</optgroup>`;
+        groups.push({ label: '🏦 은행 자유입출금 통장', options });
       }
 
       if (filteredSavings.length > 0) {
-        html += `<optgroup label="💰 예·적금 계좌">`;
-        filteredSavings.forEach(s => {
+        const options = filteredSavings.map(s => {
           const name = `${s.bank_name || '은행'} ${s.product_name || '예적금'}`.trim();
           const bal = Number(s.balance) || Number(s.current_paid_amount) || 0;
           const ownerBadge = s.owner && s.owner !== '모두' ? ` (${s.owner})` : '';
-          html += `<option value="${s.id}" data-balance="${bal}" data-name="${name}" ${s.id === selectedAccountId ? 'selected' : ''}>${name}${ownerBadge} (불입액 ₩${number(bal, 0)})</option>`;
+          return { value: s.id, label: `${name}${ownerBadge} (불입액 ₩${number(bal, 0)})`, data: { balance: bal, name }, defaultSelected: s.id === selectedAccountId };
         });
-        html += `</optgroup>`;
+        groups.push({ label: '💰 예·적금 계좌', options });
       }
 
       if (filteredSecurities.length > 0) {
-        html += `<optgroup label="📈 증권사 예수금 계좌">`;
-        filteredSecurities.forEach(a => {
+        const options = filteredSecurities.map(a => {
           const name = `${a.broker || a.name || '증권사'} (${a.account_type || '위탁'})`.trim();
           const bal = Number(a.cash_krw || a.cash || 0);
           const ownerBadge = a.owner && a.owner !== '모두' ? ` (${a.owner})` : '';
-          html += `<option value="${a.id}" data-balance="${bal}" data-name="${name}" ${a.id === selectedAccountId ? 'selected' : ''}>${name}${ownerBadge} (예수금 ₩${number(bal, 0)})</option>`;
+          return { value: a.id, label: `${name}${ownerBadge} (예수금 ₩${number(bal, 0)})`, data: { balance: bal, name }, defaultSelected: a.id === selectedAccountId };
         });
-        html += `</optgroup>`;
+        groups.push({ label: '📈 증권사 예수금 계좌', options });
       }
 
       if (accSelect) {
-        accSelect.innerHTML = html;
+        window.WealthSelectOptionsView.replace(accSelect, groups, '-- 계좌 연동 안 함 (단순 기록) --');
         if (selectedAccountId) accSelect.value = selectedAccountId;
       }
 
       // 신용카드 모달 내 출금통장 드롭다운에는 은행 통장 우선 주입
       if (cardLinkedSelect) {
-        let bankHtml = `<option value="">-- 출금 결제계좌 선택 --</option>`;
-        banks.forEach(b => {
+        const options = banks.map(b => {
           const name = `${b.bank_name || '은행'} ${b.account_name || b.alias || '통장'}`.trim();
           const ownerBadge = b.owner && b.owner !== '모두' ? ` (${b.owner})` : '';
-          bankHtml += `<option value="${b.id}" data-name="${name}">${name}${ownerBadge} (잔액 ₩${number(b.balance || 0, 0)})</option>`;
+          return { value: b.id, label: `${name}${ownerBadge} (잔액 ₩${number(b.balance || 0, 0)})`, data: { name } };
         });
-        cardLinkedSelect.innerHTML = bankHtml;
+        window.WealthSelectOptionsView.replace(cardLinkedSelect, options, '-- 출금 결제계좌 선택 --');
       }
     }
 
@@ -213,17 +210,27 @@
         ? cards
         : cards.filter(c => (c.owner || '모두') === filterOwner || (c.owner || '모두') === '모두');
 
-      let html = `<option value="">-- 등록된 신용카드 선택 --</option>`;
-      if (filterCards.length > 0) {
-        filterCards.forEach(c => {
-          const unpaid = Number(c.unpaid_amount || 0);
-          const label = `[${c.card_company}] ${c.card_name} (${c.owner || '모두'}, 매월 ${c.payment_day}일 결제) - 미결제 ₩${number(unpaid, 0)}`;
-          html += `<option value="${c.id}" data-company="${c.card_company}" data-name="${c.card_name}" data-owner="${c.owner}" data-account-id="${c.linked_account_id || ''}" data-account-name="${c.linked_account_name || ''}" data-unpaid="${unpaid}" ${c.id === selectedCardId ? 'selected' : ''}>${label}</option>`;
-        });
-      } else {
-        html += `<option value="" disabled>(등록된 카드가 없습니다. 카드 관리에서 등록해주세요)</option>`;
+      const options = filterCards.map(c => {
+        const unpaid = Number(c.unpaid_amount || 0);
+        const label = `[${c.card_company}] ${c.card_name} (${c.owner || '모두'}, 매월 ${c.payment_day}일 결제) - 미결제 ₩${number(unpaid, 0)}`;
+        return {
+          value: c.id,
+          label,
+          data: {
+            company: String(c.card_company),
+            name: String(c.card_name),
+            owner: String(c.owner),
+            accountId: c.linked_account_id || '',
+            accountName: c.linked_account_name || '',
+            unpaid,
+          },
+          defaultSelected: c.id === selectedCardId,
+        };
+      });
+      if (!options.length) {
+        options.push({ value: '', label: '(등록된 카드가 없습니다. 카드 관리에서 등록해주세요)', disabled: true });
       }
-      cardSelect.innerHTML = html;
+      window.WealthSelectOptionsView.replace(cardSelect, options, '-- 등록된 신용카드 선택 --');
       if (selectedCardId) cardSelect.value = selectedCardId;
     }
 
@@ -278,31 +285,29 @@
 
       const banks = rawBankAccounts || [];
       const secAccounts = dashboard?.accounts || [];
-      let htmlOpts = '<option value="">-- 출금 통장 선택 (은행/증권 계좌) --</option>';
+      const groups = [];
 
       if (banks.length > 0) {
-        htmlOpts += '<optgroup label="🏦 일반 은행 통장">';
-        banks.forEach(b => {
+        const options = banks.map(b => {
           const bName = b.bank_name || b.name || "은행";
           const pName = b.product_name || "입출금통장";
           const bal = Number(b.balance) || 0;
-          htmlOpts += `<option value="${html(b.id)}">[${html(bName)}] ${html(pName)} (${html(b.owner || '모두')}) - 잔액 ₩${number(bal, 0)}</option>`;
+          return { value: b.id ?? '', label: `[${bName}] ${pName} (${b.owner || '모두'}) - 잔액 ₩${number(bal, 0)}` };
         });
-        htmlOpts += '</optgroup>';
+        groups.push({ label: '🏦 일반 은행 통장', options });
       }
 
       if (secAccounts.length > 0) {
-        htmlOpts += '<optgroup label="📈 증권사 계좌 (예수금)">';
-        secAccounts.forEach(a => {
+        const options = secAccounts.map(a => {
           const broker = a.broker || "증권사";
           const aName = a.name || "계좌";
           const cash = Number(a.cash_krw || a.cash || 0);
-          htmlOpts += `<option value="${html(a.id)}">[${html(broker)}] ${html(aName)} (${html(a.owner || '모두')}) - 예수금 ₩${number(cash, 0)}</option>`;
+          return { value: a.id ?? '', label: `[${broker}] ${aName} (${a.owner || '모두'}) - 예수금 ₩${number(cash, 0)}` };
         });
-        htmlOpts += '</optgroup>';
+        groups.push({ label: '📈 증권사 계좌 (예수금)', options });
       }
 
-      sel.innerHTML = htmlOpts;
+      window.WealthSelectOptionsView.replace(sel, groups, '-- 출금 통장 선택 (은행/증권 계좌) --');
     }
 
     function handleLedgerFileSelect(input) {
