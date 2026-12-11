@@ -34,11 +34,9 @@
     }).join('');
   }
 
-  function renderOptions(select, options, placeholder, escapeHtml) {
-    const emptyOption = placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : '';
-    select.innerHTML = emptyOption + options.map(({ id, label }) =>
-      `<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`
-    ).join('');
+  function renderOptions(select, options, placeholder) {
+    const entries = options.map(({ id, label, data }) => ({ value: id ?? '', label: label ?? '', data }));
+    window.WealthSelectOptionsView.replace(select, entries, placeholder || undefined);
   }
 
   function renderMembers(ipoId, members, escapeHtml) {
