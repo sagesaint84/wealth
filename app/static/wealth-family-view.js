@@ -40,10 +40,12 @@
       const list = document.getElementById('familyMemberList');
       if (!list) return;
       if (!members.length) {
-        const empty = document.createElement('p');
-        empty.style.cssText = 'color:var(--muted);font-size:13px;';
-        empty.textContent = '구성원이 없습니다.';
-        list.replaceChildren(empty);
+        window.WealthOperationFeedback.renderEmpty(list, '구성원이 없습니다.', {
+          tagName: 'p',
+          className: '',
+          markState: false,
+          inlineStyle: 'color:var(--muted);font-size:13px;',
+        });
         return;
       }
 

@@ -96,12 +96,13 @@
 
   function createEmpty(document, message, {
     fullWidth = false, markState = true, padding, paragraphStyle, align,
+    tagName = "div", className = "empty", inlineStyle = "",
   } = {}) {
-    const empty = document.createElement("div");
-    empty.className = "empty";
+    const empty = document.createElement(tagName);
+    if (className) empty.className = className;
     if (markState) empty.dataset.ui = "empty-state";
     const style = (fullWidth ? "grid-column:1/-1;" : "") + (padding ? "padding:" + padding + ";" : "")
-      + (align ? "text-align:" + align + ";" : "");
+      + (align ? "text-align:" + align + ";" : "") + inlineStyle;
     if (style) empty.setAttribute("style", style);
     if (paragraphStyle !== undefined) {
       const paragraph = empty.ownerDocument.createElement("p");
