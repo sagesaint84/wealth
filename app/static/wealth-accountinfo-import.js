@@ -301,13 +301,6 @@
     };
   }
 
-  function accountOwners() {
-    const values = [...document.querySelectorAll('.family-tab[data-owner]')]
-      .map((node) => text(node.dataset.owner))
-      .filter((value) => value && value !== '모두');
-    return [...new Set(values)];
-  }
-
   function ensureOwnerSelect(form) {
     let select = document.getElementById('accountInfoImportOwner');
     if (select) return select;
@@ -321,20 +314,8 @@
     select = document.createElement('select');
     select.id = 'accountInfoImportOwner';
     select.required = false;
-    const owners = accountOwners();
-    const activeOwner = text(document.querySelector('.family-tab.active[data-owner]')?.dataset?.owner);
-    const options = owners.length ? owners : ['모두'];
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = '소유자를 선택하세요';
-    select.appendChild(placeholder);
-    options.forEach((owner) => {
-      const option = document.createElement('option');
-      option.value = owner;
-      option.textContent = owner;
-      if (activeOwner && activeOwner !== '모두' && owner === activeOwner) option.selected = true;
-      select.appendChild(option);
-    });
+    const ownerOptions = window.WealthAccountInfoOwnerOptions;
+    if (ownerOptions) ownerOptions.renderOwnerOptions(select, ownerOptions.domOwners());
     label.appendChild(select);
     fileLabel.parentElement?.insertBefore(label, fileLabel);
     select.addEventListener('change', () => { previewState = null; clearPreview(); });

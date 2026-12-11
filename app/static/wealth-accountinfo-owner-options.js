@@ -43,6 +43,8 @@
     refreshing = true;
     try {
       let owners = domOwners();
+      // The importer and this script are dynamically loaded and can finish in either order.
+      if (!select.options.length) renderOwnerOptions(select, owners);
       try {
         owners = [...new Set([...owners, ...(await apiOwners())])];
       } catch (_) {

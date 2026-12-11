@@ -45,6 +45,10 @@
     return option;
   }
 
+  function insertBefore(select, entry, before) {
+    select.insertBefore(createOption(select.ownerDocument, entry), before);
+  }
+
   function renderYears(select, years, { includeAll = false, ...options } = {}) {
     const entries = years.map(year => ({ value: year, label: `${year}년` }));
     if (includeAll) entries.push({ value: 'all', label: '전체 기간' });
@@ -67,5 +71,5 @@
     replace(datalist, names.map(value => ({ value, label: '' })));
   }
 
-  window.WealthSelectOptionsView = Object.freeze({ replace, renderYears, renderRecordAccounts, renderAccountNames });
+  window.WealthSelectOptionsView = Object.freeze({ replace, insertBefore, renderYears, renderRecordAccounts, renderAccountNames });
 })();
