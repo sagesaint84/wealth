@@ -78,11 +78,7 @@
       const historicalButton = document.getElementById('ipoHistoricalImportBtn');
       const wrapper = document.getElementById('ipoListWrapper');
       refreshInFlight = true;
-      if (button) {
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
-        button.textContent = '갱신 중…';
-      }
+      window.WealthOperationFeedback.setButtonPending(button, true, '갱신 중…', { ariaBusy: true });
       if (historicalButton) historicalButton.disabled = true;
       try {
         const data = await window.fetchJson('/api/ipo/market/refresh', { method: 'POST' });
@@ -101,11 +97,7 @@
         setRefreshAlert(wrapper, '공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.');
       } finally {
         refreshInFlight = false;
-        if (button) {
-          button.disabled = false;
-          button.removeAttribute('aria-busy');
-          button.textContent = '새로고침';
-        }
+        window.WealthOperationFeedback.setButtonPending(button, false, '새로고침', { ariaBusy: false });
         if (historicalButton) historicalButton.disabled = false;
       }
     }

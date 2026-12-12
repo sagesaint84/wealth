@@ -440,7 +440,7 @@ class IpoMarketRefreshTests(unittest.TestCase):
             r"""throw new Error\([^)]*\);\s*\}\s*setMarketIpos\(data\.market\.ipos\)""",
         )
         self.assertIn("공모주 일정 동기화에 실패했습니다. 기존 데이터를 유지합니다.", source)
-        self.assertIn("button.disabled = false;", source)
+        self.assertIn("setButtonPending(button, false,", source)
         self.assertIn("refreshInFlight = false;", source)
 
 
