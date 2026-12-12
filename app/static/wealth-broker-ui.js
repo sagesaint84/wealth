@@ -296,15 +296,11 @@
     }
 
     function renderBrokerImportCommitButton(buttonId, eligible, previewTicket, importing) {
-      const button = document.getElementById(buttonId);
-      if (!button) return;
-      button.textContent = `${eligible}건 가져오기 완료`;
-      setButtonDisabled(buttonId, eligible === 0 || !previewTicket || importing);
+      setButtonDisabled(buttonId, eligible === 0 || !previewTicket || importing, `${eligible}건 가져오기 완료`);
     }
 
-    function setButtonDisabled(id, disabled) {
-      const button = document.getElementById(id);
-      if (button) button.disabled = disabled;
+    function setButtonDisabled(id, disabled, label) {
+      window.WealthOperationFeedback.setButtonPending(document.getElementById(id), disabled, label);
     }
 
     function setAccountFeedButtonsDisabled(statusButtonId, fetchButtonId, loading, sourceAccountKey) {

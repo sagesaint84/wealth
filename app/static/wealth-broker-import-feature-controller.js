@@ -166,8 +166,7 @@
       if (!ctx) return;
       const commitBtn = document.getElementById(ctx.commitButtonId);
       if (commitBtn && isRecalculating) {
-        commitBtn.disabled = true;
-        commitBtn.textContent = '재계산 중...';
+        window.WealthOperationFeedback.setButtonPending(commitBtn, true, '재계산 중...');
       }
     }
 
