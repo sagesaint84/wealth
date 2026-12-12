@@ -343,9 +343,9 @@
       syncBrokerRowImportOptions(tossWtsState);
     }
 
-    function populateWtsAccounts() {
+    function populateTossWtsDestinationAccounts(selectId, workflow, optionValue) {
       const dashboard = getDashboard();
-      const select = document.getElementById('wtsDestinationAccount');
+      const select = document.getElementById(selectId);
       if (!select) return;
 
       const accounts = ((dashboard && dashboard.accounts) || []).filter(account => {
@@ -355,20 +355,24 @@
 
       const currentVal = select.value;
 
-      select.innerHTML = '<option value="">토스증권 계좌를 선택하세요</option>' +
-        accounts.map(acc => {
-          const broker = acc.broker || '토스증권';
-          const name = maskAccountDisplayLabel(acc.account_name || acc.name || '계좌');
-          const owner = acc.owner ? ` (${acc.owner})` : '';
-          return `<option value="${html(acc.id)}">${html(broker)} - ${html(name)}${html(owner)}</option>`;
-        }).join('');
+      const entries = accounts.map(acc => {
+        const broker = acc.broker || '토스증권';
+        const name = maskAccountDisplayLabel(acc.account_name || acc.name || '계좌');
+        const owner = acc.owner ? ` (${acc.owner})` : '';
+        return { value: optionValue(acc), label: `${broker} - ${name}${owner}` };
+      });
+      window.WealthSelectOptionsView.replace(select, entries, '토스증권 계좌를 선택하세요');
 
       if (currentVal && accounts.some(a => String(a.id) === currentVal)) {
         select.value = currentVal;
       } else {
         select.value = '';
       }
-      window.WealthTransactionDefaults?.restoreImportSelection(select, 'toss_wts_realized', accounts);
+      window.WealthTransactionDefaults?.restoreImportSelection(select, workflow, accounts);
+    }
+
+    function populateWtsAccounts() {
+      populateTossWtsDestinationAccounts('wtsDestinationAccount', 'toss_wts_realized', account => account.id ?? '');
     }
 
     let currentPreviewData = null;
@@ -551,25 +555,7 @@
     }
 
     function populateTossWtsIncomeAccounts() {
-      const dashboard = getDashboard();
-      const select = document.getElementById('wtsIncomeDestinationAccount');
-      if (!select) return;
-      const current = select.value;
-      const accounts = ((dashboard && dashboard.accounts) || []).filter(account => {
-        const broker = String(account.broker || '').trim().toLowerCase();
-        return broker.includes('토스') || broker.includes('toss');
-      });
-      select.innerHTML = '<option value="">토스증권 계좌를 선택하세요</option>' + accounts.map(account => {
-        const label = maskAccountDisplayLabel(account.account_name || account.name || '계좌');
-        const owner = account.owner ? ` (${account.owner})` : '';
-        return `<option value="${html(String(account.id || ''))}">${html(account.broker || '토스증권')} - ${html(label)}${html(owner)}</option>`;
-      }).join('');
-      if (current && accounts.some(account => String(account.id) === current)) {
-        select.value = current;
-      } else {
-        select.value = '';
-      }
-      window.WealthTransactionDefaults?.restoreImportSelection(select, 'toss_wts_income', accounts);
+      populateTossWtsDestinationAccounts('wtsIncomeDestinationAccount', 'toss_wts_income', account => account.id || '');
     }
 
     function updateTossWtsIncomeMeta(data = null) {
