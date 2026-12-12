@@ -45,18 +45,25 @@
       }
     }
 
+    function renderStockTypeOptions(select, isIpo) {
+      window.WealthSelectOptionsView.replace(select, [
+        { value: 'general', label: '일반주식', defaultSelected: !isIpo },
+        { value: 'ipo', label: '공모주', defaultSelected: isIpo },
+      ]);
+    }
+
     function renderFeedImportOptions(body, { resolvePreference, isImported, rowName, onStockType, onFeeInput }) {
       body.querySelectorAll('.wts-import-type-cell').forEach(cell => {
         const index = Number(cell.dataset.index);
         const pref = resolvePreference(index);
         const disabled = isImported(index) ? ' disabled' : '';
         const name = rowName(index);
-        cell.innerHTML = `<select class="broker-stock-type-select toss-wts-select" data-index="${index}" aria-label="${html(name)} 유형"${disabled}>` +
-          `<option value="general"${pref.stock_type === 'ipo' ? '' : ' selected'}>일반주식</option>` +
-          `<option value="ipo"${pref.stock_type === 'ipo' ? ' selected' : ''}>공모주</option></select>` +
+        cell.innerHTML = `<select class="broker-stock-type-select toss-wts-select" data-index="${index}" aria-label="${html(name)} 유형"${disabled}></select>` +
           `<label class="broker-ipo-fee-wrap"${pref.stock_type === 'ipo' ? '' : ' hidden'}>공모청약비 ` +
           `<input class="broker-ipo-fee-input toss-wts-input" type="number" min="0" step="1" data-index="${index}" aria-label="${html(name)} 공모청약비" value="${html(String(pref.ipo_subscription_fee_krw ?? 2000))}"${disabled}>원</label>`;
-        cell.querySelector('select').addEventListener('change', event => {
+        const select = cell.querySelector('select');
+        renderStockTypeOptions(select, pref.stock_type === 'ipo');
+        select.addEventListener('change', event => {
           onStockType(index, event.target.value);
           cell.querySelector('label').hidden = event.target.value !== 'ipo';
         });
@@ -426,8 +433,6 @@
           `<div class="broker-import-item-controls">` +
             `<label style="font-size:12px;">유형: ` +
               `<select class="modal-broker-stock-type toss-wts-select" data-feed-index="${feedIndex}" data-item-index="${itemIndex}" style="padding:2px 6px;font-size:12px;">` +
-                `<option value="general" ${isIpo ? '' : 'selected'}>일반주식</option>` +
-                `<option value="ipo" ${isIpo ? 'selected' : ''}>공모주</option>` +
               `</select>` +
             `</label>` +
             `<label class="modal-broker-fee-wrap" data-item-index="${itemIndex}" style="font-size:12px;${isIpo ? 'display:inline-flex;align-items:center;gap:4px;' : 'display:none;'}">공모청약비: ` +
@@ -448,7 +453,7 @@
       `</div>`;
     }
 
-    return Object.freeze({ renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, setRealizedDestinationEmptyMessage, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
+    return Object.freeze({ renderStockTypeOptions, renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, setRealizedDestinationEmptyMessage, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
   }
   window.WealthBrokerUI = Object.freeze({ create });
 })();

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function renderRows({ document, details, data, brokerImportPreviewRow, formatters, resolveRow }) {
+  function renderRows({ document, details, data, brokerImportPreviewRow, renderStockTypeOptions, formatters, resolveRow }) {
     const activeEl = document.activeElement;
     const activeFeedIndex = activeEl?.dataset?.feedIndex;
     const activeIsFee = activeEl?.classList?.contains('modal-broker-ipo-fee');
@@ -14,11 +14,14 @@
       return false;
     }
 
-    details.innerHTML = items.map(item => {
+    const rows = items.map(item => {
       const { feedIndex, preference } = resolveRow(item);
-      const row = window.WealthBrokerImportPreviewModel.prepareRow(item, feedIndex, preference, formatters);
-      return brokerImportPreviewRow(row);
-    }).join('');
+      return window.WealthBrokerImportPreviewModel.prepareRow(item, feedIndex, preference, formatters);
+    });
+    details.innerHTML = rows.map(brokerImportPreviewRow).join('');
+    details.querySelectorAll('.modal-broker-stock-type').forEach((select, index) => {
+      renderStockTypeOptions(select, rows[index].isIpo);
+    });
 
     if (activeFeedIndex != null && activeIsFee) {
       const newEl = details.querySelector(`.modal-broker-ipo-fee[data-feed-index="${activeFeedIndex}"]`);
