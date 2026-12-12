@@ -70,15 +70,10 @@
     }
 
     function updateOwnerSelectOptions(members) {
-      const owners = ['모두', ...members];
+      const options = ['모두', ...members].map(owner => ({ value: owner, label: owner }));
       document.querySelectorAll('select[name="owner"]').forEach(select => {
         const previous = select.value;
-        select.replaceChildren(...owners.map(owner => {
-          const option = document.createElement('option');
-          option.value = owner;
-          option.textContent = owner;
-          return option;
-        }));
+        window.WealthSelectOptionsView.replace(select, options);
         if ([...select.options].some(option => option.value === previous)) {
           select.value = previous;
         }

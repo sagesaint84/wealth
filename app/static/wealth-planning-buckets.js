@@ -277,8 +277,14 @@
       const { state } = data;
       const buckets=draftBuckets(), holder=document.getElementById('wealthAccountAssignments');
       const previous=new Map([...holder.querySelectorAll('select')].map(s=>[s.dataset.id,s.value]));
-      holder.innerHTML=editorView.accounts.map(item=>`<label class="wealth-assignment"><span>${esc(item.broker || '')} · ${esc(item.name)}</span><select data-field="accounts" data-id="${esc(item.id)}"><option value="">미분류</option>${buckets.map(b=>`<option value="${esc(b.id)}">${esc(b.name || '이름 미입력')}</option>`).join('')}</select></label>`).join('') || window.WealthOperationFeedback.emptyHtml(document, '선택한 가족 범위에 분류할 증권 내역이 없습니다.', { tagName: 'p', className: 'wealth-help', markState: false });
-      holder.querySelectorAll('select').forEach(s=>{const value=previous.has(s.dataset.id)?previous.get(s.dataset.id):state.accounts[s.dataset.id]; if([...s.options].some(o=>o.value===value))s.value=value;});
+      holder.innerHTML=editorView.accounts.map(item=>`<label class="wealth-assignment"><span>${esc(item.broker || '')} · ${esc(item.name)}</span><select data-field="accounts" data-id="${esc(item.id)}"></select></label>`).join('') || window.WealthOperationFeedback.emptyHtml(document, '선택한 가족 범위에 분류할 증권 내역이 없습니다.', { tagName: 'p', className: 'wealth-help', markState: false });
+      const options = buckets.map(b => ({ value: b.id ?? '', label: b.name || '이름 미입력' }));
+      holder.querySelectorAll('select').forEach(select => {
+        window.WealthSelectOptionsView.replace(select, options, '미분류');
+        const id = select.dataset.id;
+        const value = previous.has(id) ? previous.get(id) : state.accounts[id];
+        if ([...select.options].some(option => option.value === value)) select.value = value;
+      });
     }
     function openAssignment(button) {
       const { state } = data;
@@ -289,7 +295,11 @@
       const key=button.dataset.assignHolding;
       const select=document.createElement('select'); select.className='wealth-holding-picker';
       select.setAttribute('aria-label',button.getAttribute('aria-label'));
-      select.innerHTML='<option value="__inherit__">계좌 기본값 사용</option><option value="">명시적 미분류</option>'+state.buckets.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+      window.WealthSelectOptionsView.replace(select, [
+        { value: '__inherit__', label: '계좌 기본값 사용' },
+        { value: '', label: '명시적 미분류' },
+        ...state.buckets.map(b => ({ value: b.id ?? '', label: b.name ?? '' })),
+      ]);
       select.value=Object.hasOwn(state.holdings,key)?state.holdings[key]:'__inherit__';
       button.replaceWith(select); select.focus();
       select.addEventListener('keydown',e=>{if(e.key==='Escape')renderBucketSummary();});
