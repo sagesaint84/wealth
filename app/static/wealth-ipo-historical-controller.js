@@ -18,27 +18,13 @@
       if (openButton) openButton.disabled = busy || isRefreshInFlight();
       if (fileInput) fileInput.disabled = busy;
 
-      if (previewButton) {
-        previewButton.disabled = busy;
-        if (busy) {
-          previewButton.setAttribute('aria-busy', 'true');
-          previewButton.textContent = phase === 'preview' ? '조회 중…' : '미리보기';
-        } else {
-          previewButton.removeAttribute('aria-busy');
-          previewButton.textContent = '미리보기';
-        }
-      }
-
-      if (commitButton) {
-        commitButton.disabled = busy || !historicalImportCanCommit;
-        if (busy && phase === 'commit') {
-          commitButton.setAttribute('aria-busy', 'true');
-          commitButton.textContent = '반영 중…';
-        } else {
-          commitButton.removeAttribute('aria-busy');
-          commitButton.textContent = '확인 후 반영';
-        }
-      }
+      const committing = busy && phase === 'commit';
+      const previewLabel = busy && phase === 'preview' ? '조회 중…' : '미리보기';
+      window.WealthOperationFeedback.setButtonPending(previewButton, busy, previewLabel, { ariaBusy: busy });
+      window.WealthOperationFeedback.setButtonPending(
+        commitButton, busy || !historicalImportCanCommit,
+        committing ? '반영 중…' : '확인 후 반영', { ariaBusy: committing },
+      );
     }
 
     function openHistoricalImportDialog() {

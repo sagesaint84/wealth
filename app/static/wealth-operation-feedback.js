@@ -89,8 +89,11 @@
     }
   }
 
-  function setButtonPending(button, pending, label) {
-    button.disabled = pending;
+  function setButtonPending(button, disabled, label, { ariaBusy } = {}) {
+    if (!button) return;
+    button.disabled = disabled;
+    if (ariaBusy === true) button.setAttribute('aria-busy', 'true');
+    if (ariaBusy === false) button.removeAttribute('aria-busy');
     if (label !== undefined) button.textContent = label;
   }
 
