@@ -235,7 +235,7 @@ sandbox.fetchTossWtsRealizedFeed().then(() => process.stdout.write(JSON.stringif
     def test_confirmation_wording_describes_runtime_not_live_authentication(self) -> None:
         html = INDEX_HTML.read_text(encoding="utf-8")
         js = FEATURE_JS.read_text(encoding="utf-8")
-        self.assertIn("WTS 런타임 확인</button>", html)
+        self.assertNotIn("WTS 런타임 확인</button>", html)
         self.assertIn("런타임 확인 완료", js)
         self.assertIn("WTS 로컬 런타임이 확인되었습니다", js)
         self.assertNotIn("세션 확인 완료", js)

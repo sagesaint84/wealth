@@ -29,10 +29,12 @@
       fetchedAt: null,        // response.fetched_at
     };
 
+    const statusButtonIds = ['btnCheckTossWtsStatus', 'btnCheckTossWtsIncomeStatus'];
+    let statusCheckInFlight = false;
+
     const tossWtsScreenController = window.WealthBrokerRealizedScreenController.create({
       document, brokerUI, state: tossWtsState, prefix: 'tossWts', syncBrokerRowImportOptions,
-      loadingButtonIds: ['btnCheckTossWtsStatus', 'btnConfirmTossWtsSession',
-        'btnCheckTossWtsIncomeStatus', 'btnConfirmTossWtsIncomeSession', 'btnFetchTossWtsFeed'],
+      loadingButtonIds: [...statusButtonIds, 'btnFetchTossWtsFeed'],
       feedTable: {
         bodyId: 'tossWtsTableBody', checkboxClass: 'wts-row-cb', toss: true,
         emptyMessage: '선택한 기간에 조회된 실현손익 내역이 없습니다.',
@@ -116,84 +118,95 @@
       checkTossWtsFormStale();
     }
 
+    function showTossWtsCheckMessage(message, type) {
+      showTossWtsMessage(message, type);
+      showTossWtsIncomeMessage(message, type);
+    }
+
+    function setTossWtsStatusCheckLoading(loading) {
+      statusCheckInFlight = loading;
+      setTossWtsLoading(loading);
+      for (const id of statusButtonIds) {
+        window.WealthOperationFeedback.setButtonPending(
+          document.getElementById(id), loading, loading ? '상태 확인 중…' : '상태 확인',
+        );
+      }
+      window.WealthOperationFeedback.setButtonPending(document.getElementById('btnFetchTossWtsIncome'), loading);
+    }
+
     async function checkTossWtsStatus() {
-      if (tossWtsState.loading) return;
-      setTossWtsLoading(true);
-      brokerUI.renderBrokerState('toss', 'checking', '상태 확인 중');
+      if (tossWtsState.loading || tossWtsIncomeState.loading) return;
+      tossWtsState.confirmed = false;
+      tossWtsState.status = null;
+      setTossWtsStatusCheckLoading(true);
+      try {
+        brokerUI.renderBrokerState('toss', 'checking', '상태 확인 중');
+        showTossWtsCheckMessage('토스 WTS 연결과 런타임 상태를 확인하는 중입니다.', 'info');
+        if (await checkTossWtsAdapter()) await confirmTossWtsRuntime();
+      } finally {
+        setTossWtsStatusCheckLoading(false);
+      }
+    }
+
+    async function checkTossWtsAdapter() {
       try {
         const res = await fetch('/api/toss-wts/status');
         if (res.status === 403) {
           updateTossWtsStatusUI('권한 없음', 'error');
-          showTossWtsMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
+          showTossWtsCheckMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
           return;
         }
         if (!res.ok) {
           updateTossWtsStatusUI('연결 상태 확인 불가', 'error');
-          showTossWtsMessage('토스 WTS 연결 상태를 확인할 수 없습니다.', 'error');
+          showTossWtsCheckMessage('토스 WTS 연결 상태를 확인할 수 없습니다.', 'error');
           return;
         }
         const data = await res.json();
         tossWtsState.status = data;
-        if (data.adapter_ready) {
-          updateTossWtsStatusUI('준비 완료', 'ready');
-          showTossWtsMessage('토스 WTS 어댑터가 준비되었습니다. 조회를 위해 [WTS 런타임 확인]을 진행하세요.', 'info');
-        } else {
-          const errMap = {
-            NOT_CONFIGURED: 'WTS 비활성',
-            SESSION_MISSING: '세션 확인 필요',
-          };
-          const desc = errMap[data.error_code] || '연결 상태 확인 불가';
-          updateTossWtsStatusUI(desc, 'action_required');
-          showTossWtsMessage(`토스 WTS 상태: ${desc}`, 'error');
-        }
+        if (data?.adapter_ready === true) return true;
+        const errMap = {
+          NOT_CONFIGURED: 'WTS 비활성',
+          SESSION_MISSING: '세션 확인 필요',
+        };
+        const desc = errMap[data?.error_code] || '연결 상태 확인 불가';
+        updateTossWtsStatusUI(desc, 'action_required');
+        showTossWtsCheckMessage(`토스 WTS 상태: ${desc}`, 'error');
       } catch (err) {
         updateTossWtsStatusUI('연결 상태 확인 불가', 'error');
-        showTossWtsMessage('토스 WTS 상태 확인 중 네트워크 오류가 발생했습니다.', 'error');
-      } finally {
-        setTossWtsLoading(false);
+        showTossWtsCheckMessage('토스 WTS 상태 확인 중 네트워크 오류가 발생했습니다.', 'error');
       }
     }
 
-    async function confirmTossWtsSession() {
-      if (tossWtsState.loading) return;
-      setTossWtsLoading(true);
-      brokerUI.renderBrokerState('toss', 'checking', '상태 확인 중');
+    async function confirmTossWtsRuntime() {
       try {
         const res = await fetch('/api/toss-wts/feed/confirm', { method: 'POST' });
         if (res.status === 403) {
-          tossWtsState.confirmed = false;
           updateTossWtsStatusUI('권한 없음', 'error');
-          showTossWtsMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
+          showTossWtsCheckMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
           return;
         }
         if (res.status === 503) {
-          tossWtsState.confirmed = false;
           updateTossWtsStatusUI('연결 상태 확인 불가', 'error');
-          showTossWtsMessage('토스 WTS 연동 런타임을 사용할 수 없습니다.', 'error');
+          showTossWtsCheckMessage('토스 WTS 연동 런타임을 사용할 수 없습니다.', 'error');
           return;
         }
         if (!res.ok) {
-          tossWtsState.confirmed = false;
           updateTossWtsStatusUI('런타임 확인 필요', 'action_required');
-          showTossWtsMessage('WTS 런타임 확인에 실패했습니다.', 'error');
+          showTossWtsCheckMessage('WTS 런타임 확인에 실패했습니다.', 'error');
           return;
         }
         const data = await res.json();
-        if (data.confirmed) {
+        if (data?.confirmed === true) {
           tossWtsState.confirmed = true;
           updateTossWtsStatusUI('런타임 확인 완료', 'confirmed');
-          showTossWtsMessage('WTS 로컬 런타임이 확인되었습니다. 실현손익 및 배당·이자 조회가 가능합니다.', 'success');
+          showTossWtsCheckMessage('WTS 로컬 런타임이 확인되었습니다. 실현손익 및 배당·이자 조회가 가능합니다.', 'success');
         } else {
-          tossWtsState.confirmed = false;
           updateTossWtsStatusUI('런타임 확인 필요', 'action_required');
-          showTossWtsMessage('WTS 런타임 확인에 실패했습니다.', 'error');
+          showTossWtsCheckMessage('WTS 런타임 확인에 실패했습니다.', 'error');
         }
       } catch (err) {
-        tossWtsState.confirmed = false;
         updateTossWtsStatusUI('연결 상태 확인 불가', 'error');
-        showTossWtsMessage('WTS 런타임 확인 중 네트워크 오류가 발생했습니다.', 'error');
-      } finally {
-        setTossWtsLoading(false);
+        showTossWtsCheckMessage('WTS 런타임 확인 중 네트워크 오류가 발생했습니다.', 'error');
       }
     }
 
@@ -251,7 +264,7 @@
         }
         if (res.status === 409) {
           clearTossWtsFetchLoadingRow('WTS 런타임 확인이 필요합니다.');
-          showTossWtsMessage("WTS 런타임 확인이 필요합니다. 먼저 [WTS 런타임 확인] 버튼을 눌러주세요.", 'error');
+          showTossWtsMessage("WTS 런타임 확인이 필요합니다. 먼저 [상태 확인] 버튼을 눌러주세요.", 'error');
           updateTossWtsMetaUI();
           return;
         }
@@ -644,7 +657,7 @@
     }
 
     async function fetchTossWtsIncomeFeed() {
-      if (tossWtsIncomeState.loading) return;
+      if (statusCheckInFlight || tossWtsIncomeState.loading) return;
       const fromDate = document.getElementById('tossWtsIncomeFromDate')?.value?.trim();
       const toDate = document.getElementById('tossWtsIncomeToDate')?.value?.trim();
       if (!fromDate || !toDate || fromDate > toDate) {
@@ -665,7 +678,7 @@
         if (!response.ok) {
           const code = payload?.detail?.code || payload?.code || response.status;
           if (response.status === 409) {
-            showTossWtsIncomeMessage('WTS 런타임 확인이 필요합니다. 위의 [WTS 런타임 확인] 버튼을 먼저 눌러주세요.', 'error');
+            showTossWtsIncomeMessage('WTS 런타임 확인이 필요합니다. 위의 [상태 확인] 버튼을 먼저 눌러주세요.', 'error');
           } else if (response.status === 403) {
             showTossWtsIncomeMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
           } else {
@@ -822,7 +835,6 @@
 
     function initTossWtsIncomeUI() {
       document.getElementById('btnCheckTossWtsIncomeStatus')?.addEventListener('click', checkTossWtsStatus);
-      document.getElementById('btnConfirmTossWtsIncomeSession')?.addEventListener('click', confirmTossWtsSession);
       document.getElementById('btnFetchTossWtsIncome')?.addEventListener('click', fetchTossWtsIncomeFeed);
       const incomeSection = document.getElementById('tossWtsIncomeSection');
       if (incomeSection) {
@@ -851,8 +863,6 @@
       const fromInput = document.getElementById('tossWtsFromDate');
       const toInput = document.getElementById('tossWtsToDate');
       const basisSelect = document.getElementById('tossWtsBasisSelect');
-
-      document.getElementById('btnConfirmTossWtsSession')?.addEventListener('click', confirmTossWtsSession);
 
       // Import bar listeners
       tossWtsScreenController.bindSelectAll(
@@ -889,7 +899,7 @@
       checkTossWtsFormStale,
       updateTossWtsMetaUI,
       checkTossWtsStatus,
-      confirmTossWtsSession,
+      confirmTossWtsSession: checkTossWtsStatus,
       fetchTossWtsRealizedFeed,
       updateWtsSelectionUI,
       populateWtsAccounts,
