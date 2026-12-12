@@ -182,7 +182,7 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
     def test_preference_change_invalidates_preview_ticket(self) -> None:
         for owner in ("syncBrokerRowImportOptions", "renderBrokerImportPreviewDetails"):
             self.assertGreaterEqual(broker_function(FEATURE, owner).count("state.previewTicket = null"), 2)
-        self.assertIn("commitBtn.disabled = true", broker_function(FEATURE, "setModalRecalculating"))
+        self.assertIn("setButtonPending(commitBtn, true,", broker_function(FEATURE, "setModalRecalculating"))
 
     def test_all_provider_preview_and_import_routes_use_common_layer(self) -> None:
         route_functions = (
@@ -209,7 +209,7 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
         self.assertIn("function getBrokerContextByOverlayId(overlayId)", FEATURE)
         self.assertIn("function scheduleBrokerPreviewRefresh(overlayId)", FEATURE)
         self.assertIn("function setModalRecalculating(overlayId, isRecalculating)", FEATURE)
-        self.assertIn("commitBtn.textContent = '재계산 중...';", FEATURE)
+        self.assertIn("setButtonPending(commitBtn, true, '재계산 중...');", FEATURE)
 
         # Focus & cursor restoration after second-chance re-render
         self.assertIn("document.activeElement", PREVIEW_SCREEN)

@@ -357,8 +357,9 @@
       const includeDup = !!dupCheck?.checked;
       const eligibleCount = newCnt + (includeDup ? dupCnt : 0);
 
-      commitBtn.textContent = `${eligibleCount}건 가져오기 완료`;
-      brokerUI.setButtonDisabled('btnKisConfirmCommit', eligibleCount === 0 || !kisRealizedState.previewTicket || kisRealizedState.importing);
+      brokerUI.renderBrokerImportCommitButton(
+        'btnKisConfirmCommit', eligibleCount, kisRealizedState.previewTicket, kisRealizedState.importing,
+      );
     }
 
     function closeKisImportModal() {

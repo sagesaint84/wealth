@@ -436,13 +436,8 @@
       const includeDup = Boolean(dupCheckbox?.checked);
       const totalEligible = newCount + (includeDup ? dupCount : 0);
 
-      if (totalEligible > 0 && currentPreviewData?.preview_ticket && tossWtsState.previewTicket && !tossWtsState.importing) {
-        brokerUI.setButtonDisabled('btnWtsConfirmCommit', false);
-        commitBtn.textContent = `신규 ${totalEligible}건 Wealth에 추가`;
-      } else {
-        brokerUI.setButtonDisabled('btnWtsConfirmCommit', true);
-        commitBtn.textContent = totalEligible > 0 ? `신규 ${totalEligible}건 Wealth에 추가` : '신규 0건 Wealth에 추가';
-      }
+      const canCommit = totalEligible > 0 && currentPreviewData?.preview_ticket && tossWtsState.previewTicket && !tossWtsState.importing;
+      window.WealthOperationFeedback.setButtonPending(commitBtn, !canCommit, totalEligible > 0 ? `신규 ${totalEligible}건 Wealth에 추가` : '신규 0건 Wealth에 추가');
     }
 
     function closeWtsImportModal() {
@@ -461,7 +456,7 @@
       const selectedItems = shared.brokerRealizedFeedController.selectedImportItems(tossWtsState, brokerImportSelectedItem);
 
       const commitBtn = document.getElementById('btnWtsConfirmCommit');
-      if (commitBtn) commitBtn.disabled = true;
+      window.WealthOperationFeedback.setButtonPending(commitBtn, true);
 
       return shared.brokerRealizedFeedController.commitDirectImport({
         state: tossWtsState,
@@ -492,7 +487,7 @@
           }
         },
         recoverButton() {
-          if (commitBtn) commitBtn.disabled = false;
+          window.WealthOperationFeedback.setButtonPending(commitBtn, false);
         },
       });
     }
@@ -771,8 +766,7 @@
       const counts = tossWtsIncomeState.previewData?.counts || {};
       const includeDup = Boolean(document.getElementById('wtsIncomeIncludePossibleDuplicates')?.checked);
       const total = Number(counts.new || 0) + (includeDup ? Number(counts.possible_duplicate || 0) : 0);
-      brokerUI.setButtonDisabled('btnWtsIncomeConfirmCommit', tossWtsIncomeState.importing || !tossWtsIncomeState.previewTicket || total <= 0);
-      button.textContent = `${total}건 가져오기`;
+      window.WealthOperationFeedback.setButtonPending(button, tossWtsIncomeState.importing || !tossWtsIncomeState.previewTicket || total <= 0, `${total}건 가져오기`);
     }
 
     function closeTossWtsIncomeImportModal() {
