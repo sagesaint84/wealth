@@ -10,13 +10,17 @@ LAYOUT_CSS = ROOT / "app" / "static" / "wealth-layout.css"
 
 
 def test_toss_wts_realized_destination_dropdown_only_lists_toss_accounts() -> None:
-    block = broker_function(FEATURE, "populateWtsAccounts")
+    block = broker_function(FEATURE, "populateTossWtsDestinationAccounts")
+    realized = broker_function(FEATURE, "populateWtsAccounts")
+    income = broker_function(FEATURE, "populateTossWtsIncomeAccounts")
 
     assert ".filter(account => {" in block
     assert "broker.includes('토스') || broker.includes('toss')" in block
     assert "토스증권 계좌를 선택하세요" in block
     assert "accounts.length === 1" not in block
-    assert "restoreImportSelection(select, 'toss_wts_realized', accounts)" in block
+    assert "restoreImportSelection(select, workflow, accounts)" in block
+    assert "populateTossWtsDestinationAccounts('wtsDestinationAccount', 'toss_wts_realized'," in realized
+    assert "populateTossWtsDestinationAccounts('wtsIncomeDestinationAccount', 'toss_wts_income'," in income
     assert "accounts.some" in block
 
 

@@ -310,10 +310,11 @@
 
     function populateBrokerSourceAccountSelect(select, accounts, fallbackLabel) {
       const current = select.value;
-      select.innerHTML = '<option value="">원본 계좌 선택...</option>';
-      accounts.forEach(account => {
-        appendSelectOption(select, account.source_account_key, account.source_account_label || fallbackLabel);
-      });
+      const entries = accounts.map(account => ({
+        value: account.source_account_key,
+        label: account.source_account_label || fallbackLabel,
+      }));
+      window.WealthSelectOptionsView.replace(select, entries, '원본 계좌 선택...');
       select.disabled = accounts.length === 0;
       if (current && Array.from(select.options).some(option => option.value === current)) {
         select.value = current;
@@ -333,14 +334,14 @@
       select, accounts, mappedAccount, maskAccountDisplayLabel, { defaultBroker = 'Wealth' } = {},
     ) {
       const current = select.value;
-      select.innerHTML = '<option value="">귀속 계좌 선택...</option>';
       const preferred = typeof mappedAccount === 'function' ? mappedAccount() : mappedAccount;
-      accounts.forEach(account => {
+      const entries = accounts.map(account => {
         const id = String(account.id || '');
         const name = maskAccountDisplayLabel(account.account_name || account.name || `계좌 ${id}`);
         const owner = account.owner ? ` (${account.owner})` : '';
-        appendSelectOption(select, id, `[${account.broker || defaultBroker}] ${name}${owner}`);
+        return { value: id, label: `[${account.broker || defaultBroker}] ${name}${owner}` };
       });
+      window.WealthSelectOptionsView.replace(select, entries, '귀속 계좌 선택...');
       setRealizedDestinationEmptyMessage(select);
       const hasOption = value => Array.from(select.options).some(option => option.value === value);
       if (current && hasOption(current)) {
@@ -353,10 +354,7 @@
     }
 
     function appendSelectOption(select, value, label) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      select.appendChild(option);
+      window.WealthSelectOptionsView.insertBefore(select, { value, label }, null);
     }
 
     function renderSelectAllState(id, checked, disabled) {

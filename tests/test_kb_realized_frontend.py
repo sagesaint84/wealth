@@ -81,7 +81,7 @@ class KbRealizedFrontendTests(unittest.TestCase):
         # Default destination select option must be empty placeholder
         self.assertIn('<select id="kbDestinationAccount" class="toss-wts-select" aria-label="귀속할 Wealth 계좌"><option value="">계좌 선택...</option></select>', HTML)
         populate = broker_function(UI, "populateBrokerDestinationAccountSelect")
-        self.assertIn('<option value="">귀속 계좌 선택...</option>', populate)
+        self.assertIn("WealthSelectOptionsView.replace(select, entries, '귀속 계좌 선택...')", populate)
         self.assertIn("if (current && hasOption(current))", populate)
         self.assertIn("else if (preferred && hasOption(String(preferred)))", populate)
         self.assertNotIn("selectedIndex", populate)
