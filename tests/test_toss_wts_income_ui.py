@@ -70,17 +70,14 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         for value in (
             'id="tossWtsIncomeStatusText"',
             'id="btnCheckTossWtsIncomeStatus"',
-            'id="btnConfirmTossWtsIncomeSession"',
         ):
             self.assertIn(value, HTML)
         self.assertIn(
             "document.getElementById('btnCheckTossWtsIncomeStatus')?.addEventListener('click', checkTossWtsStatus);",
             JS,
         )
-        self.assertIn(
-            "document.getElementById('btnConfirmTossWtsIncomeSession')?.addEventListener('click', confirmTossWtsSession);",
-            JS,
-        )
+        self.assertNotIn('id="btnConfirmTossWtsIncomeSession"', HTML)
+        self.assertNotIn("btnConfirmTossWtsIncomeSession", JS)
         self.assertIn("'tossWtsStatusText', 'tossWtsIncomeStatusText'", JS)
 
     def test_javascript_uses_signed_preview_commit_api_flow(self):

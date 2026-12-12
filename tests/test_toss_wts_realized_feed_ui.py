@@ -75,11 +75,11 @@ class TossWtsRealizedFeedUiStaticTests(unittest.TestCase):
         self.assertIn('aria-label="WTS 읽기 전용 주의사항"', HTML)
 
     def test_explicit_action_buttons_and_controls(self):
-        """Check status, session confirm, and fetch buttons exist with date & basis inputs."""
+        """Check unified status and fetch buttons exist with date & basis inputs."""
         self.assertIn('id="btnCheckTossWtsStatus"', HTML)
         self.assertIn(">상태 확인</button>", HTML)
-        self.assertIn('id="btnConfirmTossWtsSession"', HTML)
-        self.assertIn(">WTS 런타임 확인</button>", HTML)
+        self.assertNotIn('id="btnConfirmTossWtsSession"', HTML)
+        self.assertNotIn(">WTS 런타임 확인</button>", HTML)
         self.assertIn('id="btnFetchTossWtsFeed"', HTML)
         self.assertIn(">WTS 조회</button>", HTML)
 
@@ -173,7 +173,7 @@ class TossWtsRealizedFeedUiStaticTests(unittest.TestCase):
         """Validate exact required Korean UI strings in JS logic."""
         self.assertIn("선택한 기간에 조회된 실현손익 내역이 없습니다.", JS)
         self.assertIn("이 사용자에게는 토스 WTS 조회 권한이 없습니다.", JS)
-        self.assertIn("WTS 런타임 확인이 필요합니다. 먼저 [WTS 런타임 확인] 버튼을 눌러주세요.", JS)
+        self.assertIn("WTS 런타임 확인이 필요합니다. 먼저 [상태 확인] 버튼을 눌러주세요.", JS)
         self.assertIn("토스 WTS 연동 런타임을 사용할 수 없습니다.", JS)
 
     def test_service_worker_api_caching_isolation(self):
@@ -202,12 +202,12 @@ class TossWtsRealizedFeedUiStaticTests(unittest.TestCase):
     def test_status_ui_privacy_guarantees(self):
         """Status UI strings must be high-level and safe; no internal paths or env vars."""
         # Check safe status labels are present
-        for safe_label in ("준비 완료", "WTS 비활성", "세션 확인 필요", "연결 상태 확인 불가", "권한 없음"):
+        for safe_label in ("런타임 확인 완료", "WTS 비활성", "세션 확인 필요", "연결 상태 확인 불가", "권한 없음"):
             self.assertIn(safe_label, JS)
 
         # Ensure no exposure of paths or env vars in status UI
         status_fn_start = JS.index("async function checkTossWtsStatus()")
-        status_fn_end = JS.index("async function confirmTossWtsSession()", status_fn_start)
+        status_fn_end = JS.index("async function fetchTossWtsRealizedFeed()", status_fn_start)
         status_code = JS[status_fn_start:status_fn_end]
 
         self.assertNotIn("WEALTH_TOSS", status_code)
