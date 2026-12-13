@@ -5,6 +5,7 @@
     const {
       bindMonthNavigation,
       beginIncomeRead,
+      bindIncomeImport,
       captureIncomeRecordScroll,
       clearIncomeRecords,
       fetchHistoricalFxRate,
@@ -796,33 +797,14 @@
       });
 
       // 실현손익 파일 가져오기 폼 이벤트
-      const pnlImportForm = document.getElementById("pnlImportForm");
-      if (pnlImportForm) {
-        pnlImportForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const fileInput = document.getElementById("pnlImportFileInput");
-          if (!fileInput || !fileInput.files.length) {
-            app.toast("가져올 엑셀 또는 CSV 파일을 선택하세요.", true);
-            return;
-          }
-          const formData = new FormData();
-          formData.append("file", fileInput.files[0]);
-
-          try {
-            const res = await app.api("/api/import-realized-pnl", {
-              method: "POST",
-              body: formData,
-            });
-            pnlImportForm.closest("dialog")?.close();
-            fileInput.value = "";
-            app.toast(res.message || "실현손익 내역을 성공적으로 가져왔습니다.");
-            await loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType);
-            await app.updateOverviewCardsAllTime(app.currentOwner);
-          } catch (err) {
-            app.toast(err.message || "실현손익 파일 처리 실패", true);
-          }
-        });
-      }
+      bindIncomeImport({
+        formId: "pnlImportForm",
+        inputId: "pnlImportFileInput",
+        endpoint: "/api/import-realized-pnl",
+        successMessage: "실현손익 내역을 성공적으로 가져왔습니다.",
+        errorMessage: "실현손익 파일 처리 실패",
+        reload: () => loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType),
+      });
     }
 
     function bindPnlYearSelect() {
