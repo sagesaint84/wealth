@@ -5,6 +5,7 @@
     const {
       bindMonthNavigation,
       beginIncomeRead,
+      bindIncomeImport,
       captureIncomeRecordScroll,
       clearIncomeRecords,
       fetchHistoricalFxRate,
@@ -725,33 +726,14 @@
     }
 
     function bindDividendImport() {
-      const divImportForm = document.getElementById("dividendImportForm");
-      if (divImportForm) {
-        divImportForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const fileInput = document.getElementById("divImportFileInput");
-          if (!fileInput || !fileInput.files.length) {
-            app.toast("가져올 엑셀 또는 CSV 파일을 선택하세요.", true);
-            return;
-          }
-          const formData = new FormData();
-          formData.append("file", fileInput.files[0]);
-
-          try {
-            const res = await app.api("/api/import-dividends", {
-              method: "POST",
-              body: formData,
-            });
-            divImportForm.closest("dialog")?.close();
-            fileInput.value = "";
-            app.toast(res.message || "배당금 내역을 성공적으로 가져왔습니다.");
-            await window.loadActualDividends(app.currentOwner);
-            await app.updateOverviewCardsAllTime(app.currentOwner);
-          } catch (err) {
-            app.toast(err.message || "배당 파일 처리 실패", true);
-          }
-        });
-      }
+      bindIncomeImport({
+        formId: "dividendImportForm",
+        inputId: "divImportFileInput",
+        endpoint: "/api/import-dividends",
+        successMessage: "배당금 내역을 성공적으로 가져왔습니다.",
+        errorMessage: "배당 파일 처리 실패",
+        reload: () => window.loadActualDividends(app.currentOwner),
+      });
     }
 
     function bindEstimatedTooltip() {
