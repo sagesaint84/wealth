@@ -6,6 +6,7 @@ class TimeseriesLabelLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
+        cls.observers = (root / "app/static/wealth-timeseries-aggregation-owner.js").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth-timeseries-label-layout.js").read_text(encoding="utf-8")
 
     def test_svg_x_labels_are_replaced_by_non_scaled_html_labels(self):
@@ -31,15 +32,20 @@ class TimeseriesLabelLayoutTests(unittest.TestCase):
         self.assertIn('year.textContent = `${bucket.year}년`', self.js)
 
     def test_labels_refresh_on_scroll_zoom_and_resize(self):
-        self.assertIn("viewport.addEventListener('scroll', queue", self.js)
-        self.assertIn("viewport.addEventListener('wheel'", self.js)
-        self.assertIn('new ResizeObserver(queue)', self.js)
-        self.assertIn('observer.observe(content)', self.js)
+        self.assertIn("window.WealthTimeseriesAxisObservers", self.js)
+        self.assertIn("observeShells(", self.js)
+        self.assertIn("installViewportWatcher(viewport, content, update", self.js)
+        self.assertIn("syncGeometry: true", self.js)
+        self.assertIn("wealth-timeseries-geometrychange", self.observers)
+        self.assertIn("viewport.addEventListener('scroll', queue", self.observers)
+        self.assertIn("viewport.addEventListener('wheel'", self.observers)
+        self.assertIn('new ResizeObserver(queue)', self.observers)
+        self.assertIn('observer.observe(content)', self.observers)
 
     def test_all_five_chart_kinds_are_captured(self):
         root = Path(__file__).resolve().parents[1]
         owner = (root / "app/static/wealth-timeseries-aggregation-owner.js").read_text(encoding="utf-8")
-        self.assertIn("aggregation.getForShell(shell)", self.js)
+        self.assertIn("aggregation.getForShell(shell)", owner)
         for marker in (
             "'stock'",
             "'networth'",

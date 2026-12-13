@@ -2,10 +2,10 @@
 (() => {
   'use strict';
 
-  const aggregation = window.WealthTimeseriesAggregationOwner;
-  if (!aggregation || window.WealthTimeseriesLabelLayout) return;
+  const observers = window.WealthTimeseriesAxisObservers;
+  if (!observers || window.WealthTimeseriesLabelLayout) return;
 
-  const installed = new WeakSet();
+  const { observeShells, installViewportWatcher } = observers;
   const STYLE_ID = 'wealthTimeseriesLabelLayoutStyles';
   const VIEWBOX_WIDTH = 1000;
   const PLOT_LEFT = 20;
@@ -173,50 +173,10 @@
       }
     };
 
-    let frame = 0;
-    const queue = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    // setScale emits only after both width and anchored scrollLeft are final.
-    // Refresh synchronously so Chrome never paints pre-zoom label positions.
-    viewport.addEventListener('wealth-timeseries-geometrychange', () => {
-      cancelAnimationFrame(frame);
-      update();
-    });
-    viewport.addEventListener('scroll', queue, { passive: true });
-    viewport.addEventListener('wheel', () => requestAnimationFrame(queue), { passive: true });
-    window.addEventListener('resize', queue, { passive: true });
-    if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(queue);
-      observer.observe(viewport);
-      observer.observe(content);
-    }
-    requestAnimationFrame(() => requestAnimationFrame(queue));
-  }
-
-  function installShell(shell) {
-    if (!shell || installed.has(shell)) return;
-    const kind = shell.dataset.unifiedKind;
-    const aggregated = aggregation.getForShell(shell);
-    if (!kind || !aggregated) return;
-    installed.add(shell);
-    renderLabels(shell, aggregated);
-  }
-
-  function scan() {
-    document.querySelectorAll('.wealth-unified-chart-shell[data-unified-kind]').forEach(installShell);
+    installViewportWatcher(viewport, content, update, { syncGeometry: true });
   }
 
   injectStyles();
-
-  const observer = new MutationObserver(scan);
-  const start = () => {
-    observer.observe(document.body, { childList: true, subtree: true });
-    scan();
-  };
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start, { once: true });
-
+  const scan = observeShells(renderLabels);
   window.WealthTimeseriesLabelLayout = { scan };
 })();

@@ -60,3 +60,62 @@
 
   window.WealthTimeseriesAggregationOwner = Object.freeze({ getLatest, bindShell, getForShell });
 })();
+
+// Ship the axis observers alongside their prerequisite so either axis can load independently.
+(() => {
+  'use strict';
+  const aggregation = window.WealthTimeseriesAggregationOwner;
+  if (!aggregation || window.WealthTimeseriesAxisObservers) return;
+
+  function installViewportWatcher(viewport, content, update, { syncGeometry = false } = {}) {
+    let frame = 0;
+    const queue = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    if (syncGeometry) {
+      // setScale emits only after both width and anchored scrollLeft are final.
+      // Refresh synchronously so Chrome never paints pre-zoom label positions.
+      viewport.addEventListener('wealth-timeseries-geometrychange', () => {
+        cancelAnimationFrame(frame);
+        update();
+      });
+    }
+    viewport.addEventListener('scroll', queue, { passive: true });
+    viewport.addEventListener('wheel', () => requestAnimationFrame(queue), { passive: true });
+    window.addEventListener('resize', queue, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(queue);
+      observer.observe(viewport);
+      observer.observe(content);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(queue));
+  }
+
+  function observeShells(install) {
+    const installed = new WeakSet();
+    function installShell(shell) {
+      if (!shell || installed.has(shell)) return;
+      const kind = shell.dataset.unifiedKind;
+      const aggregated = aggregation.getForShell(shell);
+      if (!kind || !aggregated) return;
+      installed.add(shell);
+      install(shell, aggregated, kind);
+    }
+
+    function scan() {
+      document.querySelectorAll('.wealth-unified-chart-shell[data-unified-kind]').forEach(installShell);
+    }
+
+    const observer = new MutationObserver(scan);
+    const start = () => {
+      observer.observe(document.body, { childList: true, subtree: true });
+      scan();
+    };
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start, { once: true });
+    return scan;
+  }
+
+  window.WealthTimeseriesAxisObservers = Object.freeze({ observeShells, installViewportWatcher });
+})();
