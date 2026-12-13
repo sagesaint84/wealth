@@ -11,6 +11,7 @@
       fetchHistoricalFxRate,
       getIncomeDetailSortOrder,
       isCurrentIncomeRead,
+      prepareRecordControls,
       readIncomeRecordFields,
       resolveIncomeRecordStock,
       sortIncomeDetailRows,
@@ -417,24 +418,10 @@
       form.dataset.recordId = record ? record.id : "";
       app.$("#dividendDialogTitle") && (app.$("#dividendDialogTitle").textContent = record ? "실제 배당금 수정" : "실제 배당금 추가");
 
-      // ACCOUNTS 섹션의 등록된 계좌 목록 드롭다운 및 데이터리스트 채우기
-      const accounts = app.dashboard?.accounts || [];
-      const acctSel = app.$("#dividendAccountSelect");
-      if (acctSel) {
-        window.WealthSelectOptionsView.renderRecordAccounts(acctSel, accounts);
-
-        const matchedAcct = accounts.find(a => record?.account_id && a.id === record.account_id)
-          || accounts.find(a => record?.destination_account_id && a.id === record.destination_account_id)
-          || accounts.find(a => record?.broker && a.broker === record.broker && record?.account_name && a.name === record.account_name);
-        acctSel.value = matchedAcct ? matchedAcct.id : "";
-      }
-
-      const acctDatalist = app.$("#divAccountDatalist");
-      if (acctDatalist) window.WealthSelectOptionsView.renderAccountNames(acctDatalist, accounts);
-
-      app.populateStockDatalists();
-      app.attachStockAutoFill("dividendRecordForm", updateDivFormFields);
-      app.setupAutoAdvancingDateInput("#divSplitDateWrap");
+      prepareRecordControls(record, {
+        selectSelector: "#dividendAccountSelect", datalistSelector: "#divAccountDatalist",
+        formId: "dividendRecordForm", dateSelector: "#divSplitDateWrap", updateFields: updateDivFormFields,
+      });
 
       const today = new Date().toISOString().slice(0, 10);
       const targetDate = record ? record.date : today;
