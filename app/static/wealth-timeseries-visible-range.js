@@ -13,19 +13,7 @@
 
   const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
-  function trim(value) {
-    const digits = Math.abs(value) >= 100 ? 0 : (Math.abs(value) >= 10 ? 1 : 2);
-    return Number(value.toFixed(digits)).toLocaleString('ko-KR');
-  }
-
-  function compactWon(value) {
-    const amount = Number(value) || 0;
-    const abs = Math.abs(amount);
-    if (abs >= 1e12) return `₩${trim(amount / 1e12)}조`;
-    if (abs >= 1e8) return `₩${trim(amount / 1e8)}억`;
-    if (abs >= 1e4) return `₩${trim(amount / 1e4)}만`;
-    return `₩${Math.round(amount).toLocaleString('ko-KR')}`;
-  }
+  const { compactWon } = window.WealthFormat;
 
   function paddedRange(values, includeZero = false) {
     const source = values.map(finite).filter(Number.isFinite);
