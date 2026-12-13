@@ -67,6 +67,27 @@
   const aggregation = window.WealthTimeseriesAggregationOwner;
   if (!aggregation || window.WealthTimeseriesAxisObservers) return;
 
+  const VIEWBOX_WIDTH = 1000;
+  const PLOT_LEFT = 20;
+  const PLOT_RIGHT = 980;
+
+  function bucketCenterPx(contentWidth, index, count) {
+    const x = PLOT_LEFT + ((PLOT_RIGHT - PLOT_LEFT) * (index + 0.5)) / Math.max(1, count);
+    return contentWidth * x / VIEWBOX_WIDTH;
+  }
+
+  function boundsForWidth(viewport, count, contentWidth) {
+    if (!count) return { start: 0, end: -1 };
+    const startPx = viewport.scrollLeft;
+    const endPx = startPx + Math.max(viewport.clientWidth, 1);
+    const slotPx = contentWidth * (PLOT_RIGHT - PLOT_LEFT) / VIEWBOX_WIDTH / Math.max(1, count);
+    let start = 0;
+    let end = count - 1;
+    while (start < count - 1 && bucketCenterPx(contentWidth, start, count) + slotPx / 2 < startPx) start += 1;
+    while (end > start && bucketCenterPx(contentWidth, end, count) - slotPx / 2 > endPx) end -= 1;
+    return { start, end };
+  }
+
   function installViewportWatcher(viewport, content, update, { syncGeometry = false } = {}) {
     let frame = 0;
     const queue = () => {
@@ -117,5 +138,5 @@
     return scan;
   }
 
-  window.WealthTimeseriesAxisObservers = Object.freeze({ observeShells, installViewportWatcher });
+  window.WealthTimeseriesAxisObservers = Object.freeze({ observeShells, installViewportWatcher, bucketCenterPx, boundsForWidth });
 })();
