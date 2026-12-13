@@ -243,17 +243,13 @@
     }
 
     function renderStatus(id, text, stateClass) {
-      const element = document.getElementById(id);
-      if (!element) return;
-      if (stateClass !== undefined) element.className = `toss-wts-status-text ${stateClass}`.trim();
-      element.textContent = text;
+      window.WealthOperationFeedback.renderMessage(document.getElementById(id), text, {
+        className: stateClass === undefined ? undefined : `toss-wts-status-text ${stateClass}`.trim(),
+      });
     }
 
     function hideBrokerMessage(id) {
-      const element = document.getElementById(id);
-      if (!element) return;
-      element.style.display = 'none';
-      element.textContent = '';
+      window.WealthOperationFeedback.renderMessage(document.getElementById(id), '', { display: 'none' });
     }
 
     function brokerPreviewDestinationText(destination, maskAccountDisplayLabel) {
@@ -403,13 +399,13 @@
     }
 
     function showBrokerMessage(id, message, type) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-      el.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
-      el.className = `toss-wts-message ${type}`;
-      el.textContent = message;
-      el.style.display = 'block';
+      const isError = type === 'error';
+      window.WealthOperationFeedback.renderMessage(document.getElementById(id), message, {
+        role: isError ? 'alert' : 'status',
+        live: isError ? 'assertive' : 'polite',
+        className: `toss-wts-message ${type}`,
+        display: 'block',
+      });
     }
 
     function brokerTableEmptyRow(colspan, message) {

@@ -110,7 +110,7 @@
       const records=filterHistoryPeriod(allRecords,range);
       const plot = document.getElementById('wealthHistoryPlot');
       const details = document.getElementById('wealthHistoryDetails');
-      document.getElementById('wealthHistoryStatus').textContent = records.length ? '' : '아직 기록이 없습니다. 자산 정보를 확인한 뒤 ‘기록’을 누르세요. 과거 값을 추정하지 않습니다.';
+      window.WealthOperationFeedback.renderMessage(document.getElementById('wealthHistoryStatus'), records.length ? '' : '아직 기록이 없습니다. 자산 정보를 확인한 뒤 ‘기록’을 누르세요. 과거 값을 추정하지 않습니다.');
       if(!records.length) { plot.replaceChildren(); renderHistoryDetails(details, records, allRecords); return; }
       const values=records.map(r=>Number(r.net_worth)||0);
       const lo=Math.min(...values), hi=Math.max(...values), span=hi-lo || Math.max(Math.abs(hi)*0.05,1);
@@ -201,7 +201,7 @@
     }
 
     function showError(message) {
-      document.getElementById('wealthHistoryStatus').textContent = message;
+      window.WealthOperationFeedback.renderMessage(document.getElementById('wealthHistoryStatus'), message);
     }
 
     function reset() {

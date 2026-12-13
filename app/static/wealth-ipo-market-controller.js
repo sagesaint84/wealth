@@ -47,7 +47,10 @@
         } catch (err) {
           if (revision !== marketSnapshotRevision) return;
           console.error('Failed to load IPO data:', err);
-          wrapper.innerHTML = '<p class="empty-text" style="padding:24px;text-align:center;">공모주 데이터를 불러오는 중 오류가 발생했습니다.</p>';
+          const notice = document.createElement('p');
+          notice.setAttribute('style', 'padding:24px;text-align:center;');
+          window.WealthOperationFeedback.renderMessage(notice, '공모주 데이터를 불러오는 중 오류가 발생했습니다.', { className: 'empty-text' });
+          wrapper.replaceChildren(notice);
         }
       })().finally(() => { ipoLoadPending = null; });
       return ipoLoadPending;
@@ -62,13 +65,12 @@
       }
       if (!message) {
         message = document.createElement('p');
-        message.className = 'empty-text ipo-refresh-error';
-        message.dataset.ui = 'alert';
-        message.setAttribute('role', 'alert');
-        message.textContent = text;
+        window.WealthOperationFeedback.renderMessage(message, text, {
+          className: 'empty-text ipo-refresh-error', ui: 'alert', role: 'alert',
+        });
         wrapper.prepend(message);
       } else if (message.textContent !== text) {
-        message.textContent = text;
+        window.WealthOperationFeedback.renderMessage(message, text);
       }
     }
 

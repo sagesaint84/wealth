@@ -15,7 +15,7 @@
 
     const chartWrap = $('#dividendBarChartWrap');
     if (chartWrap && !window.WealthUnifiedTimeseries?.renderDividend) {
-      chartWrap.textContent = '배당 차트를 불러오는 중…';
+      window.WealthOperationFeedback.renderMessage(chartWrap, '배당 차트를 불러오는 중…');
     }
   }
 

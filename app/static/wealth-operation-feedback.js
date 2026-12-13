@@ -97,6 +97,17 @@
     if (label !== undefined) button.textContent = label;
   }
 
+  function renderMessage(element, message, { role, live, className, display, ui } = {}) {
+    if (!element) return;
+    if (role !== undefined) element.setAttribute('role', role);
+    if (live !== undefined) element.setAttribute('aria-live', live);
+    if (className !== undefined) element.className = className;
+    if (ui !== undefined) element.dataset.ui = ui;
+    if (display === 'none') element.style.display = display;
+    element.textContent = message;
+    if (display !== undefined && display !== 'none') element.style.display = display;
+  }
+
   function createEmpty(document, message, {
     fullWidth = false, markState = true, padding, paragraphStyle, align,
     tagName = "div", className = "empty", inlineStyle = "",
@@ -146,7 +157,7 @@
   }
 
   window.WealthOperationFeedback = Object.freeze({
-    createSaveGuard, create, renderEmpty, emptyHtml, setButtonPending,
+    createSaveGuard, create, renderMessage, renderEmpty, emptyHtml, setButtonPending,
     finishFormSave, reportFormSaveError, requestJson, saveJsonForm, confirmAndDelete,
   });
 })();
