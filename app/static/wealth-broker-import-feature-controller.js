@@ -205,6 +205,7 @@
           const selectedIndices = state ? Array.from(state.selectedIndices || []).sort((a, b) => a - b) : [];
           return {
             data, brokerImportPreviewRow: brokerUI.brokerImportPreviewRow,
+            renderStockTypeOptions: brokerUI.renderStockTypeOptions,
             formatters: { brokerImportNameSizeClass, brokerImportPnlPresentation },
             resolveRow(item) {
               const choice = item.wealth_import;
