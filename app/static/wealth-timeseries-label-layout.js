@@ -5,7 +5,7 @@
   const observers = window.WealthTimeseriesAxisObservers;
   if (!observers || window.WealthTimeseriesLabelLayout) return;
 
-  const { observeShells, installViewportWatcher } = observers;
+  const { observeShells, installViewportWatcher, bucketCenterPx, boundsForWidth } = observers;
   const STYLE_ID = 'wealthTimeseriesLabelLayoutStyles';
   const VIEWBOX_WIDTH = 1000;
   const PLOT_LEFT = 20;
@@ -74,22 +74,9 @@
     return Math.max(content.getBoundingClientRect().width, viewport.clientWidth, 1);
   }
 
-  function bucketCenterPx(width, index, count) {
-    const x = PLOT_LEFT + ((PLOT_RIGHT - PLOT_LEFT) * (index + 0.5)) / Math.max(1, count);
-    return width * x / VIEWBOX_WIDTH;
-  }
-
   function visibleBounds(viewport, content, count) {
     if (!count) return { start: 0, end: -1 };
-    const width = contentWidth(content, viewport);
-    const slot = width * (PLOT_RIGHT - PLOT_LEFT) / VIEWBOX_WIDTH / Math.max(1, count);
-    const left = viewport.scrollLeft;
-    const right = left + Math.max(viewport.clientWidth, 1);
-    let start = 0;
-    let end = count - 1;
-    while (start < count - 1 && bucketCenterPx(width, start, count) + slot / 2 < left) start += 1;
-    while (end > start && bucketCenterPx(width, end, count) - slot / 2 > right) end -= 1;
-    return { start, end };
+    return boundsForWidth(viewport, count, contentWidth(content, viewport));
   }
 
   function minimumSpacing(mode) {

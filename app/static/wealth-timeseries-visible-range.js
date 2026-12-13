@@ -5,7 +5,7 @@
   const observers = window.WealthTimeseriesAxisObservers;
   if (!observers || window.WealthTimeseriesVisibleRange) return;
 
-  const { observeShells, installViewportWatcher } = observers;
+  const { observeShells, installViewportWatcher, bucketCenterPx, boundsForWidth } = observers;
   const STYLE_ID = 'wealthTimeseriesVisibleRangeStyles';
   const VIEWBOX_WIDTH = 1000;
   const PLOT_LEFT = 20;
@@ -93,22 +93,9 @@
     document.head.appendChild(style);
   }
 
-  function bucketCenterPx(contentWidth, index, count) {
-    const x = PLOT_LEFT + ((PLOT_RIGHT - PLOT_LEFT) * (index + 0.5)) / Math.max(1, count);
-    return contentWidth * x / VIEWBOX_WIDTH;
-  }
-
   function visibleBounds(viewport, count) {
     if (!count) return { start: 0, end: -1 };
-    const contentWidth = Math.max(viewport.scrollWidth, viewport.clientWidth, 1);
-    const startPx = viewport.scrollLeft;
-    const endPx = startPx + Math.max(viewport.clientWidth, 1);
-    const slotPx = contentWidth * (PLOT_RIGHT - PLOT_LEFT) / VIEWBOX_WIDTH / Math.max(1, count);
-    let start = 0;
-    let end = count - 1;
-    while (start < count - 1 && bucketCenterPx(contentWidth, start, count) + slotPx / 2 < startPx) start += 1;
-    while (end > start && bucketCenterPx(contentWidth, end, count) - slotPx / 2 > endPx) end -= 1;
-    return { start, end };
+    return boundsForWidth(viewport, count, Math.max(viewport.scrollWidth, viewport.clientWidth, 1));
   }
 
   function thinXAxisLabels(shell, viewport, count, mode, bounds) {
