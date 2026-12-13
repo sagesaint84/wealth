@@ -5,9 +5,9 @@ from copy import deepcopy
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any
 
+from app.services.ipo.market_date import current_market_date
 from app.services import portfolio
 from app.services.broker_registry import normalize_broker, get_display_name
 from app.services.pnl_records import read_pnl_records_readonly
@@ -50,17 +50,6 @@ def derive_lead_manager_filters(lead_managers: object) -> list[dict[str, Any]]:
         key = broker_id or f"raw:{name}"
         filters.setdefault(key, {"key": key, "display_name": name, "broker_id": broker_id})
     return list(filters.values())
-
-
-def current_market_date() -> date:
-    """Korean securities-market date; injected explicitly by tests."""
-    try:
-        market_timezone = ZoneInfo("Asia/Seoul")
-    except ZoneInfoNotFoundError:
-        # Some Windows test runtimes omit the IANA database. Korea has no DST,
-        # so this preserves the market-date contract without using OS local time.
-        market_timezone = timezone(timedelta(hours=9), name="Asia/Seoul")
-    return datetime.now(market_timezone).date()
 
 
 def _date(value: object) -> date | None:

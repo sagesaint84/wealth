@@ -16,14 +16,14 @@ import re
 import secrets
 import threading
 from copy import deepcopy
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from openpyxl import load_workbook
 
+from app.services.ipo.market_date import current_market_date as _current_kst_date
 from app.services.ipo.identity import generate_ipo_id, is_spac_ipo, normalize_company_name
 from app.services.ipo.store import _STORE_LOCK, _read_market_store_unlocked, _write_market_store_unlocked
 
@@ -117,14 +117,6 @@ def _market_digest(market: dict[str, Any]) -> str:
 
 def _safe_filename(filename: str | None) -> str:
     return Path(str(filename or "official-export")).name[:180]
-
-
-def _current_kst_date() -> date:
-    try:
-        tz = ZoneInfo("Asia/Seoul")
-    except ZoneInfoNotFoundError:
-        tz = timezone(timedelta(hours=9), name="Asia/Seoul")
-    return datetime.now(tz).date()
 
 
 def _mapping_for_headers(headers: list[str]) -> dict[str, int]:
