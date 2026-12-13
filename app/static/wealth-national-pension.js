@@ -8,7 +8,7 @@
   let state = null, item = null, generation = 0, serial = 0, busy = false, dirty = false;
   const root = () => document.getElementById('npAnalysisPanel');
   const fieldset = () => document.getElementById('npAnalysisFields');
-  const notice = message => { document.getElementById('npAnalysisNotice').textContent = message; };
+  const notice = message => window.WealthOperationFeedback.renderMessage(document.getElementById('npAnalysisNotice'), message);
   const moneyText = value => value == null ? '미확인' : `₩${Number(value).toLocaleString('ko-KR', {maximumFractionDigits:2})}`;
   const element = (tag, text, className) => { const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node; };
   function field(parent, key, labelText, type, value, options = null) {

@@ -36,7 +36,7 @@
       editForm.elements.memo.value=record?.memo || '';
       const updateNetWorth=()=>{const a=editForm.elements.assets.value, d=editForm.elements.debt.value; editForm.elements.net_worth.value=(a!=='' && d!=='') ? Number(a)-Number(d) : '';};
       editForm.elements.assets.oninput=updateNetWorth; editForm.elements.debt.oninput=updateNetWorth;
-      formStatus.textContent='';document.getElementById('wealthOpenExistingHistory').hidden=true;
+      window.WealthOperationFeedback.renderMessage(formStatus, '');document.getElementById('wealthOpenExistingHistory').hidden=true;
       if(!historyDialog.open)historyDialog.showModal();
     }
     function closeHistory(){if(historyBusy)return;historyDialog.close();editingRecord=null;}
@@ -54,17 +54,17 @@
       if(!owner || !state || !editingRecord || historyBusy)return;
       const record=editingRecord,date=editForm.elements.date.value;
       const duplicate=state.history.find(r=>r.owner===record.owner && r.date===date && (record.adding || r.date!==record.date));
-      if(duplicate){formStatus.textContent='해당 날짜의 기록이 이미 있습니다. 기존 기록을 수정하시겠습니까?';document.getElementById('wealthOpenExistingHistory').hidden=false;return;}
+      if(duplicate){window.WealthOperationFeedback.renderMessage(formStatus, '해당 날짜의 기록이 이미 있습니다. 기존 기록을 수정하시겠습니까?');document.getElementById('wealthOpenExistingHistory').hidden=false;return;}
       const assets=Number(editForm.elements.assets.value),debt=Number(editForm.elements.debt.value);
-      if(!Number.isFinite(assets)||assets<0||!Number.isFinite(debt)||debt<0){formStatus.textContent='총자산과 총부채를 입력하세요.';return;}
+      if(!Number.isFinite(assets)||assets<0||!Number.isFinite(debt)||debt<0){window.WealthOperationFeedback.renderMessage(formStatus, '총자산과 총부채를 입력하세요.');return;}
       const payload={revision:record.revision,owner:record.owner,date:record.adding?date:record.date,new_date:date,memo:editForm.elements.memo.value,confirm:true,net_worth:assets-debt,assets,debt,total_assets_krw:assets,total_debt_krw:debt,net_worth_krw:assets-debt};
       historyBusy=true;editForm.inert=true;
       try {
         const next = await request(record.adding?'/snapshot-manual':'/snapshot-edit', payload, owner);
         if (!publish(next, owner)) return;
-        historyBusy=false;closeHistory();showHistoryDate(date);editStatus.textContent=record.adding?'과거 기록을 추가했습니다.':'기록을 수정했습니다.';
+        historyBusy=false;closeHistory();showHistoryDate(date);window.WealthOperationFeedback.renderMessage(editStatus, record.adding?'과거 기록을 추가했습니다.':'기록을 수정했습니다.');
       } catch(error) {
-        if (session.isCurrent(owner)) formStatus.textContent=error.message;
+        if (session.isCurrent(owner)) window.WealthOperationFeedback.renderMessage(formStatus, error.message);
       } finally {
         if (session.isCurrent(owner)) { historyBusy=false;editForm.inert=false; }
       }
@@ -216,8 +216,8 @@
       editForm.inert = false;
       closeHistory();
       editForm.reset();
-      formStatus.textContent = '';
-      editStatus.textContent = '';
+      window.WealthOperationFeedback.renderMessage(formStatus, '');
+      window.WealthOperationFeedback.renderMessage(editStatus, '');
       document.getElementById('wealthHistoryScope').textContent = '';
     }
 

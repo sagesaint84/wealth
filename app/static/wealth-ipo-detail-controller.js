@@ -41,13 +41,14 @@
       const epoch = ++detailEpoch;
       const identity = source.getIdentity();
       ipoDetailDialog.dataset.ipo = id;
-      ipoDetailDialog.innerHTML = '<div class="ipo-shared-detail"><div class="dialog-head"><h2 id="ipoSharedDetailTitle">공모주 자세히</h2><button type="button" class="button secondary" data-reload-ipo>다시 불러오기</button><button type="button" class="button secondary" data-close-ipo>닫기</button></div><div role="status">불러오는 중…</div><div data-ipo-detail-content></div></div>';
+      ipoDetailDialog.innerHTML = '<div class="ipo-shared-detail"><div class="dialog-head"><h2 id="ipoSharedDetailTitle">공모주 자세히</h2><button type="button" class="button secondary" data-reload-ipo>다시 불러오기</button><button type="button" class="button secondary" data-close-ipo>닫기</button></div><div role="status"></div><div data-ipo-detail-content></div></div>';
+      const status = ipoDetailDialog.querySelector('[role=status]');
+      window.WealthOperationFeedback.renderMessage(status, '불러오는 중…');
       ipoDetailDialog.querySelector('[data-close-ipo]').onclick = closeDetailDialog;
       ipoDetailDialog.querySelector('[data-reload-ipo]').onclick = () => {
         if (window.confirm('입력값을 버리고 최신 상태를 다시 불러올까요?')) void openIpoDetail(id);
       };
       if (!ipoDetailDialog.open) ipoDetailDialog.showModal();
-      const status = ipoDetailDialog.querySelector('[role=status]');
       try {
         const [marketResponse, appResponse] = await Promise.all([
           fetch('/api/ipo/market'),
@@ -76,9 +77,9 @@
         attachCheckboxListeners(content);
         const { hydrateApplicantAccountControl } = dependencies;
         await Promise.all([...content.querySelectorAll('.ipo-applicant-account')].map(hydrateApplicantAccountControl));
-        status.textContent = '';
+        window.WealthOperationFeedback.renderMessage(status, '');
       } catch (error) {
-        if (epoch === detailEpoch) status.textContent = error.message;
+        if (epoch === detailEpoch) window.WealthOperationFeedback.renderMessage(status, error.message);
       }
     }
 

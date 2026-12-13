@@ -2,6 +2,7 @@
   'use strict';
 
   function create({ invest, syncStatus, data, request, publish, session, load, esc, won }) {
+    const { renderMessage } = window.WealthOperationFeedback;
     const BUCKET_PRESETS = [
       ['코어','장기 핵심 자산'], ['성장','성장 중심 자산'], ['배당','배당과 현금흐름 자산'],
       ['섹터','산업군 중심 자산'], ['테마','테마 중심 자산'], ['전술','전술적 운용 자산'],
@@ -30,7 +31,7 @@
     let inlineBucketColor = null, inlineBucketSaving = false;
     let editorView = null, editorRevision = null, dirty = false;
     const draftNotice=document.createElement('p');draftNotice.className='wealth-help';draftNotice.setAttribute('role','status');syncStatus.after(draftNotice);
-    function markDirty() { dirty=true;draftNotice.textContent=`전략 버킷에 미저장 변경이 있습니다 · 편집 범위: ${editorView?.owner || '모두'}. 투자 → 전략 버킷에서 저장하거나 다시 불러오세요.`; }
+    function markDirty() { dirty=true;renderMessage(draftNotice, `전략 버킷에 미저장 변경이 있습니다 · 편집 범위: ${editorView?.owner || '모두'}. 투자 → 전략 버킷에서 저장하거나 다시 불러오세요.`); }
     const bucketPanel = document.createElement('article');
     bucketPanel.id = 'bucketPanel';
     bucketPanel.className = 'wealth-bucket-panel wealth-composition';
@@ -88,12 +89,12 @@
       const owner = session.capture();
       const status=document.getElementById('wealthBucketStatus'),bucket=state?.buckets.find(b=>b.id===id);
       if (!owner) return;
-      if(dirty||inlineBucketSaving){status.textContent='저장하지 않은 버킷 설정 또는 저장 중인 작업이 있습니다. 먼저 완료해 주세요.';return;}
+      if(dirty||inlineBucketSaving){renderMessage(status, '저장하지 않은 버킷 설정 또는 저장 중인 작업이 있습니다. 먼저 완료해 주세요.');return;}
       if(!bucket)return;
       targetDraft={id,revision:state.revision,owner};
       targetDialog.querySelector('h3').textContent=`${bucket.name} 목표 비중 편집`;
       targetDialog.querySelector('#wealthBucketTargetCurrent').textContent=`현재 목표 ${Number(bucket.target).toFixed(1)}%`;
-      targetDialog.querySelector('input').value=bucket.target;targetDialog.querySelector('[role=status]').textContent='';
+      targetDialog.querySelector('input').value=bucket.target;renderMessage(targetDialog.querySelector('[role=status]'), '');
       targetDialog.showModal();
     }
     targetDialog.querySelector('form').addEventListener('submit',async e=>{
@@ -102,10 +103,10 @@
       const owner = targetDraft?.owner;
       if(!owner || !session.isCurrent(owner) || !state || targetSaving)return;
       const notice=targetDialog.querySelector('[role=status]'),input=targetDialog.querySelector('input'),value=Number(input.value);
-      if(!input.value.trim()||!Number.isFinite(value)||value<0||value>100||Math.abs(value*10-Math.round(value*10))>1e-7){notice.textContent='0~100%를 0.1% 단위로 입력하세요.';return;}
-      if(dirty||inlineBucketSaving||state.revision!==targetDraft.revision){notice.textContent='설정이 변경되었습니다. 취소 후 최신 설정을 다시 확인해 주세요.';return;}
+      if(!input.value.trim()||!Number.isFinite(value)||value<0||value>100||Math.abs(value*10-Math.round(value*10))>1e-7){renderMessage(notice, '0~100%를 0.1% 단위로 입력하세요.');return;}
+      if(dirty||inlineBucketSaving||state.revision!==targetDraft.revision){renderMessage(notice, '설정이 변경되었습니다. 취소 후 최신 설정을 다시 확인해 주세요.');return;}
       const buckets=state.buckets.map(b=>({...b,...(b.id===targetDraft.id?{target:value}:{})}));
-      if(buckets.reduce((sum,b)=>sum+Number(b.target),0)>100.000001){notice.textContent='목표 비중 합계는 100% 이하여야 합니다.';return;}
+      if(buckets.reduce((sum,b)=>sum+Number(b.target),0)>100.000001){renderMessage(notice, '목표 비중 합계는 100% 이하여야 합니다.');return;}
       targetSaving=true;inlineBucketSaving=true;targetDialog.querySelector('form').inert=true;
       try{
         const next = await request('/buckets',{revision:targetDraft.revision,buckets,accounts:{...state.accounts},holdings:{...state.holdings}}, owner);
@@ -113,7 +114,7 @@
         renderEditor();renderBucketSummary();targetDialog.close();
       }catch(error){
         if (!session.isCurrent(owner)) return;
-        notice.textContent=error.message+' 입력값은 보존했습니다. 최신 설정을 확인한 뒤 다시 시도하세요.';
+        renderMessage(notice, error.message+' 입력값은 보존했습니다. 최신 설정을 확인한 뒤 다시 시도하세요.');
         try {
           const next = await request('', undefined, owner);
           if (publish(next, owner)) { if(!dirty)renderEditor();renderBucketSummary(); }
@@ -136,7 +137,7 @@
       const owner = session.capture();
       if (!owner) return;
       const blocked='저장하지 않은 버킷 설정이 있습니다. 먼저 저장하거나 다시 불러와 주세요.';
-      if(dirty){status.textContent=blocked;return;}
+      if(dirty){renderMessage(status, blocked);return;}
       if(inlineBucketSaving||!state?.buckets.some(b=>b.id===id))return;
       let persistedColor=bucketColor(id);
       const clearPreview=()=>{if(session.isCurrent(owner)){inlineBucketColor=null;renderBucketSummary();}};
@@ -159,7 +160,7 @@
             const next = await request('/buckets',payload,owner);
             if (!publish(next, owner)) return;
             inlineBucketColor=null;renderEditor();renderBucketSummary();persistedColor=bucketColor(id);
-            status.textContent='버킷 색상을 저장했습니다. 분류와 실제 잔고는 변경하지 않았습니다.';
+            renderMessage(status, '버킷 색상을 저장했습니다. 분류와 실제 잔고는 변경하지 않았습니다.');
           } catch(error) {
             if (!session.isCurrent(owner)) return;
             inlineBucketColor=null;
@@ -169,9 +170,9 @@
               if(!dirty)renderEditor();renderBucketSummary();persistedColor=bucketColor(id);
             } catch(refreshError) {
               if (!session.isCurrent(owner)) return;
-              status.textContent=error.message+' 최신 설정을 불러오지 못했습니다: '+refreshError.message;throw new Error(status.textContent);
+              renderMessage(status, error.message+' 최신 설정을 불러오지 못했습니다: '+refreshError.message);throw new Error(status.textContent);
             }
-            status.textContent=error.message;throw error;
+            renderMessage(status, error.message);throw error;
           } finally {
             if (session.isCurrent(owner)) { inlineBucketSaving=false;form.inert=false;summaryEl.inert=false; }
           }
@@ -183,7 +184,7 @@
       if(!state || !portfolioView) return;
       let result;
       try { result=window.WealthPlanningModel.bucketAllocationComparison(state,portfolioView); }
-      catch(error) { document.getElementById('wealthBucketSummary').textContent=error.message; return; }
+      catch(error) { renderMessage(document.getElementById('wealthBucketSummary'), error.message); return; }
       const {buckets,current,target,total,targetTotal,targetConfigured}=result;
       const emptyAllocation = (heading, hint) => window.WealthOperationFeedback.emptyHtml(document, '', {
         className: 'wealth-bucket-empty',
@@ -246,7 +247,7 @@
     }
     function renderDraftTargetStatus() {
       const validation=draftTargetValidation(),status=document.getElementById('wealthBucketTargetStatus');
-      status.textContent=validation.message;
+      renderMessage(status, validation.message);
       status.classList.toggle('invalid',!validation.valid);
       return validation;
     }
@@ -255,7 +256,7 @@
       const buckets=draftBuckets();
       if(buckets.length>=30) return;
       if(name && buckets.some(bucket=>bucket.name.trim()===name)) {
-        document.getElementById('wealthBucketStatus').textContent=`‘${name}’ 버킷이 이미 있습니다.`;
+        renderMessage(document.getElementById('wealthBucketStatus'), `‘${name}’ 버킷이 이미 있습니다.`);
         return;
       }
       markDirty();
@@ -266,8 +267,8 @@
       const { state, portfolioView } = data;
       if(!state || !portfolioView) return;
       editorView = portfolioView; editorRevision = state.revision;
-      draftNotice.textContent='';
-      document.getElementById('wealthBucketStatus').textContent='';
+      renderMessage(draftNotice, '');
+      renderMessage(document.getElementById('wealthBucketStatus'), '');
       document.getElementById('wealthAccountAssignments').replaceChildren();
       const rows=document.getElementById('wealthBucketRows'); rows.replaceChildren(...state.buckets.map(bucketRow));
       renderPresetButtons();renderDraftTargetStatus();renderAssignments();
@@ -289,7 +290,7 @@
     function openAssignment(button) {
       const { state } = data;
       const status=document.getElementById('wealthBucketStatus');
-      if(dirty){status.textContent='저장하지 않은 버킷 설정이 있습니다. 먼저 저장하거나 다시 불러와 주세요.';return;}
+      if(dirty){renderMessage(status, '저장하지 않은 버킷 설정이 있습니다. 먼저 저장하거나 다시 불러와 주세요.');return;}
       const owner = session.capture();
       if (!owner || !state) return;
       const key=button.dataset.assignHolding;
@@ -306,16 +307,16 @@
       select.addEventListener('change',async()=>{
         if (!session.isCurrent(owner) || !data.state) return;
         const { state } = data;
-        if(dirty){status.textContent='저장하지 않은 버킷 설정이 있습니다. 먼저 저장하거나 다시 불러와 주세요.';renderBucketSummary();return;}
+        if(dirty){renderMessage(status, '저장하지 않은 버킷 설정이 있습니다. 먼저 저장하거나 다시 불러와 주세요.');renderBucketSummary();return;}
         select.disabled=true;
         const value=select.value, payload={revision:state.revision,assignment_type:'holding',target_id:key,mode:value==='__inherit__'?'inherit':value===''?'unclassified':'bucket'};
         if(payload.mode==='bucket')payload.bucket_id=value;
         try {
           const next = await request('/bucket-assignment',payload,owner);
           if (!publish(next, owner)) return;
-          renderBucketSummary();if(!dirty)renderEditor();status.textContent='종목 분류를 저장했습니다.';
+          renderBucketSummary();if(!dirty)renderEditor();renderMessage(status, '종목 분류를 저장했습니다.');
         } catch(error) {
-          if (session.isCurrent(owner)) { status.textContent=error.message;renderBucketSummary(); }
+          if (session.isCurrent(owner)) { renderMessage(status, error.message);renderBucketSummary(); }
         }
       });
     }
@@ -331,7 +332,7 @@
       if(!owner || !state || !editorView || inlineBucketSaving)return;
       const button=e.submitter; button.disabled=true;
       const targetValidation=renderDraftTargetStatus();
-      if(!targetValidation.valid){document.getElementById('wealthBucketStatus').textContent=targetValidation.message;button.disabled=false;return;}
+      if(!targetValidation.valid){renderMessage(document.getElementById('wealthBucketStatus'), targetValidation.message);button.disabled=false;return;}
       const buckets=draftBuckets(), ids=new Set(buckets.map(b=>b.id));
       const payload={revision:editorRevision,buckets,accounts:{...state.accounts},holdings:{...state.holdings}};
       for(const field of ['accounts','holdings']) for(const key of Object.keys(payload[field])) if(payload[field][key] && !ids.has(payload[field][key])) delete payload[field][key];
@@ -339,7 +340,7 @@
       try {
         const next = await request('/buckets',payload,owner);
         if (!publish(next, owner)) return;
-        dirty=false;renderBucketSummary();renderEditor();document.getElementById('wealthBucketStatus').textContent='분류를 저장했습니다. 실제 잔고와 거래는 변경하지 않았습니다.';
+        dirty=false;renderBucketSummary();renderEditor();renderMessage(document.getElementById('wealthBucketStatus'), '분류를 저장했습니다. 실제 잔고와 거래는 변경하지 않았습니다.');
       } catch(error) {
         if (session.isCurrent(owner)) showError(error.message);
       } finally {
@@ -348,7 +349,7 @@
     });
 
     function showError(message) {
-      document.getElementById('wealthBucketStatus').textContent = message;
+      renderMessage(document.getElementById('wealthBucketStatus'), message);
     }
 
     function onPortfolio(previousOwner) {
@@ -372,7 +373,7 @@
       targetDialog.querySelector('form').inert = false;
       targetDialog.querySelector('h3').textContent = '목표 비중 편집';
       targetDialog.querySelector('#wealthBucketTargetCurrent').textContent = '';
-      targetDialog.querySelector('[role=status]').textContent = '';
+      renderMessage(targetDialog.querySelector('[role=status]'), '');
       const form = document.getElementById('wealthBucketForm');
       form.inert = false;
       form.querySelector('[type=submit]').disabled = false;
@@ -380,7 +381,7 @@
         document.getElementById(id).replaceChildren();
       }
       document.getElementById('wealthBucketSummary').inert = false;
-      draftNotice.textContent = '';
+      renderMessage(draftNotice, '');
       showError('');
     }
 
