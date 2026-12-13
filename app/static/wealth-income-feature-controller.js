@@ -56,6 +56,27 @@
       });
     }
 
+    function prepareRecordControls(record, { selectSelector, datalistSelector, formId, dateSelector, updateFields }) {
+      // ACCOUNTS 섹션의 등록된 계좌 목록 드롭다운 및 데이터리스트 채우기
+      const accounts = app.dashboard?.accounts || [];
+      const acctSel = app.$(selectSelector);
+      if (acctSel) {
+        window.WealthSelectOptionsView.renderRecordAccounts(acctSel, accounts);
+
+        const matchedAcct = accounts.find(a => record?.account_id && a.id === record.account_id)
+          || accounts.find(a => record?.destination_account_id && a.id === record.destination_account_id)
+          || accounts.find(a => record?.broker && a.broker === record.broker && record?.account_name && a.name === record.account_name);
+        acctSel.value = matchedAcct ? matchedAcct.id : "";
+      }
+
+      const acctDatalist = app.$(datalistSelector);
+      if (acctDatalist) window.WealthSelectOptionsView.renderAccountNames(acctDatalist, accounts);
+
+      app.populateStockDatalists();
+      app.attachStockAutoFill(formId, updateFields);
+      app.setupAutoAdvancingDateInput(dateSelector);
+    }
+
     function bindAccountSelect(accountSelector, formSelector) {
       app.$(accountSelector)?.addEventListener("change", (e) => {
         const sel = e.target;
@@ -216,6 +237,7 @@
     }
 
     const shared = {
+      prepareRecordControls,
       bindIncomeImport,
       bindMonthNavigation,
       beginIncomeRead,

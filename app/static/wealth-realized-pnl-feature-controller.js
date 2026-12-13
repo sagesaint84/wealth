@@ -11,6 +11,7 @@
       fetchHistoricalFxRate,
       getIncomeDetailSortOrder,
       isCurrentIncomeRead,
+      prepareRecordControls,
       readIncomeRecordFields,
       resolveIncomeRecordStock,
       sortIncomeDetailRows,
@@ -447,24 +448,10 @@
       }
       togglePnlAssetTypeFields();
 
-      // ACCOUNTS 섹션의 등록된 계좌 목록 드롭다운 및 데이터리스트 채우기
-      const accounts = app.dashboard?.accounts || [];
-      const acctSel = app.$("#pnlAccountSelect");
-      if (acctSel) {
-        window.WealthSelectOptionsView.renderRecordAccounts(acctSel, accounts);
-
-        const matchedAcct = accounts.find(a => record?.account_id && a.id === record.account_id)
-          || accounts.find(a => record?.destination_account_id && a.id === record.destination_account_id)
-          || accounts.find(a => record?.broker && a.broker === record.broker && record?.account_name && a.name === record.account_name);
-        acctSel.value = matchedAcct ? matchedAcct.id : "";
-      }
-
-      const acctDatalist = app.$("#pnlAccountDatalist");
-      if (acctDatalist) window.WealthSelectOptionsView.renderAccountNames(acctDatalist, accounts);
-
-      app.populateStockDatalists();
-      app.attachStockAutoFill("pnlRecordForm", updatePnlFormFields);
-      app.setupAutoAdvancingDateInput("#pnlSplitDateWrap");
+      prepareRecordControls(record, {
+        selectSelector: "#pnlAccountSelect", datalistSelector: "#pnlAccountDatalist",
+        formId: "pnlRecordForm", dateSelector: "#pnlSplitDateWrap", updateFields: updatePnlFormFields,
+      });
 
       const today = new Date().toISOString().slice(0, 10);
       let targetDate = record ? record.date : today;
