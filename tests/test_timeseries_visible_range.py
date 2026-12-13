@@ -6,6 +6,7 @@ class TimeseriesVisibleRangeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
+        cls.observers = (root / "app/static/wealth-timeseries-aggregation-owner.js").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth-timeseries-visible-range.js").read_text(encoding="utf-8")
 
     def test_visible_window_drives_scale(self):
@@ -33,14 +34,18 @@ class TimeseriesVisibleRangeTests(unittest.TestCase):
         self.assertIn("label.style.visibility", self.js)
 
     def test_scroll_zoom_and_resize_recompute_visible_scale(self):
-        self.assertIn("viewport.addEventListener('scroll', queue", self.js)
-        self.assertIn("new ResizeObserver(queue)", self.js)
-        self.assertIn("observer.observe(content)", self.js)
+        self.assertIn("window.WealthTimeseriesAxisObservers", self.js)
+        self.assertIn("observeShells(", self.js)
+        self.assertIn("installViewportWatcher(viewport, content, update", self.js)
+        self.assertNotIn("syncGeometry: true", self.js)
+        self.assertIn("viewport.addEventListener('scroll', queue", self.observers)
+        self.assertIn("new ResizeObserver(queue)", self.observers)
+        self.assertIn("observer.observe(content)", self.observers)
 
     def test_all_five_chart_kinds_are_captured(self):
         root = Path(__file__).resolve().parents[1]
         owner = (root / "app/static/wealth-timeseries-aggregation-owner.js").read_text(encoding="utf-8")
-        self.assertIn("aggregation.getForShell(shell)", self.js)
+        self.assertIn("aggregation.getForShell(shell)", owner)
         for marker in (
             "'stock'",
             "'networth'",
