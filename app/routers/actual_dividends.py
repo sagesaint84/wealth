@@ -5,7 +5,9 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
+
+from app.routers.income_file_transfer import import_income_records, sample_workbook
 
 
 def create_actual_dividends_router(
@@ -99,22 +101,15 @@ def create_actual_dividends_router(
     @router.post("/api/import-dividends")
     async def import_dividends_endpoint(request: Request, file: UploadFile = File(...)) -> dict:
         """Import actual dividend records from Excel or CSV."""
-        if not file.filename:
-            raise HTTPException(status_code=400, detail="업로드할 파일을 선택하세요.")
-        username = get_current_username(request)
-        contents = await file.read()
-        full = get_dashboard(username=username)
-        fx_rate = full.get("fx_rates", {}).get("USD", 1385.0)
-        try:
-            records = import_dividend_file_data(contents, file.filename, fx_rate=fx_rate, username=username)
-            return {
-                "message": f"총 {len(records)}건의 배당금 내역을 가져왔습니다.",
-                "count": len(records),
-                "records": records,
-            }
-        except Exception as e:
-            log_exception("배당 파일 가져오기 실패")
-            raise HTTPException(status_code=400, detail=f"배당 파일 처리 실패: {e}")
+        return await import_income_records(
+            request, file,
+            get_current_username=get_current_username,
+            get_dashboard=get_dashboard,
+            import_records=import_dividend_file_data,
+            log_exception=log_exception,
+            record_label="배당금",
+            error_label="배당",
+        )
 
 
     @router.post("/api/actual-dividends/clear")
@@ -146,15 +141,6 @@ def create_actual_dividends_router(
     @router.get("/api/sample/dividends")
     async def download_sample_dividends():
         """Download sample Excel file for actual dividend tracking."""
-        p = get_root_dir() / "data" / "샘플_배당.xlsx"
-        if not p.exists():
-            p = get_root_dir() / "샘플_배당.xlsx"
-        if not p.exists():
-            raise HTTPException(status_code=404, detail="샘플_배당.xlsx 파일을 찾을 수 없습니다.")
-        return FileResponse(
-            path=str(p),
-            filename="샘플_배당.xlsx",
-            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
+        return sample_workbook(get_root_dir, "샘플_배당.xlsx")
 
     return router

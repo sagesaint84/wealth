@@ -12,7 +12,7 @@ from app.services.financial_json import (FinancialStorageError, financial_rmw,
     ensure_financial_json, read_financial_json, write_financial_json)
 from app.services.historical_fx import get_historical_fx_rate, lookup_historical_fx_strict
 from app.services.stock_master import resolve_stock_info
-from app.services.file_import_excel_reader import open_import_workbook
+from app.services.file_import_excel_reader import read_import_rows
 from app.services.record_input_values import (
     parse_number as _clean_num,
     optional_number as _optional_num,
@@ -23,8 +23,6 @@ from app.services.file_import_identity import (
     build_file_import_fingerprint,
     canonical_number,
     canonical_text,
-    map_import_columns,
-    read_csv_import_rows,
     retain_new_occurrences,
     strip_import_text as _clean_str,
 )
@@ -633,17 +631,9 @@ def _pnl_file_import_fingerprint(record: dict[str, Any]) -> str | None:
 
 @financial_rmw('realized_pnl_records.json')
 def import_pnl_file_data(content: bytes, filename: str, fx_rate: float = 1385.0, username: str | None = None) -> list[dict[str, Any]]:
-    if filename.lower().endswith(".xlsx"):
-        with open_import_workbook(content) as wb:
-
-            ws = wb.active
-            all_rows = list(ws.iter_rows(values_only=True))
-            if not all_rows:
-                return []
-
-            rows = map_import_columns(all_rows[0], (raw for raw in all_rows[1:] if any(raw)))
-    else:
-        rows = read_csv_import_rows(content)
+    rows = read_import_rows(content, filename)
+    if rows is None:
+        return []
 
     from app.services.stock_master import resolve_stock_info
 
