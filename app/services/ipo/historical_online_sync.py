@@ -8,15 +8,15 @@ mutates canonical data; commit is user-bound, digest-checked, and atomic.
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 import hashlib
 import json
 import re
 import secrets
 import threading
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.services.ipo.market_date import current_market_date as _current_kst_date
 from app.services.ipo.identity import generate_ipo_id, is_spac_ipo, normalize_company_name
 from app.services.ipo.krx_client import KrxClient
 from app.services.ipo.krx_authenticated_client import (
@@ -47,14 +47,6 @@ class HistoricalOnlineSyncError(RuntimeError):
 class HistoricalOnlineSyncAlreadyRunning(HistoricalOnlineSyncError):
     def __init__(self) -> None:
         super().__init__("HISTORICAL_SYNC_ALREADY_RUNNING", "과거 공모주 전체 조회가 이미 진행 중입니다.")
-
-
-def _current_kst_date() -> date:
-    try:
-        tz = ZoneInfo("Asia/Seoul")
-    except ZoneInfoNotFoundError:
-        tz = timezone(timedelta(hours=9), name="Asia/Seoul")
-    return datetime.now(tz).date()
 
 
 def _digest(value: object) -> str:

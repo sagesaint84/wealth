@@ -13,8 +13,8 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.services.ipo.market_date import current_market_date as get_current_kst_date
 from app.services.ipo.identity import find_matching_ipo, generate_ipo_id, is_spac_ipo, normalize_company_name
 from app.services.ipo.krx_client import KrxClient, KrxClientError
 from app.services.ipo.dart_client import (
@@ -89,15 +89,6 @@ class PreviewResult:
             "by_year": self.by_year,
             "totals": self.totals,
         }
-
-
-def get_current_kst_date() -> date:
-    """Return the current date in KST (UTC+9)."""
-    try:
-        kst = ZoneInfo("Asia/Seoul")
-    except ZoneInfoNotFoundError:
-        kst = timezone(timedelta(hours=9), name="Asia/Seoul")
-    return datetime.now(kst).date()
 
 
 def compute_market_digest(market_file: Path | None = None) -> str:
