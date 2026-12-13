@@ -1,5 +1,14 @@
 # Wealth Project State
 
+## 개발 상태 — PR #413 병합 시점
+
+- 확인한 main은 `748073fef5aa77955cb1f80bfac67928673ef90d`이다. 앱과 화면은 v2.1.25, 서비스 워커 캐시는 `wealth-cache-v2.1.25-release1`이다. 마지막 Git 버전 태그는 v2.1.19다.
+- [Docker 빌드 및 게시](https://github.com/sagesaint84/wealth/actions/runs/49111582931)가 성공했다. GHCR에서 `ghcr.io/sagesaint84/wealth:748073f`의 manifest digest `sha256:2def328753483225ba7f2b9031fa9bbc45c6f9e6dbb224ab3f9099c6c811db50`를 확인했다. 이 값은 해당 커밋 기준이다.
+- [운영 기록](README_OPERATIONS_ARCHIVE.md)의 마지막 확인 버전은 v2.1.9다. 이후 Oracle 반영은 사용자 확인 대기다.
+- #412·#413의 상태 메시지 공통화는 JS 구문과 변경 범위를 확인했다. 실제 화면의 오류 복원·미저장 입력 보존 및 금융 데이터 회귀는 확인 대기다. 미커밋 변경이 있는 `codex/timeseries-source-cache-owner`는 정리에서 제외했다.
+
+## 이전 개발 기록
+
 ## v2.1.25 개발 후보 — 릴리스 버전 정합성
 
 - 기준 main은 `0649a9fe4b0a4a443e35680092eb0d7c2382bb1d`다. 공모주 상장 상태·스팩 식별·종목 검색과 가계부 등록·수정·삭제 공통화가 병합됐다. [v2.1.25 변경 이력](../CHANGELOG.md#wealth-v2125--공모주-상태종목-검색-수정과-가계부-처리-공통화).
