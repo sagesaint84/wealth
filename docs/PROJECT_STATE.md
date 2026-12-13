@@ -1,10 +1,17 @@
 # Wealth Project State
 
-## 개발 상태 — PR #413 병합 시점
+## v2.1.25 개발 후보 — PR #420 병합 시점
+
+- 제품 코드 기준 main은 `acb95d7a96f4601cdc2f48aad6df871155351c24`다. 실현손익·배당은 입력 파서, 파일 업로드·샘플 응답, 폼 제출과 계좌 복원을 공유한다. IPO 과거자료와 화면은 같은 KST 기준일을 사용하고 시계열 축은 원화 축약 표시를 공유한다.
+- #415–#420에서 변경한 Python AST, JS 구문, 호출 관계와 diff를 확인했다. 브라우저·실제 업로드·금융 데이터 회귀는 실행하지 않았다.
+- 문서 작성 시점에 [#417 빌드](https://github.com/sagesaint84/wealth/actions/runs/49118476157)까지 확인했다. `ghcr.io/sagesaint84/wealth:8038ab0`의 manifest SHA256은 `91d63ae8d72169063cdc809489148e7898d1d7d3c0bd90b6c8f9e65061c39282`다. 이후 빌드는 [Actions](https://github.com/sagesaint84/wealth/actions/workflows/docker-publish.yml)에서 커밋별로 확인한다.
+- [2026-10-28 운영 감사](#2026-10-28-운영-감사-기록--당시-wealth-v219-상태)에서 사용자 확인을 받은 버전은 v2.1.9다. 현재 Oracle 운영 버전은 별도로 확인하지 않았다.
+
+## PR #413 병합 시점
 
 - 확인한 main은 `748073fef5aa77955cb1f80bfac67928673ef90d`이다. 앱과 화면은 v2.1.25, 서비스 워커 캐시는 `wealth-cache-v2.1.25-release1`이다. 마지막 Git 버전 태그는 v2.1.19다.
 - [Docker 빌드 및 게시](https://github.com/sagesaint84/wealth/actions/runs/49111582931)가 성공했다. GHCR에서 `ghcr.io/sagesaint84/wealth:748073f`의 manifest digest `sha256:2def328753483225ba7f2b9031fa9bbc45c6f9e6dbb224ab3f9099c6c811db50`를 확인했다. 이 값은 해당 커밋 기준이다.
-- [운영 기록](README_OPERATIONS_ARCHIVE.md)의 마지막 확인 버전은 v2.1.9다. 이후 Oracle 반영은 사용자 확인 대기다.
+- 이 빌드의 Oracle 반영 여부는 확인하지 않았다.
 - #412·#413의 상태 메시지 공통화는 JS 구문과 변경 범위를 확인했다. 실제 화면의 오류 복원·미저장 입력 보존 및 금융 데이터 회귀는 확인 대기다. 미커밋 변경이 있는 `codex/timeseries-source-cache-owner`는 정리에서 제외했다.
 
 ## 이전 개발 기록

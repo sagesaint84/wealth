@@ -54,7 +54,7 @@ class ReleaseVersionTests(unittest.TestCase):
     def test_documentation_version_sync(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("마지막으로 운영 확인된 버전은 v2.1.9", readme)
-        self.assertIn("최신 개발 후보는 **v2.1.23**", readme)
+        self.assertIn("최신 개발 후보는 **v2.1.25**", readme)
         self.assertIn("Wealth v2.1.9 후보", readme)
         self.assertIn("# Wealth 사용 설명서", readme)
         self.assertIn("## 1. 처음 시작하는 순서", readme)
@@ -87,8 +87,8 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("## Wealth v2.1.9 —", changelog)
         for name in ("ROADMAP.md", "PROJECT_STATE.md"):
             current = (ROOT / "docs" / name).read_text(encoding="utf-8")
-            candidate = "v2.1.25" if name == "PROJECT_STATE.md" else "v2.1.20"
-            self.assertIn(f"{candidate} 개발 후보", current)
+            candidate = "v2.1.25"
+            self.assertTrue(current.splitlines()[2].startswith(f"## {candidate} 개발 후보"))
             self.assertIn("## v2.1.19 —", current)
             self.assertIn("## v2.1.18 —", current)
             self.assertIn("## v2.1.17 —", current)
