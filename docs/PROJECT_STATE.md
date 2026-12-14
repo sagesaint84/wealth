@@ -1,6 +1,10 @@
 # Wealth Project State
 
-## v2.1.25 개발 후보 — PR #422 병합 시점
+## v2.1.25 개발 후보 — PR #424 병합 시점
+
+- PR #424에서 두 시계열 축의 버킷 좌표 계산을 통합했다. 검증된 커밋 태그는 `a41f937`이며, [Docker 빌드](https://github.com/sagesaint84/wealth/actions/runs/49125465893)의 GHCR manifest digest는 `sha256:d036b2da86425c386497381ffbd4e0426fe6695803eeea2f2224787568368833`이다. 차트 관찰자 수명 변경은 재연결 검증 대기다.
+
+## PR #422 병합 시점
 
 - 제품 코드 기준 main은 `81fc99cdc89f5d73b125f75cba745846d001fb93`이다. [해당 빌드](https://github.com/sagesaint84/wealth/actions/runs/49119613091)의 커밋 태그는 `81fc99c`다. 시계열 축 갱신의 정적 검사를 통과했다. 화면에서 확대 직후 레이블과 축 위치는 확인 대기다.
 - **이미지 선택 주의** — `ghcr.io/sagesaint84/wealth:2.1.25`의 AMD64·ARM64 이미지가 가리키는 커밋은 #388의 `cbcfa12e2d7b50a118bce05bdabb9440ef480d98`이다. 인덱스 digest는 `sha256:16090e8a7ba00f7d7ceaa50a8c0defa7c2c813da4175273109cd3f4bbc617803`이다. 버전 태그는 앱 버전이 바뀔 때 게시된다. 이후 변경이 포함된 이미지는 커밋 태그와 digest로 구별한다.

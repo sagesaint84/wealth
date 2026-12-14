@@ -48,7 +48,7 @@
 
   function escapeHtml(value) {
     // Preserve the legacy apostrophe entity in generated HTML.
-    return window.WealthFormat.escapeHtml(String(value)).replaceAll('&#39;', '&#039;');
+    return window.WealthFormat.escapeHtmlWithPaddedApostrophe(String(value));
   }
 
   function presetMarkup() {

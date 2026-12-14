@@ -56,9 +56,13 @@
     };
   }
 
+  function escapeHtmlWithPaddedApostrophe(value) {
+    return escapeHtml(value).replaceAll('&#39;', '&#039;');
+  }
+
   function escapeOptionalHtml(value) {
     return value ? escapeHtml(value) : '';
   }
 
-  window.WealthFormat = Object.freeze({ formatMoney, formatWon, compactWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeOptionalHtml });
+  window.WealthFormat = Object.freeze({ formatMoney, formatWon, compactWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
 })();

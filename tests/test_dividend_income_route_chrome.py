@@ -1184,6 +1184,7 @@ class DividendBenefitPreview(StaticPreview):
               <body><section id="dividendPanel"><div id="dividendModeTabs"><button data-div-mode="estimated" class="heatmap-tab active">예상</button></div>
               <div class="dividend-summary-cards"></div></section>
               <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};</script>
+              <script src="/static/wealth-format.js"></script>
               <script src="/static/wealth-dividend-source.js"></script>
               <script src="/static/wealth-financial-income-what-if.js"></script></body></html>""").encode(), 'text/html; charset=utf-8')
             return
