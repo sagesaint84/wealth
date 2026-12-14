@@ -142,6 +142,7 @@
     }
 
     function holdingsTable({ taxHoldingSortField, taxHoldingSortOrder, cashRowHtml, emptyStockNotice, holdingRowsData }) {
+      const heading = window.WealthSortableTableView.createHeadingRenderer('data-tax-sort', taxHoldingSortField, taxHoldingSortOrder);
       const trsHtml = holdingRowsData.map(({ item, accounts }) =>
         renderHoldingRow(item, accounts.map(renderAccountDetail).join(""))
       ).join("");
@@ -150,14 +151,14 @@
         <table class="tax-holdings-table">
           <thead>
             <tr>
-              <th data-tax-sort="name" class="sortable-th ${taxHoldingSortField === 'name' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" style="text-align:left;">종목 <span class="sort-icon"></span></th>
-              <th data-tax-sort="sector" class="sortable-th ${taxHoldingSortField === 'sector' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" style="text-align:left;">섹터 <span class="sort-icon"></span></th>
+              ${heading('name', '종목', { style: 'text-align:left;' })}
+              ${heading('sector', '섹터', { style: 'text-align:left;' })}
               <th style="text-align:left;">보유계좌</th>
-              <th data-tax-sort="quantity" class="sortable-th ${taxHoldingSortField === 'quantity' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}">수량 <span class="sort-icon"></span></th>
-              <th data-tax-sort="market_value_krw" class="sortable-th ${taxHoldingSortField === 'market_value_krw' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}">평가금액 <span class="sort-icon"></span></th>
-              <th data-tax-sort="profit_krw" class="sortable-th ${taxHoldingSortField === 'profit_krw' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}">평가손익 <span class="sort-icon"></span></th>
-              <th data-tax-sort="return_rate" class="sortable-th ${taxHoldingSortField === 'return_rate' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}">수익률 <span class="sort-icon"></span></th>
-              <th data-tax-sort="day_change_rate" class="sortable-th ${taxHoldingSortField === 'day_change_rate' ? (taxHoldingSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}">등락률 <span class="sort-icon"></span></th>
+              ${heading('quantity', '수량')}
+              ${heading('market_value_krw', '평가금액')}
+              ${heading('profit_krw', '평가손익')}
+              ${heading('return_rate', '수익률')}
+              ${heading('day_change_rate', '등락률')}
               <th style="text-align:center;">차트</th>
             </tr>
           </thead>

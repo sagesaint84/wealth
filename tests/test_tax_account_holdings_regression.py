@@ -45,7 +45,7 @@ const context = {
 vm.createContext(context);
 context.window = context;
 const path = require('node:path');
-for (const asset of ['wealth-holdings-row-view.js','wealth-tax-accounts-view.js','wealth-asset-records-screen-controller.js']) {
+for (const asset of ['wealth-sortable-table-view.js','wealth-holdings-row-view.js','wealth-tax-accounts-view.js','wealth-asset-records-screen-controller.js']) {
   vm.runInContext(fs.readFileSync(path.join(path.dirname(process.argv[1]),asset),'utf8'), context);
 }
 vm.runInContext(`

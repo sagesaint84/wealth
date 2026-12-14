@@ -33,7 +33,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         return r"""
         const staticDir = require('path').dirname(wealthPath);
         for (const name of [
-          'wealth-date-helper.js', 'wealth-format.js', 'wealth-realized-pnl-view.js',
+          'wealth-date-helper.js', 'wealth-format.js', 'wealth-sortable-table-view.js', 'wealth-realized-pnl-view.js',
           'wealth-dividend-summary-view.js', 'wealth-dashboard-owner-model.js',
           'wealth-operation-feedback.js',
           'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',

@@ -7,6 +7,7 @@
   }
 
   function render({ container, title, items, month, hasBucketDetail, currentDivSortField, currentDivSortOrder, html, money, number }) {
+    const heading = window.WealthSortableTableView.createHeadingRenderer('data-div-sort', currentDivSortField, currentDivSortOrder);
     const header = detailHeader(title, month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
     if (!items.length) {
       container.innerHTML = `
@@ -54,13 +55,13 @@
         <table class="detail-table">
           <thead>
             <tr>
-              <th class="center sortable-th ${currentDivSortField === 'date' ? (currentDivSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-div-sort="date" style="width:95px;">입금일 <span class="sort-icon"></span></th>
-              <th class="center sortable-th ${currentDivSortField === 'owner' ? (currentDivSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-div-sort="owner" style="width:75px;">소유자 <span class="sort-icon"></span></th>
-              <th class="sortable-th ${currentDivSortField === 'name' ? (currentDivSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-div-sort="name">종목명 (코드) <span class="sort-icon"></span></th>
+              ${heading('date', '입금일', { center: true, style: 'width:95px;' })}
+              ${heading('owner', '소유자', { center: true, style: 'width:75px;' })}
+              ${heading('name', '종목명 (코드)')}
               <th class="center" style="width:55px;">유형</th>
               <th class="center" style="width:60px;">통화</th>
-              <th class="sortable-th ${currentDivSortField === 'amount' ? (currentDivSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-div-sort="amount" style="text-align:right;width:115px;">입금액 <span class="sort-icon"></span></th>
-              <th class="sortable-th ${currentDivSortField === 'amount_krw' ? (currentDivSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-div-sort="amount_krw" style="text-align:right;width:125px;">원화 환산금액 <span class="sort-icon"></span></th>
+              ${heading('amount', '입금액', { style: 'text-align:right;width:115px;' })}
+              ${heading('amount_krw', '원화 환산금액', { style: 'text-align:right;width:125px;' })}
               <th>메모 / 계좌</th>
               <th class="center" style="width:65px;">관리</th>
             </tr>
