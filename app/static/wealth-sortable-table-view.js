@@ -9,8 +9,9 @@
     };
   }
 
-  // Header titles are existing view markup; button IDs and labels are supplied by the views.
-  function detailHeader(title, clearId, clearLabel) {
+  // The title is existing view markup and the clear ID is a static event hook.
+  function detailHeader(title, { clearId, month, hasBucketDetail = false } = {}) {
+    const clearLabel = month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '';
     const button = clearLabel ? `<button type="button" class="button text compact" id="${clearId}" style="font-size:11px;margin-left:auto;">✕ ${clearLabel}</button>` : '';
     return `<div class="div-detail-header">${title}${button}</div>`;
   }

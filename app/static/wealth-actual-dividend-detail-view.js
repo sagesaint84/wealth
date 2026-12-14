@@ -3,7 +3,7 @@
 
   function render({ container, title, items, month, hasBucketDetail, currentDivSortField, currentDivSortOrder, html, money, number }) {
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-div-sort', currentDivSortField, currentDivSortOrder);
-    const header = window.WealthSortableTableView.detailHeader(title, 'clearDivMonthBtn', month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
+    const header = window.WealthSortableTableView.detailHeader(title, { clearId: 'clearDivMonthBtn', month, hasBucketDetail });
     if (!items.length) {
       window.WealthSortableTableView.renderEmptyDetail(container, header, {
         trustedHtml: '등록된 실제 배당금 내역이 없습니다. 상단의 <strong>[➕ 배당 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 입금 내역을 기록해보세요.',
@@ -92,7 +92,7 @@
     }).join('');
 
     container.innerHTML = `
-      ${window.WealthSortableTableView.detailHeader(title, 'clearDivMonthBtn', month ? '전체 보기' : '')}
+      ${window.WealthSortableTableView.detailHeader(title, { clearId: 'clearDivMonthBtn', month })}
       <div class="div-detail-grid">
         ${cardsHtml}
       </div>

@@ -56,7 +56,7 @@
     html, money, number, finiteRealizedPnlNumber, formatOptionalRealizedPnlValue, formatOptionalTossWtsFxDisplay,
   }) {
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-pnl-sort', currentPnlSortField, currentPnlSortOrder);
-    const header = window.WealthSortableTableView.detailHeader(title, 'clearPnlMonthBtn', month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
+    const header = window.WealthSortableTableView.detailHeader(title, { clearId: 'clearPnlMonthBtn', month, hasBucketDetail });
     if (!items.length) {
       window.WealthSortableTableView.renderEmptyDetail(container, header, {
         trustedHtml: '등록된 매도 실현손익 내역이 없습니다. 상단의 <strong>[➕ 손익 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 매도 기록을 등록해보세요.',
