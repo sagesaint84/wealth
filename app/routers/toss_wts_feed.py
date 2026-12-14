@@ -421,6 +421,43 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
 
 
 
+    # Read-only journal
+    @router.post("/api/toss-wts/trade-feed/fetch")
+    async def toss_wts_trade_feed_fetch(request: Request) -> JSONResponse:
+        from starlette.concurrency import run_in_threadpool
+        from app.services.toss_wts_income_feed import validate_income_feed_request
+        from app.services.toss_wts_trade_feed import read_wts_transactions
+
+        headers = {"Cache-Control": "no-store"}
+        username = runtime.get_current_username(request)
+        user_id = getattr(request.state, "user_id", None)
+        decision = runtime.check_wts_feed_runtime_confirmation_for_username(user_id, username)
+        if not decision.confirmed:
+            status = {"STATIC_AUTHORIZATION_FAILED": 403, "RUNTIME_MATERIAL_UNAVAILABLE": 503}.get(decision.code, 409)
+            raise runtime.HTTPException(status_code=status, detail={"code": decision.code}, headers=headers)
+        generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+        if not generation:
+            raise runtime.HTTPException(status_code=409, detail={"code": "CONFIRMATION_REQUIRED"}, headers=headers)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict) or set(body) != {"from_date", "to_date", "market"}:
+                raise ValueError
+            start, end = validate_income_feed_request(body["from_date"], body["to_date"])
+            result = await run_in_threadpool(
+                read_wts_transactions, runtime.TossWtsAdapter(username=username), start, end, body["market"],
+                lambda: generation == runtime.get_current_runtime_generation_id_for_username(user_id, username),
+            )
+        except ValueError:
+            raise runtime.HTTPException(status_code=400, detail={"code": "INVALID_REQUEST"}, headers=headers) from None
+        except runtime.TossWtsAdapterError as exc:
+            raise runtime.HTTPException(status_code=502, detail={"code": exc.code}, headers=headers) from None
+        except Exception:
+            # Do not propagate subprocess output or provider payloads into tracebacks.
+            raise runtime.HTTPException(status_code=502, detail={"code": "TRADE_READ_FAILED"}, headers=headers) from None
+        if result is None or generation != runtime.get_current_runtime_generation_id_for_username(user_id, username):
+            raise runtime.HTTPException(status_code=409, detail={"code": "SESSION_CHANGED"}, headers=headers)
+        return runtime.JSONResponse(result, headers=headers)
+
     # Dividend and interest
     @router.post("/api/toss-wts/income-feed/fetch")
     async def toss_wts_income_feed_fetch(request: Request) -> JSONResponse:

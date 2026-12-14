@@ -17,12 +17,13 @@
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
-  nav.innerHTML = '<button type="button" data-invest="overview">📊 포트폴리오</button><button type="button" data-invest="heatmap">🗺️ 히트맵</button><button type="button" data-invest="records">🗓️ 주식기록</button><button type="button" data-invest="buckets">🎯 전략 버킷</button><button type="button" data-invest="tax_accounts">🧾 절세계좌</button><button type="button" data-invest="holdings">📋 보유종목</button>';
+  nav.innerHTML = '<button type="button" data-invest="overview">📊 포트폴리오</button><button type="button" data-invest="heatmap">🗺️ 히트맵</button><button type="button" data-invest="records">🗓️ 주식기록</button><button type="button" data-invest="trades">📒 매매일지</button><button type="button" data-invest="buckets">🎯 전략 버킷</button><button type="button" data-invest="tax_accounts">🧾 절세계좌</button><button type="button" data-invest="holdings">📋 보유종목</button>';
   invest.prepend(nav);
   function selectTab(tab) {
     tab = window.WealthInvestTabState.select(tab);
     ['summaryPanel','assetHeatmapPanel','holdingsPanel'].forEach(id => document.getElementById(id).classList.toggle('wealth-invest-hidden', !((tab === 'overview' && id === 'summaryPanel') || (tab === 'heatmap' && id === 'assetHeatmapPanel') || (tab === 'holdings' && id === 'holdingsPanel'))));
     document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
+    document.getElementById('tradeJournalPanel').classList.toggle('wealth-invest-hidden', tab !== 'trades');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
     if (tab === 'records' || tab === 'tax_accounts') {
       const view = document.querySelector(`#recordViewTabs [data-view="${tab === 'tax_accounts' ? 'tax_accounts' : 'combo'}"]`);
