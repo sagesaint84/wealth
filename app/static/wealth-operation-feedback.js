@@ -108,6 +108,14 @@
     if (display !== undefined && display !== 'none') element.style.display = display;
   }
 
+  function installStyleOnce(document, id, cssText) {
+    if (document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = cssText;
+    document.head.append(style);
+  }
+
   function createEmpty(document, message, {
     fullWidth = false, markState = true, padding, paragraphStyle, align,
     tagName = "div", className = "empty", inlineStyle = "",
@@ -157,7 +165,7 @@
   }
 
   window.WealthOperationFeedback = Object.freeze({
-    createSaveGuard, create, renderMessage, renderEmpty, emptyHtml, setButtonPending,
+    createSaveGuard, create, installStyleOnce, renderMessage, renderEmpty, emptyHtml, setButtonPending,
     finishFormSave, reportFormSaveError, requestJson, saveJsonForm, confirmAndDelete,
   });
 })();

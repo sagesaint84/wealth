@@ -129,10 +129,7 @@
   });
 
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
+    window.WealthOperationFeedback.installStyleOnce(document, STYLE_ID, `
       /* Slot targets are hit areas only: stretched SVG strokes can obscure DAY bars. */
       .wealth-unified-bucket-target { fill:none; stroke:none; pointer-events:all; outline:none; cursor:pointer; }
       .wealth-unified-bucket-target.wealth-unified-day-target { pointer-events:none; }
@@ -268,8 +265,7 @@
         .wealth-unified-axis { width: 62px; min-width: 62px; font-size: 9px; }
         .wealth-unified-viewport::-webkit-scrollbar { height: 6px; }
       }
-    `;
-    document.head.append(style);
+    `);
   }
 
   function renderStock() {

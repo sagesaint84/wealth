@@ -183,10 +183,10 @@ assert.equal(charts, 1);
 
     def test_loader_orders_period_core_visible_range_label_layout_renderer_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=10.6k1", self.loader)
-        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.25-axis-geometry1", self.loader)
-        self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-axis-geometry1", self.loader)
+        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1", self.loader)
+        self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.25-chart-format1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.24-pnl-year-sync1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1", self.loader)
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertIn("/static/wealth-timeseries-presentation.js?v=2.1.25-period-buttons1", self.loader)

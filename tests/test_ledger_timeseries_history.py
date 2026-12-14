@@ -54,7 +54,7 @@ class LedgerTimeseriesHistoryTests(unittest.TestCase):
         self.assertIn("MutationObserver", self.js)
 
     def test_loader_adds_history_extension_after_shared_panzoom(self):
-        panzoom = self.loader.index("/static/wealth-timeseries-panzoom.js?v=10.6j2")
+        panzoom = self.loader.index("/static/wealth-timeseries-panzoom.js?v=2.1.25-chart-style1")
         history = self.loader.index("/static/wealth-ledger-timeseries-history.js?v=2.1.25-ledger-period-display1")
         self.assertLess(panzoom, history)
         self.assertIn("data-wealth-ledger-timeseries-history", self.loader)

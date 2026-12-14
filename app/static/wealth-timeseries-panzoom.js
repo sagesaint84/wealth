@@ -61,10 +61,7 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
+    window.WealthOperationFeedback.installStyleOnce(document, STYLE_ID, `
       .${SHELL_CLASS} {
         display: grid;
         grid-template-columns: 68px minmax(0, 1fr);
@@ -182,8 +179,7 @@
         }
         .${VIEWPORT_CLASS}::-webkit-scrollbar { height: 6px; }
       }
-    `;
-    document.head.append(style);
+    `);
   }
 
   function getBounds(config, target) {

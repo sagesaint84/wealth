@@ -83,7 +83,7 @@ class TimeseriesPanzoomTests(unittest.TestCase):
 
     def test_loader_is_browser_only_and_versioned(self):
         self.assertIn("typeof document !== 'undefined'", self.loader)
-        self.assertIn("/static/wealth-timeseries-panzoom.js?v=10.6j2", self.loader)
+        self.assertIn("/static/wealth-timeseries-panzoom.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("data-wealth-timeseries-panzoom", self.loader)
 
 

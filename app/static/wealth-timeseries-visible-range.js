@@ -53,10 +53,7 @@
   }
 
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
+    window.WealthOperationFeedback.installStyleOnce(document, STYLE_ID, `
       .wealth-unified-chart-shell.wealth-visible-state {
         grid-template-columns: 74px minmax(0, 1fr) 74px;
       }
@@ -89,8 +86,7 @@
           grid-template-columns: 62px minmax(0, 1fr) 62px;
         }
       }
-    `;
-    document.head.appendChild(style);
+    `);
   }
 
   function visibleBounds(viewport, count) {

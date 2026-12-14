@@ -12,10 +12,7 @@
   const PLOT_RIGHT = 980;
 
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
+    window.WealthOperationFeedback.installStyleOnce(document, STYLE_ID, `
       .wealth-unified-content { position: relative; }
       .wealth-unified-content svg text[y="262"],
       .wealth-unified-content svg text[y="280"] { display: none !important; }
@@ -64,8 +61,7 @@
         }
         .wealth-timeseries-html-xlabel { font-size: 9px; }
       }
-    `;
-    document.head.appendChild(style);
+    `);
   }
 
   function contentWidth(content, viewport) {
