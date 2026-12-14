@@ -24,6 +24,10 @@
     return `₩${Math.round(amount).toLocaleString('ko-KR')}`;
   }
 
+  function formatRecordCount(count) {
+    return `${count}건`;
+  }
+
   function formatMoney(num) {
     if (num === null || num === undefined || isNaN(num)) return '—';
     return roundGroupedKoKr(num);
@@ -64,5 +68,5 @@
     return value ? escapeHtml(value) : '';
   }
 
-  window.WealthFormat = Object.freeze({ formatMoney, formatWon, compactWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
+  window.WealthFormat = Object.freeze({ formatRecordCount, formatMoney, formatWon, compactWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
 })();

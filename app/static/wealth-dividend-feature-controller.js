@@ -382,11 +382,11 @@
         });
         const sumKrw = items.reduce((acc, cur) => acc + Number(cur.amount_krw || 0), 0);
         const yrPrefix = (selectedDividendYear && selectedDividendYear !== 'all') ? `${selectedDividendYear}년 ` : '';
-        title = `📅 ${yrPrefix}${month}월 실제 배당금 입금 내역 (${items.length}건 · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
+        title = `📅 ${yrPrefix}${month}월 실제 배당금 입금 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
       } else {
         items = [...records];
         const sumKrw = items.reduce((acc, cur) => acc + Number(cur.amount_krw || 0), 0);
-        title = `📅 전체 실제 배당금 입금 내역 (${items.length}건 · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
+        title = `📅 전체 실제 배당금 입금 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
       }
 
       const dividendCount = items.filter(item => item.income_kind !== 'interest').length;

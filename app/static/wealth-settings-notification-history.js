@@ -61,7 +61,8 @@
       const events = Array.isArray(data && data.events) ? data.events : [];
       const count = Number.isInteger(data && data.count) ? data.count : events.length;
       const retention = Number.isInteger(data && data.retention) ? data.retention : 100;
-      summary.textContent = '저장 ' + count + '건 · 최근 ' + events.length + '건 표시 · 최대 ' + retention + '건 보관';
+      const { formatRecordCount } = window.WealthFormat;
+      summary.textContent = `저장 ${formatRecordCount(count)} · 최근 ${formatRecordCount(events.length)} 표시 · 최대 ${formatRecordCount(retention)} 보관`;
       if (clear) clear.disabled = count === 0;
 
       if (!events.length) {
