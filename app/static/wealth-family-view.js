@@ -74,9 +74,7 @@
       document.querySelectorAll('select[name="owner"]').forEach(select => {
         const previous = select.value;
         window.WealthSelectOptionsView.replace(select, options);
-        if ([...select.options].some(option => option.value === previous)) {
-          select.value = previous;
-        }
+        window.WealthSelectOptionsView.restoreExistingValue(select, previous);
       });
     }
 

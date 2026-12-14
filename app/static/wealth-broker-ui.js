@@ -319,9 +319,8 @@
       }));
       window.WealthSelectOptionsView.replace(select, entries, '원본 계좌 선택...');
       select.disabled = accounts.length === 0;
-      if (current && Array.from(select.options).some(option => option.value === current)) {
-        select.value = current;
-      } else if (accounts.length === 1) {
+      const restored = current && window.WealthSelectOptionsView.restoreExistingValue(select, current);
+      if (!restored && accounts.length === 1) {
         select.value = accounts[0].source_account_key;
       }
       return select.value;
@@ -346,14 +345,10 @@
       });
       window.WealthSelectOptionsView.replace(select, entries, '귀속 계좌 선택...');
       setRealizedDestinationEmptyMessage(select);
-      const hasOption = value => Array.from(select.options).some(option => option.value === value);
-      if (current && hasOption(current)) {
-        select.value = current;
-      } else if (preferred && hasOption(String(preferred))) {
-        select.value = String(preferred);
-      } else {
-        select.value = '';
-      }
+      const { restoreExistingValue } = window.WealthSelectOptionsView;
+      const restored = (current && restoreExistingValue(select, current))
+        || (preferred && restoreExistingValue(select, String(preferred)));
+      if (!restored) select.value = '';
     }
 
     function appendSelectOption(select, value, label) {

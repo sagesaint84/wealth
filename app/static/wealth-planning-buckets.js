@@ -286,7 +286,7 @@
         window.WealthSelectOptionsView.replace(select, options, '미분류');
         const id = select.dataset.id;
         const value = previous.has(id) ? previous.get(id) : state.accounts[id];
-        if ([...select.options].some(option => option.value === value)) select.value = value;
+        window.WealthSelectOptionsView.restoreExistingValue(select, value);
       });
     }
     function openAssignment(button) {
