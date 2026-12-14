@@ -15,6 +15,12 @@
     if (selectedValue !== undefined && select.value !== String(selectedValue)) select.value = selectedValue;
   }
 
+  function restoreExistingValue(select, value) {
+    if (!Array.from(select.options).some(option => option.value === value)) return false;
+    select.value = value;
+    return true;
+  }
+
   function replaceNodes(select, rows) {
     const document = select.ownerDocument;
     const fragment = document.createDocumentFragment();
@@ -71,5 +77,5 @@
     replace(datalist, names.map(value => ({ value, label: '' })));
   }
 
-  window.WealthSelectOptionsView = Object.freeze({ replace, insertBefore, renderYears, renderRecordAccounts, renderAccountNames });
+  window.WealthSelectOptionsView = Object.freeze({ replace, restoreExistingValue, insertBefore, renderYears, renderRecordAccounts, renderAccountNames });
 })();
