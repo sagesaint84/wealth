@@ -214,12 +214,14 @@
         button.addEventListener('click',()=>openBucketTarget(button.dataset.bucketTarget));
         button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openBucketTarget(button.dataset.bucketTarget);}});
       });
-      summaryEl.querySelectorAll('[data-bucket-filter]').forEach(button=>button.addEventListener('click',()=>{
-        const key=button.dataset.bucketFilter;
-        selectedBucket=selectedBucket===key?null:key;
-        renderBucketSummary();
-        [...summaryEl.querySelectorAll('[data-bucket-filter]')].find(b=>b.dataset.bucketFilter===key)?.focus();
-      }));
+      window.WealthIncomeTabsController.bindFilterButtons(summaryEl, '[data-bucket-filter]', {
+        key: 'bucketFilter',
+        onSelect(key) {
+          selectedBucket = selectedBucket === key ? null : key;
+          renderBucketSummary();
+        },
+        focusTarget: key => [...summaryEl.querySelectorAll('[data-bucket-filter]')].find(button => button.dataset.bucketFilter === key),
+      });
       const chartItems={target:[target,'value'],current:[current,'percent']};
       const activate=(chart,key)=>{const donut=summaryEl.querySelector(`.wealth-bucket-donut[data-bucket-chart="${chart}"]`), data=chartItems[chart];if(!donut||!data)return;donut.style.background=donutGradient(data[0],data[1],key);donut.classList.toggle('has-donut-hover',Boolean(key));summaryEl.querySelectorAll(`[data-bucket-chart="${chart}"][data-bucket-key]`).forEach(row=>row.classList.toggle('is-donut-active',row.dataset.bucketKey===key));};
       summaryEl.querySelectorAll('.wealth-bucket-legend-row').forEach(row=>{const chart=row.dataset.bucketChart,key=row.dataset.bucketKey;row.onpointerenter=()=>activate(chart,key);row.onpointerleave=()=>activate(chart,null);row.onfocusin=()=>activate(chart,key);row.onfocusout=()=>activate(chart,null);});

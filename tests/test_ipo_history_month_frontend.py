@@ -17,6 +17,7 @@ def _run_js_suite(script_body: str) -> str:
         "wealth-ipo-applicant-model.js",
         "wealth-ipo-applicant-view.js",
         "wealth-ipo-schedule-card-view.js",
+        "wealth-income-tabs-controller.js",
         "wealth-ipo-schedule-controller.js",
         "wealth-ipo-application-controller.js",
         "wealth-ipo-applicant-account-controller.js",
