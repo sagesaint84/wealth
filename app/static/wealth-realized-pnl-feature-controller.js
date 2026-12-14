@@ -298,7 +298,7 @@
         items = [...records];
         const itemSummary = app.buildRealizedPnlDisplaySummary({}, items, false);
         const period = bucketDetail.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode) : '전체';
-        title = `📅 ${period} 매도 실현손익 내역 (${items.length}건 · 합계 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
+        title = `📅 ${period} 매도 실현손익 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
       } else if (month && month >= 1 && month <= 12) {
         const monthStr = String(month).padStart(2, '0');
         items = records.filter(r => {
@@ -312,11 +312,11 @@
         });
         const itemSummary = app.buildRealizedPnlDisplaySummary({}, items, false);
         const yrPrefix = (selectedPnlYear && selectedPnlYear !== 'all') ? `${selectedPnlYear}년 ` : '';
-        title = `📅 ${yrPrefix}${month}월 매도 실현손익 내역 (${items.length}건 · 합계 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
+        title = `📅 ${yrPrefix}${month}월 매도 실현손익 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
       } else {
         items = [...records];
         const itemSummary = app.buildRealizedPnlDisplaySummary({}, items, false);
-        title = `📅 전체 매도 실현손익 내역 (${items.length}건 · 총합 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
+        title = `📅 전체 매도 실현손익 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 총합 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
       }
 
 

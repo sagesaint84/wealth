@@ -274,7 +274,7 @@
     if (!panel || !label || !list) return;
 
     panel.hidden = false;
-    label.textContent = `${dateStr} 상세 내역 (${events.length}건)`;
+    label.textContent = `${dateStr} 상세 내역 (${window.WealthFormat.formatRecordCount(events.length)})`;
 
     if (events.length === 0) {
       list.innerHTML = '<a class="cal-ipo-restore-link ipo-schedule-control" href="#ipo">공모주 제외 목록 / 복원</a><p class="empty-text" style="padding:16px;text-align:center;">이 날짜에 기록된 금융 이벤트가 없습니다.</p>';

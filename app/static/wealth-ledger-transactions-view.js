@@ -7,7 +7,7 @@
       const countBadge = document.getElementById("ledgerTxCountBadge");
       if (!container) return;
 
-      if (countBadge) countBadge.textContent = `${txs.length}건`;
+      if (countBadge) countBadge.textContent = window.WealthFormat.formatRecordCount(txs.length);
 
       if (!txs || txs.length === 0) {
         window.WealthOperationFeedback.renderEmpty(container, "등록된 거래 내역이 없습니다. [➕ 내역 추가]를 눌러 첫 거래를 추가해 보세요!", {
