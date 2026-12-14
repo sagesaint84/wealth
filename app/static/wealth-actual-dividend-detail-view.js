@@ -1,23 +1,13 @@
 (() => {
   'use strict';
 
-  function detailHeader(title, clearLabel) {
-    const button = clearLabel ? `<button type="button" class="button text compact" id="clearDivMonthBtn" style="font-size:11px;margin-left:auto;">✕ ${clearLabel}</button>` : '';
-    return `<div class="div-detail-header">${title}${button}</div>`;
-  }
-
   function render({ container, title, items, month, hasBucketDetail, currentDivSortField, currentDivSortOrder, html, money, number }) {
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-div-sort', currentDivSortField, currentDivSortOrder);
-    const header = detailHeader(title, month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
+    const header = window.WealthSortableTableView.detailHeader(title, 'clearDivMonthBtn', month ? (hasBucketDetail ? '선택 해제' : '전체 보기') : '');
     if (!items.length) {
-      container.innerHTML = `
-        ${header}
-        ${window.WealthOperationFeedback.emptyHtml(container.ownerDocument, '', {
-          padding: '16px',
-          markState: false,
-          trustedHtml: '등록된 실제 배당금 내역이 없습니다. 상단의 <strong>[➕ 배당 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 입금 내역을 기록해보세요.',
-        })}
-      `;
+      window.WealthSortableTableView.renderEmptyDetail(container, header, {
+        trustedHtml: '등록된 실제 배당금 내역이 없습니다. 상단의 <strong>[➕ 배당 추가]</strong> 또는 <strong>[📂 가져오기]</strong> 버튼으로 입금 내역을 기록해보세요.',
+      });
       return;
     }
 
@@ -77,10 +67,8 @@
   function renderEstimated({ container, title, items, month, html, money, number }) {
     if (!items.length) {
       const emptyMsg = month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `배당(분배금)을 지급하는 보유 종목이 없습니다. (무배당/성장형 종목)`;
-      container.innerHTML = `
-        ${detailHeader(title)}
-        ${window.WealthOperationFeedback.emptyHtml(container.ownerDocument, emptyMsg, { padding: '16px', markState: false })}
-      `;
+      const header = window.WealthSortableTableView.detailHeader(title);
+      window.WealthSortableTableView.renderEmptyDetail(container, header, { message: emptyMsg });
       return;
     }
 
@@ -104,7 +92,7 @@
     }).join('');
 
     container.innerHTML = `
-      ${detailHeader(title, month ? '전체 보기' : '')}
+      ${window.WealthSortableTableView.detailHeader(title, 'clearDivMonthBtn', month ? '전체 보기' : '')}
       <div class="div-detail-grid">
         ${cardsHtml}
       </div>

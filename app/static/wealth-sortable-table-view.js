@@ -9,5 +9,20 @@
     };
   }
 
-  window.WealthSortableTableView = Object.freeze({ createHeadingRenderer });
+  // Header titles are existing view markup; button IDs and labels are supplied by the views.
+  function detailHeader(title, clearId, clearLabel) {
+    const button = clearLabel ? `<button type="button" class="button text compact" id="${clearId}" style="font-size:11px;margin-left:auto;">✕ ${clearLabel}</button>` : '';
+    return `<div class="div-detail-header">${title}${button}</div>`;
+  }
+
+  function renderEmptyDetail(container, header, { message = '', trustedHtml } = {}) {
+    const empty = window.WealthOperationFeedback.emptyHtml(container.ownerDocument, message, {
+      padding: '16px',
+      markState: false,
+      trustedHtml,
+    });
+    container.innerHTML = header + empty;
+  }
+
+  window.WealthSortableTableView = Object.freeze({ createHeadingRenderer, detailHeader, renderEmptyDetail });
 })();
