@@ -135,6 +135,7 @@ ALLOWED.update({
     'wealth-market-card-preferences.js',
     'wealth-market-view.js',
     'wealth-stock-records-view.js',
+    'wealth-sortable-table-view.js',
     'wealth-actual-dividend-detail-view.js',
     'wealth-heatmap-model.js',
     'wealth-bank-account-options.js',

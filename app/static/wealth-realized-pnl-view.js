@@ -55,6 +55,7 @@
     container, title, items, month, hasBucketDetail, currentPnlSortField, currentPnlSortOrder,
     html, money, number, finiteRealizedPnlNumber, formatOptionalRealizedPnlValue, formatOptionalTossWtsFxDisplay,
   }) {
+    const heading = window.WealthSortableTableView.createHeadingRenderer('data-pnl-sort', currentPnlSortField, currentPnlSortOrder);
     if (!items.length) {
       container.innerHTML = `
         <div class="div-detail-header">
@@ -127,13 +128,13 @@
         <table class="detail-table">
           <thead>
             <tr>
-              <th class="center sortable-th ${currentPnlSortField === 'date' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="date" style="width:95px;">매도일 <span class="sort-icon"></span></th>
-              <th class="center sortable-th ${currentPnlSortField === 'owner' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="owner" style="width:75px;">소유자 <span class="sort-icon"></span></th>
-              <th class="sortable-th ${currentPnlSortField === 'name' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="name">종목명 (코드) <span class="sort-icon"></span></th>
-              <th class="center sortable-th ${currentPnlSortField === 'is_ipo' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="is_ipo" style="width:85px;">유형 <span class="sort-icon"></span></th>
+              ${heading('date', '매도일', { center: true, style: 'width:95px;' })}
+              ${heading('owner', '소유자', { center: true, style: 'width:75px;' })}
+              ${heading('name', '종목명 (코드)')}
+              ${heading('is_ipo', '유형', { center: true, style: 'width:85px;' })}
               <th class="center" style="width:60px;">통화</th>
-              <th class="sortable-th ${currentPnlSortField === 'pnl' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="pnl" style="text-align:right;width:115px;">실현손익 <span class="sort-icon"></span></th>
-              <th class="sortable-th ${currentPnlSortField === 'pnl_krw' ? (currentPnlSortOrder === 'asc' ? 'sort-asc' : 'sort-desc') : ''}" data-pnl-sort="pnl_krw" style="text-align:right;width:125px;">원화 환산손익 <span class="sort-icon"></span></th>
+              ${heading('pnl', '실현손익', { style: 'text-align:right;width:115px;' })}
+              ${heading('pnl_krw', '원화 환산손익', { style: 'text-align:right;width:125px;' })}
               <th>메모 / 계좌</th>
               <th class="center" style="width:65px;">관리</th>
             </tr>
