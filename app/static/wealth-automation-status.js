@@ -77,16 +77,7 @@
 
   function formatTime(value) {
     if (!value) return '없음';
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return '확인 불가';
-    return parsed.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
+    return window.WealthDateHelper.formatKstTimestamp(value, { invalid: '확인 불가' });
   }
 
   function formatDuration(value) {

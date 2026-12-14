@@ -85,8 +85,22 @@
     return new Date(year, month, 0).getDate();
   }
 
+  function formatKstTimestamp(value, { invalid, includeYear = false } = {}) {
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return invalid;
+    return parsed.toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      ...(includeYear ? { year: 'numeric' } : {}),
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  }
+
   const api = { getKstDateParts, getKstYearMonth, getKstIsoDate, getKstDateRange, shiftYearMonth, parseYearMonth };
-  window.WealthDateHelper = { ...api, getDaysInMonth };
+  window.WealthDateHelper = { ...api, getDaysInMonth, formatKstTimestamp };
   // Preserve legacy classic-script globals as references to the same owner.
   Object.assign(window, api);
 })();
