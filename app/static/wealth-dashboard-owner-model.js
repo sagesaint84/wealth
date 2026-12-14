@@ -108,10 +108,10 @@
   }
 
   function prepareHoldingRows(holdings, { search, sortField, sortOrder }) {
-    const query = search.trim().toLowerCase();
+    const matches = window.WealthFormat.createTextMatcher(search);
     const rows = holdings.filter((item) => {
       const assetClass = classifyHolding(item);
-      return [item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" ").toLowerCase().includes(query);
+      return matches([item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" "));
     });
 
     const groups = new Map();
