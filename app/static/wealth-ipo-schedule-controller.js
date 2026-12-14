@@ -178,11 +178,14 @@
         wrapper.querySelector('#ipoBrokerFilter')?.focus();
       });
 
-      wrapper.querySelectorAll('.ipo-filter').forEach(button => button.addEventListener('click', () => {
-        ipoFilterGroup = button.dataset.filterGroup;
-        renderIpoList();
-        wrapper.querySelector('.ipo-filter.active')?.focus();
-      }));
+      window.WealthIncomeTabsController.bindFilterButtons(wrapper, '.ipo-filter', {
+        key: 'filterGroup',
+        onSelect(value) {
+          ipoFilterGroup = value;
+          renderIpoList();
+        },
+        focusTarget: () => wrapper.querySelector('.ipo-filter.active'),
+      });
 
       if (ipoFilterGroup === 'LISTED') {
         const prevBtn = wrapper.querySelector('#ipoPrevMonthBtn');
