@@ -3,7 +3,8 @@
 
   function applyTabSelection(tabs, key, selected, updateAria = true) {
     tabs.forEach(button => {
-      const active = button.dataset[key] === selected;
+      const value = typeof key === 'function' ? key(button) : button.dataset[key];
+      const active = value === selected;
       button.classList.toggle('active', active);
       if (updateAria && button.getAttribute('aria-selected') !== String(active)) {
         button.setAttribute('aria-selected', String(active));

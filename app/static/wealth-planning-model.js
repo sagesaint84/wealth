@@ -145,7 +145,7 @@ if (typeof document !== 'undefined') {
       if (typeof window.WealthTimeseriesPresentation?.create === 'function') { loadFlowCoordinator(); return; }
       if (document.querySelector('script[data-wealth-timeseries-presentation]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-presentation.js?v=2.1.23-presentation1';
+      script.src = '/static/wealth-timeseries-presentation.js?v=2.1.25-period-buttons1';
       script.async = false;
       script.dataset.wealthTimeseriesPresentation = '1';
       script.addEventListener('load', loadFlowCoordinator, { once: true });

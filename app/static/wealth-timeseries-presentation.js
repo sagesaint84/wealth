@@ -32,10 +32,12 @@
     }
 
     function syncPeriodControls(controls, mode, selector = '[data-period], [data-unified-period]') {
-      controls.querySelectorAll(selector).forEach(button => {
-        const value = button.dataset.unifiedPeriod || button.dataset.period;
-        button.classList.toggle('active', value === mode);
-      });
+      window.WealthIncomeTabsController.applyTabSelection(
+        controls.querySelectorAll(selector),
+        button => button.dataset.unifiedPeriod || button.dataset.period,
+        mode,
+        false,
+      );
     }
 
     const details = {pnl: null, dividend: null};

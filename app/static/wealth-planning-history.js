@@ -100,9 +100,13 @@
     historyPanel.querySelector('.wealth-periods').addEventListener('click', e => {
       if(!e.target.dataset.period) return;
       range = e.target.dataset.period;
-      historyPanel.querySelectorAll('[data-period]').forEach(b => b.classList.toggle('active',b.dataset.period === range));
+      syncPeriodButtons();
       renderHistory();
     });
+    function syncPeriodButtons() {
+      window.WealthIncomeTabsController.applyTabSelection(historyPanel.querySelectorAll('[data-period]'), 'period', range, false);
+    }
+
     function renderHistory() {
       const { state, summary } = data;
       if(home.hidden || home.querySelector('#wealthHistorySlot').hidden || !state || !summary) return;
@@ -183,7 +187,7 @@
     }
     function showHistoryDate(date) {
       // A newly added old date must be visible even outside the active period.
-      range='ALL';historyPanel.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period==='ALL'));
+      range='ALL';syncPeriodButtons();
       renderHistory();
     }
     async function saveSnapshot(snapshotButton) {
@@ -207,7 +211,7 @@
     function reset() {
       range = '1Y';
       historyPanel.classList.remove('has-history-hover');
-      historyPanel.querySelectorAll('[data-period]').forEach(button => button.classList.toggle('active',button.dataset.period === range));
+      syncPeriodButtons();
       document.getElementById('wealthHistoryPlot').replaceChildren();
       document.getElementById('wealthHistoryDetails').replaceChildren();
       showError('기록을 불러오는 중입니다.');
