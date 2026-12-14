@@ -93,7 +93,7 @@
 if (typeof document !== 'undefined') {
   if (!document.querySelector('script[data-wealth-timeseries-panzoom]')) {
     const script = document.createElement('script');
-    script.src = '/static/wealth-timeseries-panzoom.js?v=10.6j2';
+    script.src = '/static/wealth-timeseries-panzoom.js?v=2.1.25-chart-style1';
     script.async = false;
     script.dataset.wealthTimeseriesPanzoom = '1';
     document.head.append(script);
@@ -119,7 +119,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.24-pnl-year-sync1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.1.25-chart-style1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -202,7 +202,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.25-axis-geometry1';
+      script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1';
       script.async = false;
       script.dataset.wealthTimeseriesLabelLayout = '1';
       script.addEventListener('load', loadChartRenderer, { once: true });
@@ -214,7 +214,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.1.25-axis-geometry1';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });
