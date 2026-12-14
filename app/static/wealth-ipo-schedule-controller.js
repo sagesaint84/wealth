@@ -69,7 +69,7 @@
       }
       const labels = { ACTIVE: '진행 중', LISTED: '상장완료' };
       const controls = Object.entries(labels).map(([group, label]) =>
-        `<button type="button" class="button secondary compact ipo-filter${ipoFilterGroup === group ? ' active' : ''}" aria-pressed="${ipoFilterGroup === group}" data-filter-group="${group}">${label} <span>${groups[group].length}</span></button>`
+        `<button type="button" ${window.WealthIncomeTabsController.pressedFilterAttributes('button secondary compact ipo-filter', ipoFilterGroup === group)} data-filter-group="${group}">${label} <span>${groups[group].length}</span></button>`
       ).join('');
       const sortDate = ipo => {
         const value = String(ipo.presentation_sort_date || '');

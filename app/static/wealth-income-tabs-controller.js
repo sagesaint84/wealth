@@ -12,6 +12,11 @@
     });
   }
 
+  // The base class is static markup supplied by the caller.
+  function pressedFilterAttributes(baseClass, pressed, { activeClass = true } = {}) {
+    return `class="${baseClass}${activeClass && pressed ? ' active' : ''}" aria-pressed="${Boolean(pressed)}"`;
+  }
+
   function bindFilterButtons(root, selector, { key, onSelect, focusTarget }) {
     root.querySelectorAll(selector).forEach(button => {
       button.addEventListener('click', () => {
@@ -75,5 +80,5 @@
       document.getElementById(id)?.classList.add('wealth-income-hidden'));
   }
 
-  window.WealthIncomeTabsController = Object.freeze({ applyTabSelection, bindFilterButtons, applySelection, clearPending, showPendingStatus, showPendingControls });
+  window.WealthIncomeTabsController = Object.freeze({ applyTabSelection, pressedFilterAttributes, bindFilterButtons, applySelection, clearPending, showPendingStatus, showPendingControls });
 })();
