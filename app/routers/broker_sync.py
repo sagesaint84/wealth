@@ -22,8 +22,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
     async def toss_order_history(request: Request):
         from datetime import date
         from fastapi.responses import JSONResponse
-        from app.services.toss_openapi import TossOpenAPIError
-        from app.services.toss_order_history import AccountScopeError, read_orders
+        from app.services.toss_order_history import OrderReadError, read_orders
         from app.services.toss_wts_income_feed import validate_income_feed_request
 
         username = runtime.get_current_username(request)
@@ -43,12 +42,10 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
             if not client.configured:
                 return JSONResponse({"code": "OPENAPI_REQUIRED"}, status_code=409, headers=headers)
             result = await read_orders(client, start, end, body["market"])
-        except AccountScopeError:
-            return JSONResponse({"code": "ACCOUNT_SCOPE_CHANGED"}, status_code=409, headers=headers)
-        except TossOpenAPIError as exc:
-            if getattr(exc, "status_code", None) in (401, 403):
-                return JSONResponse({"code": "ORDER_ACCESS_DENIED"}, status_code=403, headers=headers)
-            return JSONResponse({"code": "ORDER_READ_FAILED"}, status_code=502, headers=headers)
+        except OrderReadError as exc:
+            status = {"ACCOUNT_SCOPE_CHANGED": 409, "ORDER_AUTH_CHANGED": 409,
+                      "ORDER_ACCESS_DENIED": 403, "ORDER_RATE_LIMITED": 429}.get(exc.code, 502)
+            return JSONResponse({"code": exc.code}, status_code=status, headers=headers)
         except Exception:
             # Never forward provider payloads, account keys or cursor-bearing URLs.
             return JSONResponse({"code": "ORDER_READ_FAILED"}, status_code=502, headers=headers)

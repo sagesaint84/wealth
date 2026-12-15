@@ -163,6 +163,16 @@
     };
   }
 
+  const orderIssues = new Map([
+    ['OPENAPI_REQUIRED', '기존 토스증권 OpenAPI 연결을 확인하세요.'],
+    ['ORDER_AUTH_CHANGED', '인증 설정이 변경되었습니다. 다시 조회하세요.'],
+    ['ACCOUNT_SCOPE_CHANGED', '종합매매 계좌 연결을 확인하세요.'],
+    ['ORDER_RATE_LIMITED', '토스 호출 한도에 도달했습니다. 잠시 후 다시 조회하세요.'],
+    ['ORDER_READ_FAILED', '토스 주문 조회에 실패했습니다. 잠시 후 다시 조회하세요.'],
+    ['ORDER_PAGE_INCOMPLETE', '주문 페이지 수신이 불완전합니다. 조회 기간을 줄여 보세요.'],
+    ['ORDER_FORMAT_INVALID', '토스 응답에서 해석할 수 없는 항목이 있습니다.'],
+  ]);
+
   function setupOrders() {
     for (const [id, label] of [['tradeOwner', '귀속 미확인'], ['tradeAccount', '계좌 미확인'], ['tradeBroker', '토스증권']]) {
       populate($(id), [], label);
@@ -233,16 +243,16 @@
         if (!response.ok) {
           if (response.status === 409) reset();
           $('tradeStatus').textContent = '조회 실패';
-          $('tradeNotice').textContent = (result.code === 'OPENAPI_REQUIRED' ? '기존 토스증권 OpenAPI 연결을 확인하세요.' :
-            result.code === 'ACCOUNT_SCOPE_CHANGED' ? '계좌 또는 주문 범위를 확인하지 못했습니다. 토스 동기화 상태와 조회 기간을 확인하세요.' :
-            '주문 조회 실패 · 계좌 권한과 조회 기간을 확인하세요.') + (fetched ? ' · 이전 조회 결과 유지' : '');
+          $('tradeNotice').textContent = (orderIssues.get(result.code) || '주문 조회에 실패했습니다.') +
+            (fetched ? ' · 이전 조회 결과 유지' : '');
           return;
         }
         if (result.kind !== 'orders' || result.source !== 'toss_openapi' || !Array.isArray(result.rows) ||
             !Array.isArray(result.accounts) || !result.accounts.every(key => /^[a-f0-9]{64}$/.test(key)) ||
             !result.rows.every(row => result.accounts.includes(row.account_alias) && /^[a-f0-9]{64}$/.test(row.selection_key))) throw new Error();
         const partial = result.partial === true;
-        const reason = '일부 계좌·페이지 또는 주문 확인 불가';
+        const reason = (result.issues || []).map(code => orderIssues.get(code)).filter(Boolean).join(' ') ||
+          '일부 계좌·페이지 또는 주문 확인 불가';
         if (partial && fetched && entries.length && entries.every(row => result.accounts.includes(row.accountId))) {
           $('tradeStatus').textContent = '부분 조회';
           $('tradeNotice').textContent = reason + ' · 이전 조회 결과 유지';
