@@ -271,6 +271,7 @@ class TossWtsAdapter:
         transaction_filter: str = "cash",
         page_limit: int = 20,
         size: int = 50,
+        trade_issues: dict[str, int] | None = None,
     ) -> list[dict[str, Any]]:
         normalized_from, normalized_to, normalized_market, normalized_filter = self._validate_transactions_request(
             from_date, to_date, market, transaction_filter, page_limit, size
@@ -290,11 +291,11 @@ class TossWtsAdapter:
                 "--size", str(size),
             ),
         )
+        if normalized_filter == "trade":
+            from app.services.toss_wts_trade_feed import project_wts_transactions
+            return project_wts_transactions(payload, normalized_market, trade_issues)
         if not isinstance(payload, list):
             raise TossWtsAdapterError("INVALID_SCHEMA")
-        if normalized_filter == "trade":
-            from app.services.toss_wts_trade_feed import project_wts_transaction
-            return [project_wts_transaction(row, normalized_market) for row in payload]
         return [self._normalize_transaction_row(row, normalized_market) for row in payload]
 
     def get_income_transactions(self, from_date: str, to_date: str) -> dict[str, Any]:

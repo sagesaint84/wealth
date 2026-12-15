@@ -162,6 +162,19 @@
     };
   }
 
+  function issueSummary(issues) {
+    const labels = {
+      response_not_list: '목록 형식 오류', adapter_schema: '조회 형식 오류', market_request: '요청 실패',
+      row_not_object: '행 형식 오류', raw_not_object: '원본 형식 오류', composite_not_object: '복합키 형식 오류',
+      market_mismatch: '시장 불일치', category_mismatch: '분류 불일치', type_mismatch: '유형 불일치',
+      trade_unconfirmed: '매매 구분 불가', trade_fields_missing: '필수 정보 누락',
+    };
+    return ['kr', 'us'].flatMap(market => Object.entries(labels).flatMap(([key, label]) => {
+      const count = issues?.[market]?.[key];
+      return Number.isSafeInteger(count) && count > 0 ? [(market === 'kr' ? '국내 ' : '해외 ') + label + ' ' + count + '건'] : [];
+    })).join(' · ');
+  }
+
   function setupWts() {
     for (const [id, label] of [['tradeOwner', '귀속 미확인'], ['tradeAccount', '계좌 미확인'], ['tradeBroker', '토스증권']]) {
       populate($(id), [], label);
@@ -247,18 +260,25 @@
           $('tradeNotice').textContent = 'WTS 상태를 다시 확인하세요.';
           return;
         }
-        if (!response.ok) throw new Error();
         const result = await response.json();
         if (!current()) return;
+        if (!response.ok) {
+          const reason = issueSummary(result?.detail?.trade_issues);
+          $('tradeStatus').textContent = '조회 실패';
+          $('tradeNotice').textContent = (reason || '토스 거래 조회에 실패했습니다.') + (fetched ? ' · 이전 조회 결과 유지' : '');
+          return;
+        }
         if (result.kind !== 'transactions' || result.source !== 'toss_wts' || !Array.isArray(result.failed_markets)) throw new Error();
-        if (result.failed_markets.length && fetched) {
+        const reason = issueSummary(result.trade_issues);
+        const partial = result.failed_markets.length > 0 || Boolean(reason);
+        if (partial && fetched && entries.length) {
           $('tradeStatus').textContent = '부분 조회';
-          $('tradeNotice').textContent = '일부 시장 조회 실패 · 이전 조회 내역을 유지합니다.';
+          $('tradeNotice').textContent = (reason || '일부 시장 조회 실패') + ' · 이전 조회 결과 유지';
           return;
         }
         applyTransactions(result);
-        $('tradeStatus').textContent = result.failed_markets.length ? '부분 조회' : '범위 미확인';
-        $('tradeNotice').textContent = (result.failed_markets.length ? (result.failed_markets[0] === 'kr' ? '국내' : '해외') + ' 조회 실패 · ' : '') +
+        $('tradeStatus').textContent = partial ? '부분 조회' : '범위 미확인';
+        $('tradeNotice').textContent = (partial ? (reason || '일부 시장 조회 실패') + ' · 일부 내역 제외 · ' : '') +
           '전체 페이지 수신 여부 미확인 · 금액은 원본 거래금액이며 통화는 조회 시장 기준입니다.';
       } catch {
         if (!current()) return;
@@ -321,9 +341,10 @@
           : typeof a[sortKey] === 'number' ? a[sortKey] - b[sortKey] : a[sortKey].localeCompare(b[sortKey], 'ko'));
       return sortOrder === 'asc' ? value : -value;
     });
-    $('tradeCount').textContent = formatRecordCount(rows.length);
+    const unavailable = !previewOnly && !fetched;
+    $('tradeCount').textContent = unavailable ? '—' : formatRecordCount(rows.length);
     for (const [side, suffix] of [['매수', 'Buy'], ['매도', 'Sell']]) {
-      $('trade' + suffix + 'Count').textContent = formatRecordCount(rows.filter(row => row.side === side).length);
+      $('trade' + suffix + 'Count').textContent = unavailable ? '—' : formatRecordCount(rows.filter(row => row.side === side).length);
       $('trade' + suffix + 'Amount').textContent = previewOnly ? totals(rows, side).join(' · ') || '—' : '체결 합계 미확인';
     }
     $('tradeScope').textContent = orderedRange ? from + (from === to ? '' : ' ~ ' + to) + (previewOnly ? ' KST' : ' · WTS 조회 범위') : '조회 날짜를 확인하세요.';
