@@ -18,6 +18,39 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
     async def sync_kb(request: Request = None) -> dict:
         return await sync_broker(request, runtime.sync_kb_for_user)
 
+    @broker_router.post("/api/toss/order-history")
+    async def toss_order_history(request: Request):
+        from datetime import date
+        from fastapi.responses import JSONResponse
+        from app.services.toss_order_history import OrderReadError, read_orders
+        from app.services.toss_wts_income_feed import validate_income_feed_request
+
+        username = runtime.get_current_username(request)
+        headers = {"Cache-Control": "no-store"}
+        try:
+            body = await request.json()
+            if not isinstance(body, dict) or set(body) != {"from_date", "to_date", "market"}:
+                raise ValueError
+            first, last = validate_income_feed_request(body["from_date"], body["to_date"])
+            start, end = date.fromisoformat(first), date.fromisoformat(last)
+            if (end - start).days >= 200 or body["market"] not in ("all", "kr", "us"):
+                raise ValueError
+        except ValueError:
+            return JSONResponse({"code": "INVALID_REQUEST"}, status_code=400, headers=headers)
+        try:
+            client = runtime.TossOpenAPI(username=username)
+            if not client.configured:
+                return JSONResponse({"code": "OPENAPI_REQUIRED"}, status_code=409, headers=headers)
+            result = await read_orders(client, start, end, body["market"])
+        except OrderReadError as exc:
+            status = {"ACCOUNT_SCOPE_CHANGED": 409, "ORDER_AUTH_CHANGED": 409,
+                      "ORDER_ACCESS_DENIED": 403, "ORDER_RATE_LIMITED": 429}.get(exc.code, 502)
+            return JSONResponse({"code": exc.code}, status_code=status, headers=headers)
+        except Exception:
+            # Never forward provider payloads, account keys or cursor-bearing URLs.
+            return JSONResponse({"code": "ORDER_READ_FAILED"}, status_code=502, headers=headers)
+        return JSONResponse(result, headers=headers)
+
     @broker_router.post("/api/sync/toss")
     async def sync_toss(request: Request = None) -> dict:
         return await sync_broker(request, runtime.sync_toss_for_user)

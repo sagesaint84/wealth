@@ -131,6 +131,10 @@ def delete_user_broker_openapi(username: str, broker: str) -> dict[str, Any]:
     file_path = _get_user_openapi_file(username)
     _write_openapi_config(file_path, current)
 
+    if broker == "toss":
+        from app.services.toss_openapi import invalidate_toss_credentials
+        invalidate_toss_credentials(username)
+
     # 토큰 캐시 파일도 함께 삭제하여 깨끗하게 초기화
     user_dir = USERS_DIR / username
     cache_map = {
@@ -189,6 +193,7 @@ def save_user_openapi_config(username: str, update_data: dict[str, dict[str, Any
     if not isinstance(update_data, dict):
         raise ValueError("OpenAPI 설정 형식이 올바르지 않습니다.")
     current = get_user_openapi_config(username)
+    previous_toss = dict(current.get("toss") or {})
 
     for broker in ("toss", "kb", "nh", "kis", "kiwoom"):
         if broker in update_data:
@@ -266,6 +271,9 @@ def save_user_openapi_config(username: str, update_data: dict[str, dict[str, Any
 
     file_path = _get_user_openapi_file(username)
     _write_openapi_config(file_path, current)
+    if previous_toss != current.get("toss", {}):
+        from app.services.toss_openapi import invalidate_toss_credentials
+        invalidate_toss_credentials(username)
     logger.info("사용자 %s의 OpenAPI 설정 저장 완료", username)
     return current
 
