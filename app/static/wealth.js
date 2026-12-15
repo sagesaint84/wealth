@@ -73,7 +73,11 @@ const dashboardController = window.WealthDashboardController.create({
   get renderRealEstate() { return renderRealEstate; },
   get renderInvestmentView() { return renderInvestmentView; },
   get loadDashboard() { return loadDashboard; },
-  set currentOwner(value) { currentOwner = value; },
+  set currentOwner(value) {
+    const changed = currentOwner !== value;
+    currentOwner = value;
+    if (changed) window.dispatchEvent(new Event('wealth:journal-owner-change'));
+  },
   set rawDashboard(value) { rawDashboard = value; },
   set dashboard(value) { dashboard = value; },
   set dividendData(value) { dividendData = value; },

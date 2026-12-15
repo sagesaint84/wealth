@@ -17,6 +17,7 @@ STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 ALLOWED = {"wealth-asset-category-state.js", "wealth-color-picker.js", "wealth-color-picker.css", "index.html", "wealth.js", "wealth-dialog-system.css", "wealth-ui-density.css", "wealth-transaction-defaults.js", "wealth-savings-contributions.js", "wealth-savings-contributions.css", "wealth.css", "wealth-overrides.css",
            "wealth-layout.js", "wealth-layout.css", "wealth-invest-tab-state.js", "wealth-settings-surface.js", "wealth-settings.js", "wealth-automation-status.js", "wealth-planning.js", "wealth-planning-model.js", "icon-192.png", "apple-touch-icon.png"}
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
+ALLOWED.update({'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
@@ -196,6 +197,17 @@ DASHBOARD = {
 }
 
 
+# Isolated synthetic fills. The first column is the offset from KST today.
+TRADE_PREVIEW_ROWS = [
+    [0, '09:12:04', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', '삼성전자', '005930', 8, 72300, 'A01', '01'],
+    [0, '09:12:07', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', '삼성전자', '005930', 4, 72400, 'A01', '02'],
+    [0, '10:24:31', '가족 B', '키움증권', '•• 7318', '국내', 'KRW', '매도', 'SK하이닉스', '000660', 3, 187500, 'B02', '01'],
+    [0, '23:36:18', '가족 A', '토스증권', '•• 9032', '해외', 'USD', '매수', '애플', 'AAPL', 2, 21235, 'C03', '01'],
+    [0, '23:48:52', '가족 B', 'NH투자증권', '•• 5687', '해외', 'USD', '매도', '마이크로소프트', 'MSFT', 1, 42180, 'D04', '01'],
+    [-1, '11:06:19', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', 'NAVER', '035420', 2, 208000, 'A05', '01'],
+]
+
+
 class PreviewHandler(BaseHTTPRequestHandler):
     def send(self, payload, content_type="application/json; charset=utf-8", status=200):
         self.send_response(status)
@@ -247,6 +259,28 @@ class PreviewHandler(BaseHTTPRequestHandler):
             return
         content = (STATIC / name).read_bytes()
         if name == 'index.html':
+            if parse_qs(urlsplit(self.path).query).get('journal') == ['wts']:
+                # Uses the journal's read-only projection. No authentication or POST bypass.
+                data = {"wts": [
+                    {"market": market, "currency": currency, "side": side, "code": code,
+                     "name": label, "quantity": quantity, "amount": amount}
+                    for market, currency, side, code, label, quantity, amount in [
+                        ("kr", "KRW", "buy", "DEMO01", "가상 국내주식", "2", "120000"),
+                        ("kr", "KRW", "buy", "DEMO01", "가상 국내주식", "2", "120000"),
+                        ("kr", "KRW", "sell", "DEMO02", "가상 국내주식 B", "1", "80000"),
+                        ("us", "USD", "buy", "DEMO", "가상 해외주식", "0.25", "41.25"),
+                        ("us", "USD", "sell", "DEMO", "가상 해외주식", "1", "170.15"),
+                    ]
+                ]}
+            else:
+                data = {
+                    "fills": TRADE_PREVIEW_ROWS,
+                    "statuses": {"A01-02": "already_imported", "B02-01": "possible_duplicate"},
+                }
+            fixture = json.dumps(data).replace('<', r'\u003c')
+            content = content.replace(b'</head>', (
+                '<script type="application/json" id="tradePreviewData">' + fixture + '</script></head>'
+            ).encode())
             content = content.replace(b'<body>', '<body><div style="padding:8px;text-align:center;background:#274c46;color:#fff;font-size:12px">가상 데이터 미리보기 · 실제 계좌와 연결되지 않음 · 저장 불가</div>'.encode())
         if name.endswith('.woff2'):
             content_type = 'font/woff2'

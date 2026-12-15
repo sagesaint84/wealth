@@ -292,6 +292,9 @@ class TossWtsAdapter:
         )
         if not isinstance(payload, list):
             raise TossWtsAdapterError("INVALID_SCHEMA")
+        if normalized_filter == "trade":
+            from app.services.toss_wts_trade_feed import project_wts_transaction
+            return [project_wts_transaction(row, normalized_market) for row in payload]
         return [self._normalize_transaction_row(row, normalized_market) for row in payload]
 
     def get_income_transactions(self, from_date: str, to_date: str) -> dict[str, Any]:
@@ -442,7 +445,11 @@ class TossWtsAdapter:
                 raise TossWtsAdapterError(TOSSCTL_DATE_TIMEZONE_CONFLICT)
             raise TossWtsAdapterError("NONZERO_EXIT")
         try:
-            parsed = json.loads(completed.stdout)
+            if operation == _TRANSACTIONS_LIST and arguments[2:4] == ("--filter", "trade"):
+                from decimal import Decimal
+                parsed = json.loads(completed.stdout, parse_float=Decimal)
+            else:
+                parsed = json.loads(completed.stdout)
         except (TypeError, json.JSONDecodeError) as exc:
             raise TossWtsAdapterError("INVALID_JSON") from exc
         if not isinstance(parsed, (dict, list)):
