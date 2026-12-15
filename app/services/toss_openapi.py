@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import calendar
+from concurrent.futures import Future
+import hashlib
+from threading import Lock
 import os
 import time
 from dataclasses import dataclass
@@ -35,10 +38,39 @@ def as_float(value: Any) -> float:
         return 0.0
 
 
-@dataclass
+@dataclass(repr=False)
 class Token:
     value: str
     expires_at: float
+
+
+@dataclass(repr=False)
+class _TokenState:
+    credentials: bytes
+    token: Token | None = None
+    issuing: Future | None = None
+
+
+# Shared by the web and automation event loops in this process. Never hold
+# the thread lock across network I/O. No bearer token is written to disk.
+_token_lock = Lock()
+_states: dict[str, _TokenState] = {}
+
+
+def invalidate_toss_credentials(username: str) -> None:
+    with _token_lock:
+        _states.pop(username, None)
+
+
+def _invalid_token(response: httpx.Response) -> bool:
+    if response.status_code != 401:
+        return False
+    try:
+        payload = response.json()
+    except ValueError:
+        return False
+    error = payload.get("error") if isinstance(payload, dict) else None
+    return isinstance(error, dict) and error.get("code") in ("invalid-token", "expired-token", "token-revoked")
 
 
 class TossOpenAPI:
@@ -47,12 +79,18 @@ class TossOpenAPI:
     def __init__(self, username: str = "sagesaint") -> None:
         self.username = username
         from app.services.user_openapi import get_user_openapi_config
-        cfg = get_user_openapi_config(username).get("toss", {})
 
         self.base_url = os.getenv("TOSSINVEST_OPENAPI_BASE_URL", "https://openapi.tossinvest.com").rstrip("/")
-        self.client_id = cfg.get("app_key", "")
-        self.client_secret = cfg.get("app_secret", "")
-        self._token: Token | None = None
+        # Serialize the settings snapshot with cache eviction on edits/deletion.
+        with _token_lock:
+            cfg = get_user_openapi_config(username).get("toss", {})
+            self.client_id = cfg.get("app_key", "")
+            self.client_secret = cfg.get("app_secret", "")
+            fingerprint = hashlib.sha256(repr((self.base_url, self.client_id, self.client_secret)).encode()).digest()
+            state = _states.get(username)
+            if state is None or state.credentials != fingerprint:
+                state = _states[username] = _TokenState(fingerprint)
+            self._state = state
         self.last_accounts: list[dict[str, Any]] = []
 
     @property
@@ -68,11 +106,51 @@ class TossOpenAPI:
             if marker not in (None, "", False, 0, "0", "N", "false", "False"):
                 raise TossOpenAPIError(f"토스증권 {label} 응답에 처리되지 않은 연속조회 상태가 있습니다.")
 
-    async def _access_token(self, client: httpx.AsyncClient) -> str:
+    def credentials_current(self) -> bool:
+        with _token_lock:
+            return _states.get(self.username) is self._state
+
+    async def _access_token(self, client: httpx.AsyncClient, *, rejected: str | None = None) -> str:
         if not self.configured:
-            raise TossOpenAPIError("토스증권 OpenAPI 키가 설정되지 않았습니다. 상단 [OpenAPI] 버튼에서 Client ID와 Secret을 먼저 등록하세요.")
-        if self._token and self._token.expires_at > time.time() + 60:
-            return self._token.value
+            raise TossOpenAPIError("토스증권 OpenAPI 설정을 확인하세요.")
+        state = self._state
+        with _token_lock:
+            if _states.get(self.username) is not state:
+                raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
+            # A delayed 401 must not discard another caller's refreshed token.
+            if state.token and state.token.value != rejected and state.token.expires_at > time.monotonic() + 60:
+                return state.token.value
+            pending = state.issuing
+            if pending is None:
+                state.token = None
+                state.issuing = Future()
+        if pending is not None:
+            token = await asyncio.shield(asyncio.wrap_future(pending))
+            if not self.credentials_current():
+                raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
+            return token.value
+
+        future = state.issuing
+        try:
+            token = await self._issue_token(client)
+            with _token_lock:
+                if _states.get(self.username) is not state:
+                    raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
+                state.token = token
+            future.set_result(token)
+            return token.value
+        except asyncio.CancelledError:
+            # A cancelled journal request must not cancel an independent holdings sync.
+            future.set_exception(TossOpenAPIError("토스증권 토큰 발급이 중단되었습니다."))
+            raise
+        except Exception as exc:
+            future.set_exception(exc)
+            raise
+        finally:
+            with _token_lock:
+                state.issuing = None
+
+    async def _issue_token(self, client: httpx.AsyncClient) -> Token:
         response = await client.post(
             f"{self.base_url}/oauth2/token",
             data={"grant_type": "client_credentials", "client_id": self.client_id, "client_secret": self.client_secret},
@@ -83,8 +161,7 @@ class TossOpenAPI:
         token = payload.get("access_token")
         if not token:
             raise TossOpenAPIError("토스증권 토큰 응답에 access_token이 없습니다.")
-        self._token = Token(token, time.time() + as_float(payload.get("expires_in", 3600)))
-        return token
+        return Token(token, time.monotonic() + as_float(payload.get("expires_in", 3600)))
 
     @staticmethod
     def _raise_for_response(response: httpx.Response) -> None:
@@ -115,6 +192,12 @@ class TossOpenAPI:
             if account_seq is not None:
                 headers["X-Tossinvest-Account"] = str(account_seq)
             response = await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+            if _invalid_token(response):
+                renewed = await self._access_token(client, rejected=token)
+                headers["Authorization"] = f"Bearer {renewed}"
+                response = await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+            if not self.credentials_current():
+                raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
             self._raise_for_response(response)
             payload = response.json()
         if "result" not in payload:

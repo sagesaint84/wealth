@@ -524,15 +524,15 @@
       </section>
 <section id="tradeJournalPanel" class="panel trade-journal wealth-invest-hidden" aria-labelledby="tradeJournalTitle">
   <div class="trade-journal-head">
-    <div><h2 id="tradeJournalTitle">매매일지</h2><p class="wealth-help" id="tradeHint">토스 WTS 거래내역입니다. 개별 체결과 귀속 계좌는 확인되지 않습니다.</p></div>
-    <div class="trade-date-bar"><button type="button" class="button secondary" id="tradeConfirm">상태 확인</button>
+    <div><h2 id="tradeJournalTitle">매매일지</h2><p class="wealth-help" id="tradeHint">주문 접수일(KST) 기준 · 기존 토스증권 OpenAPI 연결 사용 · 종합매매 계좌의 체결분만 표시합니다. 장전·장후 시간외 종가 등 미지원 주문은 누락됩니다.</p></div>
+    <div class="trade-date-bar">
     <button type="button" class="button secondary" id="tradeFetch" disabled>토스 거래 조회</button></div>
   </div>
   <div class="trade-journal-controls">
     <div class="trade-date-bar">
       <div id="tradeDayFields" class="trade-day-fields">
         <button type="button" class="button secondary compact" data-trade-day="-1" aria-label="이전 날짜">‹</button>
-        <input id="tradeDate" type="date" aria-label="거래일 (KST)">
+        <input id="tradeDate" type="date" aria-label="주문 접수일 (KST)">
         <button type="button" class="button secondary compact" data-trade-day="1" aria-label="다음 날짜">›</button>
       </div>
       <div id="tradeRangeFields" class="trade-range-fields" hidden>
@@ -549,7 +549,7 @@
   <p id="tradeScope" class="wealth-help"></p>
   <div class="trade-journal-summary">
     <div><span>전체 체결</span><strong id="tradeCount">0건</strong></div>
-    <div><span>조회 상태</span><strong id="tradeStatus" role="status">조회 전</strong><small id="tradeSource">토스 WTS</small></div>
+    <div><span>조회 상태</span><strong id="tradeStatus" role="status">조회 전</strong><small id="tradeSource">토스증권 OpenAPI</small></div>
     <div><span>매수 체결</span><strong id="tradeBuyCount">0건</strong><small id="tradeBuyAmount">—</small></div>
     <div><span>매도 체결</span><strong id="tradeSellCount">0건</strong><small id="tradeSellAmount">—</small></div>
   </div>
@@ -3675,7 +3675,7 @@
     <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1"></script>
     <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-filter-pressed1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.1.25-trade-wts3"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.1.25-trade-orders2"></script>
     <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
   </body>
 </html>
