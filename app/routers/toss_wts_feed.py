@@ -426,7 +426,7 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
     async def toss_wts_trade_feed_fetch(request: Request) -> JSONResponse:
         from starlette.concurrency import run_in_threadpool
         from app.services.toss_wts_income_feed import validate_income_feed_request
-        from app.services.toss_wts_trade_feed import read_wts_transactions
+        from app.services.toss_wts_trade_feed import TradeReadError, read_wts_transactions
 
         headers = {"Cache-Control": "no-store"}
         username = runtime.get_current_username(request)
@@ -449,6 +449,10 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
             )
         except ValueError:
             raise runtime.HTTPException(status_code=400, detail={"code": "INVALID_REQUEST"}, headers=headers) from None
+        except TradeReadError as exc:
+            raise runtime.HTTPException(
+                status_code=502, detail={"code": exc.code, "trade_issues": exc.issues}, headers=headers,
+            ) from None
         except runtime.TossWtsAdapterError as exc:
             raise runtime.HTTPException(status_code=502, detail={"code": exc.code}, headers=headers) from None
         except Exception:
