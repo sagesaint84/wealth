@@ -65,7 +65,7 @@
       const id = 'journal-detail-' + (importing ? 'order-' + esc(r.selection_key) : 'record-' + esc(r.id));
       return {cells,fields:[...detailFields(r,plan),['섹터',display.sector || '미확인']],id,open:expanded.has(id),label:esc(r.code + ' ' + r.order_day + ' ' + (r.order_time || ''))};
     });
-    output.innerHTML = '<div class="trade-journal-table"><table class="detail-table" aria-label="주문별 체결 집계"><thead><tr>' +
+    output.innerHTML = '<div class="trade-journal-table"><table class="detail-table toss-wts-table" aria-label="주문별 체결 집계"><thead><tr>' +
       columns.map(([k,t]) => heading(k,(k === 'order_day' ? bulk : '') + '<button type="button" class="button text compact" data-sort-trade="' + k + '">' + t + '</button>')).join('') +
       '</tr></thead><tbody>' + entries.map(tableRows).join('') +
       '</tbody></table></div><div class="trade-journal-cards">' + entries.map(({cells:c,fields}) =>
@@ -89,8 +89,8 @@
     const dialog = shell.ensure({id:'journalEditor', labelledBy:'journalEditorTitle'});
     dialog.classList.add('journal-editor');
     const fixed = !!row.id;
-    const field = (label, name, attrs = '') => '<label>' + label + '<input name="' + name + '" ' + attrs + '></label>';
-    const select = (label,name) => '<label>' + label + '<select class="heatmap-select" name="' + name + '"></select></label>';
+    const field = (label, name, attrs = '') => '<label>' + label + '<input class="wealth-ui-input" data-ui="input" name="' + name + '" ' + attrs + '></label>';
+    const select = (label,name) => '<label>' + label + '<select class="wealth-ui-select" data-ui="select" name="' + name + '"></select></label>';
     const area = (label,name) => '<label>' + label + '<textarea name="' + name + '" maxlength="2000" rows="3"></textarea></label>';
     dialog.innerHTML = '<form><h2 id="journalEditorTitle">' + (plan ? fixed ? '투자계획 수정' : '투자계획 작성' : '거래 메모 수정') + '</h2>' +
       (plan ? select('가족','owner') + select('계좌 (선택)','account_id') : '') +

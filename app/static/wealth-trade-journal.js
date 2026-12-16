@@ -11,7 +11,11 @@
   const fixture = JSON.parse(document.head.querySelector('#tradePreviewData[type="application/json"]')?.textContent || 'null');
   const tabs = panel.querySelectorAll('[data-journal]');
   const date = $('tradeDate'), range = $('tradeRange'), start = $('tradeStart'), end = $('tradeEnd');
-  date.value = start.value = end.value = window.WealthDateHelper.getKstIsoDate();
+  const defaults = window.WealthDateHelper.getKstDateRange(30);
+  if (!date.value) date.value = defaults.toDate;
+  ui.applyDefaultDateRange(start,end,defaults);
+  $('tradeRangeFields').hidden = !range.checked;
+  $('tradeDayFields').hidden = range.checked;
   const bounds = () => range.checked ? [start.value,end.value] : [date.value,date.value];
   const family = () => typeof currentOwner === 'string' ? currentOwner : '모두';
   const base = '/api/trade-journal/';
@@ -19,6 +23,7 @@
   const limit = 50;
   const visible = new Map();
   let eligible = [], partial = false;
+  let soleAccount = '', manualAccount = false, previewing = false;
   const errors = {
     JOURNAL_UNAVAILABLE:'일지 처리 실패 · 저장 목록을 확인한 뒤 다시 조회하세요.',
     INVALID_REQUEST:'주문일과 조회 기간을 확인하세요.',
@@ -32,7 +37,8 @@
     SOURCE_CHANGED:'미리보기 이후 저장 대상이 변경되었습니다. 다시 조회하세요.', TICKET_EXPIRED:'선택이 만료됐습니다. 다시 조회하세요.',
     OPENAPI_REQUIRED:'기존 토스증권 OpenAPI 연결을 확인하세요.', ORDER_AUTH_CHANGED:'인증 설정이 변경되었습니다.',
     ACCOUNT_SCOPE_CHANGED:'종합매매 계좌 연결을 확인하세요.', ORDER_ACCESS_DENIED:'토스 주문 조회 권한을 확인하세요.',
-    ORDER_RATE_LIMITED:'호출 한도에 도달했습니다. 잠시 후 다시 조회하세요.', ORDER_READ_FAILED:'주문 API 조회 실패',
+    ORDER_RATE_LIMITED:'토스증권 API 호출 한도에 도달했습니다. 잠시 후 다시 시도하세요.',
+    REQUEST_LIMITED:'서비스 요청이 제한되었습니다. 잠시 후 다시 시도하세요.', ORDER_READ_FAILED:'주문 API 조회 실패',
     ORDER_PAGE_INCOMPLETE:'주문 페이지 수신 불완전', ORDER_FORMAT_INVALID:'응답 형식 확인 필요'
   };
   const demo = fixture?.journal;
@@ -60,16 +66,18 @@
   }
   function buttons() {
     const blocked = !fixture && family() !== '모두';
-    feedback.setButtonPending($('tradeFetch'),busy || blocked || !!fixture,busy ? '처리 중…' : '토스 거래 조회',{ariaBusy:busy});
+    feedback.setButtonPending($('tradeFetch'),busy || blocked || !!fixture,busy && !previewing && !committing ? '조회 중…' : '토스 거래 조회',{ariaBusy:busy});
     $('tradeNewPlan').disabled = (!!fixture && !demo) || busy || !revision ||
       !owners.some(owner => family() === '모두' || owner === family());
     const unavailable = !fixture && (!selectionTicket || blocked || partial);
     ui.renderSelectionState({badgeId:'tradeSelection', count:selected.size, buttonId:'tradePreview',
-      disabled:busy || unavailable || !selected.size || selected.size > limit});
+      disabled:busy || !!confirmTicket || unavailable || !selected.size || selected.size > limit});
+    feedback.setButtonPending($('tradePreview'),$('tradePreview').disabled,
+      previewing ? '주문 확인 중…' : confirmTicket ? '미리보기 열림' : '선택 거래 가져오기',{ariaBusy:previewing});
     feedback.setButtonPending($('tradeSave'),busy || !confirmTicket || !!fixture,
-      committing ? '저장 중…' : '저장 확정',{ariaBusy:committing});
+      committing ? '검증 및 저장 중…' : '저장 확정',{ariaBusy:committing});
     panel.querySelectorAll('[data-journal],.trade-journal-controls input,.trade-journal-controls select,[data-trade-day],#tradeClose')
-      .forEach(el => { el.disabled = committing || (el.id === 'tradeOwner' && blocked); });
+      .forEach(el => { el.disabled = committing || (importing() && busy) || (el.id === 'tradeOwner' && blocked); });
     const first = $('tradeFirstPlan');
     if (first) first.disabled = $('tradeNewPlan').disabled;
     if (!importing()) return;
@@ -96,7 +104,7 @@
     serial++;
     pending?.abort();
     pending = null;
-    busy = committing = false;
+    busy = committing = previewing = false;
     if (!keepReview) dismiss();
   }
   function begin(keepReview = false) {
@@ -117,7 +125,8 @@
       if (response.ok && !result) throw new Error(label('JOURNAL_UNAVAILABLE'));
       if (!current()) throw new Error('화면 변경');
       if (!response.ok) {
-        const code = response.status === 429 ? 'ORDER_RATE_LIMITED' : result?.code;
+        const code = response.status === 429 && result?.code !== 'ORDER_RATE_LIMITED' ?
+          'REQUEST_LIMITED' : result?.code;
         if (response.status === 401 || (response.status === 403 && code !== 'ORIGIN_DENIED') || ['ACCOUNT_SCOPE_CHANGED','ORDER_AUTH_CHANGED','OPENAPI_REQUIRED'].includes(code)) {
           clearOrders();
           if ([401,403].includes(response.status)) { records = []; plans = []; accounts = []; owners = []; revision = null; }
@@ -145,7 +154,16 @@
     const rows = importing() ? orders : accounts;
     const labels = new Map(rows.filter(r => !$('tradeOwner').value || r.owner === $('tradeOwner').value)
       .map(r => importing() ? [r.account_alias,r.account] : [r.id,r.label]));
-    choices('tradeAccount',[...labels].filter(([key]) => key),'전체 계좌');
+    const entries = [...labels].filter(([key]) => key);
+    // Only a sole server-mapped alias can be preselected. WTS destination defaults
+    // are local IDs and cannot authorize or identify an OpenAPI source account.
+    if (importing() && !manualAccount && soleAccount && entries.length === 1 && entries[0][0] === soleAccount) {
+      ui.populateBrokerSourceAccountSelect($('tradeAccount'),[{
+        source_account_key:soleAccount,source_account_label:entries[0][1]
+      }],'토스증권');
+    } else {
+      choices('tradeAccount',entries,'전체 계좌');
+    }
     choices('tradeMarket',[['kr','국내'],['us','해외']],'국내·해외');
     choices('tradeSide',[['buy','매수'],['sell','매도']],'거래 전체');
     choices('tradeBroker',[],importing() ? '토스증권' : '전체 증권사');
@@ -273,8 +291,9 @@
 
   function clearOrders() {
     orders = []; loaded = partial = false; discardSelection();
+    soleAccount = ''; manualAccount = false;
     orderStatus = '조회 전'; orderNotice = '';
-    $('tradeCoverage').hidden = true;
+    $('tradeEvidence').textContent = '';
     $('tradeStatus').textContent = '조회 전';
   }
   function show(next,savedIds) {
@@ -294,11 +313,11 @@
     $('tradeNewPlan').hidden = importing();
     $('tradeFetch').hidden = !importing() || !!fixture;
     $('tradeBulk').hidden = $('tradeSelectHint').hidden = $('tradeSelection').hidden = $('tradePreview').hidden = !importing();
-    $('tradeCoverage').hidden = !importing() || !loaded;
+    $('tradeCoverage').hidden = !importing();
     $('tradeSource').textContent = fixture ? '합성 예시' : importing() ? '토스증권 OpenAPI' : '저장된 매매일지';
     $('tradeTitle').textContent = plan ? '투자계획' : importing() ? '조회된 주문' : '저장된 거래';
     $('tradeHint').textContent = fixture ? '합성 예시 · 실제 조회와 저장은 지원하지 않습니다.' : importing() ?
-      '주문별 누적 체결 · 장전·장후 시간외 종가 등 미지원 주문은 누락됩니다. 가족이 지정된 계좌에서 최대 50건을 선택해 주문 상세와 중복 여부를 확인하세요.' :
+      '기간을 선택해 조회한 후 가져올 주문을 선택하세요.' :
       plan ? '매수 전부터 목표가와 투자 근거를 기록하세요.' : '저장된 주문과 투자 메모를 확인하세요.';
     notice('');
     if (importing()) {
@@ -325,7 +344,7 @@
       if (result.kind !== 'orders' || result.source !== 'toss_openapi' || !Array.isArray(result.rows)) throw new Error('응답 형식 오류');
       partial = !!result.partial;
       if (result.partial && loaded && orders.length && orders.every(r => result.accounts.includes(r.account_alias))) {
-        $('tradeStatus').textContent = orderStatus = '부분 조회';
+        $('tradeStatus').textContent = orderStatus = '일부만 조회됨';
         orderNotice = [...(result.issues || []).map(label),
         ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),'이전 목록 유지 · 다시 조회하세요.'].join(' ');
         notice(orderNotice);
@@ -333,10 +352,13 @@
         return;
       }
       orders = result.rows;
+      const only = !partial && result.accounts?.length === 1 ? result.accounts[0] : '';
+      soleAccount = only && orders.length && orders.every(r => r.account_alias === only &&
+        r.owner && r.owner !== '모두' && r.owner === orders[0].owner) ? only : '';
       owners = [...new Set(orders.map(r => r.owner).filter(Boolean))];
       loaded = true;
       selectionTicket = partial ? null : result.selection_ticket;
-      $('tradeStatus').textContent = orderStatus = result.partial ? '부분 조회' : '범위 미확인';
+      $('tradeStatus').textContent = orderStatus = result.partial ? '일부만 조회됨' : '조회됨 · 누락 가능';
       orderNotice = [...(result.issues || []).map(label),
         ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),
         ...(!partial && !selectionTicket && !result.journal_unavailable ? ['선택 확인 정보를 받지 못했습니다. 다시 조회하세요.'] : []),
@@ -356,7 +378,7 @@
   };
 
   $('tradePreview').onclick = async () => {
-    if (busy || partial || !selected.size || selected.size > limit || (!fixture && (!selectionTicket || family() !== '모두'))) return;
+    if (busy || confirmTicket || partial || !selected.size || selected.size > limit || (!fixture && (!selectionTicket || family() !== '모두'))) return;
     const rows = [...visible.values()];
     const selection = {selectedIndices:new Set(rows.map((r,i) => selected.has(r.selection_key) ? i : -1).filter(i => i >= 0))};
     const chosen = feed.selectedImportItems(selection, (_,i) => rows[i]);
@@ -364,6 +386,11 @@
     notice(orderNotice);
     const op = fixture ? null : begin();
     if (!fixture && !op) return;
+    if (op) {
+      previewing = true;
+      buttons();
+      notice('선택한 주문 ' + chosen.length + '건을 순서대로 확인하고 있습니다.');
+    }
     try {
       const result = fixture ? {items:chosen.map(r => ({status:r.import_status}))} :
         await op.request(base+'import/preview',{selection_ticket:selectionTicket,keys:chosen.map(r => r.selection_key)});
@@ -389,11 +416,16 @@
         !matched ? '계좌·가족 또는 주문 상세를 확인하지 못했습니다. 확인 필요 주문을 제외하고 다시 조회하세요.' :
         '저장 확인 정보가 발급되지 않았습니다. 거래를 다시 조회하세요.';
       feedback.renderMessage($('tradeReviewHint'),summary + ' · ' + message);
+      notice(orderNotice);
       $('tradeReview').hidden = false;
       $('tradeReview').focus();
       $('tradeReview').scrollIntoView({block:'nearest'});
     } catch (e) { if (op?.current()) notice(safeMessage(e)); }
-    finally { op?.finish(); }
+    finally {
+      if (op?.current()) previewing = false;
+      op?.finish();
+      if (fixture) buttons();
+    }
   };
   $('tradeSave').onclick = async () => {
     if (!confirmTicket || busy || fixture) return;
@@ -403,6 +435,7 @@
     if (!op) return;
     committing = true;
     buttons();
+    feedback.renderMessage($('tradeReviewHint'),'주문 상세를 다시 확인한 후 한 번에 저장합니다.');
     try {
       const result = await op.request(base+'import/confirm',{ticket});
       if (result.persisted !== true || !Array.isArray(result.ids) || !result.ids.length ||
@@ -429,7 +462,7 @@
       op.finish();
     }
   };
-  $('tradeClose').onclick = () => { dismiss(); $('tradePreview').focus(); };
+  $('tradeClose').onclick = () => { dismiss(); buttons(); $('tradePreview').focus(); };
   function edit(row = {}) {
     if ((fixture && !demo) || busy || !revision) return;
     const plan = !row.id || mode === 'plans';
@@ -455,7 +488,9 @@
     }});
   }
   $('tradeNewPlan').onclick = () => edit();
-  tabs.forEach(tab => { tab.onclick = () => show(tab.dataset.journal); });
+  tabs.forEach(tab => { tab.onclick = () => {
+    if (mode !== tab.dataset.journal || (!importing() && !revision && !busy)) show(tab.dataset.journal);
+  }; });
   panel.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -499,10 +534,10 @@
       notice(orderNotice);
       dismiss(); buttons(); return;
     }
+    if (el === $('tradeAccount') && importing()) manualAccount = true;
     if (el === range) {
       $('tradeRangeFields').hidden = !range.checked;
       $('tradeDayFields').hidden = range.checked;
-      if (range.checked) start.value = end.value = date.value;
     }
     if (importing()) {
       invalidate();

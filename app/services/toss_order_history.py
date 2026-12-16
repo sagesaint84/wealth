@@ -41,7 +41,7 @@ class OrderReadError(Exception):
 async def _read(client, path, **kwargs):
     token = _private_request.set(True)
     try:
-        return await client._get(path, **kwargs)
+        return await client._get(path, journal=True, **kwargs)
     except (TossResponseFormatError, ValueError):
         raise OrderReadError("ORDER_FORMAT_INVALID") from None
     except (TossOpenAPIError, httpx.RequestError) as exc:
