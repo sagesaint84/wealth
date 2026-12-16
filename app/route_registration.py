@@ -423,6 +423,8 @@ def register_application_routes(runtime: ModuleType) -> None:
     runtime.broker_sync_router = broker_sync_router
     runtime.all_accounts_sync_router = all_accounts_sync_router
     register(broker_sync_router)
+    from app.routers.trade_journal import create_journal_router
+    register(create_journal_router(runtime))
 
     from app.routers.price_refresh import create_price_refresh_routers
     runtime.create_price_refresh_routers = create_price_refresh_routers

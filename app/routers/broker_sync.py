@@ -23,6 +23,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         from datetime import date
         from fastapi.responses import JSONResponse
         from app.services.toss_order_history import OrderReadError, read_orders
+        from app.services.trade_journal_import import decorate
         from app.services.toss_wts_income_feed import validate_income_feed_request
 
         username = runtime.get_current_username(request)
@@ -41,7 +42,9 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
             client = runtime.TossOpenAPI(username=username)
             if not client.configured:
                 return JSONResponse({"code": "OPENAPI_REQUIRED"}, status_code=409, headers=headers)
-            result = await read_orders(client, start, end, body["market"])
+            sources = {}
+            result = await read_orders(client, start, end, body["market"], sources=sources)
+            decorate(runtime, request, result, sources, body)
         except OrderReadError as exc:
             status = {"ACCOUNT_SCOPE_CHANGED": 409, "ORDER_AUTH_CHANGED": 409,
                       "ORDER_ACCESS_DENIED": 403, "ORDER_RATE_LIMITED": 429}.get(exc.code, 502)

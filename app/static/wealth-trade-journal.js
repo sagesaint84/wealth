@@ -1,406 +1,440 @@
-/* Read-only journal. Only the isolated preview server supplies mock entries. */
 (() => {
   'use strict';
-
   const panel = document.getElementById('tradeJournalPanel');
   if (!panel) return;
   const $ = id => panel.querySelector('#' + id);
-  const { escapeHtml, createTextMatcher, formatRecordCount } = window.WealthFormat;
-  const today = window.WealthDateHelper.getKstIsoDate();
-  const shiftDay = (date, days) => {
-    const utc = new Date(date + 'T00:00:00Z');
-    utc.setUTCDate(utc.getUTCDate() + days);
-    return utc.toISOString().slice(0, 10);
-  };
-  // Prices and amounts are integer minor units, including USD cents.
-  const fixture = JSON.parse(document.head.querySelector('script#tradePreviewData[type="application/json"]')?.textContent || 'null');
-  const previewOnly = Boolean(fixture?.fills);
-  let entries = (fixture?.fills || []).map(([offset, time, owner, broker, account, market, currency, side, name, code, quantity, price, order, fill]) => ({
-    day: shiftDay(today, offset), time, owner, broker, account, market, currency, side, name, code, quantity, price, order, fill,
-    amount: quantity * price,
-    marketDay: market === '국내' ? shiftDay(today, offset) : null,
-  }));
-  const currencyFormat = Object.fromEntries(['KRW', 'USD'].map(currency => [currency,
-    new Intl.NumberFormat('ko-KR', { maximumFractionDigits: currency === 'USD' ? 2 : 0, minimumFractionDigits: currency === 'USD' ? 2 : 0 }),
-  ]));
-  function money(value, currency) {
-    return currencyFormat[currency].format(value / (currency === 'USD' ? 100 : 1)) + ' ' + currency;
-  }
-
-  const ui = window.WealthBrokerUI.create({ document, html: escapeHtml });
+  const view = window.WealthTradeJournalView;
+  const feedback = window.WealthOperationFeedback;
+  const { createTextMatcher, formatRecordCount } = window.WealthFormat;
+  const ui = window.WealthBrokerUI.create({document, html:window.WealthFormat.escapeHtml});
   const feed = window.WealthBrokerRealizedFeedController.create();
+  const fixture = JSON.parse(document.head.querySelector('#tradePreviewData[type="application/json"]')?.textContent || 'null');
+  const tabs = panel.querySelectorAll('[data-journal]');
+  const date = $('tradeDate'), range = $('tradeRange'), start = $('tradeStart'), end = $('tradeEnd');
+  date.value = start.value = end.value = window.WealthDateHelper.getKstIsoDate();
+  const bounds = () => range.checked ? [start.value,end.value] : [date.value,date.value];
+  const family = () => typeof currentOwner === 'string' ? currentOwner : '모두';
+  const base = '/api/trade-journal/';
   const selected = new Set();
-  if (previewOnly) {
-    $('tradeHint').textContent = '예시 계좌와 가상 체결로 날짜별 거래를 살펴볼 수 있습니다.';
-    $('tradeSource').textContent = '합성 데이터 미리보기';
-  }
-  const keyOf = row => row.localKey ?? row.order + '-' + row.fill;
-  function checkbox(row) {
-    return '<input type="checkbox" data-trade-fill="' + keyOf(row) + '" aria-label="' +
-      escapeHtml(row.code + ' ' + row.day + ' ' + row.time + (previewOnly ? ' 체결 선택' : ' 주문 선택')) + '"' + (selected.has(row) ? ' checked' : '') + '>';
-  }
-  function syncSelection() {
+  const errors = {
+    DENIED:'가족 또는 계좌 권한을 확인하세요.', ORIGIN_DENIED:'접속 주소와 서버의 공개 주소를 확인하세요.',
+    CONFLICT:'다른 변경이 있습니다. 입력 내용을 보관한 뒤 목록을 다시 조회하세요.',
+    INVALID_INPUT:'종목코드, 입력 길이와 가격을 확인하세요. 원화는 정수, 달러는 소수점 4자리까지 입력하세요.',
+    PLAN_MISMATCH:'계획의 종목·가족·계좌가 다릅니다.', STORAGE_UNAVAILABLE:'일지 파일을 확인할 수 없습니다. 원본을 점검하세요.',
+    WRITE_UNVERIFIED:'저장 결과 미확인 · 재조회 후 확인하세요.', IDENTITY_HOLD:'주문 식별 검증 전에는 저장할 수 없습니다.',
+    SOURCE_CHANGED:'원본 또는 계좌가 변경되었습니다. 주문을 다시 조회하세요.', TICKET_EXPIRED:'선택이 만료됐습니다. 다시 조회하세요.',
+    OPENAPI_REQUIRED:'기존 토스증권 OpenAPI 연결을 확인하세요.', ORDER_AUTH_CHANGED:'인증 설정이 변경되었습니다.',
+    ACCOUNT_SCOPE_CHANGED:'종합매매 계좌 연결을 확인하세요.', ORDER_ACCESS_DENIED:'토스 주문 조회 권한을 확인하세요.',
+    ORDER_RATE_LIMITED:'호출 한도에 도달했습니다. 잠시 후 다시 조회하세요.', ORDER_READ_FAILED:'주문 API 조회 실패',
+    ORDER_PAGE_INCOMPLETE:'주문 페이지 수신 불완전', ORDER_FORMAT_INVALID:'응답 형식 확인 필요'
+  };
+  const demo = fixture?.journal;
+  let mode = fixture && !demo ? 'import' : 'records';
+  let plans = [], records = [], orders = [], accounts = [], owners = [];
+  let orderStatus = "조회 전", orderNotice = "";
+  let revision, editorTicket, selectionTicket, confirmTicket, busy = false, serial = 0, pending, loaded = false;
+  let committing = false;
+  let sort = 'order_day', direction = 'desc';
+  const importing = () => mode === 'import';
+  const notice = text => feedback.renderMessage($('tradeNotice'),text);
+  const label = key => errors[key] || '요청을 처리하지 못했습니다.';
+  function dismiss() {
+    confirmTicket = null;
     $('tradeReview').hidden = true;
     $('tradeReviewRows').replaceChildren();
-    ui.renderSelectionState({ badgeId: 'tradeSelection', count: selected.size, buttonId: 'tradePreview', disabled: !selected.size || Boolean(activeRead) });
+    $('tradeSave').disabled = true;
   }
-  $('tradeClose').onclick = () => {
-    $('tradeReview').hidden = true;
-    $('tradePreview').focus();
-  };
-  $('tradePreview').onclick = () => {
-    if (!selected.size || activeRead) return;
-    const selection = { selectedIndices: new Set(Array.from(selected, row => entries.indexOf(row))) };
-    const chosen = feed.selectedImportItems(selection, (_, index) => entries[index]);
-    const occurrences = new Map();
-    if (!previewOnly) for (const row of entries) {
-      occurrences.set(row.comparison, (occurrences.get(row.comparison) || 0) + 1);
+  function buttons() {
+    const blocked = !fixture && family() !== '모두';
+    feedback.setButtonPending($('tradeFetch'),busy || blocked || !!fixture,busy ? '처리 중…' : '토스 거래 조회',{ariaBusy:busy});
+    $('tradeNewPlan').disabled = (!!fixture && !demo) || busy || !revision ||
+      !owners.some(owner => family() === '모두' || owner === family());
+    ui.renderSelectionState({badgeId:'tradeSelection', count:selected.size, buttonId:'tradePreview',
+      disabled:busy || (!fixture && !selectionTicket) || !selected.size || selected.size > 50});
+    feedback.setButtonPending($('tradeSave'),busy || !confirmTicket || !!fixture,
+      committing ? '저장 중…' : '선택 내역 저장',{ariaBusy:committing});
+    panel.querySelectorAll('[data-journal],.trade-journal-controls input,.trade-journal-controls select,[data-trade-day],#tradeClose')
+      .forEach(el => { el.disabled = committing || (el.id === 'tradeOwner' && blocked); });
+    const first = $('tradeFirstPlan');
+    if (first) first.disabled = $('tradeNewPlan').disabled;
+    panel.querySelectorAll('[data-trade-fill]').forEach(el => { el.disabled = busy; });
+  }
+  function invalidate(keepReview = false) {
+    serial++;
+    pending?.abort();
+    pending = null;
+    busy = committing = false;
+    if (!keepReview) dismiss();
+  }
+  function begin(keepReview = false) {
+    invalidate(keepReview);
+    const session = window.WealthAuthSession.capture();
+    if (!session || fixture) return null;
+    const id = serial;
+    pending = new AbortController();
+    const signal = pending.signal;
+    const owner = family();
+    const current = () => id === serial && family() === owner && window.WealthAuthSession.isCurrent(session);
+    busy = true;
+    buttons();
+    async function request(url, payload, method = 'POST') {
+      const response = await fetch(url,{signal,cache:'no-store',method:payload ? method : 'GET',
+        headers:payload ? {'Content-Type':'application/json'} : {},body:payload ? JSON.stringify(payload) : undefined});
+      const result = await response.json();
+      if (!current()) throw new Error('화면 변경');
+      if (!response.ok) {
+        if (response.status === 401 || (response.status === 403 && result.code !== 'ORIGIN_DENIED') || ['ACCOUNT_SCOPE_CHANGED','ORDER_AUTH_CHANGED','OPENAPI_REQUIRED'].includes(result.code)) {
+          clearOrders();
+          if ([401,403].includes(response.status)) { records = []; plans = []; accounts = []; owners = []; revision = null; }
+          filters(); render();
+        }
+        throw new Error(label(result.code));
+      }
+      return result;
     }
-    const counts = { new: 0, already_imported: 0, possible_duplicate: 0, invalid: 0 };
-    const labels = { new: '신규', already_imported: '이미 저장됨', possible_duplicate: previewOnly ? '확인 필요' : '중복 후보', invalid: '판정 보류' };
-    $('tradeReviewRows').replaceChildren(...chosen.map(row => {
-      const status = previewOnly ? fixture.statuses[keyOf(row)] || 'new'
-        : occurrences.get(row.comparison) > 1 ? 'possible_duplicate' : 'invalid';
-      counts[status]++;
-      const item = document.createElement('li');
-      item.textContent = [row.name, row.side + ' ' + quantityText(row), row.day + ' ' + row.time, labels[status]].join(' · ');
-      return item;
-    }));
-    ui.renderPreviewCounts(counts, previewOnly
-      ? { new: 'tradeNew', already_imported: 'tradeKnown', possible_duplicate: 'tradeCheck' }
-      : { possible_duplicate: 'tradeSimilar', invalid: 'tradeUnverified' }, formatRecordCount);
-    $('tradeReview').hidden = false;
-    $('tradeReview').focus();
-  };
-
-  const quantityText = row => row.quantity == null ? '미확인' : row.quantity + '주';
-  const columns = [
-    ['side', '구분'], ['time', '체결 시각 (KST)'], ['name', '종목'], ['quantity', '수량'],
-    ['price', '체결단가'], ['amount', '거래금액'], ['broker', '증권사 · 계좌'], ['order', '체결 정보'],
-  ];
-  let sortKey = 'time';
-  let sortOrder = 'asc';
-  function populate(select, values, label, previous = '') {
-    window.WealthSelectOptionsView.replace(select, [...new Set(values)].map(value => ({ value, label: value })), label);
-    window.WealthSelectOptionsView.restoreExistingValue(select, previous);
+    return {request,current,finish() { if (current()) { busy = false; buttons(); } }};
   }
-  for (const [id, key, label] of [
-    ['tradeOwner', 'owner', '가족 모두'], ['tradeBroker', 'broker', '전체 증권사'],
-    ['tradeMarket', 'market', '국내·해외'], ['tradeSide', 'side', '매수·매도 전체'],
-  ]) populate($(id), entries.map(row => row[key]), label);
-
-  function syncAccounts() {
-    const account = $('tradeAccount');
-    populate(account, entries.filter(row => (!$('tradeBroker').value || row.broker === $('tradeBroker').value)
-      && (!$('tradeOwner').value || row.owner === $('tradeOwner').value)).map(row => row.account), '전체 계좌', account.value);
+  function filters() {
+    const choices = (id, list, title) => view.options($(id),list,title,$(id).value);
+    choices('tradeOwner',owners.map(n => [n,n]),'가족 모두');
+    if (!fixture && family() !== '모두') $('tradeOwner').value = family();
+    $('tradeOwner').disabled = !fixture && family() !== '모두';
+    const rows = importing() ? orders : accounts;
+    const labels = new Map(rows.filter(r => !$('tradeOwner').value || r.owner === $('tradeOwner').value)
+      .map(r => importing() ? [r.account_alias,r.account] : [r.id,r.label]));
+    choices('tradeAccount',[...labels].filter(([key]) => key),'전체 계좌');
+    choices('tradeMarket',[['kr','국내'],['us','해외']],'국내·해외');
+    choices('tradeSide',[['buy','매수'],['sell','매도']],'거래 전체');
+    choices('tradeBroker',[],importing() ? '토스증권' : '전체 증권사');
+    $('tradeBroker').parentElement.hidden = true;
   }
-
-  const date = $('tradeDate');
-  const range = $('tradeRange');
-  const start = $('tradeStart');
-  const end = $('tradeEnd');
-  date.value = start.value = end.value = today;
-  function totals(rows, side) {
-    return ['KRW', 'USD'].filter(currency => rows.some(row => row.currency === currency && row.side === side))
-      .map(currency => money(rows.reduce((sum, row) => row.currency === currency && row.side === side ? sum + row.amount : sum, 0), currency));
+  function compareNumbers(a,b) {
+    const [wholeA,partA=''] = String(a ?? '').split('.');
+    const [wholeB,partB=''] = String(b ?? '').split('.');
+    const length = Math.max(partA.length,partB.length);
+    return wholeA.localeCompare(wholeB,'en',{numeric:true}) ||
+      partA.padEnd(length,'0').localeCompare(partB.padEnd(length,'0'));
   }
-  function stock(row) {
-    return '<strong>' + escapeHtml(row.name) + '</strong><small>' + (row.code === row.name ? '' : escapeHtml(row.code) + ' · ') + row.market + '</small>';
-  }
-  function badge(row) {
-    if (row.side === '확인 필요') return '<span>확인 필요</span>';
-    return '<span class="trade-side" data-side="' + (row.side === '매수' ? 'buy' : 'sell') + '">' + row.side + '</span>';
-  }
-  function fillInfo(row) {
-    if (!previewOnly) return '<span>' + row.statusLabel + '</span><small>최종 체결(KST) ' +
-      row.filledAt + ' · 결제 예정일 ' + row.settlementDay + '</small><small>수수료 ' + row.fee + ' · 제세금 ' + row.tax + '</small>';
-    return '<span>주문 ' + row.order + ' · 체결 ' + row.fill + '</span><small>시장 거래일 ' + (row.marketDay || '미확인') + '</small><small>수수료·제세금 제공되지 않음</small>';
-  }
-  let generation = 0;
-  let activeRead;
-  const allOwners = () => typeof currentOwner === 'string' && currentOwner === '모두';
-  const feedback = window.WealthOperationFeedback;
-  function buttons(busy = false) {
-    feedback.setButtonPending($('tradeFetch'), busy || !allOwners(), busy ? '조회 중…' : '토스 거래 조회', { ariaBusy: busy });
-  }
-  function invalidate() {
-    generation++;
-    activeRead?.abort();
-    activeRead = null;
-    entries = [];
-    selected.clear();
-    fetched = false;
-    $('tradeCoverage').hidden = true;
-    $('tradeCoverage').open = false;
-    $('tradeEvidence').textContent = '';
-    $('tradeStatus').textContent = '조회 전';
-    $('tradeNotice').textContent = allOwners() ? '' : '가족 귀속 미확인 · 가족 모두에서만 조회할 수 있습니다.';
+  function render() {
+    const plan = mode === 'plans';
+    const [from,to] = bounds();
+    const matches = createTextMatcher($('tradeSearch').value);
+    const source = plan ? plans : importing() ? orders : records;
+    const rows = source.filter(r => (fixture || family() === '모두' || r.owner === family()) &&
+      (plan || (from && to && r.order_day >= from && r.order_day <= to)) &&
+      (!$('tradeOwner').value || r.owner === $('tradeOwner').value) &&
+      (!$('tradeAccount').value || (importing() ? r.account_alias : r.account_id) === $('tradeAccount').value) &&
+      (!$('tradeMarket').value || r.market === $('tradeMarket').value) &&
+      (plan || !$('tradeSide').value || r.side === $('tradeSide').value) &&
+      matches([r.name,r.code,r.memo,r.reason,r.sector,r.account].join(' ')));
+    for (const k of selected) if (!rows.some(r => r.selection_key === k)) selected.delete(k);
+    rows.sort((a,b) => {
+      const key = r => sort === 'order_day' ? r.order_day + r.order_time : String(r[sort] ?? '');
+      const cmp = plan ? a.created_at.localeCompare(b.created_at) :
+        (sort === 'amount' && a.currency.localeCompare(b.currency)) ||
+        (['amount','quantity'].includes(sort) ? compareNumbers(key(a),key(b)) : key(a).localeCompare(key(b),'ko',{numeric:true}));
+      return direction === 'asc' ? cmp : -cmp;
+    });
+    const ready = importing() ? loaded : !!revision;
+    $('tradeCount').textContent = ready ? formatRecordCount(rows.length) : '—';
+    for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
+      const group = rows.filter(r => r.side === side);
+      $('trade' + id + 'Count').textContent = ready ? formatRecordCount(group.length) : '—';
+      $('trade' + id + 'Amount').textContent = [...new Set(group.map(r => r.currency))].join(' · ') || '—';
+    }
+    $('tradeScope').textContent = plan ? '계획 상태는 실제 보유 여부와 별개입니다.' :
+      from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
+    const out = $('tradeResults');
+    if (!ready) feedback.renderEmpty(out, importing() ? '토스 거래 조회를 눌러 주세요.' : '저장 목록을 확인해 주세요.');
+    else if (plan && !plans.length) {
+      feedback.renderEmpty(out,'아직 작성한 투자계획이 없습니다.', {
+        inlineStyle:'display:grid;justify-items:center;gap:12px;padding:24px 0 96px'
+      });
+      const first = document.createElement('button');
+      first.id = 'tradeFirstPlan';
+      first.type = 'button';
+      first.className = 'button primary';
+      first.textContent = '첫 투자계획 작성';
+      first.onclick = () => edit();
+      out.firstElementChild.append(first);
+    } else if (!rows.length) feedback.renderEmpty(out,'현재 조건에 표시할 항목이 없습니다.');
+    else if (plan) view.renderPlans(out,rows);
+    else view.render(out,rows,plans,importing(),selected,sort,direction);
     buttons();
   }
 
-  const accountLabel = alias => '토스 계좌 · ' + alias.slice(0, 6).toUpperCase();
-
-  function transaction(row, index) {
-    const currency = row.currency || '통화 미확인';
-    const display = value => value == null ? '미확인' : escapeHtml(value + ' ' + currency);
-    const dateText = row.order_day || '주문일 미확인';
-    return {
-      localKey: row.selection_key || String(index), day: escapeHtml(dateText), statusLabel: escapeHtml(row.status_label || '상태 미확인'),
-      filledAt: escapeHtml(row.filled_at || '미확인'),
-      settlementDay: escapeHtml(row.settlement_day || '미확인'),
-      time: escapeHtml(row.order_time || '접수 시각 미확인'),
-      owner: '가족 귀속 미확인', accountId: row.account_alias || '',
-      account: row.account_alias ? accountLabel(row.account_alias) : '계좌 미확인', broker: '토스증권',
-      market: row.market === 'kr' ? '국내' : '해외', currency,
-      name: row.name || row.code || '종목명 미확인', code: row.code || '코드 미확인',
-      side: row.side === 'buy' ? '매수' : row.side === 'sell' ? '매도' : '확인 필요',
-      quantity: row.quantity == null ? null : escapeHtml(row.quantity),
-      price: row.average_price || '', priceLabel: display(row.average_price), order: '', amount: row.amount || '', amountLabel: display(row.amount),
-      fee: display(row.commission), tax: display(row.tax),
-      // Display-only resemblance. No fill identity, no persisted duplicate decision.
-      comparison: JSON.stringify([row.account_alias, row.market, row.code, row.side, row.order_day,
-        row.order_time, row.currency, row.quantity, row.amount]),
-    };
+  async function load() {
+    if (fixture) return;
+    const op = begin();
+    if (!op) return;
+    $('tradeStatus').textContent = '불러오는 중';
+    try {
+      const [p,r] = await Promise.all(['plans','records'].map(k => op.request(base+k)));
+      if (!op.current()) return;
+      if (p.revision !== r.revision || JSON.stringify(p.accounts) !== JSON.stringify(r.accounts) || JSON.stringify(p.owners) !== JSON.stringify(r.owners)) throw new Error(label('CONFLICT'));
+      revision = p.revision; editorTicket = p.editor;
+      plans = p.items; records = r.items; accounts = p.accounts; owners = p.owners;
+      filters();
+      $('tradeStatus').textContent = '저장 목록';
+      if (!owners.length) notice('가족 구성원을 등록한 후 투자계획을 작성하세요.');
+      render();
+    } catch (e) {
+      if (op.current()) {
+        revision = null; editorTicket = null;
+        $('tradeStatus').textContent = '조회 실패';
+        notice(e.message); render();
+      }
+    } finally { op.finish(); }
   }
 
-  const orderIssues = new Map([
-    ['OPENAPI_REQUIRED', '기존 토스증권 OpenAPI 연결을 확인하세요.'],
-    ['ORDER_AUTH_CHANGED', '인증 설정이 변경되었습니다. 다시 조회하세요.'],
-    ['ACCOUNT_SCOPE_CHANGED', '종합매매 계좌 연결을 확인하세요.'],
-    ['ORDER_RATE_LIMITED', '토스 호출 한도에 도달했습니다. 잠시 후 다시 조회하세요.'],
-    ['ORDER_READ_FAILED', '토스 주문 조회에 실패했습니다. 잠시 후 다시 조회하세요.'],
-    ['ORDER_PAGE_INCOMPLETE', '주문 페이지 수신이 불완전합니다. 조회 기간을 줄여 보세요.'],
-    ['ORDER_FORMAT_INVALID', '토스 응답에서 해석할 수 없는 항목이 있습니다.'],
-  ]);
+  function clearOrders() {
+    orders = []; loaded = false; selected.clear(); selectionTicket = null;
+    orderStatus = '조회 전'; orderNotice = '';
+    $('tradeCoverage').hidden = true;
+    $('tradeStatus').textContent = '조회 전';
+  }
+  function show(next) {
+    invalidate();
+    if (mode !== next && (importing() || next === 'import')) {
+      $('tradeAccount').value = '';
+      if (next === 'import' && !fixture) clearOrders();
+    }
+    mode = next;
+    selected.clear();
+    tabs.forEach(t => t.setAttribute('aria-pressed',String(t.dataset.journal === mode)));
+    const plan = mode === 'plans';
+    panel.querySelector('.trade-journal-controls > .trade-date-bar').hidden = plan;
+    panel.querySelector('.trade-journal-summary').hidden = plan;
+    $('tradeSide').parentElement.hidden = plan;
+    panel.querySelector('.trade-journal-filters').classList.toggle('journal-plan-filters',plan);
+    $('tradeNewPlan').hidden = importing();
+    $('tradeFetch').hidden = !importing() || !!fixture;
+    $('tradeSelection').hidden = $('tradePreview').hidden = !importing();
+    $('tradeCoverage').hidden = !importing() || !loaded;
+    $('tradeSource').textContent = fixture ? '합성 예시' : importing() ? '토스증권 OpenAPI' : '저장된 매매일지';
+    $('tradeTitle').textContent = plan ? '투자계획' : importing() ? '조회된 주문' : '저장된 거래';
+    $('tradeHint').textContent = fixture ? '합성 예시 · 실제 조회와 저장은 지원하지 않습니다.' : importing() ?
+      '주문별 누적 체결 · 장전·장후 시간외 종가 등 미지원 주문은 누락됩니다. 가족이 지정된 계좌에서 최대 50건을 선택해 주문 상세와 중복 여부를 확인하세요.' :
+      plan ? '매수 전부터 목표가와 투자 근거를 기록하세요.' : '저장된 주문과 투자 메모를 확인하세요.';
+    notice('');
+    if (importing()) {
+      $('tradeStatus').textContent = fixture ? '합성 예시' : orderStatus;
+      notice(orderNotice);
+      if (!fixture && family() !== '모두') notice('가족 모두에서만 토스 주문을 조회할 수 있습니다.');
+    }
+    filters(); render();
+    if (!importing() && !panel.classList.contains('wealth-invest-hidden')) void load();
+  }
 
-  function setupOrders() {
-    for (const [id, label] of [['tradeOwner', '귀속 미확인'], ['tradeAccount', '계좌 미확인'], ['tradeBroker', '토스증권']]) {
-      populate($(id), [], label);
-      $(id).disabled = true;
-    }
-    populate($('tradeMarket'), ['국내', '해외'], '국내·해외');
-    populate($('tradeSide'), ['매수', '매도', '확인 필요'], '거래 전체');
-    $('tradeGroupOrders').disabled = true;
-    $('tradeGroupOrders').parentElement.hidden = true;
-    $('tradeReviewTitle').textContent = '선택한 거래 · 읽기 전용';
-    $('tradeReview').querySelector('p').innerHTML = '중복 후보 <strong id="tradeSimilar"></strong> · 판정 보류 <strong id="tradeUnverified"></strong>';
-    $('tradeReview').querySelector('.wealth-help').textContent = '조회 내역 안에서만 비교합니다. 체결번호와 기존 저장 여부는 확인되지 않습니다.';
-    for (const [id, label] of [['tradeCount', '체결 주문'], ['tradeBuyCount', '매수 주문'], ['tradeSellCount', '매도 주문']]) {
-      $(id).previousElementSibling.textContent = label;
-    }
-    columns[1][1] = '주문 접수(KST)';
-    columns[4][1] = '평균 체결단가';
-    columns[5][1] = '체결금액';
-    columns[7][1] = '거래 정보';
-    const reset = () => {
-      invalidate();
-      populate($('tradeAccount'), [], '전체 연결 계좌');
-      $('tradeAccount').disabled = true;
-      $('tradeSearch').value = '';
-      render();
-    };
-    window.addEventListener('wealth:auth-session', reset);
-    window.addEventListener('wealth:journal-owner-change', reset);
-    reset();
-    if (fixture?.wts) {
-      $('tradeFetch').hidden = true;
-      $('tradeSource').textContent = '합성 예시 · 주문일 기준';
-      $('tradeHint').textContent = '가상 거래내역 · 실제 조회와 저장은 지원하지 않습니다.';
-      return;
-    }
-    $('tradeSearch').placeholder = '종목 코드';
-    $('tradeFetch').onclick = async () => {
-      const session = window.WealthAuthSession.capture();
-      if (!session || activeRead || !allOwners()) return;
-      const from = range.checked ? start.value : date.value;
-      const to = range.checked ? end.value : date.value;
-      if (!from || !to || from > to || shiftDay(from, 199) < to) {
-        $('tradeNotice').textContent = '조회 기간은 시작일부터 최대 200일입니다.';
+  $('tradeFetch').onclick = async () => {
+    if (busy || fixture || family() !== '모두') return;
+    const [from,to] = bounds();
+    if (!from || !to || from > to || (Date.parse(to)-Date.parse(from))/86400000 >= 200) return notice('주문일 기준 최대 200일을 선택하세요.');
+    const op = begin();
+    if (!op) return;
+    $('tradeStatus').textContent = '조회 중';
+    try {
+      const result = await op.request('/api/toss/order-history',{from_date:from,to_date:to,market:$('tradeMarket').value || 'all'});
+      if (!op.current()) return;
+      if (result.kind !== 'orders' || result.source !== 'toss_openapi' || !Array.isArray(result.rows)) throw new Error('응답 형식 오류');
+      if (result.partial && loaded && orders.length && orders.every(r => result.accounts.includes(r.account_alias))) {
+        $('tradeStatus').textContent = orderStatus = '부분 조회';
+        orderNotice = [...(result.issues || []).map(label),
+        ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),'이전 목록 유지 · 다시 조회하세요.'].join(' ');
+        notice(orderNotice);
+        selectionTicket = null;
         return;
       }
-      const market = ({ 국내: 'kr', 해외: 'us' })[$('tradeMarket').value] || 'all';
-      const token = ++generation;
-      const current = () => generation === token && allOwners() && window.WealthAuthSession.isCurrent(session);
-      activeRead = new AbortController();
-      buttons(true);
-      syncSelection();
-      $('tradeStatus').textContent = '조회 중';
-      $('tradeNotice').textContent = '';
+      orders = result.rows;
+      owners = [...new Set(orders.map(r => r.owner).filter(Boolean))];
+      loaded = true;
+      selectionTicket = result.selection_ticket;
+      $('tradeStatus').textContent = orderStatus = result.partial ? '부분 조회' : '범위 미확인';
+      orderNotice = [...(result.issues || []).map(label),
+        ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),
+        ...(result.journal_unavailable ? [label('STORAGE_UNAVAILABLE') + ' 저장 여부와 미리보기는 확인할 수 없습니다.'] : [])].join(' ');
+      notice(orderNotice);
+      $('tradeCoverage').hidden = false;
+      $('tradeEvidence').textContent = '주문 ' + orders.length + '건 · 주문별 누적 체결입니다. 전체 수신과 개별 체결 식별은 미확인입니다. 종료 주문은 계좌당 최대 10페이지입니다.';
+      filters(); render();
+    } catch (e) {
+      if (op.current()) {
+        $('tradeStatus').textContent = orderStatus = '조회 실패';
+        selectionTicket = null;
+        orderNotice = e.message + (loaded ? ' · 이전 결과 유지' : '');
+        notice(orderNotice);
+      }
+    } finally { op.finish(); }
+  };
+
+  $('tradePreview').onclick = async () => {
+    if (busy || !selected.size || selected.size > 50 || (!fixture && !selectionTicket)) return;
+    const selection = {selectedIndices:new Set(orders.map((r,i) => selected.has(r.selection_key) ? i : -1).filter(i => i >= 0))};
+    const chosen = feed.selectedImportItems(selection, (_,i) => orders[i]);
+    const op = fixture ? null : begin();
+    if (!fixture && !op) return;
+    try {
+      const result = fixture ? {items:chosen.map(r => ({status:r.import_status}))} :
+        await op.request(base+'import/preview',{selection_ticket:selectionTicket,keys:chosen.map(r => r.selection_key)});
+      if (op && !op.current()) return;
+      $('tradeReviewRows').replaceChildren(...result.items.map((item,i) => {
+        const r = chosen[i], li = document.createElement('li');
+        const before = item.status === 'update' ? '기존 ' + item.before_quantity + '주 ' + view.money(item.before_amount,r.currency) + ' → 최신 ' : '';
+        const detail = fixture ? '합성 예시' : item.detail_matched ? '주문 상세 일치' : '주문 상세 미확인';
+        li.textContent = [r.order_day, r.account, r.owner || '가족 미지정', r.name || r.code,
+          r.side === 'buy' ? '매수' : r.side === 'sell' ? '매도' : '방향 미확인', before + r.quantity + '주',
+          view.money(r.amount,r.currency),view.states[item.status],detail].join(' · ');
+        return li;
+      }));
+      confirmTicket = result.ticket;
+      const count = status => result.items.filter(item => item.status === status).length;
+      const summary = '신규 ' + count('new') + '건 · 갱신 ' + count('update') + '건 · 저장됨 ' + count('saved') + '건';
+      const message = fixture ? '합성 예시 · 저장 불가' :
+        result.partial ? '부분 조회입니다. 전체 조회를 다시 시도하세요.' :
+        confirmTicket ? '신규·갱신 건만 저장합니다. 기존 메모와 계획은 유지됩니다.' :
+        count('saved') === chosen.length ? '모두 저장된 주문입니다.' :
+        '계좌·주문 식별 또는 체결 내역을 확인하세요. 확인이 필요한 주문은 제외하고 다시 선택하세요.';
+      $('tradeReviewHint').textContent = summary + ' · ' + message;
+      $('tradeReview').hidden = false;
+      $('tradeReview').focus();
+    } catch (e) { if (op?.current()) notice(e.message); }
+    finally { op?.finish(); }
+  };
+  $('tradeSave').onclick = async () => {
+    if (!confirmTicket || busy || fixture) return;
+    const ticket = confirmTicket;
+    confirmTicket = null;
+    const op = begin(true);
+    if (!op) return;
+    committing = true;
+    buttons();
+    try {
+      const result = await op.request(base+'import/confirm',{ticket});
+      if (result.persisted !== true || !result.ids?.length) throw new Error(label('WRITE_UNVERIFIED'));
+      if (op.current()) {
+        clearOrders(); show('records'); notice(result.ids.length + '건 저장 완료');
+      }
+    } catch (e) {
+      if (op.current()) {
+        selectionTicket = null;
+        $('tradeReviewHint').textContent = '저장 결과를 확인하고 다시 조회하세요. ' + e.message;
+      }
+    } finally {
+      if (op.current()) committing = false;
+      op.finish();
+    }
+  };
+  $('tradeClose').onclick = () => { dismiss(); $('tradePreview').focus(); };
+  function edit(row = {}) {
+    if ((fixture && !demo) || busy || !revision) return;
+    const plan = !row.id || mode === 'plans';
+    const expected = revision, editor = editorTicket;
+    const permitted = owners.filter(v => family() === '모두' || family() === v);
+    const preselected = $('tradeOwner').value || (permitted.length === 1 ? permitted[0] : '');
+    view.editor({plan,row,accounts,owners:permitted,preselected,plans,previewOnly:!!fixture,async save(data) {
+      const op = begin();
+      if (!op) return false;
       try {
-        const response = await fetch('/api/toss/order-history', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: activeRead.signal,
-          body: JSON.stringify({ from_date: from, to_date: to, market }),
-        });
-        if (!current()) return;
-        if ([401, 403].includes(response.status)) {
-          reset();
-          $('tradeStatus').textContent = '조회 실패';
-          $('tradeNotice').textContent = '로그인과 계좌 권한을 확인하세요.';
-          return;
+        const result = await op.request(base + (plan ? 'plans' : 'records') + (row.id ? '/' + row.id : ''),
+          {...data,editor,revision:row.revision || 0,journal_revision:expected},row.id ? 'PATCH' : 'POST');
+        if (!op.current()) return false;
+        if (result.persisted !== true || !result.ids?.length) throw new Error(label('WRITE_UNVERIFIED'));
+        if (plan) {
+          $('tradeOwner').value = data.owner;
+          $('tradeAccount').value = $('tradeMarket').value = $('tradeSearch').value = '';
         }
-        const result = await response.json();
-        if (!current()) return;
-        if (!response.ok) {
-          if (response.status === 409) reset();
-          $('tradeStatus').textContent = '조회 실패';
-          $('tradeNotice').textContent = (orderIssues.get(result.code) || '주문 조회에 실패했습니다.') +
-            (fetched ? ' · 이전 조회 결과 유지' : '');
-          return;
-        }
-        if (result.kind !== 'orders' || result.source !== 'toss_openapi' || !Array.isArray(result.rows) ||
-            !Array.isArray(result.accounts) || !result.accounts.every(key => /^[a-f0-9]{64}$/.test(key)) ||
-            !result.rows.every(row => result.accounts.includes(row.account_alias) && /^[a-f0-9]{64}$/.test(row.selection_key))) throw new Error();
-        const partial = result.partial === true;
-        const reason = (result.issues || []).map(code => orderIssues.get(code)).filter(Boolean).join(' ') ||
-          '일부 계좌·페이지 또는 주문 확인 불가';
-        if (partial && fetched && entries.length && entries.every(row => result.accounts.includes(row.accountId))) {
-          $('tradeStatus').textContent = '부분 조회';
-          $('tradeNotice').textContent = reason + ' · 이전 조회 결과 유지';
-          return;
-        }
-        applyTransactions(result);
-        $('tradeStatus').textContent = partial ? '부분 조회' : '범위 미확인';
-        $('tradeNotice').textContent = (partial ? reason + ' · 일부 내역 제외 · ' : '') +
-          '지원 주문만 표시 · 전체 이력과 가족 귀속 미확인 · 조회 기간 최대 200일';
-      } catch {
-        if (!current()) return;
-        $('tradeStatus').textContent = '조회 실패';
-        $('tradeNotice').textContent = '토스 거래 조회에 실패했습니다.' + (fetched ? ' 이전 조회 결과를 유지합니다.' : '');
-      } finally {
-        if (token === generation) {
-          activeRead = null;
-          buttons();
-          render();
-        }
-      }
-    };
+        show(plan ? 'plans' : 'records');
+        notice('저장 완료');
+        return true;
+      } finally { op.finish(); }
+    }});
   }
-  let fetched = false;
-  function applyTransactions(result) {
-    const rows = result.rows.map(transaction);
-    $('tradeEvidence').textContent = '필터 적용 전 ' + rows.length +
-      '건 · 주문별 체결 집계입니다. 개별 체결번호와 전체 수신 여부는 미확인입니다. 종료 주문은 계좌당 최대 10페이지입니다.';
-    $('tradeCoverage').hidden = false;
-    const previous = new Set(Array.from(selected, keyOf));
-    if (result.accounts) {
-      const account = $('tradeAccount');
-      const value = account.value;
-      const options = result.accounts.map(key => ({ value: key, label: accountLabel(key) }));
-      if (value && !result.accounts.includes(value)) {
-        options.push({ value, label: '이전 계좌 확인 필요', disabled: true });
-      }
-      window.WealthSelectOptionsView.replace(account, options, '전체 연결 계좌', { selectedValue: value });
-      account.disabled = false;
-    }
-    entries = rows;
-    selected.clear();
-    for (const row of rows) if (previous.has(keyOf(row))) selected.add(row);
-    fetched = true;
-  }
-  function render() {
-    const from = range.checked ? start.value : date.value;
-    const to = range.checked ? end.value : date.value;
-    const orderedRange = Boolean(from && to && from <= to);
-    if (fixture?.wts && !fetched && orderedRange && allOwners()) {
-      const market = ({ 국내: 'kr', 해외: 'us' })[$('tradeMarket').value];
-      const demo = fixture.wts.filter(row => !market || market === row.market)
-        .map(row => ({ ...row, order_day: to }));
-      applyTransactions({ rows: demo });
-      $('tradeStatus').textContent = '범위 미확인';
-      $('tradeNotice').textContent = '가상 거래내역 · 개별 체결과 전체 페이지 수신 여부 미확인';
-    }
-    const matches = createTextMatcher($('tradeSearch').value);
-    const filters = [['tradeOwner', 'owner'], ['tradeBroker', 'broker'], ['tradeAccount', previewOnly ? 'account' : 'accountId'], ['tradeMarket', 'market'], ['tradeSide', 'side']];
-    const rows = orderedRange ? entries.filter(row => (!previewOnly || (row.day >= from && row.day <= to))
-      && filters.every(([id, key]) => !$(id).value || row[key] === $(id).value)
-      && matches(row.name + ' ' + row.code)) : [];
-    for (const row of selected) if (!rows.includes(row)) selected.delete(row);
-    syncSelection();
-    const groupOrders = previewOnly && $('tradeGroupOrders').checked;
-    rows.sort((a, b) => {
-      if (groupOrders && a.order !== b.order) return a.order.localeCompare(b.order);
-      // Currency is the first sort key for price and amount. No FX conversion.
-      const value = (sortKey === 'price' || sortKey === 'amount' ? a.currency.localeCompare(b.currency) : 0)
-        || (sortKey === 'time' ? (a.day + a.time).localeCompare(b.day + b.time)
-          : !previewOnly ? String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? ''), 'ko', { numeric: true })
-          : typeof a[sortKey] === 'number' ? a[sortKey] - b[sortKey] : a[sortKey].localeCompare(b[sortKey], 'ko'));
-      return sortOrder === 'asc' ? value : -value;
-    });
-    const unavailable = !previewOnly && !fetched;
-    $('tradeCount').textContent = unavailable ? '—' : formatRecordCount(rows.length);
-    for (const [side, suffix] of [['매수', 'Buy'], ['매도', 'Sell']]) {
-      $('trade' + suffix + 'Count').textContent = unavailable ? '—' : formatRecordCount(rows.filter(row => row.side === side).length);
-      $('trade' + suffix + 'Amount').textContent = previewOnly ? totals(rows, side).join(' · ') || '—' : '체결 합계 미확인';
-    }
-    $('tradeScope').textContent = orderedRange ? from + (from === to ? '' : ' ~ ' + to) + (previewOnly ? ' KST' : ' · 주문일 KST') : '조회 날짜를 확인하세요.';
-    const output = $('tradeResults');
-    if (!previewOnly && !fetched) {
-      window.WealthOperationFeedback.renderEmpty(output, '토스 거래 조회를 눌러 주세요.');
-      return;
-    }
-    if (!rows.length) {
-      window.WealthOperationFeedback.renderEmpty(output, orderedRange ? '현재 조건에 표시할 거래가 없습니다.' : '시작일과 종료일을 올바른 순서로 선택하세요.');
-      return;
-    }
-    const priceText = row => previewOnly ? money(row.price, row.currency) : row.priceLabel;
-    const amountText = row => previewOnly ? money(row.amount, row.currency) : row.amountLabel;
-    const cells = row => [checkbox(row) + ' ' + badge(row), row.day + '<small>' + row.time + '</small>', stock(row), quantityText(row),
-      priceText(row), amountText(row),
-      row.broker + '<small>' + row.owner + ' · ' + row.account + '</small>', fillInfo(row)];
-    const heading = window.WealthSortableTableView.createHeadingRenderer('data-trade-sort', sortKey, sortOrder);
-    output.innerHTML = '<div class="trade-journal-table"><table class="detail-table" aria-label="매매 거래내역">' +
-      '<thead><tr>' + columns.map(([key, label]) => heading(key,
-        '<button type="button" class="button text compact" data-sort-trade="' + key + '">' + label + '</button>')).join('') +
-      '</tr></thead><tbody>' + rows.map((row, index) => (groupOrders && row.order !== rows[index - 1]?.order
-        ? '<tr><th colspan="8" scope="rowgroup">주문 ' + row.order + '</th></tr>' : '') +
-        '<tr>' + cells(row).map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') +
-      '</tbody></table></div><div class="trade-journal-cards">' + rows.map((row, index) =>
-        (groupOrders && row.order !== rows[index - 1]?.order ? '<h4 class="trade-order-heading">주문 ' + row.order + '</h4>' : '') +
-        '<article class="trade-fill-card"><header>' + checkbox(row) + badge(row) + '<div>' + stock(row) + '</div><time>' + row.day + ' · ' + row.time + '</time></header>' +
-        '<dl><div><dt>수량</dt><dd>' + quantityText(row) + '</dd></div><div><dt>' + columns[4][1] + '</dt><dd>' + priceText(row) +
-        '</dd></div><div><dt>' + columns[5][1] + '</dt><dd>' + amountText(row) + '</dd></div></dl>' +
-        '<footer>' + row.broker + ' · ' + row.owner + ' · ' + row.account + '<div class="trade-fill-source">' + fillInfo(row) + '</div></footer></article>'
-    ).join('') + '</div>';
-    output.querySelector('[data-trade-sort="' + sortKey + '"]').setAttribute('aria-sort', sortOrder === 'asc' ? 'ascending' : 'descending');
-  }
+  $('tradeNewPlan').onclick = () => edit();
+  tabs.forEach(tab => { tab.onclick = () => show(tab.dataset.journal); });
   panel.addEventListener('click', event => {
-    const offset = event.target.closest('[data-trade-day]')?.dataset.tradeDay;
-    if (offset && date.value) {
-      if (!previewOnly) invalidate();
-      date.value = shiftDay(date.value, Number(offset));
-      render();
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-journal-detail')) {
+      const detail = button.closest('tr').nextElementSibling;
+      if (detail?.id === button.getAttribute('aria-controls')) {
+        detail.hidden = !detail.hidden;
+        button.setAttribute('aria-expanded', String(!detail.hidden));
+      }
+      return;
     }
-    const key = event.target.closest('[data-sort-trade]')?.dataset.sortTrade;
+    const {edit:key,sortTrade,tradeDay} = button.dataset;
     if (key) {
-      sortOrder = sortKey === key && sortOrder === 'asc' ? 'desc' : 'asc';
-      sortKey = key;
-      render();
-      panel.querySelector('[data-sort-trade="' + key + '"]')?.focus();
+      const row = (mode === 'plans' ? plans : records).find(r => r.id === key);
+      if (row) edit(row);
+    }
+    if (sortTrade) {
+      direction = sort === sortTrade && direction === 'desc' ? 'asc' : 'desc';
+      sort = sortTrade; render();
+      panel.querySelector('[data-sort-trade="' + sort + '"]')?.focus();
+    }
+    if (tradeDay) {
+      date.stepUp(Number(tradeDay));
+      date.dispatchEvent(new Event('change',{bubbles:true}));
     }
   });
-  panel.addEventListener('change', event => {
-    const key = event.target.dataset.tradeFill;
-    if (key) {
-      const row = entries.find(entry => keyOf(entry) === key);
-      if (!row) return;
-      if (event.target.checked) selected.add(row);
-      else selected.delete(row);
-      panel.querySelectorAll('[data-trade-fill="' + key + '"]').forEach(input => { input.checked = event.target.checked; });
-      syncSelection();
-      return;
+  function filterChanged(event) {
+    if (committing) return;
+    const el = event.target;
+    if (el.dataset.tradeFill) {
+      const key = el.dataset.tradeFill;
+      if (el.checked) selected.add(key); else selected.delete(key);
+      panel.querySelectorAll('[data-trade-fill]').forEach(i => { if (i.dataset.tradeFill === key) i.checked = el.checked; });
+      dismiss(); buttons(); return;
     }
-    if (['tradeOwner', 'tradeBroker', 'tradeAccount'].includes(event.target.id)) selected.clear();
-    if (!previewOnly && [date, start, end, range, $('tradeMarket')].includes(event.target)) invalidate();
-    if (event.target === range) {
+    if (el === range) {
       $('tradeRangeFields').hidden = !range.checked;
       $('tradeDayFields').hidden = range.checked;
       if (range.checked) start.value = end.value = date.value;
     }
-    if (previewOnly && (event.target === $('tradeBroker') || event.target === $('tradeOwner'))) syncAccounts();
+    if (importing()) {
+      invalidate();
+      $('tradeStatus').textContent = orderStatus;
+      if (!fixture && [date,start,end,range,$('tradeMarket')].includes(el)) {
+        clearOrders(); notice('');
+      }
+    }
+    if (el === $('tradeOwner')) filters();
     render();
+  }
+  panel.addEventListener('change',filterChanged);
+  $('tradeSearch').addEventListener('input',filterChanged);
+  function reset() {
+    if (fixture) return;
+    const dialog = document.getElementById('journalEditor');
+    if (dialog) { window.WealthDialogShell.close(dialog); dialog.replaceChildren(); }
+    clearOrders(); revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];
+    $('tradeSearch').value = '';
+    $('tradeAccount').value = $('tradeOwner').value = '';
+    $('tradeEvidence').textContent = '';
+    show(mode);
+  }
+  window.addEventListener('wealth:view', () => {
+    if (!fixture && !busy && !revision && !importing() && !panel.classList.contains('wealth-invest-hidden')) void load();
   });
-  $('tradeSearch').addEventListener('input', render);
-  syncAccounts();
-  if (!previewOnly) setupOrders();
-  render();
+  window.addEventListener('wealth:auth-session', reset);
+  window.addEventListener('wealth:journal-owner-change', reset);
+  if (fixture) {
+    const today = date.value;
+    const cents = (n,c) => c === 'USD' ? (n/100).toFixed(2) : String(n);
+    orders = (fixture.wts || fixture.fills.map(([offset,time,owner,broker,account,market,currency,side,name,code,quantity,price]) => ({
+      order_day:new Date(Date.parse(today)+offset*86400000).toISOString().slice(0,10),order_time:time,owner,account,
+      market:market === '국내' ? 'kr':'us',currency,side:side === '매수' ? 'buy':'sell',name,code,quantity,amount:cents(quantity*price,currency)
+    }))).map((r,i) => ({order_day:today,account:'예시 계좌',...r,account_alias:r.account || 'demo',selection_key:String(i),import_status:'review'}));
+    owners = [...new Set(orders.map(r => r.owner).filter(Boolean))];
+    if (demo) {
+      revision = 1;
+      plans = demo.plans;
+      accounts = demo.accounts;
+      records = orders = orders.map((r,i) => ({...r,...demo.rows[i],id:'example-'+i,
+        average_price:cents(fixture.fills[i][11],r.currency),status_label:'전량 체결'}));
+      $('tradeStatus').textContent = '합성 예시';
+    }
+    loaded = true;
+  }
+  show(mode);
 })();
