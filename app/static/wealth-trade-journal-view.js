@@ -45,6 +45,7 @@
   const edit = (r, label) => '<button type="button" class="button text compact" data-edit="' + esc(r.id) + '">' + label + '</button>';
 
   function render(output, rows, plans, importing, selected, sort, direction) {
+    const bulk = importing ? '<input type="checkbox" id="tradeSelectAll" aria-label="조회된 저장 가능 거래 전체 선택" aria-describedby="tradeSelectHint"> ' : '';
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-trade-sort', sort, direction);
     const expanded = new Set(Array.from(output.querySelectorAll('.journal-detail:not([hidden])'), el => el.id));
     const entries = rows.map(r => {
@@ -64,7 +65,7 @@
       return {cells,fields:detailFields(r,plan),id,open:expanded.has(id),label:esc(r.code + ' ' + r.order_day + ' ' + (r.order_time || ''))};
     });
     output.innerHTML = '<div class="trade-journal-table"><table class="detail-table" aria-label="주문별 체결 집계"><thead><tr>' +
-      columns.map(([k,t]) => heading(k,'<button type="button" class="button text compact" data-sort-trade="' + k + '">' + t + '</button>')).join('') +
+      columns.map(([k,t]) => heading(k,(k === 'order_day' ? bulk : '') + '<button type="button" class="button text compact" data-sort-trade="' + k + '">' + t + '</button>')).join('') +
       '</tr></thead><tbody>' + entries.map(tableRows).join('') +
       '</tbody></table></div><div class="trade-journal-cards">' + entries.map(({cells:c,fields}) =>
         '<article class="trade-fill-card"><header>' + c[0] + ' · ' + c[1] + '</header><header><div>' + c[2] + '</div>' + c[3] +

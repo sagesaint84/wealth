@@ -16,7 +16,12 @@
   const family = () => typeof currentOwner === 'string' ? currentOwner : '모두';
   const base = '/api/trade-journal/';
   const selected = new Set();
+  const limit = 50;
+  const visible = new Map();
+  let eligible = [], partial = false;
   const errors = {
+    JOURNAL_UNAVAILABLE:'일지 처리 실패 · 저장 목록을 확인한 뒤 다시 조회하세요.',
+    INVALID_REQUEST:'주문일과 조회 기간을 확인하세요.',
     DENIED:'가족 또는 계좌 권한을 확인하세요.', ORIGIN_DENIED:'접속 주소와 서버의 공개 주소를 확인하세요.',
     CONFLICT:'다른 변경이 있습니다. 입력 내용을 보관한 뒤 목록을 다시 조회하세요.',
     INVALID_INPUT:'종목코드, 입력 길이와 가격을 확인하세요. 원화는 정수, 달러는 소수점 4자리까지 입력하세요.',
@@ -37,7 +42,9 @@
   let sort = 'order_day', direction = 'desc';
   const importing = () => mode === 'import';
   const notice = text => feedback.renderMessage($('tradeNotice'),text);
-  const label = key => errors[key] || '요청을 처리하지 못했습니다.';
+  const label = key => Object.hasOwn(errors,key) ? errors[key] : '요청을 처리하지 못했습니다.';
+  const safeMessage = error => Object.values(errors).includes(error.message) ? error.message :
+    '응답을 확인할 수 없습니다. 다시 조회하세요.';
   function dismiss() {
     confirmTicket = null;
     $('tradeReview').hidden = true;
@@ -49,15 +56,34 @@
     feedback.setButtonPending($('tradeFetch'),busy || blocked || !!fixture,busy ? '처리 중…' : '토스 거래 조회',{ariaBusy:busy});
     $('tradeNewPlan').disabled = (!!fixture && !demo) || busy || !revision ||
       !owners.some(owner => family() === '모두' || owner === family());
+    const unavailable = !fixture && (!selectionTicket || blocked);
     ui.renderSelectionState({badgeId:'tradeSelection', count:selected.size, buttonId:'tradePreview',
-      disabled:busy || (!fixture && !selectionTicket) || !selected.size || selected.size > 50});
+      disabled:busy || unavailable || !selected.size || selected.size > limit});
     feedback.setButtonPending($('tradeSave'),busy || !confirmTicket || !!fixture,
-      committing ? '저장 중…' : '선택 내역 저장',{ariaBusy:committing});
+      committing ? '저장 중…' : '저장 확정',{ariaBusy:committing});
     panel.querySelectorAll('[data-journal],.trade-journal-controls input,.trade-journal-controls select,[data-trade-day],#tradeClose')
       .forEach(el => { el.disabled = committing || (el.id === 'tradeOwner' && blocked); });
     const first = $('tradeFirstPlan');
     if (first) first.disabled = $('tradeNewPlan').disabled;
-    panel.querySelectorAll('[data-trade-fill]').forEach(el => { el.disabled = busy; });
+    if (!importing()) return;
+    panel.querySelectorAll('[data-trade-fill]').forEach(el => {
+      el.checked = selected.has(el.dataset.tradeFill);
+      el.disabled = busy || unavailable || !visible.has(el.dataset.tradeFill) || (!el.checked && selected.size >= limit);
+    });
+    const count = eligible.filter(key => selected.has(key)).length;
+    const all = count > 0 && count === Math.min(limit,eligible.length);
+    for (const id of ['tradeSelectAll','tradeSelectAllMobile']) {
+      ui.renderSelectAllState(id,all,busy || unavailable || !eligible.length);
+      if ($(id)) $(id).indeterminate = count > 0 && !all;
+    }
+    const skipped = visible.size - eligible.length;
+    $('tradeSelectHint').textContent = [
+      partial ? '부분 조회로 저장할 수 없습니다. 다시 조회하세요.' :
+        loaded && unavailable ? '선택 확인 정보가 없습니다. 거래를 다시 조회하세요.' :
+        selected.size ? '중복과 주문 상세를 확인한 뒤 저장을 확정하세요.' : '거래를 선택하면 저장 전 미리보기를 열 수 있습니다.',
+      skipped ? '전체 선택 제외 ' + skipped + '건(저장됨·확인 필요·계좌 또는 가족 미확인).' : '',
+      eligible.length > limit || selected.size === limit ? '한 번에 최대 50건만 선택합니다.' : ''
+    ].filter(Boolean).join(' ');
   }
   function invalidate(keepReview = false) {
     serial++;
@@ -80,15 +106,18 @@
     async function request(url, payload, method = 'POST') {
       const response = await fetch(url,{signal,cache:'no-store',method:payload ? method : 'GET',
         headers:payload ? {'Content-Type':'application/json'} : {},body:payload ? JSON.stringify(payload) : undefined});
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
+      if (response.ok && !result) throw new Error(label('JOURNAL_UNAVAILABLE'));
       if (!current()) throw new Error('화면 변경');
       if (!response.ok) {
-        if (response.status === 401 || (response.status === 403 && result.code !== 'ORIGIN_DENIED') || ['ACCOUNT_SCOPE_CHANGED','ORDER_AUTH_CHANGED','OPENAPI_REQUIRED'].includes(result.code)) {
+        const code = response.status === 429 ? 'ORDER_RATE_LIMITED' : result?.code;
+        if (response.status === 401 || (response.status === 403 && code !== 'ORIGIN_DENIED') || ['ACCOUNT_SCOPE_CHANGED','ORDER_AUTH_CHANGED','OPENAPI_REQUIRED'].includes(code)) {
           clearOrders();
           if ([401,403].includes(response.status)) { records = []; plans = []; accounts = []; owners = []; revision = null; }
           filters(); render();
         }
-        throw new Error(label(result.code));
+        if (['TICKET_EXPIRED','SOURCE_CHANGED','CONFLICT'].includes(code)) selectionTicket = null;
+        throw new Error(label(code));
       }
       return result;
     }
@@ -127,7 +156,6 @@
       (!$('tradeMarket').value || r.market === $('tradeMarket').value) &&
       (plan || !$('tradeSide').value || r.side === $('tradeSide').value) &&
       matches([r.name,r.code,r.memo,r.reason,r.sector,r.account].join(' ')));
-    for (const k of selected) if (!rows.some(r => r.selection_key === k)) selected.delete(k);
     rows.sort((a,b) => {
       const key = r => sort === 'order_day' ? r.order_day + r.order_time : String(r[sort] ?? '');
       const cmp = plan ? a.created_at.localeCompare(b.created_at) :
@@ -135,6 +163,20 @@
         (['amount','quantity'].includes(sort) ? compareNumbers(key(a),key(b)) : key(a).localeCompare(key(b),'ko',{numeric:true}));
       return direction === 'asc' ? cmp : -cmp;
     });
+    visible.clear();
+    if (importing()) {
+      for (const row of rows) {
+        if (row.selection_key) visible.set(row.selection_key,row);
+      }
+    }
+    eligible = [...visible.values()].filter(r => !partial && r.owner && r.owner !== '모두' &&
+      r.account_alias && r.account && ['new','update'].includes(r.import_status)).map(r => r.selection_key);
+    const previous = selected.size;
+    for (const key of selected) if (!visible.has(key)) selected.delete(key);
+    if (previous !== selected.size) {
+      dismiss();
+      notice([orderNotice,'필터로 숨겨진 ' + (previous - selected.size) + '건을 선택에서 제외했습니다.'].join(' '));
+    }
     const ready = importing() ? loaded : !!revision;
     $('tradeCount').textContent = ready ? formatRecordCount(rows.length) : '—';
     for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
@@ -182,13 +224,13 @@
       if (op.current()) {
         revision = null; editorTicket = null;
         $('tradeStatus').textContent = '조회 실패';
-        notice(e.message); render();
+        notice(safeMessage(e)); render();
       }
     } finally { op.finish(); }
   }
 
   function clearOrders() {
-    orders = []; loaded = false; selected.clear(); selectionTicket = null;
+    orders = []; loaded = partial = false; selected.clear(); selectionTicket = null;
     orderStatus = '조회 전'; orderNotice = '';
     $('tradeCoverage').hidden = true;
     $('tradeStatus').textContent = '조회 전';
@@ -209,7 +251,7 @@
     panel.querySelector('.trade-journal-filters').classList.toggle('journal-plan-filters',plan);
     $('tradeNewPlan').hidden = importing();
     $('tradeFetch').hidden = !importing() || !!fixture;
-    $('tradeSelection').hidden = $('tradePreview').hidden = !importing();
+    $('tradeBulk').hidden = $('tradeSelectHint').hidden = $('tradeSelection').hidden = $('tradePreview').hidden = !importing();
     $('tradeCoverage').hidden = !importing() || !loaded;
     $('tradeSource').textContent = fixture ? '합성 예시' : importing() ? '토스증권 OpenAPI' : '저장된 매매일지';
     $('tradeTitle').textContent = plan ? '투자계획' : importing() ? '조회된 주문' : '저장된 거래';
@@ -232,11 +274,16 @@
     if (!from || !to || from > to || (Date.parse(to)-Date.parse(from))/86400000 >= 200) return notice('주문일 기준 최대 200일을 선택하세요.');
     const op = begin();
     if (!op) return;
+    selected.clear();
+    selectionTicket = null;
+    partial = false;
+    buttons();
     $('tradeStatus').textContent = '조회 중';
     try {
       const result = await op.request('/api/toss/order-history',{from_date:from,to_date:to,market:$('tradeMarket').value || 'all'});
       if (!op.current()) return;
       if (result.kind !== 'orders' || result.source !== 'toss_openapi' || !Array.isArray(result.rows)) throw new Error('응답 형식 오류');
+      partial = !!result.partial;
       if (result.partial && loaded && orders.length && orders.every(r => result.accounts.includes(r.account_alias))) {
         $('tradeStatus').textContent = orderStatus = '부분 조회';
         orderNotice = [...(result.issues || []).map(label),
@@ -261,43 +308,50 @@
       if (op.current()) {
         $('tradeStatus').textContent = orderStatus = '조회 실패';
         selectionTicket = null;
-        orderNotice = e.message + (loaded ? ' · 이전 결과 유지' : '');
+        orderNotice = safeMessage(e) + (loaded ? ' · 이전 결과 유지' : '');
         notice(orderNotice);
       }
     } finally { op.finish(); }
   };
 
   $('tradePreview').onclick = async () => {
-    if (busy || !selected.size || selected.size > 50 || (!fixture && !selectionTicket)) return;
-    const selection = {selectedIndices:new Set(orders.map((r,i) => selected.has(r.selection_key) ? i : -1).filter(i => i >= 0))};
-    const chosen = feed.selectedImportItems(selection, (_,i) => orders[i]);
+    if (busy || !selected.size || selected.size > limit || (!fixture && (!selectionTicket || family() !== '모두'))) return;
+    const rows = [...visible.values()];
+    const selection = {selectedIndices:new Set(rows.map((r,i) => selected.has(r.selection_key) ? i : -1).filter(i => i >= 0))};
+    const chosen = feed.selectedImportItems(selection, (_,i) => rows[i]);
+    if (chosen.length !== selected.size) return notice(label('SOURCE_CHANGED'));
+    notice(orderNotice);
     const op = fixture ? null : begin();
     if (!fixture && !op) return;
     try {
       const result = fixture ? {items:chosen.map(r => ({status:r.import_status}))} :
         await op.request(base+'import/preview',{selection_ticket:selectionTicket,keys:chosen.map(r => r.selection_key)});
       if (op && !op.current()) return;
+      if (!Array.isArray(result.items) || result.items.length !== chosen.length) throw new Error(label('SOURCE_CHANGED'));
       $('tradeReviewRows').replaceChildren(...result.items.map((item,i) => {
         const r = chosen[i], li = document.createElement('li');
-        const before = item.status === 'update' ? '기존 ' + item.before_quantity + '주 ' + view.money(item.before_amount,r.currency) + ' → 최신 ' : '';
+        const before = !fixture && item.status === 'update' ? '기존 ' + item.before_quantity + '주 ' + view.money(item.before_amount,r.currency) + ' → 최신 ' : '';
         const detail = fixture ? '합성 예시' : item.detail_matched ? '주문 상세 일치' : '주문 상세 미확인';
         li.textContent = [r.order_day, r.account, r.owner || '가족 미지정', r.name || r.code,
           r.side === 'buy' ? '매수' : r.side === 'sell' ? '매도' : '방향 미확인', before + r.quantity + '주',
           view.money(r.amount,r.currency),view.states[item.status],detail].join(' · ');
         return li;
       }));
-      confirmTicket = result.ticket;
+      const matched = result.items.every(item => item.detail_matched === true && ['saved','new','update'].includes(item.status));
+      confirmTicket = !fixture && !partial && !result.partial && matched ? result.ticket : null;
       const count = status => result.items.filter(item => item.status === status).length;
-      const summary = '신규 ' + count('new') + '건 · 갱신 ' + count('update') + '건 · 저장됨 ' + count('saved') + '건';
+      const summary = '신규 ' + count('new') + '건 · 갱신 ' + count('update') + '건 · 이미 저장됨 ' + count('saved') + '건 · 확인 필요 ' + count('review') + '건';
       const message = fixture ? '합성 예시 · 저장 불가' :
-        result.partial ? '부분 조회입니다. 전체 조회를 다시 시도하세요.' :
+        partial || result.partial ? '부분 조회입니다. 전체 조회를 다시 시도하세요.' :
         confirmTicket ? '신규·갱신 건만 저장합니다. 기존 메모와 계획은 유지됩니다.' :
         count('saved') === chosen.length ? '모두 저장된 주문입니다.' :
-        '계좌·주문 식별 또는 체결 내역을 확인하세요. 확인이 필요한 주문은 제외하고 다시 선택하세요.';
-      $('tradeReviewHint').textContent = summary + ' · ' + message;
+        !matched ? '계좌·가족 또는 주문 상세를 확인하지 못했습니다. 확인 필요 주문을 제외하고 다시 조회하세요.' :
+        '저장 확인 정보가 발급되지 않았습니다. 거래를 다시 조회하세요.';
+      feedback.renderMessage($('tradeReviewHint'),summary + ' · ' + message);
       $('tradeReview').hidden = false;
       $('tradeReview').focus();
-    } catch (e) { if (op?.current()) notice(e.message); }
+      $('tradeReview').scrollIntoView({block:'nearest'});
+    } catch (e) { if (op?.current()) notice(safeMessage(e)); }
     finally { op?.finish(); }
   };
   $('tradeSave').onclick = async () => {
@@ -317,7 +371,9 @@
     } catch (e) {
       if (op.current()) {
         selectionTicket = null;
-        $('tradeReviewHint').textContent = '저장 결과를 확인하고 다시 조회하세요. ' + e.message;
+        const message = '저장 결과를 확인하고 다시 조회하세요. ' + safeMessage(e);
+        feedback.renderMessage($('tradeReviewHint'),message);
+        if ($('tradeReview').hidden) notice(message);
       }
     } finally {
       if (op.current()) committing = false;
@@ -380,10 +436,18 @@
   function filterChanged(event) {
     if (committing) return;
     const el = event.target;
-    if (el.dataset.tradeFill) {
-      const key = el.dataset.tradeFill;
-      if (el.checked) selected.add(key); else selected.delete(key);
-      panel.querySelectorAll('[data-trade-fill]').forEach(i => { if (i.dataset.tradeFill === key) i.checked = el.checked; });
+    const bulk = el.id === 'tradeSelectAll' || el.id === 'tradeSelectAllMobile';
+    if (bulk || el.dataset.tradeFill) {
+      if (!importing() || busy || el.disabled) return;
+      if (bulk) {
+        selected.clear();
+        if (el.checked) eligible.slice(0,limit).forEach(key => selected.add(key));
+      } else {
+        const key = el.dataset.tradeFill;
+        if (el.checked && visible.has(key) && selected.size < limit) selected.add(key);
+        else selected.delete(key);
+      }
+      notice(orderNotice);
       dismiss(); buttons(); return;
     }
     if (el === range) {
