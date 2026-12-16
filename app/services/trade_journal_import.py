@@ -5,6 +5,7 @@ from decimal import Decimal
 import hashlib
 import hmac
 import json
+import logging
 import re
 from urllib.parse import quote
 from uuid import uuid4
@@ -15,7 +16,7 @@ from app.services import stock_master, trade_journal_store as store
 from app.services.financial_json import FinancialStorageError
 from app.services.portfolio import get_default_sector, normalize_broker_account_no
 from app.services.toss_order_history import (
-    OrderReadError, brokerage_accounts, order_selection_key, read_orders, valid_execution_fields,
+    OrderReadError, brokerage_accounts, detail_differences, order_selection_key, read_orders, valid_execution_fields,
     _mapped_accounts, _project, _read,
 )
 
@@ -204,6 +205,13 @@ def verified_batch(selected, details):
                for field in ("source", "sequence_key"))
 
 
+def _detail_changed(confirm, reason):
+    # One warning at the first mismatch. Only internal labels may reach this log.
+    logging.getLogger(__name__).warning("ORDER_DETAIL_CHANGED stage=%s fields=%s",
+                                        "confirm" if confirm else "preview", reason)
+    raise store.JournalError("ORDER_DETAIL_CHANGED", 409)
+
+
 async def process(runtime, request, payload, confirm):
     user = runtime.get_current_username(request)
     store.check(set(payload) == ({"ticket"} if confirm else {"selection_ticket", "keys"}))
@@ -220,11 +228,12 @@ async def process(runtime, request, payload, confirm):
     store.check(client.configured, "OPENAPI_REQUIRED", 409)
     secret = selection_secret(runtime, request)
     nonce, accounts_digest = scope
+    comparisons = dict.fromkeys(keys)
     sources = {}
     # Re-read the same scope. No financial fields are accepted from the browser.
     result = await read_orders(client, date.fromisoformat(query["from_date"]),
                                date.fromisoformat(query["to_date"]), query["market"],
-                               secret=secret, nonce=nonce, sources=sources)
+                               secret=secret, nonce=nonce, sources=sources, comparisons=comparisons)
     if result["partial"]:
         for code in ("ORDER_RATE_LIMITED", "ACCOUNT_SCOPE_CHANGED", "ORDER_READ_FAILED", "ORDER_FORMAT_INVALID"):
             if code in result["issues"]:
@@ -256,18 +265,26 @@ async def process(runtime, request, payload, confirm):
             details.append(False)
             continue
         detail = await _read(client, "/api/v1/orders/" + quote(order, safe=""), account_seq=seq)
-        store.check(isinstance(detail, dict) and detail.get("orderId") == order, "ORDER_DETAIL_CHANGED", 409)
+        if not isinstance(detail, dict):
+            _detail_changed(confirm, "detail_not_object")
+        if not isinstance(detail.get("orderId"), str) or not detail["orderId"]:
+            _detail_changed(confirm, "orderId_missing_or_invalid")
+        if detail["orderId"] != order:
+            _detail_changed(confirm, "orderId_mismatch")
         try:
             latest = _project(detail, date.fromisoformat(query["from_date"]),
                               date.fromisoformat(query["to_date"]), query["market"])
         except (ValueError, TypeError):
             raise OrderReadError("ORDER_FORMAT_INVALID") from None
-        store.check(latest is not None, "ORDER_DETAIL_CHANGED", 409)
+        if latest is None:
+            # _project skips zero fills first, then orders outside the requested market.
+            zero = Decimal(detail["execution"]["filledQuantity"]) == 0
+            _detail_changed(confirm, "filledQuantity_zero" if zero else "market_mismatch")
         if not valid_execution_fields(detail, latest):
             raise OrderReadError("ORDER_FORMAT_INVALID")
         latest["account_alias"] = by_key[key]["account_alias"]
-        store.check(order_selection_key(secret, nonce, latest["account_alias"], detail, latest) == key,
-                    "ORDER_DETAIL_CHANGED", 409)
+        if order_selection_key(secret, nonce, latest["account_alias"], detail, latest) != key:
+            _detail_changed(confirm, detail_differences(comparisons[key], detail, latest))
         details.append(True)
 
     # Recheck the actual source accounts after the detail calls. A stale
