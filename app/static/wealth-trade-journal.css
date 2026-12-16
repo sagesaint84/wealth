@@ -27,6 +27,11 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-journal-summary > div,.trade-fill-card { border: 1px solid var(--line); border-radius: var(--ui-radius-sm); padding: 12px; background: var(--surface-1); min-width: 0; }
 .trade-journal-summary span,.trade-journal small,.trade-fill-card dt,.trade-fill-card footer,.trade-fill-card time { color: var(--muted); font-size: 12px; }
 .trade-journal-summary strong,.trade-journal small { display: block; }
+.trade-journal-summary :is(#tradeBuyAmount,#tradeSellAmount) {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .trade-journal-summary strong { margin: 4px 0; }
 .trade-results-head { margin: 20px 0 10px; }
 .trade-journal-table { overflow-x: auto; }
@@ -119,6 +124,18 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 .trade-journal #tradeReviewRows { max-height: min(28vh, 190px); overflow: auto; padding-left: 20px; overflow-wrap: anywhere; }
 .trade-journal #tradeReview { scroll-margin-top: 80px; }
 @media (min-width: 1051px) {
+  .trade-journal-table table.detail-table { min-width: 936px; }
+  .trade-journal-table th:nth-child(4) { width: 152px; }
+  .trade-journal-table th:nth-child(7) { width: 15%; }
+  .trade-journal-table .sector-badge {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-inline: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
   .trade-journal-table th:has(#tradeSelectAll) { width: 152px; }
   .trade-journal-table td:has(> [data-trade-fill]) { white-space: nowrap; }
 }

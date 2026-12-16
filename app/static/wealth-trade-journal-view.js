@@ -57,12 +57,13 @@
       const badge = r.side === 'buy' ? '매수' : r.side === 'sell' ? '매도' : '미확인';
       const memo = importing ? states[r.import_status] || states.review :
         '<span class="journal-memo">' + esc(r.memo || '—') + '</span><small>저장됨 · ' + esc(methods[r.method]) + '</small>' + edit(r, '메모·계획 수정');
+      const sector = esc(display.sector || '미확인');
       const cells = [select + esc(r.order_day), esc(r.account || '계좌 미확인'), stock(display),
-        '<span class="sector-badge">' + esc(display.sector || '미확인') + '</span>',
+        '<span class="sector-badge" title="' + sector + '">' + sector + '</span>',
         '<span class="trade-side" data-side="' + esc(r.side) + '">' + badge + '</span> ' + esc(r.quantity ?? '미확인') + '주',
         esc(money(r.amount,r.currency)), memo];
       const id = 'journal-detail-' + (importing ? 'order-' + esc(r.selection_key) : 'record-' + esc(r.id));
-      return {cells,fields:detailFields(r,plan),id,open:expanded.has(id),label:esc(r.code + ' ' + r.order_day + ' ' + (r.order_time || ''))};
+      return {cells,fields:[...detailFields(r,plan),['섹터',display.sector || '미확인']],id,open:expanded.has(id),label:esc(r.code + ' ' + r.order_day + ' ' + (r.order_time || ''))};
     });
     output.innerHTML = '<div class="trade-journal-table"><table class="detail-table" aria-label="주문별 체결 집계"><thead><tr>' +
       columns.map(([k,t]) => heading(k,(k === 'order_day' ? bulk : '') + '<button type="button" class="button text compact" data-sort-trade="' + k + '">' + t + '</button>')).join('') +

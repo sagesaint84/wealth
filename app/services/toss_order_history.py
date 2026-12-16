@@ -7,7 +7,6 @@ from collections import Counter
 import hmac
 import json
 import re
-import secrets
 
 import httpx
 
@@ -18,7 +17,6 @@ from app.services.toss_openapi import TossOpenAPI, TossOpenAPIError, TossRespons
 
 _KST = timezone(timedelta(hours=9))
 _MAX_PAGES = 10
-_DISPLAY_KEY = secrets.token_bytes(32)
 
 
 # httpx logs complete URLs at INFO. Hide only order requests in this task,
@@ -58,21 +56,37 @@ async def _read(client, path, **kwargs):
         _private_request.reset(token)
 
 
-def _display_key(*parts):
-    # Ephemeral UI identity only. Never send order IDs, account numbers or accountSeq.
-    return hmac.digest(_DISPLAY_KEY, json.dumps(parts, sort_keys=True).encode(), "sha256").hex()
+def _display_key(secret, *parts):
+    return hmac.digest(secret, json.dumps(parts, sort_keys=True).encode(), "sha256").hex()
 
 
-def order_selection_key(alias, order, row):
-    # Include original precision and status, not only the presentation labels.
-    execution = order["execution"]
-    original = [execution.get(k) for k in ("filledAt", "settlementDate", "filledQuantity",
-                                          "averageFilledPrice", "filledAmount", "commission", "tax")]
-    return _display_key(alias, order["orderId"], order["orderedAt"], order.get("status"),
-                        order.get("canceledAt"), original, row)
+def _instant(value):
+    # Preserve sub-microsecond digits too. Never equate missing and invalid timestamps.
+    if not isinstance(value, str) or not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", value):
+        return value
+    stamp = _timestamp(value)
+    if stamp is None:
+        return value
+    fraction = re.search(r"\.(\d+)", value)
+    return stamp.replace(microsecond=0).isoformat(), fraction[1].rstrip("0") if fraction else ""
 
 
-def _mapped_accounts(username, accounts, identities=None, *, local=None):
+def order_selection_key(secret, nonce, alias, order, row):
+    # List and detail may use equivalent decimal scales and UTC offsets.
+    # Include full timestamps, even though the view only shows seconds.
+    fields = dict(row)
+    for key in ("quantity", "average_price", "amount", "commission", "tax"):
+        value = fields[key]
+        if value is not None:
+            whole, _, fraction = value.partition(".")
+            fields[key] = (whole.lstrip("0") or "0", fraction.rstrip("0"))
+    return _display_key(secret, "order", nonce, alias, order["orderId"], _instant(order["orderedAt"]),
+                        order.get("status"), _instant(order.get("canceledAt")),
+                        _instant(order["execution"].get("filledAt")), fields)
+
+
+def _mapped_accounts(username, accounts, identities=None, *, secret, local=None):
     if local is None:
         local = read_portfolio_readonly(username).get("accounts", [])
     broker = canonical_broker_account_identity("토스증권")
@@ -96,7 +110,7 @@ def _mapped_accounts(username, accounts, identities=None, *, local=None):
             continue
         if identities is not None:
             identities[seq] = (account_id, number)
-        mapped[seq] = _display_key(username, account_id, seq, number, match.get("owner"))
+        mapped[seq] = _display_key(secret, "account", username, account_id, seq, number, match.get("owner"))
     return mapped
 
 
@@ -163,6 +177,15 @@ def _project(order, start, end, market):
     }
 
 
+def valid_execution_fields(order, row):
+    execution = order["execution"]
+    return (row["side"] is not None and isinstance(order.get("status"), str)
+            and (execution.get("filledAt") is None or row["filled_at"] is not None)
+            and (order.get("canceledAt") is None or _timestamp(order["canceledAt"]) is not None)
+            and all(execution.get(field) is None or _number(execution[field]) is not None
+                    for field in ("averageFilledPrice", "filledAmount", "commission", "tax")))
+
+
 async def brokerage_accounts(client: TossOpenAPI):
     accounts = await _read(client, "/api/v1/accounts")
     if not isinstance(accounts, list) or any(
@@ -176,10 +199,10 @@ async def brokerage_accounts(client: TossOpenAPI):
     return accounts
 
 
-async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *, sources=None):
+async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *, secret, nonce, sources=None):
     accounts = await brokerage_accounts(client)
     identities = {}
-    mapped = _mapped_accounts(client.username, accounts, identities)
+    mapped = _mapped_accounts(client.username, accounts, identities, secret=secret)
     if not mapped:
         raise OrderReadError("ACCOUNT_SCOPE_CHANGED")
     rows, seen = [], set()
@@ -219,15 +242,11 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                         issues.add("ORDER_FORMAT_INVALID")
                         continue
                     if row:
-                        execution = order["execution"]
-                        if (row["side"] is None or not isinstance(order.get("status"), str)
-                                or (execution.get("filledAt") is not None and row["filled_at"] is None)
-                                or any(execution.get(field) is not None and _number(execution[field]) is None
-                                       for field in ("averageFilledPrice", "filledAmount", "commission", "tax"))):
+                        if not valid_execution_fields(order, row):
                             issues.add("ORDER_FORMAT_INVALID")
                         seen.add((seq, key))
                         row["account_alias"] = alias
-                        row["selection_key"] = order_selection_key(alias, order, row)
+                        row["selection_key"] = order_selection_key(secret, nonce, alias, order, row)
                         if sources is not None:
                             sources[row["selection_key"]] = (*identities[seq], seq, key, order["orderedAt"])
                         rows.append(row)
@@ -244,7 +263,7 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                 issues.add("ORDER_PAGE_INCOMPLETE")
     if not client.credentials_current():
         raise OrderReadError("ORDER_AUTH_CHANGED")
-    if mapped != _mapped_accounts(client.username, accounts):
+    if mapped != _mapped_accounts(client.username, accounts, secret=secret):
         raise OrderReadError("ACCOUNT_SCOPE_CHANGED")
     if issues and not rows:
         for code in ("ORDER_RATE_LIMITED", "ORDER_READ_FAILED", "ORDER_FORMAT_INVALID",
