@@ -14,16 +14,22 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 [data-theme="white"] .trade-journal input[type=date] { color-scheme: light; }
 .trade-journal .trade-day-fields input { width: auto; }
 .trade-journal #tradeScope { margin: 12px 0 8px; }
-.trade-journal-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--ui-gap-sm); }
+.trade-journal-summary { display: grid; grid-template-columns: auto repeat(2,minmax(0,1fr)); gap: var(--ui-gap-sm); }
 .trade-journal-summary > div,.trade-fill-card { border: 1px solid var(--line); border-radius: var(--ui-radius-sm); padding: 12px; background: var(--surface-1); min-width: 0; }
 .trade-journal-summary span,.trade-journal small,.trade-fill-card dt,.trade-fill-card footer,.trade-fill-card time { color: var(--muted); font-size: var(--ui-text-body); }
-.trade-journal-summary strong,.trade-journal small { display: block; }
+.trade-journal small { display: block; }
 .trade-journal-summary :is(#tradeBuyAmount,#tradeSellAmount) {
   white-space: pre-line;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.trade-journal-summary strong { margin: 4px 0; }
+.trade-journal-summary strong { margin-left: var(--ui-gap-sm); }
+.trade-journal-summary > div { padding: var(--ui-gap-sm) var(--ui-gap-md); }
+.journal-actions { display:flex; flex-wrap:wrap; gap:var(--ui-gap-xs); align-items:center; margin-top:var(--ui-gap-xs); }
+.trade-journal .journal-actions select { --ui-control-font-size:var(--ui-text-body); width:116px; }
+.trade-journal-table .journal-actions { justify-content:flex-end; }
+.trade-journal .journal-actions button { font-size:var(--ui-text-body); white-space:normal; padding-inline:4px; }
+.trade-fill-card .journal-actions { margin-bottom:var(--ui-gap-sm); }
 .trade-results-head { margin: 20px 0 10px; }
 .trade-journal-table { overflow-x: auto; }
 .trade-journal-table th button { white-space: nowrap; }
@@ -46,6 +52,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
   .trade-journal-cards { display: grid; gap: var(--ui-gap-sm); }
 }
 @media (max-width: 560px) {
+  .trade-journal-summary > div:first-child { grid-column:1/-1; }
   .trade-journal-filters,.trade-journal-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .trade-journal-controls { padding: 10px; }
 }
@@ -118,7 +125,7 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 @media (min-width: 1051px) {
   .trade-journal-table table.detail-table { min-width: 936px; }
   .trade-journal-table th:nth-child(4) { width: 152px; }
-  .trade-journal-table th:nth-child(7) { width: 15%; }
+  .trade-journal-table th:nth-child(7) { width: 20%; }
   .trade-journal-table .sector-badge {
     box-sizing: border-box;
     max-width: 100%;
