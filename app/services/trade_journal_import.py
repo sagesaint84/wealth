@@ -217,6 +217,25 @@ def _detail_changed(confirm, reason):
     raise store.JournalError("ORDER_DETAIL_CHANGED", 409)
 
 
+def _initial_method(new, prior, user_id, context):
+    if new["side"] != "buy":
+        return "unknown"
+    scope = ("owner", "account_id", "account_binding", "market", "currency", "code")
+    latest = None
+    recurring = False
+    for row in prior:
+        day = row["order_day"]
+        if day >= new["order_day"] or (latest and day < latest) or row["user_id"] != user_id:
+            continue
+        if any(row[k] != new[k] for k in scope) or not store.allowed(row, context):
+            continue
+        # Every record on the latest earlier day must agree. Never fall back past a reset.
+        if day != latest:
+            latest, recurring = day, True
+        recurring = recurring and row["method"] == "recurring" and row["method_source"] == "manual"
+    return "recurring" if recurring else "unknown"
+
+
 async def process(runtime, request, payload, confirm):
     user = runtime.get_current_username(request)
     store.check(set(payload) == ({"ticket"} if confirm else {"selection_ticket", "keys"}))
@@ -340,6 +359,7 @@ async def process(runtime, request, payload, confirm):
         selected = inspect(doc, context)
         store.check(digest(selected) == expected, "SOURCE_CHANGED", 409)
         store.check(verified_batch(selected, details), "IDENTITY_HOLD", 409)
+        prior = tuple(doc["trades"])  # Never infer from another insert in this batch.
         ids = []
         for new, old, status in selected:
             if status == "saved":
@@ -350,8 +370,9 @@ async def process(runtime, request, payload, confirm):
                 old.update(revision=old["revision"] + 1, updated_at=stamp)
                 ids.append(old["id"])
             else:
+                method = _initial_method(new, prior, request.state.user_id, context)
                 new.update(id=uuid4().hex, user_id=request.state.user_id, created_at=stamp, updated_at=stamp, revision=1, plan_id=None,
-                           memo="", method="unknown", method_source="unknown")
+                           memo="", method=method, method_source=store.method_source(method))
                 doc["trades"].append(new)
                 ids.append(new["id"])
         return ids
