@@ -80,7 +80,10 @@ def classify(old, new):
         return "new"
     if any(old[k] != new[k] for k in IMMUTABLE):
         return "review"
-    if all(old[k] == new[k] for k in RAW):
+    if old["settlement_day"] is not None and new["settlement_day"] not in (None, old["settlement_day"]):
+        return "review"
+    # Metadata alone must not turn an imported order into another fill.
+    if all(old[k] == new[k] for k in RAW - {"settlement_day"}):
         return "saved"
     before, after = Decimal(old["quantity"]), Decimal(new["quantity"])
     terminal = new["status_label"] in ("전량 체결", "일부 체결 후 취소")
@@ -118,6 +121,8 @@ def candidates(result, sources, context, doc):
         if old and store.allowed(old, context) and all(old[k] == new[k] for k in IMMUTABLE):
             new["name"] = new["name"] or old["name"]
             new["sector"] = new["sector"] or old["sector"]
+            if new["settlement_day"] is None:
+                new["settlement_day"] = old["settlement_day"]
         status = classify(old, new)
         if (sequences.get(sequence_key) is not old or not order.strip() or len(order) > 512
                 or order in (".", "..") or not number.isascii() or not number.isdigit()
@@ -252,14 +257,12 @@ async def process(runtime, request, payload, confirm):
     doc = store.read(user, request.state.user_id)
     store.check(doc["revision"] == revision, "CONFLICT", 409)
     selected = inspect(doc, store.scope(runtime, user))
-    if confirm:
-        store.check(not result["partial"] and digest(selected) == expected, "SOURCE_CHANGED", 409)
 
     # Full history coverage and a selected order matching detail are separate facts.
     # No network operations under file locks. Stop immediately on provider errors.
     by_key = {r["selection_key"]: r for r in result["rows"]}
     details = []
-    for key, (_, _, status) in zip(keys, selected):
+    for key, (new, _, status) in zip(keys, selected):
         _, _, seq, order, _ = sources[key]
         if status == "review":
             details.append(False)
@@ -285,6 +288,12 @@ async def process(runtime, request, payload, confirm):
         latest["account_alias"] = by_key[key]["account_alias"]
         if order_selection_key(secret, nonce, latest["account_alias"], detail, latest) != key:
             _detail_changed(confirm, detail_differences(comparisons[key], detail, latest))
+        # Only the detail may fill an absent list date. Never replace a known
+        # list or stored date with a conflicting date or an absent detail.
+        day = latest["settlement_day"]
+        if new["settlement_day"] is not None and day != new["settlement_day"]:
+            _detail_changed(confirm, "settlementDate_detail_absent" if day is None else "settlementDate")
+        by_key[key]["settlement_day"] = day
         details.append(True)
 
     # Recheck the actual source accounts after the detail calls. A stale
@@ -304,9 +313,13 @@ async def process(runtime, request, payload, confirm):
     active = runtime._get_authenticated_user(request)
     store.check(active and active.get("id") == request.state.user_id, "DENIED", 403)
     store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
-    if not confirm:
+    # Rebuild from the detail-enriched rows before signing or verifying. The
+    # write lock repeats this same inspection against the current journal.
+    selected = inspect(doc, store.scope(runtime, user))
+    if confirm:
+        store.check(digest(selected) == expected, "SOURCE_CHANGED", 409)
+    else:
         verify(runtime, request, "selection-v2", payload["selection_ticket"])
-        check_accounts(user, result, sources, store.scope(runtime, user), secret)
         store.check(store.read(user, request.state.user_id)["revision"] == revision, "CONFLICT", 409)
         items = [{"status": status, "detail_matched": matched,
                   "before_quantity": old["quantity"] if status == "update" else None,
