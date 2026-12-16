@@ -72,7 +72,7 @@ def _instant(value):
     return stamp.replace(microsecond=0).isoformat(), fraction[1].rstrip("0") if fraction else ""
 
 
-def order_selection_key(secret, nonce, alias, order, row):
+def _selection_fields(order, row):
     # List and detail may use equivalent decimal scales and UTC offsets.
     # Include full timestamps, even though the view only shows seconds.
     fields = dict(row)
@@ -81,9 +81,39 @@ def order_selection_key(secret, nonce, alias, order, row):
         if value is not None:
             whole, _, fraction = value.partition(".")
             fields[key] = (whole.lstrip("0") or "0", fraction.rstrip("0"))
-    return _display_key(secret, "order", nonce, alias, order["orderId"], _instant(order["orderedAt"]),
-                        order.get("status"), _instant(order.get("canceledAt")),
-                        _instant(order["execution"].get("filledAt")), fields)
+    return (_instant(order["orderedAt"]), order.get("status"), _instant(order.get("canceledAt")),
+            _instant(order["execution"].get("filledAt")), fields)
+
+
+def order_selection_key(secret, nonce, alias, order, row, *, comparisons=None):
+    parts = _selection_fields(order, row)
+    key = _display_key(secret, "order", nonce, alias, order["orderId"], *parts)
+    # Keep only selected projections in this request, never in the response or ticket.
+    if comparisons is not None and key in comparisons:
+        comparisons[key] = parts
+    return key
+
+
+def detail_differences(listed, detail, latest):
+    """Return only fixed labels, never provider values, identifiers or arbitrary JSON keys."""
+    if listed is None:
+        return "comparison_unavailable"
+    current = _selection_fields(detail, latest)
+    changed = []
+
+    def compare(label, before, after):
+        if before != after:
+            suffix = "_list_absent" if before is None else "_detail_absent" if after is None else ""
+            changed.append(label + suffix)
+
+    for i, label in enumerate(("orderedAt", "status", "canceledAt", "filledAt")):
+        compare(label, listed[i], current[i])
+    for field, label in (("code", "symbol"), ("side", "side"), ("currency", "currency"),
+                         ("quantity", "filledQuantity"), ("average_price", "averageFilledPrice"),
+                         ("amount", "filledAmount"), ("commission", "commission"), ("tax", "tax"),
+                         ("settlement_day", "settlementDate")):
+        compare(label, listed[-1][field], current[-1][field])
+    return ",".join(changed) or "projection_mismatch"
 
 
 def _mapped_accounts(username, accounts, identities=None, *, secret, local=None):
@@ -199,7 +229,8 @@ async def brokerage_accounts(client: TossOpenAPI):
     return accounts
 
 
-async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *, secret, nonce, sources=None):
+async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *,
+                      secret, nonce, sources=None, comparisons=None):
     accounts = await brokerage_accounts(client)
     identities = {}
     mapped = _mapped_accounts(client.username, accounts, identities, secret=secret)
@@ -246,7 +277,8 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                             issues.add("ORDER_FORMAT_INVALID")
                         seen.add((seq, key))
                         row["account_alias"] = alias
-                        row["selection_key"] = order_selection_key(secret, nonce, alias, order, row)
+                        row["selection_key"] = order_selection_key(
+                            secret, nonce, alias, order, row, comparisons=comparisons)
                         if sources is not None:
                             sources[row["selection_key"]] = (*identities[seq], seq, key, order["orderedAt"])
                         rows.append(row)
