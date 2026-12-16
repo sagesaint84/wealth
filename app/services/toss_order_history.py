@@ -75,7 +75,8 @@ def _instant(value):
 def _selection_fields(order, row):
     # List and detail may use equivalent decimal scales and UTC offsets.
     # Include full timestamps, even though the view only shows seconds.
-    fields = dict(row)
+    # Settlement is checked separately after identity and execution match.
+    fields = {k: v for k, v in row.items() if k != "settlement_day"}
     for key in ("quantity", "average_price", "amount", "commission", "tax"):
         value = fields[key]
         if value is not None:
@@ -110,8 +111,7 @@ def detail_differences(listed, detail, latest):
         compare(label, listed[i], current[i])
     for field, label in (("code", "symbol"), ("side", "side"), ("currency", "currency"),
                          ("quantity", "filledQuantity"), ("average_price", "averageFilledPrice"),
-                         ("amount", "filledAmount"), ("commission", "commission"), ("tax", "tax"),
-                         ("settlement_day", "settlementDate")):
+                         ("amount", "filledAmount"), ("commission", "commission"), ("tax", "tax")):
         compare(label, listed[-1][field], current[-1][field])
     return ",".join(changed) or "projection_mismatch"
 
