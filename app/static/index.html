@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.1.25-journal-stage2c" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.1.25-journal-select2" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=10.9r6" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
@@ -560,14 +560,16 @@
     <div><span>매도 주문</span><strong id="tradeSellCount">0건</strong><small id="tradeSellAmount">—</small></div>
   </div>
   <div class="trade-journal-head trade-results-head"><h3 id="tradeTitle">저장된 거래</h3>
+    <label class="trade-bulk-mobile" id="tradeBulk" hidden><input type="checkbox" id="tradeSelectAllMobile" aria-label="조회된 저장 가능 거래 전체 선택" disabled> 전체 선택</label>
     <span id="tradeSelection" aria-live="polite"></span>
-    <button type="button" class="button secondary" id="tradePreview" hidden disabled>중복 확인 미리보기</button>
+    <button type="button" class="button primary" id="tradePreview" aria-describedby="tradeSelectHint" hidden disabled>선택 거래 가져오기</button>
   </div>
+  <p class="wealth-help" id="tradeSelectHint" hidden></p>
   <section id="tradeReview" class="trade-journal-controls" hidden tabindex="-1" aria-labelledby="tradeReviewTitle">
-    <div class="trade-journal-head"><h3 id="tradeReviewTitle">선택한 주문</h3><button type="button" class="button text compact" id="tradeClose">닫기</button></div>
+    <div class="trade-journal-head"><h3 id="tradeReviewTitle">중복 확인 미리보기</h3><button type="button" class="button text compact" id="tradeClose">닫기</button></div>
     <ul id="tradeReviewRows"></ul>
     <p class="wealth-help" id="tradeReviewHint"></p>
-    <button type="button" id="tradeSave" class="button primary" disabled>선택 내역 저장</button>
+    <button type="button" id="tradeSave" class="button primary" disabled>저장 확정</button>
   </section>
   <p id="tradeNotice" class="wealth-help" role="status"></p>
   <details id="tradeCoverage" hidden>
@@ -3679,8 +3681,8 @@
     <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1"></script>
     <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-filter-pressed1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=2.1.25-journal-stage2c"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.1.25-journal-stage2c"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.1.25-journal-select1"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.1.25-journal-select1"></script>
     <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
   </body>
 </html>

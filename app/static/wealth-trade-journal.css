@@ -113,3 +113,18 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 }
 .journal-detail dt { color: var(--muted); font-size: var(--ui-text-label); }
 .journal-detail dd { margin: 4px 0 0; white-space: normal; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+
+.trade-journal .trade-bulk-mobile { display: none; }
+.trade-journal #tradeSelectHint { margin: 0 0 12px; }
+.trade-journal #tradeReviewRows { max-height: min(28vh, 190px); overflow: auto; padding-left: 20px; overflow-wrap: anywhere; }
+.trade-journal #tradeReview { scroll-margin-top: 80px; }
+@media (min-width: 1051px) {
+  .trade-journal-table th:has(#tradeSelectAll) { width: 152px; }
+  .trade-journal-table td:has(> [data-trade-fill]) { white-space: nowrap; }
+}
+@media (max-width: 1050px) {
+  .trade-journal .trade-bulk-mobile:not([hidden]) { display: inline-flex; align-items: center; min-height: 40px; gap: 4px; }
+}
+@media (max-width: 560px) {
+  .trade-results-head:has(#tradePreview:not([hidden])) h3, .trade-journal #tradePreview, .trade-journal #tradeSave { width: 100%; }
+}
