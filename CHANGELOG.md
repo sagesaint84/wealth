@@ -1,5 +1,13 @@
 # Wealth 변경 이력
 
+## Wealth v2.2.0 — Toss 매매일지·투자계획 및 선택 저장
+
+- [PR #439](https://github.com/sagesaint84/wealth/pull/439): 주문일(KST) 기준 Toss OpenAPI 조회. 실제 주문 목록 조회를 사용자 화면에서 확인했다.
+- [PR #440](https://github.com/sagesaint84/wealth/pull/440): 투자계획(목표가·손절가·메모)과 전용 저장 API, 계좌 귀속·원본 상세 재검증, 중복·부분 체결 방어 경로.
+- [PR #441](https://github.com/sagesaint84/wealth/pull/441): WTS 공통 선택 UI를 재사용한 전체 선택·중복 미리보기·저장 확정 및 PC 날짜 표시 개선.
+- 합성 Chromium 화면 확인과 실제 금융 저장 검증은 별개다. Oracle 투자계획·주문 영구 저장·권한·중복·OAuth 검증은 PENDING/HOLD. GHCR Digest·Git 태그·운영 배포는 실제 확인 이후 기록한다.
+
+
 ## Wealth v2.1.25 — 공모주 상태·종목 검색 수정과 가계부 처리 공통화
 
 - 실현손익과 배당의 입력값 파싱, XLSX·CSV 처리, 샘플 다운로드, 가져오기 폼과 기록 편집 계좌 복원을 통합했다(#415, #418–#420).

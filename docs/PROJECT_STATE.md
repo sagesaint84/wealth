@@ -1,5 +1,12 @@
 # Wealth Project State
 
+## v2.2.0 개발 후보 — 매매일지 2단계 통합
+
+- 기준 main `84edf84cf3321d6ff2fa778e150ec83c11e8d8ce`에 [PR #440](https://github.com/sagesaint84/wealth/pull/440)이 병합됐다. [PR #441](https://github.com/sagesaint84/wealth/pull/441)은 전체 선택·저장 버튼과 PC 날짜 표시, 앱 버전 정합성의 통합 후보이며 병합/배포 완료로 간주하지 않는다.
+- 합성 Chromium UI는 Codex 증거 및 사용자 확인상 PASS. 실제 Oracle 계획·Toss 거래 저장·재조회·계좌 격리·중복 방지는 PENDING, 주문 범위·OAuth 동시성은 HOLD다.
+- Git 태그 `v2.2.0`은 **최종 main 릴리스 SHA**에 연결한다. GHCR `2.2.0`은 main에서 APP_VERSION 증가 후 Docker 이미지 빌드·게시가 성공해야 한다. Digest 검증과 Oracle 설치·정상 확인은 각각 별도다.
+
+
 ## v2.1.25 개발 후보 — PR #424 병합 시점
 
 - PR #424에서 두 시계열 축의 버킷 좌표 계산을 통합했다. 검증된 커밋 태그는 `a41f937`이며, [Docker 빌드](https://github.com/sagesaint84/wealth/actions/runs/49125465893)의 GHCR manifest digest는 `sha256:d036b2da86425c386497381ffbd4e0426fe6695803eeea2f2224787568368833`이다. 차트 관찰자 수명 변경은 재연결 검증 대기다.
