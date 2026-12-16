@@ -4,10 +4,11 @@ import asyncio
 import calendar
 from concurrent.futures import Future
 import hashlib
+import logging
 from threading import Lock
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -48,11 +49,25 @@ class Token:
     expires_at: float
 
 
+@dataclass
+class _JournalPace:
+    # No fixed provider quota is assumed when response headers are absent.
+    interval: float = 1.05
+    next_at: float = 0.0
+    active: Future | None = None
+
+
+def _limit_header(response, name):
+    raw = response.headers.get(name, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() and len(raw) <= 9 else None
+
+
 @dataclass(repr=False)
 class _TokenState:
     credentials: bytes
     token: Token | None = None
     issuing: Future | None = None
+    journal_pacing: dict[str, _JournalPace] = field(default_factory=dict)
 
 
 @dataclass(repr=False)
@@ -102,6 +117,8 @@ class TossOpenAPI:
                 state = next((b.state for b in _bindings.values() if b.state.credentials == fingerprint), None)
                 binding = _bindings[username] = _Binding(state or _TokenState(fingerprint))
             self._binding = binding
+        # A journal operation constructs one client. Bound retries across all its pages and details.
+        self._journal_retry_available = True
         self.last_accounts: list[dict[str, Any]] = []
 
     @property
@@ -198,18 +215,96 @@ class TossOpenAPI:
             error.status_code = response.status_code
             raise error
 
-    async def _get(self, path: str, params: dict[str, Any] | None = None, account_seq: int | None = None) -> Any:
+    async def _journal_request(self, client, path, params, headers):
+        # Order list pages and individual details consume the same ORDER_HISTORY bucket.
+        group = "ACCOUNT" if path == "/api/v1/accounts" else "ORDER_HISTORY"
+        with _token_lock:
+            pace = self._binding.state.journal_pacing.setdefault(group, _JournalPace())
+        # One pacing budget across queue contention and cooldowns, excluding GET I/O.
+        deadline = time.monotonic() + 5
+        while True:
+            with _token_lock:
+                if _bindings.get(self.username) is not self._binding:
+                    raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
+                pending = pace.active
+                now = time.monotonic()
+                budget = deadline - now
+                if budget <= 0:
+                    raise TossOpenAPIError("토스증권 요청 대기 시간이 초과되었습니다.")
+                delay = pace.next_at - now
+                if pending is None and delay <= 0:
+                    gate = pace.active = Future()
+                    pace.next_at = now + pace.interval
+            if pending is not None:
+                try:
+                    await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(pending)), timeout=budget)
+                except asyncio.TimeoutError:
+                    raise TossOpenAPIError("토스증권 요청 대기 시간이 초과되었습니다.") from None
+                continue
+            if delay > 0:
+                if delay > 5:
+                    # Still cooling down from a previous upstream 429. Do not send another GET.
+                    error = TossOpenAPIError("토스증권 재시도 대기 중입니다.")
+                    error.status_code = 429
+                    raise error
+                if delay >= budget:
+                    raise TossOpenAPIError("토스증권 요청 대기 시간이 초과되었습니다.")
+                await asyncio.sleep(delay)
+                continue
+
+            try:
+                response = await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+                limit = _limit_header(response, "X-RateLimit-Limit")
+                remaining = _limit_header(response, "X-RateLimit-Remaining")
+                limited = response.status_code == 429
+                wait = 0
+                if limited or remaining == 0:
+                    # Toss reports seconds until one token refills, not an epoch timestamp.
+                    wait = max(_limit_header(response, "X-RateLimit-Reset") or 0,
+                               _limit_header(response, "Retry-After") or 0, 1) + 0.05
+                with _token_lock:
+                    if limit and self._journal_retry_available:
+                        pace.interval = 1.05 / min(limit, 5)
+                    if limited:
+                        pace.interval = max(1.05, pace.interval)
+                    pace.next_at = max(now + pace.interval, time.monotonic() + wait)
+                if not limited:
+                    return response
+                deadline += time.monotonic() - now
+                retry = self._journal_retry_available and wait < budget
+                resource = "accounts" if group == "ACCOUNT" else "list" if path == "/api/v1/orders" else "detail"
+                logging.getLogger(__name__).warning(
+                    "ORDER_RATE_LIMITED provider=toss resource=%s limit=%s remaining=%s reset=%s retry_after=%s retry=%s",
+                    resource, limit, remaining, _limit_header(response, "X-RateLimit-Reset"),
+                    _limit_header(response, "Retry-After"), retry,
+                )
+                if not retry:
+                    return response
+                self._journal_retry_available = False
+            finally:
+                with _token_lock:
+                    pace.active = None
+                gate.set_result(None)
+
+    async def _get(self, path: str, params: dict[str, Any] | None = None, account_seq: int | None = None,
+                   *, journal: bool = False) -> Any:
         require_external_network("Toss OpenAPI")
         async with httpx.AsyncClient(timeout=15.0) as client:
             token = await self._access_token(client)
             headers = {"Authorization": f"Bearer {token}"}
             if account_seq is not None:
                 headers["X-Tossinvest-Account"] = str(account_seq)
-            response = await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+
+            async def send():
+                if journal:
+                    return await self._journal_request(client, path, params, headers)
+                return await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+
+            response = await send()
             if _invalid_token(response):
                 renewed = await self._access_token(client, rejected=token)
                 headers["Authorization"] = f"Bearer {renewed}"
-                response = await client.get(f"{self.base_url}{path}", params=params, headers=headers)
+                response = await send()
             if not self.credentials_current():
                 raise TossOpenAPIError("토스증권 인증 설정이 변경되었습니다.")
             self._raise_for_response(response)
