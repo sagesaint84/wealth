@@ -27,7 +27,9 @@
     INVALID_INPUT:'종목코드, 입력 길이와 가격을 확인하세요. 원화는 정수, 달러는 소수점 4자리까지 입력하세요.',
     PLAN_MISMATCH:'계획의 종목·가족·계좌가 다릅니다.', STORAGE_UNAVAILABLE:'일지 파일을 확인할 수 없습니다. 원본을 점검하세요.',
     WRITE_UNVERIFIED:'저장 결과 미확인 · 재조회 후 확인하세요.', IDENTITY_HOLD:'주문 식별 검증 전에는 저장할 수 없습니다.',
-    SOURCE_CHANGED:'원본 또는 계좌가 변경되었습니다. 주문을 다시 조회하세요.', TICKET_EXPIRED:'선택이 만료됐습니다. 다시 조회하세요.',
+    ORDER_SELECTION_CHANGED:'선택한 주문이 사라졌거나 체결 내역이 바뀌었습니다. 다시 조회하세요.',
+    ORDER_DETAIL_CHANGED:'주문 목록과 개별 주문 상세가 일치하지 않습니다. 다시 조회하세요.',
+    SOURCE_CHANGED:'미리보기 이후 저장 대상이 변경되었습니다. 다시 조회하세요.', TICKET_EXPIRED:'선택이 만료됐습니다. 다시 조회하세요.',
     OPENAPI_REQUIRED:'기존 토스증권 OpenAPI 연결을 확인하세요.', ORDER_AUTH_CHANGED:'인증 설정이 변경되었습니다.',
     ACCOUNT_SCOPE_CHANGED:'종합매매 계좌 연결을 확인하세요.', ORDER_ACCESS_DENIED:'토스 주문 조회 권한을 확인하세요.',
     ORDER_RATE_LIMITED:'호출 한도에 도달했습니다. 잠시 후 다시 조회하세요.', ORDER_READ_FAILED:'주문 API 조회 실패',
@@ -51,12 +53,17 @@
     $('tradeReviewRows').replaceChildren();
     $('tradeSave').disabled = true;
   }
+  function discardSelection() {
+    selected.clear();
+    selectionTicket = null;
+    dismiss();
+  }
   function buttons() {
     const blocked = !fixture && family() !== '모두';
     feedback.setButtonPending($('tradeFetch'),busy || blocked || !!fixture,busy ? '처리 중…' : '토스 거래 조회',{ariaBusy:busy});
     $('tradeNewPlan').disabled = (!!fixture && !demo) || busy || !revision ||
       !owners.some(owner => family() === '모두' || owner === family());
-    const unavailable = !fixture && (!selectionTicket || blocked);
+    const unavailable = !fixture && (!selectionTicket || blocked || partial);
     ui.renderSelectionState({badgeId:'tradeSelection', count:selected.size, buttonId:'tradePreview',
       disabled:busy || unavailable || !selected.size || selected.size > limit});
     feedback.setButtonPending($('tradeSave'),busy || !confirmTicket || !!fixture,
@@ -79,7 +86,7 @@
     const skipped = visible.size - eligible.length;
     $('tradeSelectHint').textContent = [
       partial ? '부분 조회로 저장할 수 없습니다. 다시 조회하세요.' :
-        loaded && unavailable ? '선택 확인 정보가 없습니다. 거래를 다시 조회하세요.' :
+        loaded && unavailable ? (busy ? '거래를 조회하고 있습니다.' : '거래를 다시 조회한 뒤 선택하세요.') :
         selected.size ? '중복과 주문 상세를 확인한 뒤 저장을 확정하세요.' : '거래를 선택하면 저장 전 미리보기를 열 수 있습니다.',
       skipped ? '전체 선택 제외 ' + skipped + '건(저장됨·확인 필요·계좌 또는 가족 미확인).' : '',
       eligible.length > limit || selected.size === limit ? '한 번에 최대 50건만 선택합니다.' : ''
@@ -116,7 +123,14 @@
           if ([401,403].includes(response.status)) { records = []; plans = []; accounts = []; owners = []; revision = null; }
           filters(); render();
         }
-        if (['TICKET_EXPIRED','SOURCE_CHANGED','CONFLICT'].includes(code)) selectionTicket = null;
+        if (importing() && ['TICKET_EXPIRED','SOURCE_CHANGED','ORDER_SELECTION_CHANGED','ORDER_DETAIL_CHANGED',
+          'ORDER_PAGE_INCOMPLETE','ORDER_FORMAT_INVALID','CONFLICT','DENIED'].includes(code)) {
+          discardSelection();
+          orderNotice = label(code);
+          orderStatus = '재조회 필요';
+          $('tradeStatus').textContent = orderStatus;
+          render();
+        }
         throw new Error(label(code));
       }
       return result;
@@ -143,6 +157,26 @@
     const length = Math.max(partA.length,partB.length);
     return wholeA.localeCompare(wholeB,'en',{numeric:true}) ||
       partA.padEnd(length,'0').localeCompare(partB.padEnd(length,'0'));
+  }
+  // Add exact decimal strings at a common scale within each currency.
+  function amountSummary(group) {
+    const lines = [];
+    for (const currency of ['KRW','USD']) {
+      const values = group.filter(r => r.currency === currency).map(r => r.amount);
+      if (!values.length) continue;
+      if (values.some(v => typeof v !== 'string' || !/^\d{1,20}(?:\.\d{1,18})?$/.test(v))) {
+        lines.push(currency + ' 금액 미확인');
+        continue;
+      }
+      const parts = values.map(v => v.split('.'));
+      const scale = parts.reduce((n,[,fraction='']) => Math.max(n,fraction.length),0);
+      const total = parts.reduce((sum,[whole,fraction='']) => sum + BigInt(whole + fraction.padEnd(scale,'0')),0n);
+      const digits = total.toString().padStart(scale+1,'0');
+      const amount = scale ? digits.slice(0,-scale) + '.' + digits.slice(-scale) : digits;
+      lines.push(view.money(amount,currency));
+    }
+    if (group.some(r => !['KRW','USD'].includes(r.currency))) lines.push('통화 미확인');
+    return lines.join('\n') || '—';
   }
   function render() {
     const plan = mode === 'plans';
@@ -182,7 +216,10 @@
     for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
       const group = rows.filter(r => r.side === side);
       $('trade' + id + 'Count').textContent = ready ? formatRecordCount(group.length) : '—';
-      $('trade' + id + 'Amount').textContent = [...new Set(group.map(r => r.currency))].join(' · ') || '—';
+      const qualifier = !importing() ? '' : partial ? '부분 조회 · 잠정' :
+        orderStatus === '조회 실패' || orderStatus === '재조회 필요' ? '이전 조회 · 미확정' : '';
+      $('trade' + id + 'Amount').textContent = ready ?
+        [qualifier,amountSummary(group)].filter(Boolean).join('\n') : '—';
     }
     $('tradeScope').textContent = plan ? '계획 상태는 실제 보유 여부와 별개입니다.' :
       from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
@@ -205,7 +242,7 @@
     buttons();
   }
 
-  async function load() {
+  async function load(savedIds) {
     if (fixture) return;
     const op = begin();
     if (!op) return;
@@ -218,24 +255,29 @@
       plans = p.items; records = r.items; accounts = p.accounts; owners = p.owners;
       filters();
       $('tradeStatus').textContent = '저장 목록';
-      if (!owners.length) notice('가족 구성원을 등록한 후 투자계획을 작성하세요.');
+      if (savedIds) {
+        const ids = new Set(records.map(row => row.id));
+        notice(savedIds.every(id => ids.has(id)) ? savedIds.length + '건 저장 및 재조회 완료' :
+          '저장 응답을 받았지만 일부 기록을 조회할 수 없습니다. 계좌와 가족 범위를 확인하세요.');
+      }
+      if (!savedIds && !owners.length) notice('가족 구성원을 등록한 후 투자계획을 작성하세요.');
       render();
     } catch (e) {
       if (op.current()) {
         revision = null; editorTicket = null;
         $('tradeStatus').textContent = '조회 실패';
-        notice(safeMessage(e)); render();
+        notice((savedIds ? '저장 후 목록 재조회 실패 · ' : '') + safeMessage(e)); render();
       }
     } finally { op.finish(); }
   }
 
   function clearOrders() {
-    orders = []; loaded = partial = false; selected.clear(); selectionTicket = null;
+    orders = []; loaded = partial = false; discardSelection();
     orderStatus = '조회 전'; orderNotice = '';
     $('tradeCoverage').hidden = true;
     $('tradeStatus').textContent = '조회 전';
   }
-  function show(next) {
+  function show(next,savedIds) {
     invalidate();
     if (mode !== next && (importing() || next === 'import')) {
       $('tradeAccount').value = '';
@@ -265,7 +307,7 @@
       if (!fixture && family() !== '모두') notice('가족 모두에서만 토스 주문을 조회할 수 있습니다.');
     }
     filters(); render();
-    if (!importing() && !panel.classList.contains('wealth-invest-hidden')) void load();
+    if (!importing() && (savedIds || !panel.classList.contains('wealth-invest-hidden'))) void load(savedIds);
   }
 
   $('tradeFetch').onclick = async () => {
@@ -274,9 +316,7 @@
     if (!from || !to || from > to || (Date.parse(to)-Date.parse(from))/86400000 >= 200) return notice('주문일 기준 최대 200일을 선택하세요.');
     const op = begin();
     if (!op) return;
-    selected.clear();
-    selectionTicket = null;
-    partial = false;
+    discardSelection();
     buttons();
     $('tradeStatus').textContent = '조회 중';
     try {
@@ -289,16 +329,17 @@
         orderNotice = [...(result.issues || []).map(label),
         ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),'이전 목록 유지 · 다시 조회하세요.'].join(' ');
         notice(orderNotice);
-        selectionTicket = null;
+        render();
         return;
       }
       orders = result.rows;
       owners = [...new Set(orders.map(r => r.owner).filter(Boolean))];
       loaded = true;
-      selectionTicket = result.selection_ticket;
+      selectionTicket = partial ? null : result.selection_ticket;
       $('tradeStatus').textContent = orderStatus = result.partial ? '부분 조회' : '범위 미확인';
       orderNotice = [...(result.issues || []).map(label),
         ...(!result.journal_unavailable && orders.some(r => !r.owner) ? ['가족 미지정 계좌는 조회만 가능합니다. 보유종목에서 계좌 소유자를 확인하세요.'] : []),
+        ...(!partial && !selectionTicket && !result.journal_unavailable ? ['선택 확인 정보를 받지 못했습니다. 다시 조회하세요.'] : []),
         ...(result.journal_unavailable ? [label('STORAGE_UNAVAILABLE') + ' 저장 여부와 미리보기는 확인할 수 없습니다.'] : [])].join(' ');
       notice(orderNotice);
       $('tradeCoverage').hidden = false;
@@ -307,15 +348,15 @@
     } catch (e) {
       if (op.current()) {
         $('tradeStatus').textContent = orderStatus = '조회 실패';
-        selectionTicket = null;
+        discardSelection();
         orderNotice = safeMessage(e) + (loaded ? ' · 이전 결과 유지' : '');
-        notice(orderNotice);
+        notice(orderNotice); render();
       }
     } finally { op.finish(); }
   };
 
   $('tradePreview').onclick = async () => {
-    if (busy || !selected.size || selected.size > limit || (!fixture && (!selectionTicket || family() !== '모두'))) return;
+    if (busy || partial || !selected.size || selected.size > limit || (!fixture && (!selectionTicket || family() !== '모두'))) return;
     const rows = [...visible.values()];
     const selection = {selectedIndices:new Set(rows.map((r,i) => selected.has(r.selection_key) ? i : -1).filter(i => i >= 0))};
     const chosen = feed.selectedImportItems(selection, (_,i) => rows[i]);
@@ -364,16 +405,24 @@
     buttons();
     try {
       const result = await op.request(base+'import/confirm',{ticket});
-      if (result.persisted !== true || !result.ids?.length) throw new Error(label('WRITE_UNVERIFIED'));
+      if (result.persisted !== true || !Array.isArray(result.ids) || !result.ids.length ||
+          result.ids.length > selected.size || new Set(result.ids).size !== result.ids.length) {
+        throw new Error(label('WRITE_UNVERIFIED'));
+      }
       if (op.current()) {
-        clearOrders(); show('records'); notice(result.ids.length + '건 저장 완료');
+        clearOrders();
+        revision = null;
+        show('records',result.ids);
+        notice('저장 후 목록을 확인하고 있습니다.');
       }
     } catch (e) {
       if (op.current()) {
-        selectionTicket = null;
-        const message = '저장 결과를 확인하고 다시 조회하세요. ' + safeMessage(e);
-        feedback.renderMessage($('tradeReviewHint'),message);
-        if ($('tradeReview').hidden) notice(message);
+        discardSelection();
+        orderNotice = safeMessage(e) + ' 저장 목록을 확인한 뒤 다시 조회하세요.';
+        orderStatus = '재조회 필요';
+        $('tradeStatus').textContent = orderStatus;
+        notice(orderNotice);
+        render();
       }
     } finally {
       if (op.current()) committing = false;

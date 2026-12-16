@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 import hashlib
+import hmac
 import json
 import re
 from urllib.parse import quote
@@ -13,7 +14,10 @@ from itsdangerous import BadData
 from app.services import stock_master, trade_journal_store as store
 from app.services.financial_json import FinancialStorageError
 from app.services.portfolio import get_default_sector, normalize_broker_account_no
-from app.services.toss_order_history import OrderReadError, brokerage_accounts, order_selection_key, read_orders, _mapped_accounts, _project, _read
+from app.services.toss_order_history import (
+    OrderReadError, brokerage_accounts, order_selection_key, read_orders, valid_execution_fields,
+    _mapped_accounts, _project, _read,
+)
 
 # Only issue a commit ticket for an explicit set of individually verified
 # account/order pairs. Neither a display key nor list completeness proves identity.
@@ -141,21 +145,30 @@ def validate_source(row):
     store.check(row["amount"] is not None and Decimal(row["amount"]) > 0)
 
 
-def check_accounts(user, result, sources, context):
+def check_accounts(user, result, sources, context, secret):
     # Compare the same portfolio snapshot used for owner resolution, also inside the write lock.
     accounts = {seq: {"accountSeq": seq, "accountNo": number, "accountType": "BROKERAGE"}
                 for _, number, seq, _, _ in sources.values()}
-    mapping = _mapped_accounts(user, accounts.values(), local=context[2].get("accounts", []))
+    mapping = _mapped_accounts(user, accounts.values(), secret=secret, local=context[2].get("accounts", []))
     for row in result["rows"]:
         seq = sources[row["selection_key"]][2]
         if mapping.get(seq) != row["account_alias"]:
             raise OrderReadError("ACCOUNT_SCOPE_CHANGED")
 
 
-def decorate(runtime, request, result, sources, query):
+def selection_secret(runtime, request):
+    # Stable across workers for this session only. Separate from the ticket signer.
+    return hmac.digest(runtime.SECRET_KEY.encode(), b"journal-orders-v2:" + actor(runtime, request).encode(), "sha256")
+
+
+async def fetch_selection(runtime, request, client, start, end, query):
+    secret = selection_secret(runtime, request)
+    nonce = uuid4().hex
+    sources = {}
+    result = await read_orders(client, start, end, query["market"], secret=secret, nonce=nonce, sources=sources)
     user = runtime.get_current_username(request)
     context = store.scope(runtime, user)
-    check_accounts(user, result, sources, context)
+    check_accounts(user, result, sources, context, secret)
     try:
         doc = store.read(user, request.state.user_id)
     except FinancialStorageError:
@@ -163,7 +176,7 @@ def decorate(runtime, request, result, sources, query):
         result["journal_unavailable"] = True
         for row in result["rows"]:
             row.update(import_status="review", account="계좌 미확인", owner=None, name="", sector="")
-        return
+        return result
     for row, new, old, status in candidates(result, sources, context, doc):
         account = context[1].get(new["account_id"])
         # The original account has already passed the unique Toss mapping.
@@ -171,7 +184,11 @@ def decorate(runtime, request, result, sources, query):
         local = next((a for a in context[2].get("accounts", []) if a.get("id") == new["account_id"]), {})
         row.update(name=new["name"], sector=new["sector"], owner=new["owner"],
                    account=account["label"] if account else store.label(local), import_status="review" if result["partial"] else status)
-    result["selection_ticket"] = sign(runtime, request, "selection", [query, digest(sorted(sources)), doc["revision"], result["partial"]])
+    # Each selected key authenticates its own order for this unique query. A new
+    # unrelated order must not invalidate the batch. Account scope stays pinned.
+    scope = [nonce, digest(sorted(result["accounts"]))]
+    result["selection_ticket"] = sign(runtime, request, "selection-v2", [query, scope, doc["revision"], result["partial"]])
+    return result
 
 
 def verified_batch(selected, details):
@@ -191,9 +208,9 @@ async def process(runtime, request, payload, confirm):
     user = runtime.get_current_username(request)
     store.check(set(payload) == ({"ticket"} if confirm else {"selection_ticket", "keys"}))
     if confirm:
-        query, keys, revision, expected = verify(runtime, request, "confirm", payload["ticket"])
+        query, scope, keys, revision, expected = verify(runtime, request, "confirm-v2", payload["ticket"])
     else:
-        query, snapshot, revision, partial = verify(runtime, request, "selection", payload["selection_ticket"])
+        query, scope, revision, partial = verify(runtime, request, "selection-v2", payload["selection_ticket"])
         keys = payload["keys"]
     store.check(isinstance(keys, list) and 0 < len(keys) <= 50 and
                 all(isinstance(k, str) and re.fullmatch("[a-f0-9]{64}", k) for k in keys)
@@ -201,21 +218,28 @@ async def process(runtime, request, payload, confirm):
     store.check(store.read(user, request.state.user_id)["revision"] == revision, "CONFLICT", 409)
     client = runtime.TossOpenAPI(username=user)
     store.check(client.configured, "OPENAPI_REQUIRED", 409)
+    secret = selection_secret(runtime, request)
+    nonce, accounts_digest = scope
     sources = {}
     # Re-read the same scope. No financial fields are accepted from the browser.
     result = await read_orders(client, date.fromisoformat(query["from_date"]),
-                               date.fromisoformat(query["to_date"]), query["market"], sources=sources)
+                               date.fromisoformat(query["to_date"]), query["market"],
+                               secret=secret, nonce=nonce, sources=sources)
+    if result["partial"]:
+        for code in ("ORDER_RATE_LIMITED", "ACCOUNT_SCOPE_CHANGED", "ORDER_READ_FAILED", "ORDER_FORMAT_INVALID"):
+            if code in result["issues"]:
+                raise OrderReadError(code)
+        raise OrderReadError("ORDER_PAGE_INCOMPLETE")
+    store.check(digest(sorted(result["accounts"])) == accounts_digest, "ACCOUNT_SCOPE_CHANGED", 409)
 
     def inspect(doc, context):
-        check_accounts(user, result, sources, context)
+        check_accounts(user, result, sources, context, secret)
         selected = {r["selection_key"]: (new, old, status)
                     for r, new, old, status in candidates(result, sources, context, doc)
                     if r["selection_key"] in keys}
-        store.check(len(selected) == len(keys), "SOURCE_CHANGED", 409)
+        store.check(len(selected) == len(keys), "ORDER_SELECTION_CHANGED", 409)
         return [selected[k] for k in keys]
 
-    if not confirm:
-        store.check(snapshot == digest(sorted(sources)), "SOURCE_CHANGED", 409)
     doc = store.read(user, request.state.user_id)
     store.check(doc["revision"] == revision, "CONFLICT", 409)
     selected = inspect(doc, store.scope(runtime, user))
@@ -227,30 +251,32 @@ async def process(runtime, request, payload, confirm):
     by_key = {r["selection_key"]: r for r in result["rows"]}
     details = []
     for key, (_, _, status) in zip(keys, selected):
-        _, _, seq, order, received = sources[key]
-        if status == "review" or "ORDER_RATE_LIMITED" in result["issues"]:
+        _, _, seq, order, _ = sources[key]
+        if status == "review":
             details.append(False)
             continue
         detail = await _read(client, "/api/v1/orders/" + quote(order, safe=""), account_seq=seq)
-        store.check(isinstance(detail, dict) and detail.get("orderId") == order
-                    and detail.get("orderedAt") == received, "SOURCE_CHANGED", 409)
+        store.check(isinstance(detail, dict) and detail.get("orderId") == order, "ORDER_DETAIL_CHANGED", 409)
         try:
             latest = _project(detail, date.fromisoformat(query["from_date"]),
                               date.fromisoformat(query["to_date"]), query["market"])
         except (ValueError, TypeError):
             raise OrderReadError("ORDER_FORMAT_INVALID") from None
-        store.check(latest and all(by_key[key].get(k) == v for k, v in latest.items()), "SOURCE_CHANGED", 409)
+        store.check(latest is not None, "ORDER_DETAIL_CHANGED", 409)
+        if not valid_execution_fields(detail, latest):
+            raise OrderReadError("ORDER_FORMAT_INVALID")
         latest["account_alias"] = by_key[key]["account_alias"]
-        store.check(order_selection_key(latest["account_alias"], detail, latest) == key, "SOURCE_CHANGED", 409)
+        store.check(order_selection_key(secret, nonce, latest["account_alias"], detail, latest) == key,
+                    "ORDER_DETAIL_CHANGED", 409)
         details.append(True)
 
     # Recheck the actual source accounts after the detail calls. A stale
     # mapping from the original request is insufficient for authorization.
     if any(details):
         fresh = await brokerage_accounts(client)
-        aliases = _mapped_accounts(user, fresh)
+        aliases = _mapped_accounts(user, fresh, secret=secret)
         numbers = Counter(normalize_broker_account_no(a.get("accountNo")) for a in fresh)
-        if (not result["partial"] and len(aliases) != len(fresh)) or set(aliases.values()) != set(result["accounts"]):
+        if len(aliases) != len(fresh) or set(aliases.values()) != set(result["accounts"]):
             raise OrderReadError("ACCOUNT_SCOPE_CHANGED")
         for key, matched in zip(keys, details):
             if matched:
@@ -262,8 +288,8 @@ async def process(runtime, request, payload, confirm):
     store.check(active and active.get("id") == request.state.user_id, "DENIED", 403)
     store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
     if not confirm:
-        verify(runtime, request, "selection", payload["selection_ticket"])
-        check_accounts(user, result, sources, store.scope(runtime, user))
+        verify(runtime, request, "selection-v2", payload["selection_ticket"])
+        check_accounts(user, result, sources, store.scope(runtime, user), secret)
         store.check(store.read(user, request.state.user_id)["revision"] == revision, "CONFLICT", 409)
         items = [{"status": status, "detail_matched": matched,
                   "before_quantity": old["quantity"] if status == "update" else None,
@@ -271,7 +297,7 @@ async def process(runtime, request, payload, confirm):
                  for (new, old, status), matched in zip(selected, details)]
         partial = partial or result["partial"]
         eligible = not partial and verified_batch(selected, details)
-        ticket = (sign(runtime, request, "confirm", [query, keys, revision, digest(selected)])
+        ticket = (sign(runtime, request, "confirm-v2", [query, scope, keys, revision, digest(selected)])
                   if eligible else None)
         return {"items": items, "ticket": ticket, "identity_hold": not all(details),
                 "partial": partial, "complete_verified": False, "scope_verified": False, "persisted": False}
@@ -279,8 +305,8 @@ async def process(runtime, request, payload, confirm):
     store.check(verified_batch(selected, details), "IDENTITY_HOLD", 409)
 
     def apply(doc, context, stamp):
-        verify(runtime, request, "confirm", payload["ticket"])
-        store.check(client.credentials_current(), "SOURCE_CHANGED", 409)
+        verify(runtime, request, "confirm-v2", payload["ticket"])
+        store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
         selected = inspect(doc, context)
         store.check(digest(selected) == expected, "SOURCE_CHANGED", 409)
         store.check(verified_batch(selected, details), "IDENTITY_HOLD", 409)
