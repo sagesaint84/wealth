@@ -26,7 +26,7 @@ _LOCAL = threading.local()
 FINANCIAL_FILENAMES = (
     "portfolio.json", "asset_records.json", "ledger.json",
     "dividend_records.json", "realized_pnl_records.json",
-    "dividend_forecast_snapshots.json",
+    "dividend_forecast_snapshots.json", "trade_journal.json",
 )
 
 
@@ -117,6 +117,7 @@ def financial_locks(paths):
 def financial_user_locks(username: str | None, *filenames: str):
     """Resolve each target through its owning service, including storage overrides."""
     getters = {
+        "trade_journal.json": ("trade_journal_store", "path_for"),
         "portfolio.json": ("portfolio", "_get_portfolio_file"),
         "asset_records.json": ("asset_records", "_get_records_file"),
         "ledger.json": ("ledger", "get_ledger_path"),
@@ -151,7 +152,10 @@ def validate_financial_json(path: Path, value) -> None:
     """Validate storage containers without changing records or financial formulas."""
     name = Path(path).name
     valid = isinstance(value, dict)
-    if name == "portfolio.json" and valid:
+    if name == "trade_journal.json":
+        from app.services.trade_journal_store import valid_document
+        valid = valid_document(value)
+    elif name == "portfolio.json" and valid:
         valid = isinstance(value.get("settings", {}), dict)
         for field in ("accounts", "holdings", "bank_accounts", "savings_accounts",
                       "insurance_accounts", "loan_accounts", "real_estates"):
@@ -200,7 +204,15 @@ def read_financial_json(path: Path, *, default=None):
         raise ValueError("Non-finite JSON constant")
     try:
         with path.open("r", encoding="utf-8") as stream:
-            value = json.load(stream, parse_constant=invalid_constant)
+            if path.name == "trade_journal.json":
+                def journal_object(pairs):
+                    obj = dict(pairs)
+                    if len(obj) != len(pairs):
+                        raise ValueError("Duplicate journal field")
+                    return obj
+                value = json.load(stream, parse_constant=invalid_constant, object_pairs_hook=journal_object)
+            else:
+                value = json.load(stream, parse_constant=invalid_constant)
     except FileNotFoundError:
         if default is not None:
             return deepcopy(default)

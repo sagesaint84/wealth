@@ -17,7 +17,7 @@ STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 ALLOWED = {"wealth-asset-category-state.js", "wealth-color-picker.js", "wealth-color-picker.css", "index.html", "wealth.js", "wealth-dialog-system.css", "wealth-ui-density.css", "wealth-transaction-defaults.js", "wealth-savings-contributions.js", "wealth-savings-contributions.css", "wealth.css", "wealth-overrides.css",
            "wealth-layout.js", "wealth-layout.css", "wealth-invest-tab-state.js", "wealth-settings-surface.js", "wealth-settings.js", "wealth-automation-status.js", "wealth-planning.js", "wealth-planning-model.js", "icon-192.png", "apple-touch-icon.png"}
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
-ALLOWED.update({'wealth-trade-journal.js', 'wealth-trade-journal.css'})
+ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
@@ -199,12 +199,9 @@ DASHBOARD = {
 
 # Isolated synthetic fills. The first column is the offset from KST today.
 TRADE_PREVIEW_ROWS = [
-    [0, '09:12:04', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', '삼성전자', '005930', 8, 72300, 'A01', '01'],
-    [0, '09:12:07', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', '삼성전자', '005930', 4, 72400, 'A01', '02'],
     [0, '10:24:31', '가족 B', '키움증권', '•• 7318', '국내', 'KRW', '매도', 'SK하이닉스', '000660', 3, 187500, 'B02', '01'],
     [0, '23:36:18', '가족 A', '토스증권', '•• 9032', '해외', 'USD', '매수', '애플', 'AAPL', 2, 21235, 'C03', '01'],
     [0, '23:48:52', '가족 B', 'NH투자증권', '•• 5687', '해외', 'USD', '매도', '마이크로소프트', 'MSFT', 1, 42180, 'D04', '01'],
-    [-1, '11:06:19', '가족 A', '한국투자증권', '•• 2041', '국내', 'KRW', '매수', 'NAVER', '035420', 2, 208000, 'A05', '01'],
 ]
 
 
@@ -259,7 +256,32 @@ class PreviewHandler(BaseHTTPRequestHandler):
             return
         content = (STATIC / name).read_bytes()
         if name == 'index.html':
-            if parse_qs(urlsplit(self.path).query).get('journal') == ['wts']:
+            journal = parse_qs(urlsplit(self.path).query).get('journal')
+            if journal in (['stage2'], ['empty']):
+                data = {
+                    "fills": [
+                        [0, '14:32:00', '아빠', '토스증권', '성장계좌', '국내', 'KRW', '매수', '가상반도체', 'DEMO01', 12, 71500, 'S1', '01'],
+                        [0, '13:10:00', '엄마', '토스증권', '장기계좌', '국내', 'KRW', '매도', '가상에너지', 'DEMO02', 3, 42000, 'S2', '01'],
+                        [0, '05:08:00', '아빠', '토스증권', '성장계좌', '해외', 'USD', '매수', '가상 인덱스', 'DEMO', 2, 12250, 'S3', '01'],
+                        [0, '01:30:00', '엄마', '토스증권', '장기계좌', '해외', 'USD', '매도', '가상 글로벌', 'MOCK', 4, 3575, 'S4', '01'],
+                    ],
+                    "statuses": {"S2-01": "already_imported", "S4-01": "possible_duplicate"},
+                    "journal": {
+                        "plans": [] if journal == ['empty'] else [
+                            dict(id='plan-a', owner='아빠', account='성장계좌', account_id='a', name='가상반도체',
+                                 market='kr', currency='KRW', code='DEMO01', sector='반도체', status='보유',
+                                 target_price='85000', stop_loss_price='65000', reason='실적 개선 확인',
+                                 memo='분기별로 점검', method='general', created_at='2026-12-10T00:00:00Z')],
+                        "accounts": [dict(id='a', owner='아빠', label='성장계좌'), dict(id='b', owner='엄마', label='장기계좌')],
+                        "rows": [
+                            dict(account_id='a', sector='반도체', memo='첫 분할 매수', plan_id='plan-a', method='general', import_status='new'),
+                            dict(account_id='b', sector='에너지', memo='비중 조절', method='general', import_status='saved'),
+                            dict(account_id='a', sector='ETF', memo='매월 정기 매수', method='recurring', import_status='new'),
+                            dict(account_id='b', sector='', memo='실적 발표 후 정리', method='unknown', import_status='review'),
+                        ],
+                    },
+                }
+            elif journal == ['wts']:
                 # Uses the journal's read-only projection. No authentication or POST bypass.
                 data = {"wts": [
                     {"market": market, "currency": currency, "side": side, "code": code,
@@ -275,7 +297,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
             else:
                 data = {
                     "fills": TRADE_PREVIEW_ROWS,
-                    "statuses": {"A01-02": "already_imported", "B02-01": "possible_duplicate"},
+                    "statuses": {"B02-01": "possible_duplicate"},
                 }
             fixture = json.dumps(data).replace('<', r'\u003c')
             content = content.replace(b'</head>', (

@@ -1,4 +1,6 @@
 """Read-only Toss order summaries. Never derive a fill from ledger cash flows."""
+from contextvars import ContextVar
+import logging
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from collections import Counter
@@ -19,6 +21,19 @@ _MAX_PAGES = 10
 _DISPLAY_KEY = secrets.token_bytes(32)
 
 
+# httpx logs complete URLs at INFO. Hide only order requests in this task,
+# including cursors and opaque order IDs, without changing other providers.
+_private_request = ContextVar("toss_order_request", default=False)
+
+
+def _allow_http_log(record):
+    return not _private_request.get()
+
+
+for _name in ("httpx", "httpcore.http11", "httpcore.http2", "httpcore.connection"):
+    logging.getLogger(_name).addFilter(_allow_http_log)
+
+
 class OrderReadError(Exception):
     def __init__(self, code):
         super().__init__(code)
@@ -26,6 +41,7 @@ class OrderReadError(Exception):
 
 
 async def _read(client, path, **kwargs):
+    token = _private_request.set(True)
     try:
         return await client._get(path, **kwargs)
     except (TossResponseFormatError, ValueError):
@@ -38,6 +54,8 @@ async def _read(client, path, **kwargs):
             raise OrderReadError("ORDER_ACCESS_DENIED") from None
         code = "ORDER_RATE_LIMITED" if status == 429 else "ORDER_READ_FAILED"
         raise OrderReadError(code) from None
+    finally:
+        _private_request.reset(token)
 
 
 def _display_key(*parts):
@@ -45,8 +63,18 @@ def _display_key(*parts):
     return hmac.digest(_DISPLAY_KEY, json.dumps(parts, sort_keys=True).encode(), "sha256").hex()
 
 
-def _mapped_accounts(username, accounts):
-    local = read_portfolio_readonly(username).get("accounts", [])
+def order_selection_key(alias, order, row):
+    # Include original precision and status, not only the presentation labels.
+    execution = order["execution"]
+    original = [execution.get(k) for k in ("filledAt", "settlementDate", "filledQuantity",
+                                          "averageFilledPrice", "filledAmount", "commission", "tax")]
+    return _display_key(alias, order["orderId"], order["orderedAt"], order.get("status"),
+                        order.get("canceledAt"), original, row)
+
+
+def _mapped_accounts(username, accounts, identities=None, *, local=None):
+    if local is None:
+        local = read_portfolio_readonly(username).get("accounts", [])
     broker = canonical_broker_account_identity("토스증권")
     candidates = [a for a in local if canonical_broker_account_identity(a.get("broker")) == broker]
     counts = Counter(a.get("accountSeq") for a in accounts if type(a.get("accountSeq")) is int)
@@ -66,6 +94,8 @@ def _mapped_accounts(username, accounts):
         number = normalize_broker_account_no(account.get("accountNo"))
         if match.get("source") != "toss_api" or len(suffix) < 4 or not number.endswith(suffix):
             continue
+        if identities is not None:
+            identities[seq] = (account_id, number)
         mapped[seq] = _display_key(username, account_id, seq, number, match.get("owner"))
     return mapped
 
@@ -133,7 +163,7 @@ def _project(order, start, end, market):
     }
 
 
-async def read_orders(client: TossOpenAPI, start: date, end: date, market: str):
+async def brokerage_accounts(client: TossOpenAPI):
     accounts = await _read(client, "/api/v1/accounts")
     if not isinstance(accounts, list) or any(
         not isinstance(a, dict) or not isinstance(a.get("accountType"), str) or not a["accountType"]
@@ -143,7 +173,13 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str):
     accounts = [a for a in accounts if a["accountType"] == "BROKERAGE"]
     if any(type(a.get("accountSeq")) is not int for a in accounts):
         raise OrderReadError("ORDER_FORMAT_INVALID")
-    mapped = _mapped_accounts(client.username, accounts)
+    return accounts
+
+
+async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *, sources=None):
+    accounts = await brokerage_accounts(client)
+    identities = {}
+    mapped = _mapped_accounts(client.username, accounts, identities)
     if not mapped:
         raise OrderReadError("ACCOUNT_SCOPE_CHANGED")
     rows, seen = [], set()
@@ -191,7 +227,9 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str):
                             issues.add("ORDER_FORMAT_INVALID")
                         seen.add((seq, key))
                         row["account_alias"] = alias
-                        row["selection_key"] = _display_key(alias, key, row)
+                        row["selection_key"] = order_selection_key(alias, order, row)
+                        if sources is not None:
+                            sources[row["selection_key"]] = (*identities[seq], seq, key, order["orderedAt"])
                         rows.append(row)
                 cursor = page.get("nextCursor")
                 if page.get("hasNext") is False and cursor in (None, ""):

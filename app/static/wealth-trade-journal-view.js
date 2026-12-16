@@ -1,0 +1,164 @@
+(() => {
+  'use strict';
+  const esc = value => window.WealthFormat.escapeHtml(String(value ?? ''));
+  const methods = { unknown: '미지정', general: '일반', recurring: '자동 모으기' };
+  const states = { new: '미저장', saved: '이미 저장됨', update: '부분 체결 갱신 필요', review: '확인 필요' };
+  const columns = [['order_day','거래일(KST)'],['account','계좌'],['name','종목명 · 코드'],
+    ['sector','섹터'],['quantity','체결수량'],['amount','체결금액'],['memo','메모']];
+  const money = (value, currency) => {
+    if (value == null) return '미확인';
+    const [whole, fraction] = String(value).split('.');
+    return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '') + ' ' + currency;
+  };
+  function options(el, entries, placeholder, selected) {
+    window.WealthSelectOptionsView.replace(el, entries.map(([value,label]) => ({ value, label })), placeholder);
+    if (selected != null) window.WealthSelectOptionsView.restoreExistingValue(el, String(selected));
+  }
+  const stock = r => '<span class="journal-stock"><strong>' + esc(r.name || '종목명 미확인') +
+    '</strong><small>' + esc(r.code) + ' · ' + (r.market === 'kr' ? '국내' : '미국') + '</small></span>';
+  const detailFields = (r, plan) => [
+    ['주문 접수(KST)',r.order_day + ' ' + (r.order_time || '미확인')],
+    ['최종 체결(KST)',r.filled_at || '미확인'], ['결제 예정일',r.settlement_day || '미확인'],
+    ['평균 체결단가',money(r.average_price,r.currency)], ['수수료',money(r.commission,r.currency)],
+    ['세금',money(r.tax,r.currency)], ['상태',r.status_label || '미확인'],
+    ['가족',r.owner || '귀속 미확인'], ['투자 방식',methods[r.method] || '미지정'],
+    ['연결 계획',plan ? plan.name + ' · ' + plan.created_at.slice(0,10) : '없음'],
+    ['목표가',plan ? money(plan.target_price,plan.currency) : '—'],
+    ['손절가',plan ? money(plan.stop_loss_price,plan.currency) : '—']
+  ];
+  function cardDetailText(fields) {
+    const [order,fill,settlement,price,fee,tax,status,owner,method,plan,target,stop] = fields;
+    const linked = plan[1] === '없음' ? '연결된 계획 없음' :
+      plan.join(' ') + ' · 목표 ' + target[1] + ' · 손절 ' + stop[1];
+    return esc([order[0].replace('(KST)','') + ' ' + order[1] + ' KST',
+      ...[fill,settlement,price,fee,tax].map(pair => pair.join(' ')),
+      status[1], owner[1] === '귀속 미확인' ? '가족 귀속 미확인' : owner[1], method.join(' '), linked].join('\n'));
+  }
+  function tableRows({cells,fields,id,open,label}) {
+    const toggle = '<button type="button" class="button text compact journal-toggle" data-journal-detail ' +
+      'aria-expanded="' + open + '" aria-controls="' + id + '" aria-label="상세 정보 · ' + label + '">상세 정보</button>';
+    const grid = fields.map(([key,value]) => '<div><dt>' + esc(key) + '</dt><dd>' + esc(value) + '</dd></div>').join('');
+    return '<tr>' + cells.map((v,i) => '<td>' + v + (i === columns.length-1 ? toggle : '') + '</td>').join('') +
+      '</tr><tr class="journal-detail" id="' + id + '"' + (open ? '' : ' hidden') + '><td colspan="' + columns.length +
+      '"><dl aria-label="' + label + ' 상세">' + grid + '</dl></td></tr>';
+  }
+  const edit = (r, label) => '<button type="button" class="button text compact" data-edit="' + esc(r.id) + '">' + label + '</button>';
+
+  function render(output, rows, plans, importing, selected, sort, direction) {
+    const heading = window.WealthSortableTableView.createHeadingRenderer('data-trade-sort', sort, direction);
+    const expanded = new Set(Array.from(output.querySelectorAll('.journal-detail:not([hidden])'), el => el.id));
+    const entries = rows.map(r => {
+      const plan = plans.find(p => p.id === r.plan_id);
+      const display = plan ? {...r, name:r.name || plan.name, sector:r.sector || (plan.sector && plan.sector + ' (계획)')} : r;
+      const select = importing ? '<input type="checkbox" data-trade-fill="' + esc(r.selection_key) +
+        '" aria-label="' + esc(r.code + ' ' + r.order_day + ' ' + r.order_time + ' 주문 선택') + '"' +
+        (selected.has(r.selection_key) ? ' checked' : '') + '> ' : '';
+      const badge = r.side === 'buy' ? '매수' : r.side === 'sell' ? '매도' : '미확인';
+      const memo = importing ? states[r.import_status] || states.review :
+        '<span class="journal-memo">' + esc(r.memo || '—') + '</span><small>저장됨 · ' + esc(methods[r.method]) + '</small>' + edit(r, '메모·계획 수정');
+      const cells = [select + esc(r.order_day), esc(r.account || '계좌 미확인'), stock(display),
+        '<span class="sector-badge">' + esc(display.sector || '미확인') + '</span>',
+        '<span class="trade-side" data-side="' + esc(r.side) + '">' + badge + '</span> ' + esc(r.quantity ?? '미확인') + '주',
+        esc(money(r.amount,r.currency)), memo];
+      const id = 'journal-detail-' + (importing ? 'order-' + esc(r.selection_key) : 'record-' + esc(r.id));
+      return {cells,fields:detailFields(r,plan),id,open:expanded.has(id),label:esc(r.code + ' ' + r.order_day + ' ' + (r.order_time || ''))};
+    });
+    output.innerHTML = '<div class="trade-journal-table"><table class="detail-table" aria-label="주문별 체결 집계"><thead><tr>' +
+      columns.map(([k,t]) => heading(k,'<button type="button" class="button text compact" data-sort-trade="' + k + '">' + t + '</button>')).join('') +
+      '</tr></thead><tbody>' + entries.map(tableRows).join('') +
+      '</tbody></table></div><div class="trade-journal-cards">' + entries.map(({cells:c,fields}) =>
+        '<article class="trade-fill-card"><header>' + c[0] + ' · ' + c[1] + '</header><header><div>' + c[2] + '</div>' + c[3] +
+        '</header><dl><div><dt>체결수량</dt><dd>' + c[4] + '</dd></div><div><dt>체결금액</dt><dd>' + c[5] +
+        '</dd></div></dl><footer>' + c[6] + '<details><summary>상세 정보</summary><p>' +
+        cardDetailText(fields) + '</p></details></footer></article>').join('') + '</div>';
+  }
+
+  function renderPlans(output, rows) {
+    output.innerHTML = '<div class="journal-plans">' + rows.map(r =>
+      '<article class="trade-fill-card"><header><div>' + stock(r) + '</div>' + esc(r.status) + ' · ' + esc(methods[r.method]) +
+      '</header><small>' + esc([r.owner,r.account,r.sector || '섹터 미확인'].join(' · ')) + '</small><dl>' +
+      '<div><dt>목표가</dt><dd>' + esc(money(r.target_price,r.currency)) + '</dd></div><div><dt>손절가</dt><dd>' +
+      esc(money(r.stop_loss_price,r.currency)) + '</dd></div></dl><p>' + esc(r.reason) + '</p><p>' + esc(r.memo) +
+      '</p><footer>' + esc(r.created_at.slice(0,10)) + edit(r, '계획 수정') + '</footer></article>').join('') + '</div>';
+  }
+
+  function editor({plan, row, owners, preselected, accounts, plans, previewOnly, save}) {
+    const shell = window.WealthDialogShell;
+    const dialog = shell.ensure({id:'journalEditor', labelledBy:'journalEditorTitle'});
+    dialog.classList.add('journal-editor');
+    const fixed = !!row.id;
+    const field = (label, name, attrs = '') => '<label>' + label + '<input name="' + name + '" ' + attrs + '></label>';
+    const select = (label,name) => '<label>' + label + '<select class="heatmap-select" name="' + name + '"></select></label>';
+    const area = (label,name) => '<label>' + label + '<textarea name="' + name + '" maxlength="2000" rows="3"></textarea></label>';
+    dialog.innerHTML = '<form><h2 id="journalEditorTitle">' + (plan ? fixed ? '투자계획 수정' : '투자계획 작성' : '거래 메모 수정') + '</h2>' +
+      (plan ? select('가족','owner') + select('계좌 (선택)','account_id') : '') +
+      (fixed ? stock(row) + (plan ? '' : '<small>' + esc(row.owner + ' · ' + row.account) + '</small>') :
+        select('시장','market') +
+        field('종목코드 · 티커','code','required maxlength="20" placeholder="005930 / AAPL"') + field('종목명','name','required maxlength="120"') + field('섹터','sector','maxlength="120"')) +
+      (plan ? '<div class="journal-prices">' + field('목표가','target_price','inputmode="decimal" maxlength="25"') +
+        field('손절가','stop_loss_price','inputmode="decimal" maxlength="25"') + '</div><small data-hint></small>' +
+        select('계획 상태','status') + area('매수 근거','reason') : select('연결할 투자계획','plan_id')) +
+      select('투자 방식','method') + area('메모','memo') + '<p role="alert"></p><div class="trade-date-bar">' +
+      '<button type="button" class="button secondary">취소</button><button class="button primary" type="submit">저장</button></div></form>';
+    const form = dialog.querySelector('form');
+    const el = key => form.elements.namedItem(key);
+    if (plan) {
+      options(el('owner'),owners.map(v => [v,v]),'가족 선택',row.owner || preselected);
+      el('owner').required = true;
+      const sync = selected => options(el('account_id'),accounts.filter(a => a.owner === el('owner').value)
+        .map(a => [a.id,a.label]), '계좌 미지정',selected);
+      el('owner').onchange = () => sync(null);
+      sync(row.account_id);
+      if (!fixed) options(el('market'),[['kr','국내 · KRW'],['us','미국 · USD']]);
+      options(el('status'),['관심','계획','보유','종료','보관'].map(v => [v,v]),undefined,row.status);
+      const hints = () => {
+        const kr = (row.market || el('market').value) === 'kr';
+        form.querySelector('[data-hint]').textContent = kr ? '원 단위 정수 · ' +
+          ['target_price','stop_loss_price'].map(k => /^\d{1,15}$/.test(el(k).value) ?
+            window.WealthMoneyInput.formatKoreanMoneyFriendly(el(k).value) : '—').join(' / ') : 'USD · 소수점 최대 4자리';
+      };
+      form.addEventListener('input',hints);
+      for (const k of ['target_price','stop_loss_price','reason']) el(k).value = row[k] ?? '';
+      hints();
+    } else {
+      options(el('plan_id'),plans.filter(p => p.owner === row.owner && p.code === row.code && p.market === row.market &&
+        (!p.account_id || p.account_id === row.account_id)).map(p => [p.id,p.name + ' · ' + p.created_at.slice(0,10) +
+          ' · ' + p.status + ' · ' + p.id.slice(0,6)]), '연결 안 함', row.plan_id);
+    }
+    options(el('method'),Object.entries(methods),undefined,row.method);
+    el('memo').value = row.memo || '';
+    const cancel = form.querySelector('[type=button]');
+    const submit = form.querySelector('[type=submit]');
+    if (previewOnly) {
+      submit.disabled = true;
+      submit.textContent = '미리보기 · 저장 불가';
+    }
+    let dirty = false;
+    form.oninput = () => { dirty = true; };
+    dialog.oncancel = event => {
+      if ((!previewOnly && submit.disabled) || (dirty && !window.confirm('작성 중인 내용을 취소할까요?'))) event.preventDefault();
+    };
+    cancel.onclick = () => { if (!dirty || window.confirm('작성 중인 내용을 취소할까요?')) shell.close(dialog); };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (previewOnly || submit.disabled) return;
+      const data = Object.fromEntries(new FormData(form));
+      for (const k of ['target_price','stop_loss_price','account_id','plan_id']) if (data[k] === '') data[k] = null;
+      if (!fixed) {
+        data.code = data.code.trim().toUpperCase();
+        data.currency = data.market === 'kr' ? 'KRW' : 'USD';
+      }
+      const controls = Array.from(form.elements);
+      controls.forEach(c => { c.disabled = true; });
+      try {
+        if (await save(data)) shell.close(dialog);
+      } catch (error) {
+        form.querySelector('[role=alert]').textContent = error.message;
+      } finally {
+        controls.forEach(c => { c.disabled = false; });
+      }
+    };
+    shell.openForm(dialog, () => {});
+  }
+  window.WealthTradeJournalView = Object.freeze({render,renderPlans,editor,options,states,money});
+})();
