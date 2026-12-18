@@ -217,3 +217,16 @@ html:has(#journalReview:modal) { overflow:hidden; }
 #journalReview .journal-value-choice { display:flex; align-items:center; gap:var(--ui-gap-xs); margin-block:var(--ui-gap-sm); font-size:var(--ui-text-body); }
 #journalReview .journal-value-choice[hidden] { display:none; }
 #journalReview .journal-value-choice input { width:1rem; flex:none; }
+
+.trade-journal-summary span { font-size:var(--ui-text-body); }
+.trade-journal-summary strong { font-size:1.2rem; }
+.trade-journal-summary :is(#tradeBuyAmount,#tradeSellAmount) {
+  font-size:1rem; font-weight:var(--ui-weight-semibold); color:var(--text);
+}
+#tradeDonuts .wealth-bucket-legend-row { color:var(--text); }
+#tradeDonuts .wealth-bucket-legend-row small {
+  color:inherit; font-size:inherit; font-weight:var(--ui-weight-semibold);
+}
+@media (min-width:1051px) {
+  #tradeDonuts .wealth-bucket-legend-row.has-color-control { column-gap:12px; font-size:13px; }
+}
