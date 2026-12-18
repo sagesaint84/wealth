@@ -76,6 +76,7 @@
     });
     $('tradeAuto').querySelectorAll('button,input').forEach(el => {
       el.disabled = busy || family() !== '모두' || !editorTicket || !autoState || !!fixture;
+      if (el.dataset.reviewMarket && fixture) el.disabled = false;
     });
     $('tradeRebindButton').disabled = $('tradeRebindButton').disabled || !!autoState?.schedule.enabled;
     feedback.setButtonPending($('tradeSync'),$('tradeSync').disabled,committing ? '동기화 중…' : '지금 동기화',
@@ -260,21 +261,46 @@
     $('tradeSync').hidden = false;
     const summary = [state || fixture ? enabled ? '자동 기록 켜짐' : '자동 기록 꺼짐' : '자동 기록 설정'];
     const warnings = [];
+    const reviewCounts = [];
     for (const [market,title] of [['kr','국내'],['us','해외']]) {
       const run = state?.markets[market];
       if (run?.last_success) summary.push(title + ' ' + run.last_success.slice(0,16).replace('T',' '));
       if (run?.status === 'FAILED') {
         const saved = (run.counts?.new || 0) + (run.counts?.update || 0);
         warnings.push(title + ' ' + (saved ? saved + '건 반영 후 중단 · ' : '') +
-          label(run.error || 'JOURNAL_REVIEW_REQUIRED') + (run.counts?.review ? ' · 확인 필요 ' + run.counts.review + '건' : ''));
+          label(run.error || 'JOURNAL_REVIEW_REQUIRED'));
+        if (run.counts?.review) reviewCounts.push([market,title,run.counts.review]);
       }
       if (run?.status === 'RUNNING') warnings.push(title + ' 동기화 중');
     }
     if (summary.length > 1) summary.splice(1,0,'마지막 성공(KST)');
     $('tradeAutoStatus').textContent = summary.join(' · ');
     $('tradeAutoResult').textContent = warnings.join(' ');
+    const links = $('tradeReviewLinks');
+    links.replaceChildren();
+    for (const [market,title,count] of reviewCounts) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'button text compact wealth-ui-button';
+      button.dataset.reviewMarket = market; button.textContent = title + ' 확인 필요 ' + count + '건';
+      button.onclick = () => openReview(market,title);
+      links.append(button);
+    }
     $('tradeRebind').hidden = !state?.rebind_required;
     $('tradeRebindHint').textContent = enabled ? '자동 기록을 끄고 설정을 저장한 뒤 진행하세요.' : '계좌와 가족 귀속이 정확한지 확인한 뒤 진행하세요.';
+  }
+
+  function openReview(market,title) {
+    if (busy || family() !== '모두' || (!fixture && (!editorTicket || refreshNeeded))) return;
+    view.reviewDialog(title,{preview:!!fixture, async load() {
+      if (fixture) return demo.review[market];
+      const op = begin();
+      if (!op) return;
+      try {
+        return await op.request(base+'review',{editor:editorTicket,market});
+      } catch (error) {
+        if (op.current()) throw new Error(safeMessage(error));
+      } finally { op.finish(); }
+    }, retry:() => syncJournal(false)});
   }
 
   async function fetchSchedule(op) {
@@ -565,7 +591,7 @@
   }
 
   async function managePlans(items, report = notice) {
-    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open]')) return;
+    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) return;
     const version = scopeVersion;
     if (!(await load()) || !revision) {
       if (scopeVersion === version) report('투자계획을 불러오지 못했습니다.');
@@ -589,7 +615,7 @@
 
   async function afterAccounts(brokers, version) {
     if (fixture || scopeVersion !== version || family() !== '모두') return '전체 가족 범위에서 동기화하세요.';
-    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open]')) return '작업 중이라 건너뛰었습니다.';
+    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) return '작업 중이라 건너뛰었습니다.';
     const toss = brokers?.filter(b => b.broker === '토스증권') || [];
     const op = begin();
     if (!op) return '';
@@ -692,7 +718,7 @@
     if (fixture) return;
     scopeVersion++;
     invalidate();
-    for (const id of ['journalEditor','journalPicker','journalRemoval']) {
+    for (const id of ['journalEditor','journalPicker','journalRemoval','journalReview']) {
       const dialog = document.getElementById(id);
       if (dialog) { window.WealthDialogShell.close(dialog); dialog.replaceChildren(); }
     }
@@ -707,7 +733,7 @@
   }
   window.addEventListener('wealth:view', ({detail}) => {
     if (detail === 'invest' && !fixture && !busy && !panel.classList.contains('wealth-invest-hidden') &&
-        !document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open]')) void load();
+        !document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) void load();
   });
   window.addEventListener('wealth:auth-session', reset);
   window.addEventListener('wealth:journal-owner-change', reset);

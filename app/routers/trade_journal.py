@@ -169,6 +169,45 @@ def create_journal_router(runtime):
         except Exception:
             return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
 
+    @router.post("/review")
+    async def journal_review(request: Request):
+        import asyncio
+        from app.services.automation import journal
+        from app.services.update_permissions import active_account
+
+        username, uid = runtime.get_current_username(request), request.state.user_id
+
+        def authorize():
+            active = runtime._get_authenticated_user(request)
+            store.check(active_account(active) and active.get("id") == uid
+                        and active.get("username") == username, "DENIED", 403)
+
+        try:
+            authorize()
+            store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
+            payload = await body_of(request)
+            expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
+            store.check(set(payload) == {"market"} and payload["market"] in ("kr", "us"))
+            store.check(expected == store.read(username, uid)["revision"], "CONFLICT", 409)
+            end = datetime.now(journal.KST).date()
+            result = await asyncio.wait_for(imports.review_orders(
+                runtime, username, uid, end - timedelta(days=6), end, payload["market"], authorize),
+                timeout=120)
+            authorize()
+            return response(result)
+        except asyncio.TimeoutError:
+            return response({"code": "JOURNAL_WINDOW_CLOSED"}, 409)
+        except store.JournalError as exc:
+            return response({"code": exc.code}, exc.status)
+        except OrderReadError as exc:
+            return response({"code": exc.code}, 429 if exc.code == "ORDER_RATE_LIMITED" else 409)
+        except (ValueError, TypeError):
+            return response({"code": "INVALID_INPUT"}, 400)
+        except (FinancialStorageError, OSError):
+            return response({"code": "STORAGE_UNAVAILABLE"}, 503)
+        except Exception:
+            return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
+
     @router.get("/plans")
     async def journal_plans(request: Request):
         return await dispatch(request, "plans")

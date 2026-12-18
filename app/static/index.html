@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
     <meta name="application-version" content="2.2.0" />
-    <meta name="application-assets-revision" content="2.2.0-journal-period1" />
+    <meta name="application-assets-revision" content="2.2.0-journal-review1" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.0-journal-period1" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.0-journal-review1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
@@ -561,6 +561,7 @@
       <button type="button" id="tradeSync" class="button compact wealth-ui-button" data-ui="button" hidden>지금 동기화</button>
     </div>
     <small id="tradeAutoResult" role="status"></small>
+    <div id="tradeReviewLinks" class="trade-date-bar"></div>
     <div id="tradeRebind" hidden>
       <p class="wealth-help">계좌 연결을 확인하세요. 새 범위는 최근 7일, 이전과 동일한 범위는 보관된 기준일부터 조회합니다. 이전 범위의 미수집 거래는 별도 확인이 필요합니다.</p>
       <button type="button" id="tradeRebindButton" class="button compact wealth-ui-button" data-ui="button">계좌 확인 및 재개 준비</button>
@@ -3694,8 +3695,8 @@
     <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1-lifetime1"></script>
     <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=2.2.0-journal-daily1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.2.0-journal-period1"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.2.0-journal-review1"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.2.0-journal-review1"></script>
     <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
   </body>
 </html>
