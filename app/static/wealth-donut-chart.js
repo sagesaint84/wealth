@@ -43,7 +43,7 @@
       rows.forEach(row => {
         row.onpointerenter = row.onpointerleave = null;
         if (bucket) row.onfocusin = row.onfocusout = null;
-        else row.onfocus = row.onblur = row.onkeydown = null;
+        else row.onfocus = row.onblur = row.onfocusin = row.onfocusout = row.onkeydown = null;
         if (pin) row.onclick = null;
       });
       delete donut.dataset.boundDonut;
@@ -73,7 +73,7 @@
     const select = key => {
       if (pin) {
         selected = selected === key ? null : key;
-        rows.forEach(row => row.setAttribute('aria-pressed',String(row.dataset.donutKey === selected)));
+        rows.forEach(row => (row.querySelector('[data-donut-select]') || row).setAttribute('aria-pressed',String(row.dataset.donutKey === selected)));
         activate(selected);
       }
       const item = items.find(item => item.key === key);
@@ -91,6 +91,10 @@
       if (pin) row.onclick = () => select(row.dataset.donutKey);
       row.onpointerenter = row.onfocus = () => activate(row.dataset.donutKey);
       row.onpointerleave = row.onblur = () => activate(null);
+      if (row.querySelector('[data-donut-select]')) {
+        row.onfocusin = () => activate(row.dataset.donutKey);
+        row.onfocusout = event => { if (!row.contains(event.relatedTarget)) activate(null); };
+      }
       row.onkeydown = event => {
         if (onSelect && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault(); select(row.dataset.donutKey);

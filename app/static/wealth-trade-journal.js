@@ -20,8 +20,9 @@
   const errors = {
     JOURNAL_PRE_SYNC_REQUIRED:'토스 계좌 동기화를 확인할 수 없어 자동 기록을 건너뛰었습니다.',
     JOURNAL_WINDOW_CLOSED:'실행 시간이 지나 자동 기록을 중단했습니다. 저장 목록을 확인하세요.',
-    SYNC_BUSY:'이미 실행 중이거나 이번 분에 실행했습니다. 목록을 다시 확인하세요.',
+    SYNC_BUSY:'거래 동기화가 이미 진행 중입니다. 잠시 후 다시 확인하세요.',
     TOO_LARGE:'요청 용량을 초과했습니다. 선택 범위를 나눠 다시 시도하세요.',
+    JOURNAL_SETTINGS_BUSY:'자동 기록 설정을 변경 중입니다. 잠시 후 다시 시도하세요.',
     JOURNAL_REVIEW_REQUIRED:'자동 기록을 완료하지 못했습니다. 토스 계좌와 주문 내역을 확인하세요.',
     JOURNAL_UNAVAILABLE:'일지 처리 실패 · 저장 목록을 확인한 뒤 다시 조회하세요.',
     INVALID_REQUEST:'주문일과 조회 기간을 확인하세요.',
@@ -29,7 +30,7 @@
     CONFLICT:'다른 변경이 있습니다. 입력 내용을 보관한 뒤 목록을 다시 조회하세요.',
     INVALID_INPUT:'종목코드, 입력 길이와 가격을 확인하세요. 원화는 정수, 달러는 소수점 4자리까지 입력하세요.',
     PLAN_MISMATCH:'계획의 종목·가족·계좌가 다릅니다.', STORAGE_UNAVAILABLE:'일지 파일을 확인할 수 없습니다. 원본을 점검하세요.',
-    WRITE_UNVERIFIED:'저장 결과 미확인 · 재조회 후 확인하세요.', IDENTITY_HOLD:'주문 식별 검증 전에는 저장할 수 없습니다.',
+    WRITE_UNVERIFIED:'저장 결과 미확인 · 재조회 후 확인하세요.', IDENTITY_HOLD:'확인이 필요한 주문은 보류했습니다. 검증된 거래는 저장 목록에서 확인하세요.',
     ORDER_SELECTION_CHANGED:'주문이나 체결 내역이 바뀌어 자동 기록을 중단했습니다.',
     ORDER_DETAIL_CHANGED:'주문 목록과 개별 주문 상세가 일치하지 않습니다. 다시 조회하세요.',
     SOURCE_CHANGED:'저장 대상이 변경되었습니다. 다시 조회하세요.', TICKET_EXPIRED:'편집 시간이 만료됐습니다. 다시 조회하세요.',
@@ -42,7 +43,7 @@
   const demo = fixture?.journal;
   let plans = [], records = [], accounts = [], owners = [];
   let revision, editorTicket, busy = false, serial = 0, pending, scopeVersion = 0;
-  let chartDay = null, autoState = null;
+  let chartDay = null, chartGroup = 'stock', autoState = null;
   let committing = false, refreshNeeded = false;
   let sort = 'order_day', direction = 'desc';
   const notice = text => feedback.renderMessage($('tradeNotice'),text);
@@ -151,7 +152,7 @@
     root.replaceChildren();
     $('tradeBuys').hidden = true;
     if (!rows.some(r => r.side === 'buy')) return;
-    const dates = [...new Set(rows.map(r => r.order_day))].sort().reverse();
+    const dates = [...new Set(rows.filter(r => r.side === 'buy').map(r => r.order_day))].sort().reverse();
     view.options(day,dates.map(d => [d,d]),undefined,dates.includes(chartDay) ? chartDay : dates[0]);
     const buys = rows.filter(r => r.order_day === day.value && r.side === 'buy');
     for (const currency of ['KRW','USD']) {
@@ -160,16 +161,21 @@
       if (!sum?.total) continue;
       const stocks = new Map();
       group.forEach((r,i) => {
-        const key = r.market + ':' + r.code;
-        if (!stocks.has(key)) stocks.set(key,{name:r.name || '종목명 미확인',code:r.code,value:0n});
+        const sector = String(r.sector || '').replace(/\s*\((?:보유종목|분류|계획)\)\s*$/, '').trim() || '미확인';
+        const key = chartGroup === 'sector' ? sector : r.market + ':' + r.code;
+        if (!stocks.has(key)) stocks.set(key,{name:chartGroup === 'sector' ? sector : r.name || '종목명 미확인',
+          code:chartGroup === 'sector' ? '' : r.code,key,value:0n});
         stocks.get(key).value += sum.units[i];
       });
       const items = [...stocks.values()].filter(r => r.value > 0n).sort((a,b) =>
-        a.value === b.value ? a.code.localeCompare(b.code) : a.value > b.value ? -1 : 1);
+        a.value === b.value ? a.key.localeCompare(b.key) : a.value > b.value ? -1 : 1);
       view.buyChart(root,currency,items.map(r => ({...r,amount:sum.format(r.value),
-        percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),sum.format(sum.total));
+        percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),sum.format(sum.total),chartGroup);
     }
     $('tradeBuys').hidden = !root.children.length && dates.length === 1;
+    panel.querySelectorAll('[data-trade-chart-group]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.tradeChartGroup === chartGroup));
+    });
     if (!root.children.length) root.textContent = buys.length ? '매수금액 확인 필요' : '이날 매수 내역이 없습니다.';
   }
 
@@ -247,12 +253,11 @@
 
   function showSchedule(state) {
     autoState = state;
-    const {enabled,kr,us} = state?.schedule || {enabled:false,kr:'20:50',us:'10:00'};
+    const {enabled,kr,us,pre_sync=true} = state?.schedule || {enabled:true,kr:'20:50',us:'10:00'};
     $('tradeAutoEnabled').checked = enabled;
-    $('tradeKrTime').textContent = kr ? '국내 · ' + kr + ' 계좌 동기화 완료 후' :
-      '국내 자동 기록 중지 · 일일 마감이 꺼져 있습니다.';
+    $('tradeKrTime').textContent = '국내 · ' + kr + (pre_sync ? ' 계좌 동기화 완료 후' : ' 거래 조회');
     $('tradeUsTime').value = us;
-    $('tradeSync').hidden = !enabled;
+    $('tradeSync').hidden = false;
     const summary = [state || fixture ? enabled ? '자동 기록 켜짐' : '자동 기록 꺼짐' : '자동 기록 설정'];
     const warnings = [];
     for (const [market,title] of [['kr','국내'],['us','해외']]) {
@@ -261,7 +266,7 @@
       if (run?.status === 'FAILED') {
         const saved = (run.counts?.new || 0) + (run.counts?.update || 0);
         warnings.push(title + ' ' + (saved ? saved + '건 반영 후 중단 · ' : '') +
-          label(run.error || 'JOURNAL_REVIEW_REQUIRED'));
+          label(run.error || 'JOURNAL_REVIEW_REQUIRED') + (run.counts?.review ? ' · 확인 필요 ' + run.counts.review + '건' : ''));
       }
       if (run?.status === 'RUNNING') warnings.push(title + ' 동기화 중');
     }
@@ -285,7 +290,7 @@
   }
 
   async function syncJournal(configure) {
-    if (fixture || busy || !autoState || !editorTicket || family() !== '모두') return;
+    if (fixture || busy || !autoState || !editorTicket || refreshNeeded || family() !== '모두') return;
     const enabled = $('tradeAutoEnabled').checked;
     const us = $('tradeUsTime').value;
     if (configure && !us) return notice('해외 실행 시각을 입력하세요.');
@@ -677,6 +682,15 @@
   }
   panel.addEventListener('change',filterChanged);
   $('tradeSearch').addEventListener('input',filterChanged);
+  panel.querySelectorAll('[data-trade-chart-group]').forEach(button => button.onclick = () => {
+    if (chartGroup === button.dataset.tradeChartGroup) return;
+    chartGroup = button.dataset.tradeChartGroup;
+    chartDay = $('tradeChartDay').value;
+    render();
+  });
+  window.addEventListener('wealth:colors', () => {
+    if (!$('tradeBuys').hidden) render();
+  });
   function reset() {
     if (fixture) return;
     scopeVersion++;
@@ -686,6 +700,7 @@
       if (dialog) { window.WealthDialogShell.close(dialog); dialog.replaceChildren(); }
     }
     chartDay = autoState = null;
+    chartGroup = 'stock';
     showSchedule(null);
     revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];
     $('tradeSearch').value = '';

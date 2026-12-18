@@ -1,6 +1,12 @@
 # Wealth Project State
 
-## 자동 매매일지 Desktop 통합 후보
+## 자동 매매일지 운영 후속 후보 — 2026-12-18
+
+- PR #447은 main `af93c832f6e799630a7770050a18beacc4c57c7a`에 병합됐다. 사용자 Oracle 업데이트 후 오늘 거래가 수신되지 않는 현상이 보고됐다. 화면에 표시된 일반 실패 문구로 실제 provider 오류 원인은 확정할 수 없다.
+- Desktop `codex/journal-daily-sync-and-buy-chart` 후보에서 자동 기록 기본 활성화, 수동 재시도 분리 및 오류 코드 보존, 검증된 주문의 분할 저장, 종목·섹터별 도넛과 기존 색상 편집을 연결했다. 격리 금융 집중 7건 PASS, 실제 운영 재확인은 PENDING이다.
+- 기존 #447 호환 복구 전용 이미지 `c91ac4c5464e1eda1de4386bac72f580e14ea9ca`, manifest `sha256:0c605f9ade3036a84e1e2607edbe737d9645da7f256503d4925723404336d7e6`의 AMD64·ARM64 격리 스키마 검증 PASS. 운영 롤백 기준 전환 여부는 미확인이다. 이번 후보는 신규 금융 저장 필드를 추가하지 않았다.
+
+## 자동 매매일지 Desktop 통합 후보 — PR #447 병합 전 이력
 
 - Desktop의 `codex/journal-auto-donut-desktop`은 main `d35e9b297cfd927967a3eb61cdfaa40157b2beb6` 기준이다. 기존 후보 22개 파일은 이전 직후 SHA256과 tracked diff를 대조했다.
 - 매매일지 JSON의 시장별 진행 상태에 계좌 귀속 검증값, 시작일, 마지막 완료 조회일·시각, 미체결 주문 재조회 시작일을 저장한다. 제외 해제 후 재조회 대상을 별도로 추적한다.

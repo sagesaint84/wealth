@@ -48,19 +48,28 @@
       (plan.account_id === null || plan.account_id === row.account_id);
   }
 
-  function buyChart(root,currency,items,total) {
+  function buyChart(root,currency,items,total,mode = 'stock') {
     const chart = window.WealthDonutChart;
-    const segments = chart.segments(items.map((item,i) => ({
-      ...item, key:String(i+1), color:chart.palette[i % chart.palette.length]
-    })),item => item.percent);
+    const colors = window.WealthColorPreferences;
+    const colorGroup = 'stock_category_colors';
+    const segments = chart.segments(items.map((item,i) => {
+      const category = mode === 'sector' ? {name:item.name} : {key:'journal-stock:' + item.key,name:item.name};
+      return {...item,key:String(i+1),colorKey:colors.keyFor(colorGroup,category),
+        color:colors.register(colorGroup,category,chart.palette[i % chart.palette.length])};
+    }),item => item.percent);
     const group = document.createElement('div');
     group.className = 'wealth-bucket-chart-row';
     group.innerHTML = '<div class="wealth-bucket-donut" role="img" aria-label="' + currency +
       ' 매수 비중"><span>매수 합계</span><strong>' + currency + '</strong></div>' +
       '<div class="wealth-bucket-legend"><strong>' + esc(total) + '</strong>' + segments.map(item =>
-        '<button type="button" class="wealth-bucket-legend-row" aria-pressed="false" data-donut-key="' +
-        item.key + '" style="--bucket-color:' + item.color + '"><span>' + esc(item.name + ' · ' + item.code) +
-        '</span><strong>' + item.percent.toFixed(1) + '%</strong><small>' + esc(item.amount) + '</small></button>'
+        '<div class="wealth-bucket-legend-row has-color-control" data-donut-key="' + item.key +
+        '" style="--bucket-color:' + item.color + '"><button type="button" class="wealth-inline-color-control" data-journal-color data-inline-color' +
+        ' data-color-group="' + colorGroup + '" data-color-key="' + esc(item.colorKey) +
+        '" data-color-label="' + esc(item.name) + '" aria-label="' + esc(item.name + ' 색상 변경') +
+        '" aria-haspopup="dialog" style="--chosen-color:' + item.color + '"></button>' +
+        '<button type="button" class="button text compact" data-donut-select aria-pressed="false">' +
+        esc(item.name + (item.code ? ' · ' + item.code : '')) +
+        '</button><strong>' + item.percent.toFixed(1) + '%</strong><small>' + esc(item.amount) + '</small></div>'
       ).join('') + '</div>';
     root.append(group);
     chart.bind(group.firstElementChild,segments,{root:group,legend:group.lastElementChild,pin:true});

@@ -1,4 +1,4 @@
-"""Opt-in journal schedule and scoped execution. No browser credentials or order data in job state."""
+"""Daily journal schedule and scoped execution. No browser credentials or order data in job state."""
 import asyncio
 from datetime import datetime, timedelta
 
@@ -8,6 +8,7 @@ from app.services.automation.execution_state import (
     KST, build_execution_key, load_execution_state, sanitize_error_code,
 )
 from app.services.toss_order_history import OrderReadError
+from app.services.financial_json import FinancialStorageError
 from app.services.update_permissions import active_account
 from app.services.user_manager import get_user_by_name
 
@@ -20,26 +21,33 @@ def schedule(username, user_id):
 
 
 def jobs(user, config, now, *, immediate=False):
-    if not active_account(user) or not config["enabled"] or not user.get("id"):
+    if not active_account(user) or (not immediate and not config["enabled"]) or not user.get("id"):
         return
     subject = settings.journal_identity(user["id"])
     time = now.strftime("%H:%M")
+    if not immediate:
+        if time not in (config["kr"], config["us"]):
+            return
+        # No network request: only configured users receive the daily job.
+        from app.services.toss_openapi import TossOpenAPI
+        if not TossOpenAPI(username=user["username"]).configured:
+            return
     for name, market in MARKETS.items():
         if immediate or config[market] == time:
             parent = None
-            if market == "kr" and not immediate:
+            if market == "kr" and not immediate and config.get("pre_sync", True):
                 parent = build_execution_key(job="account_pre_sync", scope="user", username=user["username"],
                                              target_date=now.date().isoformat(), time_str=time)
             yield dict(job=name, scope="user", username=user["username"], subject=subject,
                        pre_sync_key=parent,
                        scheduled_time=time, immediate=immediate, retryable=False,
-                       execution_key=build_execution_key(job=name, scope="user", username=subject,
+                       execution_key=build_execution_key(job=name + "_manual" if immediate else name, scope="user", username=subject,
                                                          target_date=now.date().isoformat(), time_str=time))
 
 
 def _runs(executions, subject, name):
     return sorted((r for r in executions if r.get("scope") == "user" and r.get("username") == subject
-                   and r.get("job") == name), key=lambda r: r["first_claimed_at"], reverse=True)
+                   and r.get("job") == name), key=lambda r: r["last_attempt_at"], reverse=True)
 
 
 def _query_window(job, end):
@@ -102,16 +110,16 @@ async def execute(job, now, session_check=None):
     def authorize():
         current = datetime.now(KST)
         store.check(slot <= current < deadline, "JOURNAL_WINDOW_CLOSED", 409)
-        if domestic:
-            store.check(job.get("pre_sync_key") and _verified_pre_sync(job, slot, current),
-                        "JOURNAL_PRE_SYNC_REQUIRED", 409)
         if job.get("immediate"):
             store.check(session_check and session_check(), "DENIED", 403)
         user = get_user_by_name(username)
         store.check(active_account(user) and user.get("id") and
                     settings.journal_identity(user["id"]) == job["subject"], "DENIED", 403)
         config = schedule(username, user["id"])
-        store.check(config["enabled"] and (job.get("immediate") or config[market] == job["scheduled_time"]),
+        if domestic and (job.get("pre_sync_key") or config.get("pre_sync", True)):
+            store.check(job.get("pre_sync_key") and _verified_pre_sync(job, slot, current),
+                        "JOURNAL_PRE_SYNC_REQUIRED", 409)
+        store.check(job.get("immediate") or (config["enabled"] and config[market] == job["scheduled_time"]),
                     "DENIED", 403)
         store.check(datetime.now(KST) < deadline, "JOURNAL_WINDOW_CLOSED", 409)
         return user["id"]
@@ -136,6 +144,13 @@ async def execute(job, now, session_check=None):
     except (OrderReadError, store.JournalError) as exc:
         code = sanitize_error_code(exc.code)
         result.update(status="failed", error=code if code != "EXECUTION_FAILED" else "JOURNAL_REVIEW_REQUIRED")
-    except Exception:
+    except FinancialStorageError:
+        result.update(status="failed", error="STORAGE_UNAVAILABLE")
+    except settings.SettingsError:
+        result.update(status="failed", error="JOURNAL_SETTINGS_BUSY")
+    except Exception as exc:
+        # Class name only: never log an exception message containing provider data.
+        import logging
+        logging.getLogger(__name__).warning("Journal collection failed: %s", type(exc).__name__)
         result.update(status="failed", error="JOURNAL_REVIEW_REQUIRED")
     return result
