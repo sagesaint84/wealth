@@ -43,7 +43,7 @@
   const demo = fixture?.journal;
   let plans = [], records = [], accounts = [], owners = [];
   let revision, editorTicket, busy = false, serial = 0, pending, scopeVersion = 0;
-  let chartDay = null, chartGroup = 'stock', autoState = null;
+  let chartGroup = 'stock', autoState = null;
   let committing = false, refreshNeeded = false;
   let sort = 'order_day', direction = 'desc';
   const notice = text => feedback.renderMessage($('tradeNotice'),text);
@@ -147,14 +147,14 @@
   }
 
   function buyBreakdown(rows) {
-    const root = $('tradeDonuts'), day = $('tradeChartDay');
+    const root = $('tradeDonuts');
     window.WealthDonutChart.dispose(root);
     root.replaceChildren();
     $('tradeBuys').hidden = true;
-    if (!rows.some(r => r.side === 'buy')) return;
-    const dates = [...new Set(rows.filter(r => r.side === 'buy').map(r => r.order_day))].sort().reverse();
-    view.options(day,dates.map(d => [d,d]),undefined,dates.includes(chartDay) ? chartDay : dates[0]);
-    const buys = rows.filter(r => r.order_day === day.value && r.side === 'buy');
+    // render() already filters the records by the selected date or range,
+    // family, account, market, direction and search. Use that same population.
+    const buys = rows.filter(r => r.side === 'buy');
+    if (!buys.length) return;
     for (const currency of ['KRW','USD']) {
       const group = buys.filter(r => r.currency === currency);
       const sum = exactAmounts(group.map(r => r.amount),currency);
@@ -172,11 +172,11 @@
       view.buyChart(root,currency,items.map(r => ({...r,amount:sum.format(r.value),
         percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),sum.format(sum.total),chartGroup);
     }
-    $('tradeBuys').hidden = !root.children.length && dates.length === 1;
+    $('tradeBuys').hidden = false;
     panel.querySelectorAll('[data-trade-chart-group]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.tradeChartGroup === chartGroup));
     });
-    if (!root.children.length) root.textContent = buys.length ? '매수금액 확인 필요' : '이날 매수 내역이 없습니다.';
+    if (!root.children.length) root.textContent = '매수금액 확인 필요';
   }
 
   function amountSummary(group) {
@@ -669,9 +669,7 @@
       return;
     }
     if (el.closest('#tradeAuto')) return;
-    if (el === $('tradeChartDay')) { chartDay = el.value; render(); return; }
     if (el.dataset.method) { void changeMethod(el); return; }
-    chartDay = null;
     if (el === range) {
       $('tradeRangeFields').hidden = !range.checked;
       $('tradeDayFields').hidden = range.checked;
@@ -685,7 +683,6 @@
   panel.querySelectorAll('[data-trade-chart-group]').forEach(button => button.onclick = () => {
     if (chartGroup === button.dataset.tradeChartGroup) return;
     chartGroup = button.dataset.tradeChartGroup;
-    chartDay = $('tradeChartDay').value;
     render();
   });
   window.addEventListener('wealth:colors', () => {
@@ -699,7 +696,7 @@
       const dialog = document.getElementById(id);
       if (dialog) { window.WealthDialogShell.close(dialog); dialog.replaceChildren(); }
     }
-    chartDay = autoState = null;
+    autoState = null;
     chartGroup = 'stock';
     showSchedule(null);
     revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];

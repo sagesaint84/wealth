@@ -121,7 +121,7 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 #tradeAuto > .trade-date-bar, #tradeAuto details .trade-date-bar { flex-wrap:wrap; }
 #tradeAuto summary { cursor:pointer; font-size:var(--ui-text-body); }
 #tradeAuto details { min-width:0; flex:1; }
-#tradeAuto input[type=time], #tradeChartDay { width:auto; }
+#tradeAuto input[type=time] { width:auto; }
 #tradeAutoResult { color:var(--muted); }
 .trade-journal #tradeScrollHint {
   margin-bottom:var(--ui-gap-sm); color:var(--muted); text-align:right;
@@ -147,7 +147,7 @@ html:has(#journalEditor:modal) { overflow: hidden; }
   .journal-record-table table th:nth-child(2), .journal-record-table table th:nth-child(5) { width:9%; }
 }
 @media (max-width:750px) {
-  .trade-journal .journal-actions select, #tradeChartDay { --ui-control-font-size:12px; font-size:12px; }
+  .trade-journal .journal-actions select { --ui-control-font-size:12px; font-size:12px; }
 }
 
 .trade-journal .stock-chart-btn { vertical-align:middle; margin-block:var(--ui-gap-xs); }
