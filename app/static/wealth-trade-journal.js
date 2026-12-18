@@ -300,6 +300,35 @@
       } catch (error) {
         if (op.current()) throw new Error(safeMessage(error));
       } finally { op.finish(); }
+    }, async saveValues(tickets) {
+      if (fixture || busy || family() !== '모두' || refreshNeeded) return false;
+      const op = begin();
+      if (!op) return false;
+      committing = true;
+      buttons();
+      try {
+        const result = await op.request(base+'review/confirm',{tickets});
+        if (!op.current()) return false;
+        if (!result.persisted || result.ids?.length !== tickets.length) throw new Error(label('WRITE_UNVERIFIED'));
+        refreshNeeded = true;
+        await refreshJournal(op);
+        if (!op.current()) return false;
+        if (!result.ids.every(id => records.some(row => row.id === id))) throw new Error(label('WRITE_UNVERIFIED'));
+        filters(); render();
+        notice('확인한 거래 ' + result.ids.length + '건 저장 완료 · 확인 필요 건수는 다음 동기화 후 갱신됩니다.');
+        return true;
+      } catch (error) {
+        if (op.current()) {
+          // A write may have succeeded before the response was interrupted.
+          try { await refreshJournal(op); filters(); render(); }
+          catch { refreshNeeded = true; }
+          if (op.current()) throw new Error(safeMessage(error));
+        }
+        return false;
+      } finally {
+        if (op.current()) committing = false;
+        op.finish();
+      }
     }, retry:() => syncJournal(false)});
   }
 

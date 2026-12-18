@@ -60,11 +60,13 @@ def create_journal_router(runtime):
                 # A compact JSON UUID plus delimiters takes 35 bytes. Allow
                 # the entire current journal in one atomic signed operation.
                 limit += 40 * len(store.read(user, request.state.user_id)["trades"])
-            elif collection in ("preview", "confirm"):
+            elif collection in ("preview", "confirm", "value-confirm"):
                 limit = imports.IMPORT_REQUEST_BYTES if collection == "preview" else imports.CONFIRM_REQUEST_BYTES
             payload = await body_of(request, limit)
             if collection in ("preview", "confirm"):
                 return response(await imports.process(runtime, request, payload, collection == "confirm"))
+            if collection == "value-confirm":
+                return response(await imports.confirm_execution_values(runtime, request, payload))
             if key is not None:
                 store.check(len(key) == 32)
             expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
@@ -191,7 +193,7 @@ def create_journal_router(runtime):
             store.check(expected == store.read(username, uid)["revision"], "CONFLICT", 409)
             end = datetime.now(journal.KST).date()
             result = await asyncio.wait_for(imports.review_orders(
-                runtime, username, uid, end - timedelta(days=6), end, payload["market"], authorize),
+                runtime, username, uid, end - timedelta(days=6), end, payload["market"], authorize, request=request),
                 timeout=120)
             authorize()
             return response(result)
@@ -207,6 +209,10 @@ def create_journal_router(runtime):
             return response({"code": "STORAGE_UNAVAILABLE"}, 503)
         except Exception:
             return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
+
+    @router.post("/review/confirm")
+    async def journal_review_confirm(request: Request):
+        return await dispatch(request, "value-confirm")
 
     @router.get("/plans")
     async def journal_plans(request: Request):

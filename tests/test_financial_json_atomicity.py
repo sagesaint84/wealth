@@ -655,6 +655,174 @@ def test_journal_detail_mismatch_preserves_other_verified_orders(journal_case, m
     assert len(c.read()["trades"]) == 61
 
 
+@pytest.fixture
+def journal_value_case(journal_case, monkeypatch):
+    from copy import deepcopy
+    from itsdangerous import URLSafeTimedSerializer
+    c = journal_case
+    c.runtime.SECRET_KEY = "synthetic-value-review-secret"
+    c.runtime.COOKIE_NAME = "synthetic"
+    c.runtime.SESSION_MAX_AGE = 3600
+    c.runtime._serializer = URLSafeTimedSerializer(c.runtime.SECRET_KEY)
+    c.request.cookies = {"synthetic": "fixture"}
+    async def disconnected():
+        return False
+    c.request.is_disconnected = disconnected
+    c.client.orders = c.client.orders[:3]
+    details = {o["orderId"]: deepcopy(o) for o in c.client.orders}
+    details["order-0"]["execution"].update(averageFilledPrice="99.999999", filledAmount="99.999999")
+    details["order-1"]["execution"].update(averageFilledPrice="100.01", filledAmount="100.01")
+    original = c.client._get
+    async def get(path, **kwargs):
+        result = await original(path, **kwargs)
+        if path.startswith("/api/v1/orders/"):
+            return deepcopy(details[path.rsplit("/", 1)[-1]])
+        return result
+    monkeypatch.setattr(c.client, "_get", get)
+    c.details = details
+    c.review = lambda: asyncio.run(c.imp.review_orders(
+        c.runtime, "journal_fixture", c.uid, c.day, c.day, "kr", lambda: None, request=c.request))
+    c.confirm = lambda tickets: asyncio.run(c.imp.confirm_execution_values(
+        c.runtime, c.request, {"tickets": tickets}))
+    return c
+
+
+def test_journal_value_confirmation_preserves_unselected_and_resync(journal_value_case):
+    c = journal_value_case
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    assert len(c.read()["trades"]) == 1
+    revision = c.read()["revision"]
+    review = c.review()
+    assert c.read()["revision"] == revision and not review["persisted"]
+    first, second = review["items"]
+    assert first["execution_values"]["amount"] == {
+        "list": "100", "detail": "99.999999", "difference": "-0.000001"}
+    assert "order-0" not in json.dumps(first) and "0000000007" not in json.dumps(first)
+    saved = c.confirm([first["value_ticket"]])
+    assert saved["persisted"] and len(saved["ids"]) == 1
+    row = next(r for r in c.read()["trades"] if r["id"] == saved["ids"][0])
+    assert row["amount"] == row["average_price"] == "99.999999"
+    assert len(c.read()["trades"]) == 2
+    with pytest.raises(c.store.JournalError, match="CONFLICT"):
+        c.confirm([second["value_ticket"]])
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    assert len(c.read()["trades"]) == 2
+    remaining = c.review()["items"]
+    assert len(remaining) == 1
+    c.confirm([remaining[0]["value_ticket"]])
+    assert c.run()["saved"] == 3
+    assert len(c.read()["trades"]) == 3
+    assert c.read()["sync_progress"]["kr"]["through"] == c.day.isoformat()
+    c.remove("trades", row)
+    assert c.run()["excluded"] == 1
+    assert len(c.read()["trades"]) == 2
+
+
+@pytest.mark.parametrize("change", ["detail_value", "quantity", "list_value", "account", "session", "tamper", "exclude"])
+def test_journal_value_confirmation_rejects_changed_source(journal_value_case, change):
+    c = journal_value_case
+    # The review itself is read-only even before the first automatic run.
+    review = c.review()
+    first = next(r for r in review["items"] if r.get("value_ticket"))
+    ticket = first["value_ticket"]
+    if change == "detail_value":
+        c.details["order-0"]["execution"]["filledAmount"] = "99.999998"
+    elif change == "quantity":
+        c.details["order-0"]["execution"]["filledQuantity"] = "2"
+    elif change == "list_value":
+        c.client.orders[0]["execution"]["filledAmount"] = "101"
+    elif change == "account":
+        c.portfolio_write([dict(c.account, account_no="0008")])
+        c.client.accounts[0]["accountNo"] = "0000000008"
+    elif change == "session":
+        c.request.cookies["synthetic"] = "different"
+    elif change == "tamper":
+        ticket = "x" + ticket
+    else:
+        # Import normally, then delete before attempting the stale review.
+        c.details["order-0"] = c.client.orders[0]
+        with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+            c.run()
+        row = next(r for r in c.read()["trades"] if r["order_time"] == "09:00:00")
+        c.remove("trades", row)
+    before = c.read()
+    with pytest.raises(c.store.JournalError):
+        c.confirm([ticket])
+    assert c.read() == before
+
+
+@pytest.mark.parametrize("field,value", [
+    ("filledQuantity", "2"), ("commission", "1"), ("tax", "1"),
+    ("filledAt", "2026-12-16T10:00:00+09:00"), ("settlementDate", "2026-12-19"),
+    ("averageFilledPrice", None), ("averageFilledPrice", "-1")
+])
+def test_journal_value_review_cannot_approve_other_fields(journal_value_case, field, value):
+    c = journal_value_case
+    c.details["order-0"]["execution"][field] = value
+    rows = c.review()["items"]
+    assert not rows[0].get("value_ticket")
+    assert rows[1]["value_ticket"]
+    assert not c.read()["trades"]
+
+
+def test_journal_value_batch_is_atomic_and_stored_values_are_immutable(journal_value_case):
+    c = journal_value_case
+    tickets = [r["value_ticket"] for r in c.review()["items"] if r.get("value_ticket")]
+    assert len(tickets) == 2
+    c.details["order-1"]["execution"]["filledAmount"] = "100.02"
+    with pytest.raises(c.store.JournalError, match="ORDER_DETAIL_CHANGED"):
+        c.confirm(tickets)
+    assert not c.read()["trades"]
+    tickets = [r["value_ticket"] for r in c.review()["items"] if r.get("value_ticket")]
+    assert len(c.confirm(tickets)["ids"]) == 2
+    original = c.read()["trades"]
+    c.details["order-0"]["execution"]["filledAmount"] = "99.9"
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    assert all(row in c.read()["trades"] for row in original)
+
+
+def test_journal_partial_fill_value_mismatch_remains_held(journal_value_case):
+    c = journal_value_case
+    c.client.orders[0]["status"] = c.details["order-0"]["status"] = "PARTIAL_FILLED"
+    rows = c.review()["items"]
+    assert not rows[0].get("value_ticket")
+    assert rows[0]["execution_values"]["amount"]["detail"] == "99.999999"
+    assert not c.read()["trades"]
+
+
+def test_journal_value_confirm_route_rejects_browser_values(journal_value_case):
+    from types import SimpleNamespace
+    from app.routers import trade_journal as routes
+    from unittest.mock import patch
+
+    c = journal_value_case
+    tickets = [r["value_ticket"] for r in c.review()["items"] if r.get("value_ticket")]
+    endpoint = next(r.endpoint for r in routes.create_journal_router(c.runtime).routes
+                    if r.path == "/api/trade-journal/review/confirm")
+    req = c.request
+    req.method = "POST"
+    req.headers = {"content-type": "application/json", "sec-fetch-site": "same-origin", "origin": "http://localhost"}
+    req.url = SimpleNamespace(scheme="http", netloc="localhost")
+
+    def send(payload):
+        async def stream():
+            yield json.dumps(payload).encode()
+        req.stream = stream
+        with patch.object(routes, "get_effective_system_settings", return_value={}):
+            return asyncio.run(endpoint(req))
+    assert send({"tickets": tickets, "amount": "1"}).status_code == 400
+    assert not c.read()["trades"]
+    req.headers["origin"] = "http://invalid"
+    assert send({"tickets": tickets}).status_code == 403
+    req.headers["origin"] = "http://localhost"
+    result = send({"tickets": tickets})
+    assert result.status_code == 200 and json.loads(result.body)["persisted"]
+    assert len(c.read()["trades"]) == 2
+
+
 def test_journal_manual_retry_and_reservation_are_independent(tmp_path):
     from datetime import datetime
     from app.services import settings
