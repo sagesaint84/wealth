@@ -156,7 +156,7 @@
       }
     };
 
-    installViewportWatcher(viewport, content, update, { syncGeometry: true });
+    return installViewportWatcher(viewport, content, update, { syncGeometry: true });
   }
 
   injectStyles();

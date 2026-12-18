@@ -257,7 +257,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         content = (STATIC / name).read_bytes()
         if name == 'index.html':
             journal = parse_qs(urlsplit(self.path).query).get('journal')
-            if journal in (['stage2'], ['empty']):
+            if journal in (['stage2'], ['empty'], ['rebind']):
                 data = {
                     "fills": [
                         [0, '14:32:00', '아빠', '토스증권', '성장계좌', '국내', 'KRW', '매수', '가상반도체', 'DEMO01', 12, 71500, 'S1', '01'],
@@ -281,6 +281,11 @@ class PreviewHandler(BaseHTTPRequestHandler):
                         ],
                     },
                 }
+                if journal == ['rebind']:
+                    data["journal"]["schedule"] = {
+                        "schedule": {"enabled": False, "kr": "20:50", "us": "10:00"},
+                        "markets": {}, "rebind_required": True,
+                    }
             elif journal == ['wts']:
                 # Uses the journal's read-only projection. No authentication or POST bypass.
                 data = {"wts": [

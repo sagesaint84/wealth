@@ -89,43 +89,75 @@
   }
 
   function installViewportWatcher(viewport, content, update, { syncGeometry = false } = {}) {
-    let frame = 0;
-    const queue = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    if (syncGeometry) {
-      // setScale emits only after both width and anchored scrollLeft are final.
-      // Refresh synchronously so Chrome never paints pre-zoom label positions.
-      viewport.addEventListener('wealth-timeseries-geometrychange', () => {
+    // Keep the layout closure (including zoom) on the same DOM, but own live
+    // listeners, animation frames and resize observation only while attached.
+    return () => {
+      const controller = new AbortController();
+      const { signal } = controller;
+      let frame = 0, wheel = 0, initial = 0;
+      const draw = () => {
+        if (!signal.aborted && viewport.isConnected && viewport.contains(content)) update();
+      };
+      const queue = () => {
+        if (signal.aborted) return;
         cancelAnimationFrame(frame);
-        update();
-      });
-    }
-    viewport.addEventListener('scroll', queue, { passive: true });
-    viewport.addEventListener('wheel', () => requestAnimationFrame(queue), { passive: true });
-    window.addEventListener('resize', queue, { passive: true });
-    if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(queue);
-      observer.observe(viewport);
-      observer.observe(content);
-    }
-    requestAnimationFrame(() => requestAnimationFrame(queue));
+        frame = requestAnimationFrame(draw);
+      };
+      if (syncGeometry) {
+        viewport.addEventListener('wealth-timeseries-geometrychange', () => {
+          cancelAnimationFrame(frame);
+          draw();
+        }, { signal });
+      }
+      viewport.addEventListener('scroll', queue, { passive: true, signal });
+      viewport.addEventListener('wheel', () => {
+        cancelAnimationFrame(wheel);
+        wheel = requestAnimationFrame(queue);
+      }, { passive: true, signal });
+      window.addEventListener('resize', queue, { passive: true, signal });
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queue) : null;
+      if (observer) {
+        observer.observe(viewport);
+        observer.observe(content);
+      }
+      initial = requestAnimationFrame(() => { initial = requestAnimationFrame(queue); });
+      return () => {
+        controller.abort();
+        observer?.disconnect();
+        for (const id of [initial, wheel, frame]) cancelAnimationFrame(id);
+      };
+    };
   }
 
   function observeShells(install) {
-    const installed = new WeakSet();
-    function installShell(shell) {
-      if (!shell || installed.has(shell)) return;
-      const kind = shell.dataset.unifiedKind;
-      const aggregated = aggregation.getForShell(shell);
-      if (!kind || !aggregated) return;
-      installed.add(shell);
-      install(shell, aggregated, kind);
-    }
+    const cached = new WeakMap();
+    const active = new Map();
 
     function scan() {
-      document.querySelectorAll('.wealth-unified-chart-shell[data-unified-kind]').forEach(installShell);
+      for (const [shell, stop] of active) {
+        const entry = cached.get(shell);
+        if (shell.isConnected && shell.contains(entry.viewport) && entry.viewport.contains(entry.content)
+            && aggregation.getForShell(shell) === entry.aggregated && shell.dataset.unifiedKind === entry.kind) continue;
+        stop();
+        active.delete(shell);
+      }
+      document.querySelectorAll('.wealth-unified-chart-shell[data-unified-kind]').forEach(shell => {
+        if (active.has(shell)) return;
+        const kind = shell.dataset.unifiedKind;
+        const aggregated = aggregation.getForShell(shell);
+        const viewport = shell.querySelector('.wealth-unified-viewport');
+        const content = viewport?.querySelector('.wealth-unified-content');
+        if (!kind || !aggregated || !content) return;
+        let entry = cached.get(shell);
+        if (!entry || entry.viewport !== viewport || entry.content !== content ||
+            entry.kind !== kind || entry.aggregated !== aggregated) {
+          const connect = install(shell, aggregated, kind);
+          if (!connect) return;
+          entry = { viewport, content, kind, aggregated, connect };
+          cached.set(shell, entry);
+        }
+        active.set(shell, entry.connect());
+      });
     }
 
     const observer = new MutationObserver(scan);

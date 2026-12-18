@@ -16,7 +16,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-journal #tradeScope { margin: 12px 0 8px; }
 .trade-journal-summary { display: grid; grid-template-columns: auto repeat(2,minmax(0,1fr)); gap: var(--ui-gap-sm); }
 .trade-journal-summary > div,.trade-fill-card { border: 1px solid var(--line); border-radius: var(--ui-radius-sm); padding: 12px; background: var(--surface-1); min-width: 0; }
-.trade-journal-summary span,.trade-journal small,.trade-fill-card dt,.trade-fill-card footer,.trade-fill-card time { color: var(--muted); font-size: var(--ui-text-body); }
+.trade-journal-summary span,.trade-journal small,.trade-fill-card dt,.trade-fill-card footer { color: var(--muted); font-size: var(--ui-text-body); }
 .trade-journal small { display: block; }
 .trade-journal-summary :is(#tradeBuyAmount,#tradeSellAmount) {
   white-space: pre-line;
@@ -39,12 +39,9 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-side[data-side="buy"] { color: var(--workspace-accent); }
 .trade-side[data-side="sell"] { color: var(--text); background: var(--surface-2); }
 .trade-fill-card header { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.trade-fill-card time { margin-left: auto; }
 .trade-fill-card dl { margin: 10px 0; }
 .trade-fill-card dd { margin: 3px 0 0; font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .trade-fill-card footer { border-top: 1px solid var(--line); padding-top: 8px; }
-.trade-fill-source { margin-top: 4px; }
-.trade-order-heading { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 1050px) {
   .trade-journal-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .trade-journal-filters :is(#tradeOwner, #tradeAccount, #tradeMarket, #tradeSide) { --ui-control-font-size: var(--ui-text-body); }
@@ -57,20 +54,14 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
   .trade-journal-controls { padding: 10px; }
 }
 
-.trade-journal nav.wealth-invest-tabs { flex-wrap: nowrap; overflow-x: auto; }
-.trade-journal nav button { flex: 0 0 auto; }
 .trade-journal-table table.detail-table { table-layout: fixed; }
-.trade-journal-table th:nth-child(7) { width: 21%; }
-.trade-journal-table th:nth-child(3), .trade-journal-table th:nth-child(6) { width: 16%; }
 .trade-journal .sector-badge { white-space: normal; }
 .trade-journal details { margin-block: 8px; }
 .trade-journal summary { color: var(--workspace-accent); cursor: pointer; }
-.trade-journal details p, .journal-plans p { white-space: pre-wrap; margin-top: 8px; }
-.trade-fill-card, .trade-journal li, .journal-editor { overflow-wrap: anywhere; }
+.trade-journal details p { white-space: pre-wrap; margin-top: 8px; }
+.trade-fill-card, .journal-editor { overflow-wrap: anywhere; }
 .trade-fill-card dl, .journal-prices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--ui-gap-md); }
 .trade-journal-table, .trade-fill-card { font-variant-numeric: tabular-nums; }
-.journal-plans { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: 12px; }
-.journal-plans footer { display:flex; justify-content:space-between; align-items:center; margin-top: 12px; }
 .journal-editor { width:min(500px,94vw); max-height:90dvh; overflow:auto; color:var(--text); background:var(--surface-1); }
 .journal-editor form, .journal-editor label { display:grid; gap:8px; min-width:0; }
 .journal-editor form { gap:14px; }
@@ -91,11 +82,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-journal td small, .trade-fill-card footer small { display: block; min-width: 0; }
 .trade-journal .journal-stock small, .journal-editor .journal-stock small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
 .trade-journal .journal-memo { white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (min-width: 1051px) {
-  .trade-journal-filters.journal-plan-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
-}
 .trade-journal .trade-journal-head > *, .trade-fill-card dl > * { min-width: 0; }
-.trade-journal nav button { min-height: var(--ui-default-control-height); }
 .journal-editor [role=alert] { margin: 0; overflow-wrap: anywhere; }
 .journal-editor [role=alert]:empty { display: none; }
 .journal-editor .trade-date-bar { display: flex; gap: var(--ui-gap-sm); }
@@ -118,14 +105,8 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 .journal-detail dt { color: var(--muted); font-size: var(--ui-text-label); }
 .journal-detail dd { margin: 4px 0 0; white-space: normal; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
 
-.trade-journal .trade-bulk-mobile { display: none; }
-.trade-journal #tradeSelectHint { margin: 0 0 12px; }
-.trade-journal #tradeReviewRows { max-height: min(28vh, 190px); overflow: auto; padding-left: 20px; overflow-wrap: anywhere; }
-.trade-journal #tradeReview { scroll-margin-top: 80px; }
 @media (min-width: 1051px) {
-  .trade-journal-table table.detail-table { min-width: 936px; }
-  .trade-journal-table th:nth-child(4) { width: 152px; }
-  .trade-journal-table th:nth-child(7) { width: 20%; }
+
   .trade-journal-table .sector-badge {
     box-sizing: border-box;
     max-width: 100%;
@@ -135,12 +116,48 @@ html:has(#journalEditor:modal) { overflow: hidden; }
     text-overflow: ellipsis;
     vertical-align: middle;
   }
-  .trade-journal-table th:has(#tradeSelectAll) { width: 152px; }
-  .trade-journal-table td:has(> [data-trade-fill]) { white-space: nowrap; }
 }
-@media (max-width: 1050px) {
-  .trade-journal .trade-bulk-mobile:not([hidden]) { display: inline-flex; align-items: center; min-height: 40px; gap: var(--ui-gap-xs); }
+
+#tradeAuto > .trade-date-bar, #tradeAuto details .trade-date-bar { flex-wrap:wrap; }
+#tradeAuto summary { cursor:pointer; font-size:var(--ui-text-body); }
+#tradeAuto details { min-width:0; flex:1; }
+#tradeAuto input[type=time], #tradeChartDay { width:auto; }
+#tradeAutoResult { color:var(--muted); }
+.trade-journal #tradeScrollHint {
+  margin-bottom:var(--ui-gap-sm); color:var(--muted); text-align:right;
+  font-size:var(--ui-text-compact); font-weight:var(--ui-weight-semibold);
 }
-@media (max-width: 560px) {
-  .trade-results-head:has(#tradePreview:not([hidden])) h3, .trade-journal #tradePreview, .trade-journal #tradeSave { width: 100%; }
+#tradeDonuts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:16px; margin-block:12px; }
+#tradeDonuts .wealth-bucket-legend-row { border:0; background:transparent; color:inherit; text-align:left; width:100%; padding:6px; font-size:12px; }
+#tradeDonuts .is-donut-active { background:var(--surface); font-weight:700; }
+.trade-fill-card footer section { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:center; gap:8px; margin-block:8px; }
+.trade-fill-card footer section > small { color:var(--muted); }
+.journal-record-table .journal-actions select { width:100%; min-width:0; }
+@media (min-width:700px) {
+  .trade-journal-table.journal-record-table { display:block; min-width:0; }
+  .journal-record-table + .trade-journal-cards { display:none; }
+  .journal-record-table table.detail-table { min-width:930px; }
+  .journal-record-table table.detail-table :is(td,th):not([colspan]) { padding-inline:var(--ui-gap-xs); }
+  .journal-record-table th button { padding-inline:var(--ui-gap-xs); }
+  .journal-record-table td:first-child { white-space:nowrap; }
+  .journal-record-table table th:nth-child(n) { width:10%; }
+  .journal-record-table table th:nth-child(3), .journal-record-table table th:nth-child(4),
+  .journal-record-table table th:nth-child(6) { width:12%; }
+  .journal-record-table table th:first-child, .journal-record-table table th:nth-child(8) { width:13%; }
+  .journal-record-table table th:nth-child(2), .journal-record-table table th:nth-child(5) { width:9%; }
 }
+@media (max-width:750px) {
+  .trade-journal .journal-actions select, #tradeChartDay { --ui-control-font-size:12px; font-size:12px; }
+}
+
+.trade-journal .stock-chart-btn { vertical-align:middle; margin-block:var(--ui-gap-xs); }
+.journal-editor .trade-date-bar { flex-wrap:wrap; }
+.journal-editor [role=status] { white-space:pre-wrap; margin:0; }
+.journal-editor [role=status]:empty { display:none; }
+
+.journal-delete-tools, .journal-check { display:flex; align-items:center; flex-wrap:wrap; gap:var(--ui-gap-sm); }
+.journal-check { font-size:inherit; cursor:pointer; gap:var(--ui-gap-xs); }
+.journal-check input, .journal-delete-tools input { flex:none; width:1rem; height:1rem; margin:0; }
+.journal-remove-list { max-height:38dvh; overflow:auto; }
+.journal-remove-list > div { padding-block:var(--ui-gap-sm); border-bottom:1px solid var(--line); }
+.journal-remove-list button { display:block; margin-top:var(--ui-gap-xs); }

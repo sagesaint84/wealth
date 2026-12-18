@@ -1,0 +1,141 @@
+"""Opt-in journal schedule and scoped execution. No browser credentials or order data in job state."""
+import asyncio
+from datetime import datetime, timedelta
+
+from app.services import settings, trade_journal_import as imports, trade_journal_store as store
+from app.services.automation.account_pre_sync import read_pre_sync_for_close
+from app.services.automation.execution_state import (
+    KST, build_execution_key, load_execution_state, sanitize_error_code,
+)
+from app.services.toss_order_history import OrderReadError
+from app.services.update_permissions import active_account
+from app.services.user_manager import get_user_by_name
+
+MARKETS = {"journal_kr": "kr", "journal_us": "us"}
+
+
+def schedule(username, user_id):
+    doc = settings.load_stored_settings(username) or settings.default_settings()
+    return settings.journal_schedule(doc.get("automation", {}), user_id)
+
+
+def jobs(user, config, now, *, immediate=False):
+    if not active_account(user) or not config["enabled"] or not user.get("id"):
+        return
+    subject = settings.journal_identity(user["id"])
+    time = now.strftime("%H:%M")
+    for name, market in MARKETS.items():
+        if immediate or config[market] == time:
+            parent = None
+            if market == "kr" and not immediate:
+                parent = build_execution_key(job="account_pre_sync", scope="user", username=user["username"],
+                                             target_date=now.date().isoformat(), time_str=time)
+            yield dict(job=name, scope="user", username=user["username"], subject=subject,
+                       pre_sync_key=parent,
+                       scheduled_time=time, immediate=immediate, retryable=False,
+                       execution_key=build_execution_key(job=name, scope="user", username=subject,
+                                                         target_date=now.date().isoformat(), time_str=time))
+
+
+def _runs(executions, subject, name):
+    return sorted((r for r in executions if r.get("scope") == "user" and r.get("username") == subject
+                   and r.get("job") == name), key=lambda r: r["first_claimed_at"], reverse=True)
+
+
+def _query_window(job, end):
+    # Execution history is only a pacing hint. The journal owns recovery dates.
+    runs = _runs(load_execution_state()["executions"].values(), job["subject"], job["job"])
+    previous = next((r for r in runs if r["status"] != "RUNNING"), None)
+    resume = bool(previous and previous.get("last_error_code") == "JOURNAL_WINDOW_CLOSED")
+    return end - timedelta(days=6), resume
+
+
+def status(username, user_id):
+    subject = settings.journal_identity(user_id)
+    executions = load_execution_state()["executions"].values()
+    result = {}
+    for name, market in MARKETS.items():
+        runs = _runs(executions, subject, name)
+        if runs:
+            latest = runs[0]
+            details = latest.get("details") or {}
+            result[market] = {
+                "status": latest["status"],
+                "error": sanitize_error_code(latest["last_error_code"]) if latest.get("last_error_code") else None,
+                "last_success": next((r["completed_at"] for r in runs if r["status"] == "SUCCESS"), None),
+                "counts": {key: details[key] for key in ("new", "update", "saved", "excluded", "review")
+                           if type(details.get(key)) is int},
+            }
+    return {"schedule": schedule(username, user_id), "markets": result}
+
+
+def _verified_pre_sync(job, slot, current):
+    # Completed orchestration can include provider failures. Require this run's
+    # exact Toss result and the matching, still-current persisted observation.
+    details = job.get("_pre_sync") or {}
+    toss = details.get("providers", {}).get("toss") or {}
+    if (toss.get("provider") != "toss" or toss.get("status") not in ("SUCCESS", "CONFIRMED_EMPTY")
+            or toss.get("success") is not True or toss.get("cash_valid") is not True
+            or toss.get("data_preserved") is not False or toss.get("error_category") or toss.get("failure_reason")):
+        return False
+    started = datetime.fromisoformat(toss["started_at"])
+    completed = datetime.fromisoformat(details["completed_at"])
+    if not slot <= started <= datetime.fromisoformat(toss["completed_at"]) <= completed <= current:
+        return False
+    snapshot = read_pre_sync_for_close(job["username"], now=current)
+    return any(row["provider"] == "toss" and row["usable_for_close"] and row.get("cash_valid")
+               and row["status"] == toss["status"] and row.get("completed_at") == toss["completed_at"]
+               for row in snapshot["brokers"])
+
+
+async def execute(job, now, session_check=None):
+    market = MARKETS[job["job"]]
+    username = job["username"]
+    counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+    result = dict(job=job["job"], scope="user", scheduled_time=job["scheduled_time"], details=counts)
+
+    slot = now.astimezone(KST).replace(second=0, microsecond=0)
+    # Absolute limit, including time already spent by the preceding jobs.
+    deadline = slot + timedelta(minutes=4, seconds=30)
+    domestic = market == "kr" and not job.get("immediate")
+
+    def authorize():
+        current = datetime.now(KST)
+        store.check(slot <= current < deadline, "JOURNAL_WINDOW_CLOSED", 409)
+        if domestic:
+            store.check(job.get("pre_sync_key") and _verified_pre_sync(job, slot, current),
+                        "JOURNAL_PRE_SYNC_REQUIRED", 409)
+        if job.get("immediate"):
+            store.check(session_check and session_check(), "DENIED", 403)
+        user = get_user_by_name(username)
+        store.check(active_account(user) and user.get("id") and
+                    settings.journal_identity(user["id"]) == job["subject"], "DENIED", 403)
+        config = schedule(username, user["id"])
+        store.check(config["enabled"] and (job.get("immediate") or config[market] == job["scheduled_time"]),
+                    "DENIED", 403)
+        store.check(datetime.now(KST) < deadline, "JOURNAL_WINDOW_CLOSED", 409)
+        return user["id"]
+
+    try:
+        from app import main as runtime
+        store.check(not runtime.is_test_mode(), "DENIED", 403)
+        disconnected = job.get("_disconnected")
+        if job.get("immediate"):
+            store.check(disconnected and not await disconnected(), "DENIED", 403)
+        user_id = authorize()
+        end = now.astimezone(KST).date()
+        start, resume = _query_window(job, end)
+        await asyncio.wait_for(
+            imports.collect_orders(runtime, username, user_id, start, end,
+                                   market, authorize, counts, disconnected=disconnected, resume=resume),
+            timeout=(deadline - datetime.now(KST)).total_seconds(),
+        )
+        result["status"] = "success"
+    except asyncio.TimeoutError:
+        result.update(status="failed", error="JOURNAL_WINDOW_CLOSED")
+    except (OrderReadError, store.JournalError) as exc:
+        code = sanitize_error_code(exc.code)
+        result.update(status="failed", error=code if code != "EXECUTION_FAILED" else "JOURNAL_REVIEW_REQUIRED")
+    except Exception:
+        result.update(status="failed", error="JOURNAL_REVIEW_REQUIRED")
+    return result

@@ -202,7 +202,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1';
+      script.src = '/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1-lifetime1';
       script.async = false;
       script.dataset.wealthTimeseriesLabelLayout = '1';
       script.addEventListener('load', loadChartRenderer, { once: true });
@@ -214,7 +214,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1-lifetime1';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });
@@ -231,7 +231,7 @@ if (typeof document !== 'undefined') {
     let aggregationOwner = document.querySelector('script[data-wealth-timeseries-aggregation-owner]');
     if (!aggregationOwner) {
       aggregationOwner = document.createElement('script');
-      aggregationOwner.src = '/static/wealth-timeseries-aggregation-owner.js?v=2.1.25-axis-geometry1';
+      aggregationOwner.src = '/static/wealth-timeseries-aggregation-owner.js?v=2.1.25-axis-geometry1-lifetime1';
       aggregationOwner.async = false;
       aggregationOwner.dataset.wealthTimeseriesAggregationOwner = '1';
       aggregationOwner.addEventListener('load', loadVisibleRange, { once: true });

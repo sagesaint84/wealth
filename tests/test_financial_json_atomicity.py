@@ -434,3 +434,192 @@ def test_async_critical_sections_contain_no_await():
             boundaries.append(node)
             assert not any(isinstance(child, ast.Await) for child in ast.walk(node))
     assert len(boundaries) >= 25
+
+# Journal integration: exercise real pagination, verification and atomic storage.
+@pytest.fixture
+def journal_case(tmp_path, monkeypatch):
+    from datetime import date
+    from types import SimpleNamespace
+    from uuid import uuid4
+    from app.services import trade_journal_import as imp, trade_journal_store as store, settings, user_manager
+
+    user, uid = "journal_fixture", str(uuid4())
+    directory = tmp_path / user
+    directory.mkdir()
+    monkeypatch.setattr(user_manager, "USERS_DIR", tmp_path)
+    monkeypatch.setattr(user_manager, "get_user_data_dir", lambda username: directory)
+    monkeypatch.setattr(settings, "get_user_data_dir", lambda username: directory)
+    day = date(2026, 12, 16)
+    account = dict(id="acct", owner="family", broker="토스증권", source="toss_api",
+                   account_key="7", account_no="0007")
+    def portfolio_write(accounts):
+        storage.write_financial_json(directory / "portfolio.json", empty_portfolio(accounts=accounts))
+    portfolio_write([account])
+    def order(i):
+        stamp = f"2026-12-16T09:{i//60:02}:{i%60:02}+09:00"
+        return dict(orderId=f"order-{i}", symbol="005930", currency="KRW", side="BUY",
+                    status="FILLED", orderedAt=stamp, canceledAt=None,
+                    execution=dict(filledQuantity="1", averageFilledPrice="100",
+                                   filledAmount="100", commission="0", tax="0",
+                                   filledAt=stamp, settlementDate="2026-12-18"))
+    class Client:
+        username = user
+        configured = True
+        accounts = [dict(accountSeq=7, accountNo="0000000007", accountType="BROKERAGE")]
+        orders = [order(i) for i in range(61)]
+        pages = 0
+        fail = None
+        hook = None
+        def credentials_current(self):
+            return True
+        async def _get(self, path, **kwargs):
+            if path == "/api/v1/accounts":
+                return self.accounts
+            if path == "/api/v1/orders":
+                params = kwargs["params"]
+                if params["status"] == "OPEN":
+                    return dict(orders=[], hasNext=False, nextCursor=None)
+                self.pages += 1
+                offset = int(params.get("cursor", 0))
+                rows = self.orders[offset:offset+5]
+                more = offset+5 < len(self.orders)
+                return dict(orders=rows, hasNext=more, nextCursor=str(offset+5) if more else None)
+            key = path.rsplit("/", 1)[-1]
+            if self.hook:
+                hook, self.hook = self.hook, None
+                hook()
+            if key == self.fail:
+                raise imp.OrderReadError("ORDER_RATE_LIMITED")
+            return next(o for o in self.orders if o["orderId"] == key)
+    client = Client()
+    monkeypatch.setattr(imp, "metadata", lambda *args: ("Synthetic", ""))
+    runtime = SimpleNamespace(TossOpenAPI=lambda **kw: client, get_family_members=lambda data: ["family"],
+                              get_current_username=lambda request: user,
+                              _get_authenticated_user=lambda request: dict(id=uid, username=user))
+    request = SimpleNamespace(state=SimpleNamespace(user_id=uid))
+    def read():
+        return store.read(user, uid)
+    def run(authorize=lambda: None):
+        counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+        asyncio.run(imp.collect_orders(runtime, user, uid, day, day, "kr", authorize, counts))
+        return counts
+    def remove(collection, row):
+        return store.remove(runtime, request, collection, dict(ids=[row["id"]], journal_revision=read()["revision"]))
+    def mutate(fn):
+        return store.mutate(runtime, request, read()["revision"], fn)
+    return SimpleNamespace(imp=imp, store=store, client=client, run=run, read=read, remove=remove,
+                           mutate=mutate, runtime=runtime, request=request, uid=uid, day=day,
+                           account=account, portfolio_write=portfolio_write)
+
+
+def test_journal_large_pagination_and_storage(journal_case):
+    c = journal_case
+    assert c.run()["new"] == 61
+    assert c.client.pages == 13
+    doc = c.read()
+    assert len({r["source"] for r in doc["trades"]}) == len(doc["trades"]) == 61
+    assert doc["sync_progress"]["kr"]["through"] == c.day.isoformat()
+    assert c.run()["saved"] == 61
+
+
+def test_journal_checkpoint_resume(journal_case):
+    c = journal_case
+    c.client.fail = "order-50"
+    with pytest.raises(c.imp.OrderReadError):
+        c.run()
+    doc = c.read()
+    assert len(doc["trades"]) == 50
+    assert doc["sync_progress"]["kr"]["through"] is None
+    c.client.fail = None
+    assert c.run()["new"] == 11
+    assert len(c.read()["trades"]) == 61
+    assert c.read()["sync_progress"]["kr"]["through"] == c.day.isoformat()
+
+
+def test_journal_delete_interleaved_with_import(journal_case):
+    c = journal_case
+    orders = c.client.orders
+    c.client.orders = orders[:3]
+    c.run()
+    first, second, retained = c.read()["trades"]
+    plan_id = c.store.edit(c.runtime, c.request, "plans", None, dict(
+        journal_revision=c.read()["revision"], revision=0, owner="family", account_id="acct",
+        market="kr", currency="KRW", code="005930", name="Synthetic", sector="",
+        memo="plan", method="general", target_price="120", stop_loss_price="90",
+        reason="synthetic", status="보유"))["ids"][0]
+    c.store.edit(c.runtime, c.request, "trades", retained["id"], dict(
+        journal_revision=c.read()["revision"], revision=retained["revision"], memo="retain",
+        method="recurring", plan_id=plan_id))
+    retained = next(r for r in c.read()["trades"] if r["id"] == retained["id"])
+    c.store.edit(c.runtime, c.request, "trades", second["id"], dict(
+        journal_revision=c.read()["revision"], revision=second["revision"], memo="preserve",
+        method="recurring", plan_id=None))
+    c.remove("trades", first)
+    assert c.run()["excluded"] == 1
+    c.client.orders = orders[:4]
+    c.client.hook = lambda: c.remove("trades", c.read()["trades"][0])
+    with pytest.raises(c.store.JournalError, match="CONFLICT"):
+        c.run()
+    assert c.read()["trades"] == [retained]
+    assert c.run()["new"] == 1
+    assert len(c.read()["excluded_orders"]) == 2
+    c.remove("excluded_orders", c.read()["excluded_orders"][0])
+    assert c.run()["new"] == 1
+    assert len(c.read()["trades"]) == 3
+    assert retained in c.read()["trades"]
+    assert c.read()["plans"][0]["id"] == plan_id
+    assert not c.read()["sync_replay"]["kr"]
+
+
+def test_journal_account_scope_roundtrip(journal_case):
+    c = journal_case
+    c.client.orders = []
+    c.run()
+    original = c.read()["sync_progress"]["kr"]
+    c.portfolio_write([dict(c.account, account_key="8", account_no="0008")])
+    c.client.accounts = [dict(accountSeq=8, accountNo="0000000008", accountType="BROKERAGE")]
+    with pytest.raises(c.store.JournalError, match="ACCOUNT_SCOPE_CHANGED"):
+        c.run()
+    from types import SimpleNamespace
+    from itsdangerous import URLSafeTimedSerializer
+    from app.routers import trade_journal as routes
+    from unittest.mock import patch
+    c.runtime.COOKIE_NAME = "synthetic"
+    c.runtime._serializer = URLSafeTimedSerializer("test-only")
+    c.runtime.SESSION_MAX_AGE = 3600
+    endpoint = next(r.endpoint for r in routes.create_journal_router(c.runtime).routes
+                    if r.path == "/api/trade-journal/sync" and "PATCH" in r.methods)
+    async def disconnected():
+        return False
+    def rebind(revision=None):
+        request = SimpleNamespace(state=c.request.state, method="PATCH",
+                                  cookies={"synthetic": "fixture"},
+                                  headers={"content-type": "application/json", "sec-fetch-site": "same-origin",
+                                           "origin": "http://localhost"},
+                                  url=SimpleNamespace(scheme="http", netloc="localhost"),
+                                  is_disconnected=disconnected)
+        async def stream():
+            yield json.dumps(dict(action="rebind_scope", editor=c.imp.sign(
+                c.runtime, request, "edit", c.read()["revision"] if revision is None else revision))).encode()
+        request.stream = stream
+        with patch.object(routes, "get_effective_system_settings", return_value={}):
+            return asyncio.run(endpoint(request))
+    assert rebind(c.read()["revision"] - 1).status_code == 409
+    from app.services import settings
+    settings.save_journal_schedule("journal_fixture", c.uid, {"enabled": True, "us": "10:00"})
+    assert rebind().status_code == 409
+    settings.save_journal_schedule("journal_fixture", c.uid, {"enabled": False, "us": "10:00"})
+    with patch.object(c.runtime, "_get_authenticated_user", return_value=None):
+        assert rebind().status_code == 403
+    assert rebind().status_code == 200
+    assert c.read()["sync_progress"]["kr"]["through"] is None
+    c.portfolio_write([c.account])
+    c.client.accounts = [dict(accountSeq=7, accountNo="0000000007", accountType="BROKERAGE")]
+    assert rebind().status_code == 200
+    assert c.read()["sync_progress"]["kr"] == original
+    with pytest.raises(c.store.JournalError, match="DENIED"):
+        c.run(lambda: c.store.check(False, "DENIED", 403))
+    # A duplicate mapping is ambiguous even if the provider account exists.
+    c.portfolio_write([c.account, dict(c.account, id="duplicate")])
+    with pytest.raises(c.store.JournalError, match="ACCOUNT_SCOPE_CHANGED"):
+        c.run()

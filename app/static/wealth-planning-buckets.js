@@ -26,7 +26,7 @@
       'defensive': '#60A5FA',
       'cash': '#1D4ED8',
     };
-    const BUCKET_COLORS = ['#5FC5D9','#A8C95B','#7F78E8','#A886DB','#CF788B','#D19A66','#82966A','#5A9FE8'];
+    const BUCKET_COLORS = window.WealthDonutChart.palette;
     let selectedBucket = null;
     let inlineBucketColor = null, inlineBucketSaving = false;
     let editorView = null, editorRevision = null, dirty = false;
@@ -69,14 +69,9 @@
       for(const char of String(id)) hash=((hash*31)+char.codePointAt(0))>>>0;
       return BUCKET_COLORS[hash%BUCKET_COLORS.length];
     }
-    function donutGradient(items, valueField, activeKey=null) {
-      let cursor=0;
-      const segments=items.filter(item=>Number(item[valueField])>0).map(item=>{
-        const start=cursor;
-        cursor+=Number(item[valueField]);
-        return `${bucketColor(item.id)}${activeKey && activeKey!==item.id ? '80' : ''} ${start}% ${Math.min(cursor,100)}%`;
-      });
-      return segments.length ? `conic-gradient(${segments.join(',')})` : 'var(--surface-2)';
+    function bucketSegments(items, field) {
+      return window.WealthDonutChart.segments(items.filter(item=>Number(item[field])>0)
+        .map(item=>({key:item.id,color:bucketColor(item.id),value:Number(item[field])})),item=>item.value);
     }
     const targetDialog=window.WealthDialogShell.create({id:'wealthBucketTargetDialog',labelledBy:'wealthBucketTargetTitle'});
     targetDialog.innerHTML='<form><h3 id="wealthBucketTargetTitle">목표 비중 편집</h3><p id="wealthBucketTargetCurrent"></p><label>목표 %<input name="weight" type="number" min="0" max="100" step="0.1" required></label><p role="status"></p><div class="dialog-actions"><button type="button" class="button secondary">취소</button><button type="submit" class="button primary">저장</button></div></form>';
@@ -183,6 +178,8 @@
       const { state, portfolioView } = data;
       if(!state || !portfolioView) return;
       let result;
+      const summaryEl=document.getElementById('wealthBucketSummary');
+      window.WealthDonutChart.dispose(summaryEl);
       try { result=window.WealthPlanningModel.bucketAllocationComparison(state,portfolioView); }
       catch(error) { renderMessage(document.getElementById('wealthBucketSummary'), error.message); return; }
       const {buckets,current,target,total,targetTotal,targetConfigured}=result;
@@ -192,13 +189,12 @@
         trustedHtml: `<strong>${esc(heading)}</strong><span>${esc(hint)}</span>`,
       });
       const targetPanel=targetConfigured
-        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="target" role="img" aria-label="목표 비중: ${target.map(item=>`${esc(item.name)} ${Number(item.value).toFixed(1)}%`).join(', ')}" style="background:${donutGradient(target,'value')}"><span>목표 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(target,'value',false,'target')}</div></div>`
+        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="target" role="img" aria-label="목표 비중: ${target.map(item=>`${esc(item.name)} ${Number(item.value).toFixed(1)}%`).join(', ')}"><span>목표 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(target,'value',false,'target')}</div></div>`
         : emptyAllocation('목표 비중이 아직 설정되지 않았습니다.', '추천 버킷을 선택하거나 사용자 정의 버킷의 목표를 입력하세요.');
       const currentPanel=total>0
-        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="current" role="img" aria-label="현재 비중: ${current.map(item=>`${esc(item.name)} ${Number(item.percent).toFixed(1)}%`).join(', ')}" style="background:${donutGradient(current,'percent')}"><span>현재 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(current,'percent',true,'current')}</div></div>`
+        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="current" role="img" aria-label="현재 비중: ${current.map(item=>`${esc(item.name)} ${Number(item.percent).toFixed(1)}%`).join(', ')}"><span>현재 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(current,'percent',true,'current')}</div></div>`
         : emptyAllocation('표시할 현재 증권 자산이 없습니다.', '선택한 가족 범위의 보유종목과 예수금을 확인하세요.');
       const cards=[...buckets,...current.filter(b=>b.id==='__cash__').map(b=>({...b,purpose:'증권계좌 예수금 · 읽기 전용 분류',target:null})),{id:'__unclassified__',name:'미분류',purpose:'버킷이 지정되지 않은 보유종목',target:null,value:current.find(item=>item.id==='__unclassified__')?.value||0}];
-      const summaryEl=document.getElementById('wealthBucketSummary');
       summaryEl.innerHTML = `<p class="wealth-help">${esc(portfolioView.owner)} · 증권 평가액과 예수금 ${won(total)} · 매매 주문은 실행하지 않습니다.</p><div class="wealth-bucket-comparison"><section><h4>목표 비중</h4><p>사용자 공통 전략 · 설정 합계 ${targetTotal.toFixed(1)}%</p>${targetPanel}</section><section><h4>현재 비중</h4><p>${esc(portfolioView.owner)} 범위 · 미분류 포함</p>${currentPanel}</section></div><div class="wealth-bucket-cards">${cards.map(b=>{const currentItem=current.find(item=>item.id===b.id),pct=currentItem?.percent||0,value=currentItem?.value||0;return `<button type="button" ${window.WealthIncomeTabsController.pressedFilterAttributes('wealth-bucket-card', selectedBucket === b.id, { activeClass: false })} data-bucket-filter="${esc(b.id)}" style="--bucket-color:${bucketColor(b.id)}"><h4>${esc(b.name)}</h4><p>${esc(b.purpose)}</p><strong>${won(value)}</strong><p>현재 ${pct.toFixed(1)}%${b.target === null ? '' : ` / 목표 ${b.target}% · 차이 ${(pct-b.target).toFixed(1)}%p`}</p></button>`;}).join('')}</div>`;
       if (selectedBucket !== null && !cards.some(b => b.id === selectedBucket)) selectedBucket = null;
       const constituents = window.WealthPlanningModel.bucketConstituents(state, portfolioView);
@@ -222,10 +218,13 @@
         },
         focusTarget: key => [...summaryEl.querySelectorAll('[data-bucket-filter]')].find(button => button.dataset.bucketFilter === key),
       });
-      const chartItems={target:[target,'value'],current:[current,'percent']};
-      const activate=(chart,key)=>{const donut=summaryEl.querySelector(`.wealth-bucket-donut[data-bucket-chart="${chart}"]`), data=chartItems[chart];if(!donut||!data)return;donut.style.background=donutGradient(data[0],data[1],key);donut.classList.toggle('has-donut-hover',Boolean(key));summaryEl.querySelectorAll(`[data-bucket-chart="${chart}"][data-bucket-key]`).forEach(row=>row.classList.toggle('is-donut-active',row.dataset.bucketKey===key));};
-      summaryEl.querySelectorAll('.wealth-bucket-legend-row').forEach(row=>{const chart=row.dataset.bucketChart,key=row.dataset.bucketKey;row.onpointerenter=()=>activate(chart,key);row.onpointerleave=()=>activate(chart,null);row.onfocusin=()=>activate(chart,key);row.onfocusout=()=>activate(chart,null);});
-      summaryEl.querySelectorAll('.wealth-bucket-donut').forEach(donut=>{const chart=donut.dataset.bucketChart;const hit=e=>{const rect=donut.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2,outer=Math.min(rect.width,rect.height)/2,inset=parseFloat(getComputedStyle(donut,'::after').top),inner=Number.isFinite(inset)&&donut.clientWidth?Math.max(0,outer-inset*rect.width/donut.clientWidth):outer;const segments=window.WealthDonutChart.segments(chartItems[chart][0].map(item=>({...item,key:item.id})),item=>Number(item[chartItems[chart][1]]||0));return window.WealthDonutChart.hitTest(segments,{x,y,innerRadius:inner,outerRadius:outer,includeInner:false});};donut.onpointermove=e=>activate(chart,hit(e));donut.onpointerleave=()=>activate(chart,null);if(chart==='target')donut.onclick=e=>{const key=hit(e);if(key)openBucketTarget(key);};});
+      summaryEl.querySelectorAll('.wealth-bucket-donut').forEach(donut=>{
+        const isTarget=donut.dataset.bucketChart==='target';
+        const legend=donut.nextElementSibling;
+        legend.querySelectorAll('.wealth-bucket-legend-row').forEach(row=>{row.dataset.donutKey=row.dataset.bucketKey;});
+        window.WealthDonutChart.bind(donut,isTarget ? bucketSegments(target,'value') : bucketSegments(current,'percent'),
+          {legend,bucket:true,onSelect:isTarget ? item=>openBucketTarget(item.key) : undefined});
+      });
     }
     function bucketRow(bucket) {
       const row=document.createElement('div'); row.className='wealth-bucket-edit-row'; row.dataset.id=bucket.id;
@@ -379,6 +378,7 @@
       const form = document.getElementById('wealthBucketForm');
       form.inert = false;
       form.querySelector('[type=submit]').disabled = false;
+      window.WealthDonutChart.dispose(document.getElementById('wealthBucketSummary'));
       for (const id of ['wealthBucketSummary','wealthBucketRows','wealthAccountAssignments','wealthBucketPresetButtons','wealthBucketTargetStatus']) {
         document.getElementById(id).replaceChildren();
       }
