@@ -30,6 +30,9 @@ CONFIRM_REQUEST_BYTES = 2 * IMPORT_REQUEST_BYTES
 DETAIL_BATCH = 50
 RAW = store.TRADE - {"plan_id"}
 EXECUTION_VALUES = ("average_price", "amount")
+# Decimal-only provider representation differences may affect these numeric
+# execution fields. Human value-review tickets remain limited to price/amount.
+PRECISION_VALUE_FIELDS = (*EXECUTION_VALUES, "commission", "tax")
 IMMUTABLE = (*store.PRIVATE, "owner", "account_id", "market", "code", "currency", "side", "order_day", "order_time")
 
 
@@ -380,13 +383,13 @@ def _positive_execution_values(row):
     return all(row[field] is not None and Decimal(row[field]) > 0 for field in EXECUTION_VALUES)
 
 
-def _value_only_difference(listed, current):
-    # Compare every normalized field, including full timestamps, except the
-    # two monetary fields explicitly reviewed. No tolerance or rounding guess.
+def _value_only_difference(listed, current, fields=EXECUTION_VALUES):
+    # Compare every normalized identity/status field and all other execution
+    # values, except the explicitly scoped decimal fields.
     if listed is None or listed[:4] != current[:4]:
         return False
-    return ({k: v for k, v in listed[-1].items() if k not in EXECUTION_VALUES}
-            == {k: v for k, v in current[-1].items() if k not in EXECUTION_VALUES})
+    return ({k: v for k, v in listed[-1].items() if k not in fields}
+            == {k: v for k, v in current[-1].items() if k not in fields})
 
 
 def _precision_equivalent(first, second, currency):
@@ -416,6 +419,18 @@ def _precision_equivalent(first, second, currency):
         coarse, fine = (a, b) if a_places < b_places else (b, a)
         return coarse in (fine.quantize(unit, rounding=ROUND_HALF_UP),
                           fine.quantize(unit, rounding=ROUND_DOWN))
+
+
+def _precision_values_match(first, second, currency):
+    """Allow bounded decimal differences only when both sources provide a value."""
+    for field in PRECISION_VALUE_FIELDS:
+        left, right = first[field], second[field]
+        if left is None or right is None:
+            if left is not right:
+                return False
+        elif not _precision_equivalent(left, right, currency):
+            return False
+    return True
 
 
 def _execution_value_comparison(row, latest):
@@ -474,38 +489,52 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                 # Explicit human review is limited to newly imported, fully
                 # filled orders. Automatic precision checks below preserve
                 # the existing new/update classification.
-                value_only = (_value_only_difference(listed, _selection_fields(detail, latest))
-                              and _positive_execution_values(by_key[key])
-                              and _positive_execution_values(latest))
-                safe = value_only and latest["status_label"] == "전량 체결"
+                current_fields = _selection_fields(detail, latest)
+                precision_only = _value_only_difference(listed, current_fields, PRECISION_VALUE_FIELDS)
+                manual_value_only = _value_only_difference(listed, current_fields, EXECUTION_VALUES)
+                safe = (manual_value_only and _positive_execution_values(by_key[key])
+                        and _positive_execution_values(latest)
+                        and latest["status_label"] == "전량 체결")
                 # The user confirmed the observed differences were normal
                 # decimal precision. Accept only a demonstrable bounded
-                # rounding/truncation relationship in BOTH financial fields.
+                # rounding/truncation relationship in every monetary field.
                 # Save the detail's exact strings; never store rounded results.
-                canonical = dict(new, **{field: latest[field] for field in EXECUTION_VALUES},
+                canonical = dict(new, **{field: latest[field] for field in PRECISION_VALUE_FIELDS},
                                  settlement_day=day)
-                precision_ok = (auto_precision and value_only and status in ("new", "update")
+                precision_ok = (auto_precision and precision_only and status in ("new", "update")
                                 and classify(old, canonical) == status
-                                and all(_precision_equivalent(by_key[key][field], latest[field], latest["currency"])
-                                        for field in EXECUTION_VALUES))
+                                and _positive_execution_values(by_key[key])
+                                and _positive_execution_values(latest)
+                                and _precision_values_match(by_key[key], latest, latest["currency"]))
                 if value_reviews is not None and any(
                         x.startswith(("averageFilledPrice", "filledAmount")) for x in fields.split(",")):
                     value_reviews[key] = {"values": _execution_value_comparison(by_key[key], latest),
                                           "proof": proof if safe and status == "new" and not precision_ok else None}
                 if precision_ok:
-                    by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
+                    by_key[key].update({field: latest[field] for field in PRECISION_VALUE_FIELDS})
                 elif approved and safe and status == "new" and approved == proof:
                     by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
-                elif stored and value_only and all(Decimal(latest[field]) == Decimal(stored[field])
-                                             for field in EXECUTION_VALUES):
+                elif (stored and precision_only
+                      and _precision_values_match(by_key[key], latest, latest["currency"])
+                      and _precision_values_match(stored, latest, latest["currency"])
+                      and _precision_values_match(stored, by_key[key], latest["currency"])):
                     # The detail corroborates an already recorded value.
                     # Preserve the exact stored representation, without a write.
-                    by_key[key].update({field: stored[field] for field in EXECUTION_VALUES})
+                    by_key[key].update({field: stored[field] for field in PRECISION_VALUE_FIELDS})
                 else:
                     _detail_changed(confirm, fields)
-            elif approved or stored:
-                # The very discrepancy reviewed by the user/stored data must
-                # still exist. A new response requires a fresh review.
+            elif stored:
+                # Do not rewrite saved values for a bounded precision-only
+                # representation difference. Require all three sources
+                # (stored, list, detail) to agree within the same guard.
+                if (_precision_values_match(stored, latest, latest["currency"])
+                        and _precision_values_match(stored, by_key[key], latest["currency"])):
+                    by_key[key].update({field: stored[field] for field in PRECISION_VALUE_FIELDS})
+                else:
+                    _detail_changed(confirm, "projection_mismatch")
+            elif approved:
+                # A prior manual approval is request-bound. A changed source
+                # needs a fresh review rather than inheriting that approval.
                 _detail_changed(confirm, "projection_mismatch")
             by_key[key]["settlement_day"] = day
         except OrderReadError as exc:
@@ -608,7 +637,7 @@ async def _recheck_stored_execution_values(client, user, result, sources, contex
         if (status != "review" or reasons.get(key) != ["STORED_EXECUTION_CHANGED"]
                 or not old
                 or not _positive_execution_values(old) or not _positive_execution_values(new)
-                or any(old[k] != new[k] for k in RAW - set(EXECUTION_VALUES) - {"settlement_day"})):
+                or any(old[k] != new[k] for k in RAW - set(PRECISION_VALUE_FIELDS) - {"settlement_day"})):
             continue
         existing[key] = old
         selected.append((new, old, status))

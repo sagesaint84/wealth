@@ -67,8 +67,9 @@
         ' data-color-group="' + colorGroup + '" data-color-key="' + esc(item.colorKey) +
         '" data-color-label="' + esc(item.name) + '" aria-label="' + esc(item.name + ' 색상 변경') +
         '" aria-haspopup="dialog" style="--chosen-color:' + item.color + '"></button>' +
-        '<button type="button" class="button text compact" data-donut-select aria-pressed="false">' +
-        esc(item.name + (item.code ? ' · ' + item.code : '')) +
+        '<button type="button" class="button text compact" data-donut-select aria-pressed="false" title="' +
+        esc(item.name + (item.code ? ' · ' + item.code : '')) + '">' +
+        esc(item.name) +
         '</button><strong>' + item.percent.toFixed(1) + '%</strong><small>' + esc(item.amount) + '</small></div>'
       ).join('') + '</div>';
     root.append(group);
