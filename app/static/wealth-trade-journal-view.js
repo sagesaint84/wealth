@@ -151,7 +151,7 @@
     if (match && Object.hasOwn(reviewFields,match[1])) return reviewFields[match[1]] + ' (' + (match[2] === 'list' ? '목록' : '상세') + ' 누락)';
     return Object.hasOwn(reviewFields,code) ? reviewFields[code] : '추가 확인 필요';
   }
-  function reviewDialog(title, {load,retry,preview}) {
+  function reviewDialog(title, {load,retry,saveValues,preview}) {
     const shell = window.WealthDialogShell;
     const dialog = shell.ensure({id:'journalReview',labelledBy:'journalReviewTitle'});
     dialog.classList.add('journal-editor');
@@ -160,12 +160,23 @@
       '<p role="status" class="wealth-help"></p><div class="journal-remove-list"></div>' +
       '<p class="wealth-help">원본 주문·체결 정보는 토스증권에서 확인하세요. 계좌 정보는 기존 계좌 수정 화면에서 변경할 수 있습니다.</p>' +
       '<div class="trade-date-bar"><button type="button" data-review-accounts class="button text compact">증권계좌 관리</button><button type="button" data-review-exclusions class="button text compact">제외 거래 관리</button></div>' +
+      '<div class="trade-date-bar" data-value-tools hidden><button type="button" class="button wealth-ui-button" data-ui="button">선택 상세값 저장 (0)</button></div>' +
       '<div class="trade-date-bar"><button type="button" class="button secondary wealth-ui-button" data-ui="button">닫기</button>' +
       '<button type="button" class="button secondary wealth-ui-button" data-ui="button">재검증</button>' +
       '<button type="button" class="button wealth-ui-button" data-ui="button">다시 동기화</button></div></form>';
     const status = dialog.querySelector('[role=status]');
     const list = dialog.querySelector('.journal-remove-list');
     const [close,check,sync] = dialog.querySelectorAll('form > .trade-date-bar:last-child button');
+    const valueTools = dialog.querySelector('[data-value-tools]');
+    const saveButton = valueTools.querySelector('button');
+    let valueTickets = new Map();
+    const selected = new Set();
+    function updateValueSelection(active = false) {
+      valueTools.hidden = !valueTickets.size;
+      saveButton.textContent = '선택 상세값 저장 (' + selected.size + ')';
+      saveButton.disabled = active || preview || !selected.size;
+      list.querySelectorAll('[data-review-value]').forEach(el => { el.disabled = active; });
+    }
     const accountLink = dialog.querySelector('[data-review-accounts]');
     const exclusionLink = dialog.querySelector('[data-review-exclusions]');
     accountLink.disabled = exclusionLink.disabled = preview;
@@ -176,10 +187,13 @@
       check.disabled = active || preview;
       sync.disabled = active || preview;
       accountLink.disabled = exclusionLink.disabled = active || preview;
+      list.querySelectorAll('button').forEach(el => { el.disabled = active || preview; });
+      updateValueSelection(active);
     }
     async function refresh() {
       pending(true);
       list.replaceChildren();
+      valueTickets = new Map(); selected.clear(); updateValueSelection(true);
       status.textContent = '주문 조회 및 상세 검증 중…';
       try {
         const result = await load();
@@ -191,6 +205,31 @@
           const item = document.createElement('div');
           item.innerHTML = stock(row) + '<p>' + esc([row.order_day,row.owner,row.account,row.side === 'buy' ? '매수' : row.side === 'sell' ? '매도' : '방향 미확인',row.quantity,money(row.amount,row.currency)].join(' · ')) + '</p>' +
             '<ul>' + row.reasons.map(reason => '<li>' + esc(reviewReason(reason)) + '</li>').join('') + '</ul>';
+          if (row.execution_values) {
+            const table = document.createElement('table');
+            table.className = 'detail-table journal-value-comparison';
+            table.innerHTML = '<thead><tr><th scope="col">목록</th><th scope="col">상세</th><th scope="col">상세−목록</th></tr></thead>' +
+              [['average_price','평균 체결단가'],['amount','체결금액']].map(([field,name]) => {
+                const values = row.execution_values[field];
+                return '<tbody><tr><th colspan="3" scope="rowgroup">' + name + '</th></tr><tr>' +
+                  ['list','detail','difference'].map(key => '<td>' + esc(money(values[key],row.currency)) + '</td>').join('') + '</tr></tbody>';
+              }).join('');
+            item.append(table);
+          }
+          if (row.value_ticket) {
+            const id = String(valueTickets.size);
+            valueTickets.set(id,row.value_ticket);
+            const label = document.createElement('label');
+            label.className = 'journal-check journal-value-choice';
+            const box = document.createElement('input');
+            box.type = 'checkbox'; box.dataset.reviewValue = id;
+            box.onchange = () => {
+              if (box.checked) selected.add(id); else selected.delete(id);
+              updateValueSelection();
+            };
+            label.append(box,document.createTextNode('토스 앱과 상세값이 일치함을 확인했습니다.'));
+            item.append(label);
+          }
           if (row.reasons.includes('ACCOUNT_SCOPE_CHANGED') || row.reasons.includes('OWNER_UNASSIGNED')) {
             const edit = document.createElement('button');
             edit.type = 'button'; edit.className = 'button compact secondary wealth-ui-button';
@@ -205,6 +244,19 @@
         if (dialog.open) status.textContent = error.message;
       } finally { if (dialog.open) pending(false); }
     }
+    saveButton.onclick = async () => {
+      const tickets = [...selected].map(id => valueTickets.get(id));
+      if (preview || !tickets.length || !window.confirm('선택한 ' + tickets.length + '건의 토스 앱 체결금액과 상세값이 일치합니까? 서버가 동일 주문과 상세값을 다시 확인한 후 저장합니다.')) return;
+      pending(true);
+      status.textContent = '선택 거래 재검증 및 저장 중…';
+      try {
+        if (await saveValues(tickets)) shell.close(dialog);
+      } catch (error) {
+        if (dialog.open) status.textContent = error.message + ' 재검증 후 다시 선택하세요.';
+        valueTickets.clear(); selected.clear();
+        list.querySelectorAll('[data-review-value]').forEach(el => { el.checked = false; el.closest('label').hidden = true; });
+      } finally { if (dialog.open) pending(false); }
+    };
     check.onclick = refresh;
     sync.onclick = async () => {
       if (!window.confirm('기존 자동 기록과 동일하게 국내·해외 미수집 주문을 다시 동기화할까요? 원본과 계좌 검증을 통과한 거래만 저장됩니다.')) return;

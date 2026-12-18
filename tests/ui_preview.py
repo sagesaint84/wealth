@@ -296,7 +296,13 @@ class PreviewHandler(BaseHTTPRequestHandler):
                                           market=market, currency="KRW" if market == "kr" else "USD",
                                           owner="아빠", account="성장계좌", account_id="a", side="buy",
                                           quantity="2", amount="120000" if market == "kr" else "120",
-                                          reasons=["ORDER_DETAIL_CHANGED", "filledQuantity"]),
+                                          reasons=["ORDER_DETAIL_CHANGED", "averageFilledPrice", "filledAmount"],
+                                          execution_values={
+                                              "average_price": {"list": "60000" if market == "kr" else "60.000000",
+                                                                "detail": "59999.999998" if market == "kr" else "59.999998", "difference": "-0.000002"},
+                                              "amount": {"list": "120000" if market == "kr" else "120.000000",
+                                                         "detail": "119999.999996" if market == "kr" else "119.999996", "difference": "-0.000004"}},
+                                          value_ticket="SYNTHETIC-NOT-COMMITTABLE"),
                                      *([] if market == "kr" else [
                                          dict(order_day="2026-12-17", name="가상 해외주식", code="DEMO",
                                               market=market, currency="USD", owner="아빠", account="성장계좌",

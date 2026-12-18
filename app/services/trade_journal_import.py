@@ -1,7 +1,7 @@
 """Short-lived order selection and optimistic, all-or-nothing journal import."""
 from collections import Counter
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import hashlib
 import hmac
 import json
@@ -18,7 +18,7 @@ from app.services.financial_json import FinancialStorageError
 from app.services.portfolio import get_default_sector, normalize_broker_account_no
 from app.services.toss_order_history import (
     OrderReadError, brokerage_accounts, detail_differences, order_selection_key, read_orders, valid_execution_fields,
-    _mapped_accounts, _project, _read,
+    _mapped_accounts, _project, _read, _selection_fields,
 )
 
 # Only issue a commit ticket for an explicit set of individually verified
@@ -29,6 +29,7 @@ CONFIRM_REQUEST_BYTES = 2 * IMPORT_REQUEST_BYTES
 # account check and a durable read-back before advancing the revision.
 DETAIL_BATCH = 50
 RAW = store.TRADE - {"plan_id"}
+EXECUTION_VALUES = ("average_price", "amount")
 IMMUTABLE = (*store.PRIVATE, "owner", "account_id", "market", "code", "currency", "side", "order_day", "order_time")
 
 
@@ -370,14 +371,45 @@ def _inspector(user, result, sources, secret, keys):
     return inspect
 
 
-async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None):
+def _positive_execution_values(row):
+    try:
+        for field in EXECUTION_VALUES:
+            store.number(row[field])
+    except store.JournalError:
+        return False
+    return all(row[field] is not None and Decimal(row[field]) > 0 for field in EXECUTION_VALUES)
+
+
+def _value_only_difference(listed, current):
+    # Compare every normalized field, including full timestamps, except the
+    # two monetary fields explicitly reviewed. No tolerance or rounding guess.
+    if listed is None or listed[:4] != current[:4]:
+        return False
+    return ({k: v for k, v in listed[-1].items() if k not in EXECUTION_VALUES}
+            == {k: v for k, v in current[-1].items() if k not in EXECUTION_VALUES})
+
+
+def _execution_value_comparison(row, latest):
+    with localcontext() as ctx:
+        ctx.prec = 80
+        return {key: {"list": row[key], "detail": latest[key],
+                      "difference": format(Decimal(latest[key]) - Decimal(row[key]), "f")
+                      if latest[key] is not None and row[key] is not None
+                      and len(latest[key]) <= 40 and len(row[key]) <= 40 else None}
+                for key in EXECUTION_VALUES}
+
+
+async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None, value_reviews=None,
+                          approved_values=None, stored_values=None):
     # Full history coverage and a selected order matching detail are separate facts.
     # No network operations under file locks. Stop immediately on provider errors.
     by_key = {r["selection_key"]: r for r in result["rows"]}
     details = []
     for key, (new, _, status) in zip(keys, selected):
         _, _, seq, order, _ = sources[key]
-        if status in ("excluded", "review"):
+        stored = (stored_values or {}).get(key)
+        approved = (approved_values or {}).get(key)
+        if status in ("excluded", "review") and stored is None:
             details.append(False)
             continue
         try:
@@ -400,13 +432,40 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
             if not valid_execution_fields(detail, latest):
                 raise OrderReadError("ORDER_FORMAT_INVALID")
             latest["account_alias"] = by_key[key]["account_alias"]
-            if order_selection_key(secret, nonce, latest["account_alias"], detail, latest) != key:
-                _detail_changed(confirm, detail_differences(comparisons.get(key), detail, latest))
-            # Only the detail may fill an absent list date. Never replace a known
-            # list or stored date with a conflicting date or an absent detail.
+            # Only the detail may fill an absent list date. Never replace a
+            # known list or stored date with an absent or conflicting detail.
             day = latest["settlement_day"]
             if new["settlement_day"] is not None and day != new["settlement_day"]:
                 _detail_changed(confirm, "settlementDate_detail_absent" if day is None else "settlementDate")
+            detail_key = order_selection_key(secret, nonce, latest["account_alias"], detail, latest)
+            if detail_key != key:
+                listed = comparisons.get(key)
+                fields = detail_differences(listed, detail, latest)
+                proof = digest(detail_key, day)
+                # For new fully filled orders, a signed individual review may
+                # choose the actual detail values. Existing records are never
+                # edited through this path.
+                safe = (_value_only_difference(listed, _selection_fields(detail, latest))
+                        and latest["status_label"] == "전량 체결"
+                        and _positive_execution_values(by_key[key])
+                        and _positive_execution_values(latest))
+                if value_reviews is not None and any(
+                        x.startswith(("averageFilledPrice", "filledAmount")) for x in fields.split(",")):
+                    value_reviews[key] = {"values": _execution_value_comparison(by_key[key], latest),
+                                          "proof": proof if safe and status == "new" else None}
+                if approved and safe and status == "new" and approved == proof:
+                    by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
+                elif stored and safe and all(Decimal(latest[field]) == Decimal(stored[field])
+                                             for field in EXECUTION_VALUES):
+                    # The detail corroborates an already recorded value.
+                    # Preserve the exact stored representation, without a write.
+                    by_key[key].update({field: stored[field] for field in EXECUTION_VALUES})
+                else:
+                    _detail_changed(confirm, fields)
+            elif approved or stored:
+                # The very discrepancy reviewed by the user/stored data must
+                # still exist. A new response requires a fresh review.
+                _detail_changed(confirm, "projection_mismatch")
             by_key[key]["settlement_day"] = day
         except OrderReadError as exc:
             if review_reasons is None or exc.code != "ORDER_FORMAT_INVALID":
@@ -494,14 +553,35 @@ def collection_window(doc, context, market, start, state):
     return start, floor, anchor, partial_sources
 
 
-async def review_orders(runtime, user, user_id, start, end, market, authorize):
+async def _recheck_stored_execution_values(client, user, result, sources, context, doc, query,
+                                           secret, nonce, comparisons):
+    reasons = {}
+    entries = list(candidates(result, sources, context, doc, review_reasons=reasons))
+    existing = {}
+    selected = []
+    for row, new, old, status in entries:
+        key = row["selection_key"]
+        if (status != "review" or reasons.get(key) != ["STORED_EXECUTION_CHANGED"]
+                or not old or old["status_label"] != "전량 체결"
+                or not _positive_execution_values(old) or not _positive_execution_values(new)
+                or any(old[k] != new[k] for k in RAW - set(EXECUTION_VALUES) - {"settlement_day"})):
+            continue
+        existing[key] = old
+        selected.append((new, old, status))
+    if existing:
+        await _verify_details(client, user, result, sources, query, secret, nonce, list(existing),
+                              selected, comparisons, False, allow_review=True, stored_values=existing)
+
+
+async def review_orders(runtime, user, user_id, start, end, market, authorize, *, request=None):
     """Re-evaluate current outstanding orders without writing or advancing progress."""
     authorize()
     context = store.scope(runtime, user)
     doc = store.read(user, user_id)
     client = runtime.TossOpenAPI(username=user)
     store.check(client.configured, "OPENAPI_REQUIRED", 409)
-    secret, nonce, sources = secrets.token_bytes(32), uuid4().hex, {}
+    secret = selection_secret(runtime, request) if request is not None else secrets.token_bytes(32)
+    nonce, sources = uuid4().hex, {}
     aliases, provider_scope = await verified_sync_accounts(client, user, context, secret)
     state = doc.get("sync_progress", {}).get(market)
     if state:
@@ -519,6 +599,9 @@ async def review_orders(runtime, user, user_id, start, end, market, authorize):
     _require_full_response(result)
     store.check(set(result["accounts"]) == set(aliases.values()), "ACCOUNT_SCOPE_CHANGED", 409)
     check_accounts(user, result, sources, context, secret)
+    await _recheck_stored_execution_values(client, user, result, sources, context, doc, query,
+                                           secret, nonce, comparisons)
+    value_reviews = {}
     reasons = {}
     entries = list(candidates(result, sources, context, doc, review_reasons=reasons))
     source_counts = Counter(new["source"] for _, new, _, _ in entries)
@@ -531,7 +614,8 @@ async def review_orders(runtime, user, user_id, start, end, market, authorize):
     if possible:
         keys, selected = zip(*possible)
         matches = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected,
-                                        comparisons, False, allow_review=True, review_reasons=reasons)
+                                        comparisons, False, allow_review=True, review_reasons=reasons,
+                                        value_reviews=value_reviews)
         for key, matched in zip(keys, matches):
             if matched:
                 reasons[key] = ["READY_TO_SYNC"]
@@ -555,8 +639,86 @@ async def review_orders(runtime, user, user_id, start, end, market, authorize):
         items.append({**{k: new[k] for k in ("order_day", "market", "currency", "name", "code",
                                              "quantity", "amount", "side", "owner", "account_id")},
                       "account": current[1][new["account_id"]]["label"], "reasons": reasons[key]})
+        review = value_reviews.get(key)
+        if review:
+            items[-1]["execution_values"] = review["values"]
+            if request is not None and review["proof"]:
+                binding = [query, nonce, digest(sorted(result["accounts"])), doc["revision"],
+                           store.sync_scope(context), provider_scope]
+                items[-1]["value_ticket"] = sign(runtime, request, "value-review",
+                                                  [binding, key, review["proof"]])
     return {"items": items, "hidden": hidden, "from_date": start.isoformat(), "to_date": end.isoformat(),
             "missing_partial": len(partial_sources.keys() - source_counts.keys()), "persisted": False}
+
+
+async def confirm_execution_values(runtime, request, payload):
+    """Confirm only selected signed details, never accepting browser financial values."""
+    store.check(set(payload) == {"tickets"} and isinstance(payload["tickets"], list) and payload["tickets"])
+    from app.services.update_permissions import active_account
+
+    user, user_id = runtime.get_current_username(request), request.state.user_id
+
+    def authorize():
+        active = runtime._get_authenticated_user(request)
+        store.check(active_account(active) and active.get("id") == user_id and active.get("username") == user,
+                    "DENIED", 403)
+
+    authorize()
+    tickets = payload["tickets"]
+    store.check(all(isinstance(t, str) for t in tickets) and len(set(tickets)) == len(tickets))
+    decoded = [verify(runtime, request, "value-review", ticket) for ticket in tickets]
+    binding = decoded[0][0]
+    store.check(all(entry[0] == binding for entry in decoded), "SOURCE_CHANGED", 409)
+    query, nonce, accounts_digest, revision, fingerprint, provider_scope = binding
+    approved = {key: proof for _, key, proof in decoded}
+    store.check(len(approved) == len(tickets) and
+                all(re.fullmatch("[a-f0-9]{64}", key) for key in approved))
+    doc = store.read(user, user_id)
+    store.check(doc["revision"] == revision, "CONFLICT", 409)
+    context = store.scope(runtime, user)
+    store.check(store.sync_scope(context) == fingerprint, "ACCOUNT_SCOPE_CHANGED", 409)
+    client = runtime.TossOpenAPI(username=user)
+    store.check(client.configured, "OPENAPI_REQUIRED", 409)
+    # Review and confirmation use a session-bound secret, with a signed nonce.
+    secret, sources = selection_secret(runtime, request), {}
+    aliases, provider_key = await verified_sync_accounts(client, user, context, secret)
+    store.check(provider_key == provider_scope and digest(sorted(aliases.values())) == accounts_digest,
+                "ACCOUNT_SCOPE_CHANGED", 409)
+    comparisons = dict.fromkeys(approved)
+    result = await read_orders(client, date.fromisoformat(query["from_date"]),
+                               date.fromisoformat(query["to_date"]), query["market"],
+                               secret=secret, nonce=nonce, sources=sources, comparisons=comparisons)
+    _require_full_response(result)
+    store.check(set(result["accounts"]) == set(aliases.values()), "ACCOUNT_SCOPE_CHANGED", 409)
+    check_accounts(user, result, sources, context, secret)
+    entries = list(candidates(result, sources, context, doc))
+    store.check(all(len({new[field] for _, new, _, _ in entries}) == len(entries)
+                    for field in ("source", "sequence_key")), "IDENTITY_HOLD", 409)
+    inspect = _inspector(user, result, sources, secret, list(approved))
+    selected = inspect(doc, context)
+    store.check(all(status == "new" for _, _, status in selected), "SOURCE_CHANGED", 409)
+    details = await _verify_details(client, user, result, sources, query, secret, nonce,
+                                    list(approved), selected, comparisons, True, approved_values=approved)
+    fresh_aliases, fresh_provider_key = await verified_sync_accounts(client, user, context, secret)
+    store.check(fresh_aliases == aliases and fresh_provider_key == provider_scope, "ACCOUNT_SCOPE_CHANGED", 409)
+    authorize()
+    store.check(not await request.is_disconnected(), "DENIED", 403)
+    fresh_context = store.scope(runtime, user)
+    store.check(store.sync_scope(fresh_context) == fingerprint and fresh_context[:2] == context[:2],
+                "ACCOUNT_SCOPE_CHANGED", 409)
+    selected = inspect(doc, fresh_context)
+    store.check(all(status == "new" for _, _, status in selected) and verified_batch(selected, details),
+                "IDENTITY_HOLD", 409)
+    expected = digest(selected)
+
+    def apply(current, scope, stamp):
+        authorize()
+        for ticket in tickets:
+            verify(runtime, request, "value-review", ticket)
+        store.check(store.sync_scope(scope) == fingerprint, "ACCOUNT_SCOPE_CHANGED", 409)
+        return _commit_batch(current, scope, stamp, user_id, client, inspect, expected, details)
+
+    return store.mutate(runtime, request, revision, apply)
 
 
 async def collect_orders(runtime, user, user_id, start, end, market, authorize, counts, *, disconnected=None, resume=False):
@@ -592,13 +754,17 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
     store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
     open_days = set()
     query = {"from_date": start.isoformat(), "to_date": end.isoformat(), "market": market}
+    comparisons = {}
     result = await read_orders(client, start, end, market, secret=secret, nonce=nonce, sources=sources,
-                               open_days=open_days)
+                               open_days=open_days, comparisons=comparisons, capture_comparisons=True)
     authorize()
     counts["review"] = len(result["rows"])
     _require_full_response(result)
     store.check(set(result["accounts"]) == set(initial_aliases.values()), "ACCOUNT_SCOPE_CHANGED", 409)
     check_accounts(user, result, sources, context, secret)
+    await _recheck_stored_execution_values(client, user, result, sources, context, doc, query,
+                                        secret, nonce, comparisons)
+    authorize()
     keys = []
     sources_seen, sequences_seen = set(), set()
     for row, new, _, status in candidates(result, sources, context, doc):

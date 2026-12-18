@@ -170,3 +170,15 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 #tradeReviewLinks:empty { display:none; }
 #journalReview .journal-remove-list ul { margin-block:var(--ui-gap-xs); padding-inline-start:1.2em; }
 #journalReview .journal-remove-list p { margin-block:var(--ui-gap-xs); }
+
+#journalReview [data-value-tools][hidden] { display:none; }
+#journalReview.dialog { padding:0 !important; overscroll-behavior-y:contain; }
+#journalReview.dialog form { padding:var(--ui-gap-md); }
+#journalReview .journal-remove-list { min-width:0; }
+#journalReview .journal-value-comparison { width:100%; min-width:0; max-width:100%; table-layout:fixed; font-size:var(--ui-text-compact); }
+#journalReview .journal-value-comparison th { position:static; }
+html:has(#journalReview:modal) { overflow:hidden; }
+#journalReview .journal-value-comparison :is(th,td) { padding:var(--ui-gap-xs); overflow-wrap:anywhere; white-space:normal; }
+#journalReview .journal-value-choice { display:flex; align-items:center; gap:var(--ui-gap-xs); margin-block:var(--ui-gap-sm); font-size:var(--ui-text-body); }
+#journalReview .journal-value-choice[hidden] { display:none; }
+#journalReview .journal-value-choice input { width:1rem; flex:none; }
