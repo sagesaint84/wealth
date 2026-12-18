@@ -228,5 +228,16 @@ html:has(#journalReview:modal) { overflow:hidden; }
   color:inherit; font-size:inherit; font-weight:var(--ui-weight-semibold);
 }
 @media (min-width:1051px) {
-  #tradeDonuts .wealth-bucket-legend-row.has-color-control { column-gap:12px; font-size:13px; }
+  #tradeDonuts .wealth-bucket-legend-row.has-color-control {
+    grid-template-columns:20px minmax(0,1fr) 7ch 18ch;
+    column-gap:12px; font-size:13px;
+    font-variant-numeric:tabular-nums;
+  }
+  #tradeDonuts .wealth-bucket-legend-row.has-color-control > strong {
+    text-align:right; white-space:nowrap;
+  }
+  #tradeDonuts .wealth-bucket-legend-row.has-color-control > small {
+    width:100%; text-align:right; justify-self:stretch;
+    white-space:normal; overflow-wrap:anywhere;
+  }
 }
