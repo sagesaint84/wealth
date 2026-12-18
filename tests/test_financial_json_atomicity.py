@@ -670,8 +670,8 @@ def journal_value_case(journal_case, monkeypatch):
     c.request.is_disconnected = disconnected
     c.client.orders = c.client.orders[:3]
     details = {o["orderId"]: deepcopy(o) for o in c.client.orders}
-    details["order-0"]["execution"].update(averageFilledPrice="99.999999", filledAmount="99.999999")
-    details["order-1"]["execution"].update(averageFilledPrice="100.01", filledAmount="100.01")
+    details["order-0"]["execution"].update(averageFilledPrice="98.999999", filledAmount="98.999999")
+    details["order-1"]["execution"].update(averageFilledPrice="102.01", filledAmount="102.01")
     original = c.client._get
     async def get(path, **kwargs):
         result = await original(path, **kwargs)
@@ -697,12 +697,12 @@ def test_journal_value_confirmation_preserves_unselected_and_resync(journal_valu
     assert c.read()["revision"] == revision and not review["persisted"]
     first, second = review["items"]
     assert first["execution_values"]["amount"] == {
-        "list": "100", "detail": "99.999999", "difference": "-0.000001"}
+        "list": "100", "detail": "98.999999", "difference": "-1.000001"}
     assert "order-0" not in json.dumps(first) and "0000000007" not in json.dumps(first)
     saved = c.confirm([first["value_ticket"]])
     assert saved["persisted"] and len(saved["ids"]) == 1
     row = next(r for r in c.read()["trades"] if r["id"] == saved["ids"][0])
-    assert row["amount"] == row["average_price"] == "99.999999"
+    assert row["amount"] == row["average_price"] == "98.999999"
     assert len(c.read()["trades"]) == 2
     with pytest.raises(c.store.JournalError, match="CONFLICT"):
         c.confirm([second["value_ticket"]])
@@ -789,7 +789,7 @@ def test_journal_partial_fill_value_mismatch_remains_held(journal_value_case):
     c.client.orders[0]["status"] = c.details["order-0"]["status"] = "PARTIAL_FILLED"
     rows = c.review()["items"]
     assert not rows[0].get("value_ticket")
-    assert rows[0]["execution_values"]["amount"]["detail"] == "99.999999"
+    assert rows[0]["execution_values"]["amount"]["detail"] == "98.999999"
     assert not c.read()["trades"]
 
 
@@ -821,6 +821,130 @@ def test_journal_value_confirm_route_rejects_browser_values(journal_value_case):
     result = send({"tickets": tickets})
     assert result.status_code == 200 and json.loads(result.body)["persisted"]
     assert len(c.read()["trades"]) == 2
+
+
+@pytest.mark.parametrize("currency,listed,detail,expected", [
+    ("KRW", "756", "755.7", True),
+    ("KRW", "755.7", "756", True),
+    ("KRW", "755", "755.7", True),
+    ("KRW", "755", "756", False),
+    ("USD", "399.999981", "400.000000", True),
+    ("USD", "599.999993", "600", True),
+    ("USD", "22.123456", "22.123457", True),
+    ("USD", "22.123456", "22.123458", True),
+    ("USD", "399.999981", "400.000012", True),
+    ("USD", "22.12499", "22.12501", False),
+    ("USD", "22.123456", "22.12", True),
+    ("USD", "22.123456", "22.13", False),
+    ("USD", "22.01", "22.02", False),
+    ("USD", "22.900", "23", False),
+    ("USD", "22.000", "22", True),
+])
+def test_journal_precision_equivalence(currency, listed, detail, expected):
+    from app.services.trade_journal_import import _precision_equivalent
+    assert _precision_equivalent(listed, detail, currency) is expected
+
+
+@pytest.mark.parametrize("market,currency,code,list_price,detail_price,list_amount,detail_amount", [
+    ("kr", "KRW", "005930", "756", "755.7", "7557", "7557"),
+    ("us", "USD", "QNDX", "22.123456", "22.123457", "399.999981", "400.000012"),
+])
+def test_journal_auto_precision_saves_exact_detail_and_resyncs(
+        journal_value_case, market, currency, code, list_price, detail_price, list_amount, detail_amount):
+    c = journal_value_case
+    c.client.orders = c.client.orders[:1]
+    listed = c.client.orders[0]
+    listed.update(symbol=code, currency=currency)
+    listed["execution"].update(averageFilledPrice=list_price, filledAmount=list_amount)
+    c.details["order-0"] = dict(listed, execution=dict(listed["execution"],
+                                      averageFilledPrice=detail_price, filledAmount=detail_amount))
+
+    review = asyncio.run(c.imp.review_orders(c.runtime, "journal_fixture", c.uid, c.day, c.day,
+                                              market, lambda: None, request=c.request))
+    assert review["items"][0]["reasons"] == ["READY_TO_SYNC"]
+    assert not review["items"][0].get("value_ticket")
+    assert not c.read()["trades"]
+    def run():
+        counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+        asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, c.day, c.day,
+                                         market, lambda: None, counts))
+        return counts
+    assert run()["new"] == 1
+    row = c.read()["trades"][0]
+    assert row["average_price"] == detail_price and row["amount"] == detail_amount
+    assert run()["saved"] == 1
+    assert c.read()["trades"] == [row]
+    assert c.read()["sync_progress"][market]["through"] == c.day.isoformat()
+    c.remove("trades", row)
+    assert run()["excluded"] == 1 and not c.read()["trades"]
+
+
+@pytest.mark.parametrize("change", ["amount", "price", "quantity", "commission", "tax", "status", "time", "settlement"])
+def test_journal_auto_precision_retains_real_mismatch_and_valid_orders(journal_value_case, change):
+    c = journal_value_case
+    detail = c.details["order-0"]
+    detail["execution"].update(averageFilledPrice="99.999999", filledAmount="99.999999")
+    c.details["order-1"]["execution"].update(averageFilledPrice="100.000001", filledAmount="100.000001")
+    if change == "amount":
+        detail["execution"]["filledAmount"] = "101"
+    elif change == "price":
+        detail["execution"]["averageFilledPrice"] = "101"
+    elif change == "quantity":
+        detail["execution"]["filledQuantity"] = "2"
+    elif change in ("commission", "tax"):
+        detail["execution"][change] = "1"
+    elif change == "status":
+        detail["status"] = "PARTIAL_FILLED"
+    elif change == "time":
+        detail["execution"]["filledAt"] = "2026-12-16T10:00:00+09:00"
+    else:
+        detail["execution"]["settlementDate"] = "2026-12-19"
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    trades = c.read()["trades"]
+    assert len(trades) == 2 and all(r["order_time"] != "09:00:00" for r in trades)
+    assert any(r["amount"] == "100.000001" for r in trades)
+    assert c.read()["sync_progress"]["kr"]["through"] is None
+
+
+def test_journal_auto_precision_preserves_partial_fill_update_contract(journal_value_case):
+    c = journal_value_case
+    c.client.orders = c.client.orders[:1]
+    listed = c.client.orders[0]
+    listed["status"] = "PARTIAL_FILLED"
+    c.details["order-0"] = dict(listed, execution=dict(listed["execution"]))
+    assert c.run()["new"] == 1
+    row = c.read()["trades"][0]
+    c.store.edit(c.runtime, c.request, "trades", row["id"], dict(
+        journal_revision=c.read()["revision"], revision=row["revision"], memo="preserve",
+        method="recurring", plan_id=None))
+    listed["status"] = "FILLED"
+    listed["execution"].update(filledQuantity="2", filledAmount="200")
+    c.details["order-0"] = dict(listed, execution=dict(listed["execution"], filledAmount="199.999999"))
+    assert c.run()["update"] == 1
+    updated = c.read()["trades"][0]
+    assert updated["id"] == row["id"] and updated["quantity"] == "2"
+    assert updated["amount"] == "199.999999" and updated["memo"] == "preserve" and updated["method"] == "recurring"
+    assert c.run()["saved"] == 1 and c.read()["trades"] == [updated]
+
+
+def test_journal_auto_precision_partial_fill_resync(journal_value_case):
+    c = journal_value_case
+    c.client.orders = c.client.orders[:1]
+    listed = c.client.orders[0]
+    listed["status"] = "PARTIAL_FILLED"
+    c.details["order-0"] = dict(listed, execution=dict(listed["execution"], filledAmount="99.999999"))
+    assert c.run()["new"] == 1
+    saved = c.read()["trades"][0]
+    assert saved["status_label"] == "일부 체결" and saved["amount"] == "99.999999"
+    assert c.run()["saved"] == 1 and c.read()["trades"] == [saved]
+    listed["execution"].update(filledQuantity="2", filledAmount="200")
+    c.details["order-0"] = dict(listed, execution=dict(listed["execution"], filledAmount="199.999999"))
+    assert c.run()["update"] == 1
+    updated = c.read()["trades"][0]
+    assert updated["id"] == saved["id"] and updated["amount"] == "199.999999"
+    assert updated["quantity"] == "2" and updated["status_label"] == "일부 체결"
+    assert c.run()["saved"] == 1 and c.read()["trades"] == [updated]
 
 
 def test_journal_manual_retry_and_reservation_are_independent(tmp_path):

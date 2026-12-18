@@ -299,9 +299,11 @@ class PreviewHandler(BaseHTTPRequestHandler):
                                           reasons=["ORDER_DETAIL_CHANGED", "averageFilledPrice", "filledAmount"],
                                           execution_values={
                                               "average_price": {"list": "60000" if market == "kr" else "60.000000",
-                                                                "detail": "59999.999998" if market == "kr" else "59.999998", "difference": "-0.000002"},
+                                                                "detail": "59998.999998" if market == "kr" else "59.989998",
+                                                                "difference": "-1.000002" if market == "kr" else "-0.010002"},
                                               "amount": {"list": "120000" if market == "kr" else "120.000000",
-                                                         "detail": "119999.999996" if market == "kr" else "119.999996", "difference": "-0.000004"}},
+                                                         "detail": "119997.999996" if market == "kr" else "119.979996",
+                                                         "difference": "-2.000004" if market == "kr" else "-0.020004"}},
                                           value_ticket="SYNTHETIC-NOT-COMMITTABLE"),
                                      *([] if market == "kr" else [
                                          dict(order_day="2026-12-17", name="가상 해외주식", code="DEMO",

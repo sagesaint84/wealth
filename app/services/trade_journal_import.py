@@ -1,7 +1,7 @@
 """Short-lived order selection and optimistic, all-or-nothing journal import."""
 from collections import Counter
 from datetime import date
-from decimal import Decimal, localcontext
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, localcontext
 import hashlib
 import hmac
 import json
@@ -389,6 +389,35 @@ def _value_only_difference(listed, current):
             == {k: v for k, v in current[-1].items() if k not in EXECUTION_VALUES})
 
 
+def _precision_equivalent(first, second, currency):
+    """Recognize bounded decimal representation differences, not price corrections."""
+    with localcontext() as ctx:
+        ctx.prec = 80
+        a, b = Decimal(first), Decimal(second)
+        if a == b:
+            return True
+        # Conservative application guard. Never accept a difference of a
+        # whole won or cent, even if one endpoint omits fractional digits.
+        minor = {"KRW": Decimal("1"), "USD": Decimal("0.01")}.get(currency)
+        difference = abs(a - b)
+        if minor is None or difference >= minor:
+            return False
+        # Aggregated fractional fills can differ by several last digits;
+        # regard them as equivalent only when both round to the same
+        # native-currency minor unit, or a coarser displayed value is an
+        # exact rounding/truncation of the finer representation.
+        if a.quantize(minor, rounding=ROUND_HALF_UP) == b.quantize(minor, rounding=ROUND_HALF_UP):
+            return True
+        a_places = len(first.partition(".")[2].rstrip("0"))
+        b_places = len(second.partition(".")[2].rstrip("0"))
+        if a_places == b_places:
+            return False
+        unit = Decimal(1).scaleb(-min(a_places, b_places))
+        coarse, fine = (a, b) if a_places < b_places else (b, a)
+        return coarse in (fine.quantize(unit, rounding=ROUND_HALF_UP),
+                          fine.quantize(unit, rounding=ROUND_DOWN))
+
+
 def _execution_value_comparison(row, latest):
     with localcontext() as ctx:
         ctx.prec = 80
@@ -400,12 +429,12 @@ def _execution_value_comparison(row, latest):
 
 
 async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None, value_reviews=None,
-                          approved_values=None, stored_values=None):
+                          approved_values=None, stored_values=None, auto_precision=False):
     # Full history coverage and a selected order matching detail are separate facts.
     # No network operations under file locks. Stop immediately on provider errors.
     by_key = {r["selection_key"]: r for r in result["rows"]}
     details = []
-    for key, (new, _, status) in zip(keys, selected):
+    for key, (new, old, status) in zip(keys, selected):
         _, _, seq, order, _ = sources[key]
         stored = (stored_values or {}).get(key)
         approved = (approved_values or {}).get(key)
@@ -442,20 +471,32 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                 listed = comparisons.get(key)
                 fields = detail_differences(listed, detail, latest)
                 proof = digest(detail_key, day)
-                # For new fully filled orders, a signed individual review may
-                # choose the actual detail values. Existing records are never
-                # edited through this path.
-                safe = (_value_only_difference(listed, _selection_fields(detail, latest))
-                        and latest["status_label"] == "전량 체결"
-                        and _positive_execution_values(by_key[key])
-                        and _positive_execution_values(latest))
+                # Explicit human review is limited to newly imported, fully
+                # filled orders. Automatic precision checks below preserve
+                # the existing new/update classification.
+                value_only = (_value_only_difference(listed, _selection_fields(detail, latest))
+                              and _positive_execution_values(by_key[key])
+                              and _positive_execution_values(latest))
+                safe = value_only and latest["status_label"] == "전량 체결"
+                # The user confirmed the observed differences were normal
+                # decimal precision. Accept only a demonstrable bounded
+                # rounding/truncation relationship in BOTH financial fields.
+                # Save the detail's exact strings; never store rounded results.
+                canonical = dict(new, **{field: latest[field] for field in EXECUTION_VALUES},
+                                 settlement_day=day)
+                precision_ok = (auto_precision and value_only and status in ("new", "update")
+                                and classify(old, canonical) == status
+                                and all(_precision_equivalent(by_key[key][field], latest[field], latest["currency"])
+                                        for field in EXECUTION_VALUES))
                 if value_reviews is not None and any(
                         x.startswith(("averageFilledPrice", "filledAmount")) for x in fields.split(",")):
                     value_reviews[key] = {"values": _execution_value_comparison(by_key[key], latest),
-                                          "proof": proof if safe and status == "new" else None}
-                if approved and safe and status == "new" and approved == proof:
+                                          "proof": proof if safe and status == "new" and not precision_ok else None}
+                if precision_ok:
                     by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
-                elif stored and safe and all(Decimal(latest[field]) == Decimal(stored[field])
+                elif approved and safe and status == "new" and approved == proof:
+                    by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
+                elif stored and value_only and all(Decimal(latest[field]) == Decimal(stored[field])
                                              for field in EXECUTION_VALUES):
                     # The detail corroborates an already recorded value.
                     # Preserve the exact stored representation, without a write.
@@ -562,7 +603,7 @@ async def _recheck_stored_execution_values(client, user, result, sources, contex
     for row, new, old, status in entries:
         key = row["selection_key"]
         if (status != "review" or reasons.get(key) != ["STORED_EXECUTION_CHANGED"]
-                or not old or old["status_label"] != "전량 체결"
+                or not old
                 or not _positive_execution_values(old) or not _positive_execution_values(new)
                 or any(old[k] != new[k] for k in RAW - set(EXECUTION_VALUES) - {"settlement_day"})):
             continue
@@ -615,7 +656,7 @@ async def review_orders(runtime, user, user_id, start, end, market, authorize, *
         keys, selected = zip(*possible)
         matches = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected,
                                         comparisons, False, allow_review=True, review_reasons=reasons,
-                                        value_reviews=value_reviews)
+                                        value_reviews=value_reviews, auto_precision=True)
         for key, matched in zip(keys, matches):
             if matched:
                 reasons[key] = ["READY_TO_SYNC"]
@@ -801,7 +842,7 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
             store.check(doc["revision"] == revision, "CONFLICT", 409)
         revision = await _collect_batch(runtime, user, user_id, client, result, sources, query,
                                         secret, nonce, keys[offset:offset + size], doc,
-                                        context, authorize, counts, disconnected)
+                                        context, authorize, counts, disconnected, comparisons)
         offset += size
 
     store.check(not missing_partial, "ORDER_PAGE_INCOMPLETE", 409)
@@ -839,14 +880,14 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
 
 
 async def _collect_batch(runtime, user, user_id, client, result, sources, query, secret, nonce,
-                         keys, doc, context, authorize, counts, disconnected):
+                         keys, doc, context, authorize, counts, disconnected, comparisons):
     inspect = _inspector(user, result, sources, secret, keys)
     selected = inspect(doc, context)
     store.check(all(status in ("new", "update") for _, _, status in selected), "SOURCE_CHANGED", 409)
     fingerprint = store.sync_scope(context)
     bindings = [tuple(row[k] for k in IMMUTABLE) for row, _, _ in selected]
-    details = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, {}, True,
-                                    allow_review=True)
+    details = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, True,
+                                    allow_review=True, auto_precision=True)
     authorize()
     # A matching subset may be committed. A mismatch keeps the completion
     # watermark unchanged, and the unmatched order is never written.
