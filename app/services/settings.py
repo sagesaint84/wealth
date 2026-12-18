@@ -13,7 +13,7 @@ _LOCKS: dict[str, threading.Lock] = {}; _LOCKS_GUARD = threading.Lock()
 class SettingsError(RuntimeError): pass
 class SettingsValidationError(SettingsError): pass
 
-JOURNAL_DEFAULTS = {"enabled": False, "us": "10:00"}
+JOURNAL_DEFAULTS = {"enabled": True, "us": "10:00"}
 
 
 def account_pre_sync_time(close):
@@ -32,8 +32,9 @@ def journal_schedule(automation, user_id):
     if not config or not isinstance(user_id, str) or not user_id or config.get("subject") != journal_identity(user_id):
         config = JOURNAL_DEFAULTS
     # The domestic slot is read-only, including for older candidates with a stored kr time.
+    pre_sync = account_pre_sync_time(automation.get("daily_close") or {})
     return dict(enabled=config["enabled"], us=config["us"],
-                kr=account_pre_sync_time(automation.get("daily_close") or {}))
+                kr=pre_sync or "20:50", pre_sync=pre_sync is not None)
 
 
 def journal_schedule_lock(username):

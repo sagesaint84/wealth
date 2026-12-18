@@ -134,6 +134,8 @@
     decorate(button,group,key,label);return button;
   }
   function bindControls() {
+    document.querySelectorAll('[data-journal-color]').forEach(node =>
+      decorate(node,node.dataset.colorGroup,node.dataset.colorKey,node.dataset.colorLabel));
     document.querySelectorAll('[data-bucket-color]').forEach(node=>{
       const expanded=active?.group===node.dataset.colorGroup&&active?.key===node.dataset.colorKey;
       node.setAttribute('aria-expanded',String(expanded));

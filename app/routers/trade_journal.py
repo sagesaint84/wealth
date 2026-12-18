@@ -135,7 +135,7 @@ def create_journal_router(runtime):
                     settings.save_journal_schedule(username, uid, payload)
                 else:
                     from app.services.automation.dispatcher import sync_journal_now
-                    store.check(not payload and journal.schedule(username, uid)["enabled"], "DENIED", 403)
+                    store.check(not payload, "DENIED", 403)
                     def account_scope():
                         owners, accounts, data = store.scope(runtime, username)
                         bindings = [(a.get("id"), a.get("owner"), store.binding(a))

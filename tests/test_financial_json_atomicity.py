@@ -623,3 +623,71 @@ def test_journal_account_scope_roundtrip(journal_case):
     c.portfolio_write([c.account, dict(c.account, id="duplicate")])
     with pytest.raises(c.store.JournalError, match="ACCOUNT_SCOPE_CHANGED"):
         c.run()
+
+
+def test_journal_review_order_does_not_block_verified_orders(journal_case):
+    c = journal_case
+    c.client.orders[1]["orderedAt"] = c.client.orders[0]["orderedAt"]
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    assert len(c.read()["trades"]) == 59
+    assert c.read()["sync_progress"]["kr"]["through"] is None
+    c.client.orders[1]["orderedAt"] = "2026-12-16T09:00:01+09:00"
+    assert c.run()["new"] == 2
+    assert len(c.read()["trades"]) == 61
+
+
+def test_journal_detail_mismatch_preserves_other_verified_orders(journal_case, monkeypatch):
+    c = journal_case
+    original = c.client._get
+    async def detail(path, **kwargs):
+        result = await original(path, **kwargs)
+        if path.endswith("/order-0"):
+            result = dict(result, execution=dict(result["execution"], filledAmount="120"))
+        return result
+    monkeypatch.setattr(c.client, "_get", detail)
+    with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
+        c.run()
+    assert len(c.read()["trades"]) == 60
+    assert c.read()["sync_progress"]["kr"]["through"] is None
+    monkeypatch.setattr(c.client, "_get", original)
+    assert c.run()["new"] == 1
+    assert len(c.read()["trades"]) == 61
+
+
+def test_journal_manual_retry_and_reservation_are_independent(tmp_path):
+    from datetime import datetime
+    from app.services import settings
+    from app.services.automation import journal, execution_state as state
+    from uuid import uuid4
+    uid = str(uuid4())
+    user = {"username": "fixture", "id": uid}
+    now = datetime(2026, 12, 18, 20, 50, tzinfo=state.KST)
+    config = settings.journal_schedule(settings.default_settings()["automation"], uid)
+    assert config["enabled"] is True
+    from app.services import toss_openapi
+    from unittest.mock import patch
+    with patch.object(toss_openapi, "TossOpenAPI", return_value=MagicMock(configured=True)):
+        default_jobs = list(journal.jobs(user, config, now))
+        assert len(default_jobs) == 1 and default_jobs[0]["pre_sync_key"]
+        automation = settings.default_settings()["automation"]
+        automation["daily_close"]["enabled"] = False
+        independent = settings.journal_schedule(automation, uid)
+        assert independent["kr"] == "20:50" and independent["pre_sync"] is False
+        jobs = list(journal.jobs(user, independent, now))
+        assert len(jobs) == 1 and jobs[0]["pre_sync_key"] is None
+    manual = list(journal.jobs(user, dict(config, enabled=False), now, immediate=True))
+    assert len(manual) == 2
+    key = manual[0]["execution_key"]
+    desc = dict(manual[0], username=manual[0]["subject"])
+    scheduled = dict(desc, immediate=False)
+    scheduled_key = state.build_execution_key(job="journal_kr", scope="user",
+        username=desc["username"], target_date=now.date().isoformat(), time_str="20:50")
+    path = tmp_path / "state.json"
+    assert state.claim_execution(key, desc, now=now, state_path=path)["claimed"]
+    assert not state.claim_execution(scheduled_key, scheduled, now=now, state_path=path)["claimed"]
+    state.record_execution_failure(key, now=now, error_code="IDENTITY_HOLD", state_path=path)
+    assert state.claim_execution(key, desc, now=now, state_path=path)["claimed"]
+    state.record_execution_success(key, now=now, state_path=path)
+    assert state.claim_execution(key, desc, now=now, state_path=path)["claimed"]
+    assert state.sanitize_error_code("ORDER_DETAIL_CHANGED") == "ORDER_DETAIL_CHANGED"

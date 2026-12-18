@@ -129,7 +129,10 @@ def sanitize_error_code(error: Any) -> str:
 
     if s_upper in {"JOURNAL_PRE_SYNC_REQUIRED", "JOURNAL_WINDOW_CLOSED",
                    "ORDER_RATE_LIMITED", "ACCOUNT_SCOPE_CHANGED", "ORDER_PAGE_INCOMPLETE",
-                   "JOURNAL_REVIEW_REQUIRED", "OPENAPI_REQUIRED", "ORDER_AUTH_CHANGED", "ORDER_ACCESS_DENIED"}:
+                   "JOURNAL_REVIEW_REQUIRED", "OPENAPI_REQUIRED", "ORDER_AUTH_CHANGED", "ORDER_ACCESS_DENIED",
+                   "ORDER_READ_FAILED", "ORDER_FORMAT_INVALID", "ORDER_DETAIL_CHANGED",
+                   "ORDER_SELECTION_CHANGED", "IDENTITY_HOLD", "SOURCE_CHANGED", "CONFLICT",
+                   "DENIED", "WRITE_UNVERIFIED", "STORAGE_UNAVAILABLE", "FINANCIAL_STORAGE_BUSY", "JOURNAL_SETTINGS_BUSY"}:
         return s_upper
     if "NO_GLOBAL_AUTOMATION_OWNER" in s_upper:
         return "NO_GLOBAL_AUTOMATION_OWNER"
@@ -326,6 +329,23 @@ def claim_execution(
         executions = state.setdefault("executions", {})
 
         record = executions.get(key)
+        if job_descriptor.get("job") in ("journal_kr", "journal_us"):
+            # The manual key is separate from the reservation. Serialize live
+            # collection for this user across markets and both entry points.
+            for running in executions.values():
+                if (running.get("job") not in ("journal_kr", "journal_us")
+                        or running.get("username") != job_descriptor.get("username")
+                        or running.get("status") != "RUNNING"):
+                    continue
+                try:
+                    age = (now_kst - datetime.fromisoformat(running["last_attempt_at"])).total_seconds()
+                except (KeyError, TypeError, ValueError):
+                    age = 0
+                if age < stale_seconds:
+                    return {"claimed": False, "reason": "ALREADY_RUNNING", "record": running}
+            if job_descriptor.get("immediate") and record and record.get("status") in ("SUCCESS", "FAILED", "RUNNING"):
+                # Re-click after completion, including within the same minute.
+                record = None
         if record is not None:
             status = record.get("status")
             attempt_count = record.get("attempt_count", 1)

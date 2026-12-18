@@ -347,7 +347,7 @@ def _inspector(user, result, sources, secret, keys):
     return inspect
 
 
-async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm):
+async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False):
     # Full history coverage and a selected order matching detail are separate facts.
     # No network operations under file locks. Stop immediately on provider errors.
     by_key = {r["selection_key"]: r for r in result["rows"]}
@@ -365,25 +365,31 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
         if detail["orderId"] != order:
             _detail_changed(confirm, "orderId_mismatch")
         try:
-            latest = _project(detail, date.fromisoformat(query["from_date"]),
-                              date.fromisoformat(query["to_date"]), query["market"])
-        except (ValueError, TypeError):
-            raise OrderReadError("ORDER_FORMAT_INVALID") from None
-        if latest is None:
-            # _project skips zero fills first, then orders outside the requested market.
-            zero = Decimal(detail["execution"]["filledQuantity"]) == 0
-            _detail_changed(confirm, "filledQuantity_zero" if zero else "market_mismatch")
-        if not valid_execution_fields(detail, latest):
-            raise OrderReadError("ORDER_FORMAT_INVALID")
-        latest["account_alias"] = by_key[key]["account_alias"]
-        if order_selection_key(secret, nonce, latest["account_alias"], detail, latest) != key:
-            _detail_changed(confirm, detail_differences(comparisons.get(key), detail, latest))
-        # Only the detail may fill an absent list date. Never replace a known
-        # list or stored date with a conflicting date or an absent detail.
-        day = latest["settlement_day"]
-        if new["settlement_day"] is not None and day != new["settlement_day"]:
-            _detail_changed(confirm, "settlementDate_detail_absent" if day is None else "settlementDate")
-        by_key[key]["settlement_day"] = day
+            try:
+                latest = _project(detail, date.fromisoformat(query["from_date"]),
+                                  date.fromisoformat(query["to_date"]), query["market"])
+            except (ValueError, TypeError):
+                raise OrderReadError("ORDER_FORMAT_INVALID") from None
+            if latest is None:
+                # _project skips zero fills first, then orders outside the requested market.
+                zero = Decimal(detail["execution"]["filledQuantity"]) == 0
+                _detail_changed(confirm, "filledQuantity_zero" if zero else "market_mismatch")
+            if not valid_execution_fields(detail, latest):
+                raise OrderReadError("ORDER_FORMAT_INVALID")
+            latest["account_alias"] = by_key[key]["account_alias"]
+            if order_selection_key(secret, nonce, latest["account_alias"], detail, latest) != key:
+                _detail_changed(confirm, detail_differences(comparisons.get(key), detail, latest))
+            # Only the detail may fill an absent list date. Never replace a known
+            # list or stored date with a conflicting date or an absent detail.
+            day = latest["settlement_day"]
+            if new["settlement_day"] is not None and day != new["settlement_day"]:
+                _detail_changed(confirm, "settlementDate_detail_absent" if day is None else "settlementDate")
+            by_key[key]["settlement_day"] = day
+        except store.JournalError as exc:
+            if not allow_review or exc.code != "ORDER_DETAIL_CHANGED":
+                raise
+            details.append(False)
+            continue
         details.append(True)
 
     # Recheck the actual source accounts after the detail calls. A stale
@@ -502,9 +508,10 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
             counts["review"] -= 1
         elif status in ("new", "update"):
             keys.append(row["selection_key"])
-    store.check(partial_sources.keys() <= sources_seen, "ORDER_PAGE_INCOMPLETE", 409)
-    store.check(len(keys) == counts["review"] and len(set(keys)) == len(keys),
-                "IDENTITY_HOLD", 409)
+    missing_partial = not partial_sources.keys() <= sources_seen
+    store.check(len(set(keys)) == len(keys), "IDENTITY_HOLD", 409)
+    # Keep review rows out of writes, but allow independently verified orders
+    # from a complete list to be saved. The completion date stays unchanged.
     revision = doc["revision"]
     store.check(store.read(user, user_id)["revision"] == revision, "CONFLICT", 409)
     current = store.scope(runtime, user)
@@ -527,6 +534,9 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
                                         secret, nonce, keys[offset:offset + size], doc,
                                         context, authorize, counts, disconnected)
         offset += size
+
+    store.check(not missing_partial, "ORDER_PAGE_INCOMPLETE", 409)
+    store.check(counts["review"] == 0, "IDENTITY_HOLD", 409)
 
     # Verify the provider account set even when no transaction needed a write.
     fresh = await brokerage_accounts(client)
@@ -566,12 +576,21 @@ async def _collect_batch(runtime, user, user_id, client, result, sources, query,
     store.check(all(status in ("new", "update") for _, _, status in selected), "SOURCE_CHANGED", 409)
     fingerprint = store.sync_scope(context)
     bindings = [tuple(row[k] for k in IMMUTABLE) for row, _, _ in selected]
-    details = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, {}, True)
+    details = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, {}, True,
+                                    allow_review=True)
     authorize()
+    # A matching subset may be committed. A mismatch keeps the completion
+    # watermark unchanged, and the unmatched order is never written.
     selected = inspect(doc, store.scope(runtime, user))
     store.check(all(status in ("new", "update") for _, _, status in selected), "SOURCE_CHANGED", 409)
     store.check(bindings == [tuple(row[k] for k in IMMUTABLE) for row, _, _ in selected],
                 "ACCOUNT_SCOPE_CHANGED", 409)
+    keys = [key for key, ok in zip(keys, details) if ok]
+    if not keys:
+        return doc["revision"]
+    inspect = _inspector(user, result, sources, secret, keys)
+    selected = [entry for entry, ok in zip(selected, details) if ok]
+    details = [True] * len(selected)
     store.check(verified_batch(selected, details), "IDENTITY_HOLD", 409)
     expected = digest(selected)
 

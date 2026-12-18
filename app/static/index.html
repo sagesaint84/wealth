@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
     <meta name="application-version" content="2.2.0" />
-    <meta name="application-assets-revision" content="2.2.0-journal-auto1" />
+    <meta name="application-assets-revision" content="2.2.0-journal-daily1" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -99,8 +99,8 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.1.25-journal-exclusions1" />
-    <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=10.9r6" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.0-journal-daily1" />
+    <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=1.3.0" />
@@ -552,7 +552,7 @@
         <summary id="tradeAutoStatus">자동 기록 설정</summary>
         <p>예약 실행 시, 또는 가족 모두에서 계좌 동기화가 끝나면 최근 7일과 저장된 기준일로 확인되는 미동기화 기간의 토스 주문 중 신규 거래와 추가 체결을 저장합니다. 그 이전 거래는 별도 확인이 필요합니다. 시간은 한국 기준입니다.</p>
         <div class="trade-date-bar">
-          <label><input type="checkbox" id="tradeAutoEnabled"> 자동 기록 사용</label>
+          <label><input type="checkbox" id="tradeAutoEnabled"> 자동 기록 사용 (기본 켜짐)</label>
           <span id="tradeKrTime">국내 · 계좌 사전 동기화 완료 후</span>
           <label>해외 <input id="tradeUsTime" type="time" class="wealth-ui-input" data-ui="input" value="10:00"></label>
           <button type="button" id="tradeAutoSave" class="button compact wealth-ui-button" data-ui="button">설정 저장</button>
@@ -575,6 +575,10 @@
   <section id="tradeBuys" hidden>
     <div class="trade-date-bar"><h3>매수 비중</h3>
       <select id="tradeChartDay" class="wealth-ui-select" data-ui="select" aria-label="매수 비중 거래일"></select>
+      <div class="trade-date-bar" role="group" aria-label="매수 비중 분류">
+        <button type="button" class="button secondary compact" data-trade-chart-group="stock" aria-pressed="true">종목별</button>
+        <button type="button" class="button secondary compact" data-trade-chart-group="sector" aria-pressed="false">섹터별</button>
+      </div>
     </div>
     <div id="tradeDonuts"></div>
   </section>
@@ -3557,9 +3561,9 @@
 
 
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
-    <script src="/static/wealth-color-preferences.js?v=2.1.23-planning-ownership1"></script>
+    <script src="/static/wealth-color-preferences.js?v=2.2.0-journal-daily1"></script>
     <script src="/static/wealth-settings-surface.js?v=2.1.25-notification-secret-card1"></script>
-    <script src="/static/wealth-donut-chart.js?v=2.1.25-journal-exclusions1"></script>
+    <script src="/static/wealth-donut-chart.js?v=2.2.0-journal-daily1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.1.25-filter-pressed1"></script>
     <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
@@ -3691,8 +3695,8 @@
     <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1-lifetime1"></script>
     <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=2.1.25-journal-exclusions1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.1.25-journal-rebind1"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.2.0-journal-daily1"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.2.0-journal-daily1"></script>
     <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
   </body>
 </html>
