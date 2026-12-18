@@ -229,7 +229,7 @@ async def brokerage_accounts(client: TossOpenAPI):
 
 
 async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *,
-                      secret, nonce, sources=None, comparisons=None, open_days=None):
+                      secret, nonce, sources=None, comparisons=None, open_days=None, capture_comparisons=False):
     accounts = await brokerage_accounts(client)
     identities = {}
     mapped = _mapped_accounts(client.username, accounts, identities, secret=secret)
@@ -292,6 +292,8 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                         row["account_alias"] = alias
                         row["selection_key"] = order_selection_key(
                             secret, nonce, alias, order, row, comparisons=comparisons)
+                        if capture_comparisons and comparisons is not None:
+                            comparisons[row["selection_key"]] = _selection_fields(order, {k: v for k, v in row.items() if k != "selection_key"})
                         if sources is not None:
                             sources[row["selection_key"]] = (*identities[seq], seq, key, order["orderedAt"])
                         rows.append(row)

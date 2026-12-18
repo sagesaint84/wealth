@@ -79,15 +79,21 @@ def metadata(data, account_id, row):
     return name[:120], sector[:120]
 
 
-def classify(old, new):
-    if not new["owner"] or not new["side"] or "확인 필요" in new["status_label"]:
+def classify(old, new, reasons=None):
+    def review(reason):
+        if reasons is not None:
+            reasons.append(reason)
         return "review"
+    if not new["owner"]:
+        return review("OWNER_UNASSIGNED")
+    if not new["side"] or "확인 필요" in new["status_label"]:
+        return review("ORDER_STATUS_UNVERIFIED")
     if not old:
         return "new"
     if any(old[k] != new[k] for k in IMMUTABLE):
-        return "review"
+        return review("STORED_IDENTITY_CHANGED")
     if old["settlement_day"] is not None and new["settlement_day"] not in (None, old["settlement_day"]):
-        return "review"
+        return review("SETTLEMENT_CHANGED")
     # Metadata alone must not turn an imported order into another fill.
     if all(old[k] == new[k] for k in RAW - {"settlement_day"}):
         return "saved"
@@ -99,10 +105,10 @@ def classify(old, new):
             and all(new[k] is not None or old[k] is None for k in RAW)
             and (old["amount"] is None or Decimal(new["amount"]) >= Decimal(old["amount"]))):
         return "update"
-    return "review"
+    return review("STORED_EXECUTION_CHANGED")
 
 
-def candidates(result, sources, context, doc, *, wanted=None):
+def candidates(result, sources, context, doc, *, wanted=None, review_reasons=None):
     _, accounts, data = context
     excluded = {r["source"]: r for r in doc.get("excluded_orders", [])}
     excluded_sequences = {r["sequence_key"]: r for r in excluded.values()}
@@ -134,24 +140,34 @@ def candidates(result, sources, context, doc, *, wanted=None):
             new["sector"] = new["sector"] or old["sector"]
             if new["settlement_day"] is None:
                 new["settlement_day"] = old["settlement_day"]
-        status = classify(old, new)
-        if (sequences.get(sequence_key) is not old or not order.strip() or len(order) > 512
-                or order in (".", "..") or not number.isascii() or not number.isdigit()
-                or len(number) <= 4 or new["status_label"] not in
-                ("전량 체결", "일부 체결", "일부 체결 후 취소", "일부 체결 후 거부")):
+        reasons = []
+        status = classify(old, new, reasons)
+        if sequences.get(sequence_key) is not old:
             status = "review"
+            reasons.append("ORDER_ID_COLLISION")
+        if (not order.strip() or len(order) > 512 or order in (".", "..")
+                or not number.isascii() or not number.isdigit() or len(number) <= 4):
+            status = "review"
+            reasons.append("ORDER_ID_UNVERIFIED")
+        if new["status_label"] not in ("전량 체결", "일부 체결", "일부 체결 후 취소", "일부 체결 후 거부"):
+            status = "review"
+            if "ORDER_STATUS_UNVERIFIED" not in reasons:
+                reasons.append("ORDER_STATUS_UNVERIFIED")
         if not store.allowed(new, context) or (old and not store.allowed(old, context)):
             status = "review"
+            reasons.append("ACCOUNT_SCOPE_CHANGED")
         # A corrected order can have a different ID. Never silently merge or
         # insert it on an ambiguous receipt, even when the quantities match.
         receipt = (account_id, new["receipt_key"], new["code"], new["side"])
         if current_receipts[receipt] != 1 or (not old and receipt in receipts):
             status = "review"
+            reasons.append("RECEIPT_COLLISION")
         if status != "review":
             try:
                 validate_source(new)
             except store.JournalError:
                 status = "review"
+                reasons.append("INVALID_EXECUTION_FIELDS")
         # An additional fill changes amounts, never the order identity. A single
         # matching hash or receipt alone can only trigger review, not exclusion.
         blocked = excluded.get(source)
@@ -160,8 +176,13 @@ def candidates(result, sources, context, doc, *, wanted=None):
                      and store.allowed(blocked, context)
                      and all(blocked[k] == new[k] for k in IMMUTABLE))
             status = "excluded" if exact and status == "new" else "review"
+            if status == "review":
+                reasons.append("EXCLUSION_CONFLICT")
         elif not old and receipt in excluded_receipts:
             status = "review"
+            reasons.append("EXCLUSION_CONFLICT")
+        if review_reasons is not None and status == "review":
+            review_reasons[row["selection_key"]] = reasons
         yield row, new, old, status
 
 
@@ -242,7 +263,9 @@ def _detail_changed(confirm, reason):
     # One warning at the first mismatch. Only internal labels may reach this log.
     logging.getLogger(__name__).warning("ORDER_DETAIL_CHANGED stage=%s fields=%s",
                                         "confirm" if confirm else "preview", reason)
-    raise store.JournalError("ORDER_DETAIL_CHANGED", 409)
+    error = store.JournalError("ORDER_DETAIL_CHANGED", 409)
+    error.detail_fields = reason
+    raise error
 
 
 def _initial_method(new, prior, user_id, context):
@@ -347,7 +370,7 @@ def _inspector(user, result, sources, secret, keys):
     return inspect
 
 
-async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False):
+async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None):
     # Full history coverage and a selected order matching detail are separate facts.
     # No network operations under file locks. Stop immediately on provider errors.
     by_key = {r["selection_key"]: r for r in result["rows"]}
@@ -357,14 +380,14 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
         if status in ("excluded", "review"):
             details.append(False)
             continue
-        detail = await _read(client, "/api/v1/orders/" + quote(order, safe=""), account_seq=seq)
-        if not isinstance(detail, dict):
-            _detail_changed(confirm, "detail_not_object")
-        if not isinstance(detail.get("orderId"), str) or not detail["orderId"]:
-            _detail_changed(confirm, "orderId_missing_or_invalid")
-        if detail["orderId"] != order:
-            _detail_changed(confirm, "orderId_mismatch")
         try:
+            detail = await _read(client, "/api/v1/orders/" + quote(order, safe=""), account_seq=seq)
+            if not isinstance(detail, dict):
+                _detail_changed(confirm, "detail_not_object")
+            if not isinstance(detail.get("orderId"), str) or not detail["orderId"]:
+                _detail_changed(confirm, "orderId_missing_or_invalid")
+            if detail["orderId"] != order:
+                _detail_changed(confirm, "orderId_mismatch")
             try:
                 latest = _project(detail, date.fromisoformat(query["from_date"]),
                                   date.fromisoformat(query["to_date"]), query["market"])
@@ -385,9 +408,19 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
             if new["settlement_day"] is not None and day != new["settlement_day"]:
                 _detail_changed(confirm, "settlementDate_detail_absent" if day is None else "settlementDate")
             by_key[key]["settlement_day"] = day
+        except OrderReadError as exc:
+            if review_reasons is None or exc.code != "ORDER_FORMAT_INVALID":
+                raise
+            review_reasons[key] = ["ORDER_FORMAT_INVALID"]
+            details.append(False)
+            continue
         except store.JournalError as exc:
             if not allow_review or exc.code != "ORDER_DETAIL_CHANGED":
                 raise
+            if review_reasons is None and exc.detail_fields in ("detail_not_object", "orderId_missing_or_invalid", "orderId_mismatch"):
+                raise
+            if review_reasons is not None:
+                review_reasons[key] = ["ORDER_DETAIL_CHANGED", *exc.detail_fields.split(",")]
             details.append(False)
             continue
         details.append(True)
@@ -444,6 +477,88 @@ async def verified_sync_accounts(client, user, context, secret):
     return aliases, key
 
 
+def collection_window(doc, context, market, start, state):
+    replay = doc.get("sync_replay", {}).get(market, {})
+    floor = date.fromisoformat(state["start"])
+    anchor = date.fromisoformat(state["through"]) if state["through"] else floor
+    start = max(floor, min(start, anchor))
+    if state["open_from"]:
+        start = min(start, date.fromisoformat(state["open_from"]))
+    if replay:
+        start = min(start, min(date.fromisoformat(day) for day in replay.values()))
+    partial_sources = {r["source"]: date.fromisoformat(r["order_day"]) for r in doc["trades"]
+                       if r["market"] == market and r["status_label"] == "일부 체결"
+                       and store.allowed(r, context)}
+    if partial_sources:
+        start = min(start, min(partial_sources.values()))
+    return start, floor, anchor, partial_sources
+
+
+async def review_orders(runtime, user, user_id, start, end, market, authorize):
+    """Re-evaluate current outstanding orders without writing or advancing progress."""
+    authorize()
+    context = store.scope(runtime, user)
+    doc = store.read(user, user_id)
+    client = runtime.TossOpenAPI(username=user)
+    store.check(client.configured, "OPENAPI_REQUIRED", 409)
+    secret, nonce, sources = secrets.token_bytes(32), uuid4().hex, {}
+    aliases, provider_scope = await verified_sync_accounts(client, user, context, secret)
+    state = doc.get("sync_progress", {}).get(market)
+    if state:
+        store.check(state["scope"] == store.sync_scope(context) and state["provider_scope"] == provider_scope,
+                    "ACCOUNT_SCOPE_CHANGED", 409)
+    else:
+        state = {"start": start.isoformat(), "through": None, "open_from": None}
+    start, _, anchor, partial_sources = collection_window(doc, context, market, start, state)
+    store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
+    query = {"from_date": start.isoformat(), "to_date": end.isoformat(), "market": market}
+    comparisons = {}
+    result = await read_orders(client, start, end, market, secret=secret, nonce=nonce,
+                               sources=sources, comparisons=comparisons, capture_comparisons=True)
+    authorize()
+    _require_full_response(result)
+    store.check(set(result["accounts"]) == set(aliases.values()), "ACCOUNT_SCOPE_CHANGED", 409)
+    check_accounts(user, result, sources, context, secret)
+    reasons = {}
+    entries = list(candidates(result, sources, context, doc, review_reasons=reasons))
+    source_counts = Counter(new["source"] for _, new, _, _ in entries)
+    sequence_counts = Counter(new["sequence_key"] for _, new, _, _ in entries)
+    for row, new, _, _ in entries:
+        if source_counts[new["source"]] != 1 or sequence_counts[new["sequence_key"]] != 1:
+            reasons.setdefault(row["selection_key"], []).append("ORDER_ID_COLLISION")
+    possible = [(row["selection_key"], (new, old, status)) for row, new, old, status in entries
+                if status in ("new", "update") and row["selection_key"] not in reasons]
+    if possible:
+        keys, selected = zip(*possible)
+        matches = await _verify_details(client, user, result, sources, query, secret, nonce, keys, selected,
+                                        comparisons, False, allow_review=True, review_reasons=reasons)
+        for key, matched in zip(keys, matches):
+            if matched:
+                reasons[key] = ["READY_TO_SYNC"]
+    fresh_aliases, fresh_scope = await verified_sync_accounts(client, user, context, secret)
+    store.check(fresh_aliases == aliases and fresh_scope == provider_scope, "ACCOUNT_SCOPE_CHANGED", 409)
+    authorize()
+    store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
+    current = store.scope(runtime, user)
+    store.check(store.sync_scope(current) == store.sync_scope(context) and current[:2] == context[:2],
+                "ACCOUNT_SCOPE_CHANGED", 409)
+    store.check(store.read(user, user_id)["revision"] == doc["revision"], "CONFLICT", 409)
+    items = []
+    hidden = 0
+    for row, new, _, _ in entries:
+        key = row["selection_key"]
+        if key not in reasons:
+            continue
+        if not store.allowed(new, current):
+            hidden += 1
+            continue
+        items.append({**{k: new[k] for k in ("order_day", "market", "currency", "name", "code",
+                                             "quantity", "amount", "side", "owner", "account_id")},
+                      "account": current[1][new["account_id"]]["label"], "reasons": reasons[key]})
+    return {"items": items, "hidden": hidden, "from_date": start.isoformat(), "to_date": end.isoformat(),
+            "missing_partial": len(partial_sources.keys() - source_counts.keys()), "persisted": False}
+
+
 async def collect_orders(runtime, user, user_id, start, end, market, authorize, counts, *, disconnected=None, resume=False):
     """Validate the complete list before any independently verified checkpoint."""
     authorize()
@@ -473,19 +588,7 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
 
     store.check(state["scope"] == fingerprint and state["provider_scope"] == provider_scope,
                 "ACCOUNT_SCOPE_CHANGED", 409)
-    replay = doc.get("sync_replay", {}).get(market, {})
-    floor = date.fromisoformat(state["start"])
-    anchor = date.fromisoformat(state["through"]) if state["through"] else floor
-    start = max(floor, min(start, anchor))
-    if state["open_from"]:
-        start = min(start, date.fromisoformat(state["open_from"]))
-    if replay:
-        start = min(start, min(date.fromisoformat(day) for day in replay.values()))
-    partial_sources = {r["source"]: date.fromisoformat(r["order_day"]) for r in doc["trades"]
-                       if r["market"] == market and r["status_label"] == "일부 체결"
-                       and store.allowed(r, context)}
-    if partial_sources:
-        start = min(start, min(partial_sources.values()))
+    start, floor, anchor, partial_sources = collection_window(doc, context, market, start, state)
     store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
     open_days = set()
     query = {"from_date": start.isoformat(), "to_date": end.isoformat(), "market": market}

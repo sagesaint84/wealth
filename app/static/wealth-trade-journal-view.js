@@ -122,6 +122,102 @@
     });
   }
 
+  const reviewLabels = {
+    OWNER_UNASSIGNED:'가족 소유자가 지정되지 않았습니다.',
+    ORDER_STATUS_UNVERIFIED:'매수·매도 구분 또는 주문 상태를 확인할 수 없습니다.',
+    STORED_IDENTITY_CHANGED:'저장된 거래와 주문 식별 정보가 일치하지 않습니다.',
+    SETTLEMENT_CHANGED:'저장된 결제예정일과 현재 주문의 결제예정일이 다릅니다.',
+    STORED_EXECUTION_CHANGED:'저장된 체결 정보와 현재 체결 정보가 안전한 추가 체결 조건을 충족하지 않습니다.',
+    ORDER_ID_UNVERIFIED:'주문 또는 계좌의 원본 식별자가 저장 조건을 충족하지 않습니다.',
+    ORDER_ID_COLLISION:'원본 주문 식별자가 다른 주문 또는 기존 기록과 충돌합니다.',
+    ACCOUNT_SCOPE_CHANGED:'계좌 연결 또는 가족 귀속이 일치하지 않습니다.',
+    RECEIPT_COLLISION:'동일 접수 정보의 주문이 여러 건이거나 기존 기록과 충돌합니다.',
+    INVALID_EXECUTION_FIELDS:'체결금액 또는 종목·수량 등의 필드가 저장 조건을 충족하지 않습니다.',
+    EXCLUSION_CONFLICT:'가져오기 제외 기록과 주문 식별 정보가 충돌합니다.',
+    ORDER_DETAIL_CHANGED:'주문 목록과 개별 주문 상세가 다릅니다.',
+    ORDER_FORMAT_INVALID:'주문 상세 응답 형식을 확인할 수 없습니다.',
+    READY_TO_SYNC:'현재 재검증을 통과했습니다. 동기화하면 저장 전에 다시 확인합니다.'
+  };
+  const reviewFields = {orderedAt:'주문 접수시각',status:'주문 상태',canceledAt:'취소시각',
+    filledAt:'체결시각',symbol:'종목코드',side:'매수·매도',currency:'통화',filledQuantity:'체결수량',
+    averageFilledPrice:'평균 체결단가',filledAmount:'체결금액',commission:'수수료',tax:'세금',
+    settlementDate:'결제예정일',orderId_mismatch:'주문번호 불일치',
+    orderId_missing_or_invalid:'주문번호 누락 또는 오류',detail_not_object:'상세 응답 형식',
+    filledQuantity_zero:'상세 체결수량 0',market_mismatch:'시장 불일치',projection_mismatch:'정규화된 주문 정보 불일치',
+    comparison_unavailable:'비교 자료 미확인'};
+  function reviewReason(code) {
+    if (Object.hasOwn(reviewLabels,code)) return reviewLabels[code];
+    const match = /^(.*)_(list|detail)_absent$/.exec(code);
+    if (match && Object.hasOwn(reviewFields,match[1])) return reviewFields[match[1]] + ' (' + (match[2] === 'list' ? '목록' : '상세') + ' 누락)';
+    return Object.hasOwn(reviewFields,code) ? reviewFields[code] : '추가 확인 필요';
+  }
+  function reviewDialog(title, {load,retry,preview}) {
+    const shell = window.WealthDialogShell;
+    const dialog = shell.ensure({id:'journalReview',labelledBy:'journalReviewTitle'});
+    dialog.classList.add('journal-editor');
+    dialog.innerHTML = '<form><h2 id="journalReviewTitle">' + esc(title) + ' 확인 필요 거래</h2>' +
+      '<p>현재 주문을 다시 조회하여 보류 사유를 확인합니다. 이전 실행의 건수와 다를 수 있습니다.</p>' +
+      '<p role="status" class="wealth-help"></p><div class="journal-remove-list"></div>' +
+      '<p class="wealth-help">원본 주문·체결 정보는 토스증권에서 확인하세요. 계좌 정보는 기존 계좌 수정 화면에서 변경할 수 있습니다.</p>' +
+      '<div class="trade-date-bar"><button type="button" data-review-accounts class="button text compact">증권계좌 관리</button><button type="button" data-review-exclusions class="button text compact">제외 거래 관리</button></div>' +
+      '<div class="trade-date-bar"><button type="button" class="button secondary wealth-ui-button" data-ui="button">닫기</button>' +
+      '<button type="button" class="button secondary wealth-ui-button" data-ui="button">재검증</button>' +
+      '<button type="button" class="button wealth-ui-button" data-ui="button">다시 동기화</button></div></form>';
+    const status = dialog.querySelector('[role=status]');
+    const list = dialog.querySelector('.journal-remove-list');
+    const [close,check,sync] = dialog.querySelectorAll('form > .trade-date-bar:last-child button');
+    const accountLink = dialog.querySelector('[data-review-accounts]');
+    const exclusionLink = dialog.querySelector('[data-review-exclusions]');
+    accountLink.disabled = exclusionLink.disabled = preview;
+    accountLink.onclick = () => { shell.close(dialog); document.querySelector('[data-wealth-view=assets]')?.click(); };
+    exclusionLink.onclick = () => { shell.close(dialog); document.getElementById('tradeExcluded')?.click(); };
+    close.onclick = () => shell.close(dialog);
+    function pending(active) {
+      check.disabled = active || preview;
+      sync.disabled = active || preview;
+      accountLink.disabled = exclusionLink.disabled = active || preview;
+    }
+    async function refresh() {
+      pending(true);
+      list.replaceChildren();
+      status.textContent = '주문 조회 및 상세 검증 중…';
+      try {
+        const result = await load();
+        if (!dialog.open || !result) return;
+        status.textContent = result.from_date + ' ~ ' + result.to_date + ' · 현재 확인 대상 ' + result.items.length + '건' +
+          (result.hidden ? ' · 접근 범위 미확인 ' + result.hidden + '건' : '') +
+          (result.missing_partial ? ' · 기존 일부 체결 주문 미수신 ' + result.missing_partial + '건' : '');
+        for (const row of result.items) {
+          const item = document.createElement('div');
+          item.innerHTML = stock(row) + '<p>' + esc([row.order_day,row.owner,row.account,row.side === 'buy' ? '매수' : row.side === 'sell' ? '매도' : '방향 미확인',row.quantity,money(row.amount,row.currency)].join(' · ')) + '</p>' +
+            '<ul>' + row.reasons.map(reason => '<li>' + esc(reviewReason(reason)) + '</li>').join('') + '</ul>';
+          if (row.reasons.includes('ACCOUNT_SCOPE_CHANGED') || row.reasons.includes('OWNER_UNASSIGNED')) {
+            const edit = document.createElement('button');
+            edit.type = 'button'; edit.className = 'button compact secondary wealth-ui-button';
+            edit.dataset.accountEditId = row.account_id; edit.textContent = '계좌 정보 확인·수정';
+            edit.disabled = preview; edit.onclick = () => shell.close(dialog);
+            item.append(edit);
+          }
+          list.append(item);
+        }
+        if (!result.items.length) list.textContent = result.hidden ? '계좌·가족 연결을 확인하세요.' : result.missing_partial ? '토스증권에서 기존 일부 체결 주문을 확인하세요.' : '현재 조회에서 확인할 거래가 없습니다.';
+      } catch (error) {
+        if (dialog.open) status.textContent = error.message;
+      } finally { if (dialog.open) pending(false); }
+    }
+    check.onclick = refresh;
+    sync.onclick = async () => {
+      if (!window.confirm('기존 자동 기록과 동일하게 국내·해외 미수집 주문을 다시 동기화할까요? 원본과 계좌 검증을 통과한 거래만 저장됩니다.')) return;
+      pending(true);
+      status.textContent = '재수집 중…';
+      try { await retry(); if (dialog.open) shell.close(dialog); }
+      finally { if (dialog.open) pending(false); }
+    };
+    shell.openForm(dialog,()=>{});
+    dialog.scrollTop = 0;
+    void refresh();
+  }
+
   function removalDialog(rows, manage, submit, preview) {
     const shell = window.WealthDialogShell;
     const dialog = shell.ensure({id:'journalRemoval',labelledBy:'journalRemovalTitle'});
@@ -297,5 +393,5 @@
     };
     shell.openForm(dialog, () => {});
   }
-  window.WealthTradeJournalView = Object.freeze({render,removalDialog,planPicker,buyChart,editor,compatible,options,money});
+  window.WealthTradeJournalView = Object.freeze({render,removalDialog,reviewDialog,planPicker,buyChart,editor,compatible,options,money});
 })();

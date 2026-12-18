@@ -257,7 +257,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         content = (STATIC / name).read_bytes()
         if name == 'index.html':
             journal = parse_qs(urlsplit(self.path).query).get('journal')
-            if journal in (['stage2'], ['empty'], ['rebind']):
+            if journal in (['stage2'], ['empty'], ['rebind'], ['review']):
                 data = {
                     "fills": [
                         [0, '14:32:00', '아빠', '토스증권', '성장계좌', '국내', 'KRW', '매수', '가상반도체', 'DEMO01', 12, 71500, 'S1', '01'],
@@ -281,6 +281,29 @@ class PreviewHandler(BaseHTTPRequestHandler):
                         ],
                     },
                 }
+                if journal == ['review']:
+                    data["journal"]["schedule"] = {
+                        "schedule": {"enabled": True, "kr": "20:50", "us": "10:00"},
+                        "markets": {"kr": {"status": "FAILED", "error": "IDENTITY_HOLD",
+                                           "counts": {"review": 1}},
+                                    "us": {"status": "FAILED", "error": "IDENTITY_HOLD",
+                                           "counts": {"review": 2}}},
+                    }
+                    data["journal"]["review"] = {
+                        market: {"from_date": "2026-12-12", "to_date": "2026-12-18",
+                                 "hidden": 0, "items": [
+                                     dict(order_day="2026-12-18", name="가상 반도체", code="DEMO01",
+                                          market=market, currency="KRW" if market == "kr" else "USD",
+                                          owner="아빠", account="성장계좌", account_id="a", side="buy",
+                                          quantity="2", amount="120000" if market == "kr" else "120",
+                                          reasons=["ORDER_DETAIL_CHANGED", "filledQuantity"]),
+                                     *([] if market == "kr" else [
+                                         dict(order_day="2026-12-17", name="가상 해외주식", code="DEMO",
+                                              market=market, currency="USD", owner="아빠", account="성장계좌",
+                                              account_id="a", side="buy", quantity="1", amount="50",
+                                              reasons=["ACCOUNT_SCOPE_CHANGED"])])]}
+                        for market in ("kr", "us")
+                    }
                 if journal == ['rebind']:
                     data["journal"]["schedule"] = {
                         "schedule": {"enabled": False, "kr": "20:50", "us": "10:00"},
