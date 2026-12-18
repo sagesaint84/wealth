@@ -13,7 +13,7 @@
     window.WealthSelectOptionsView.replace(el, entries.map(([value,label]) => ({ value, label })), placeholder);
     if (selected != null) window.WealthSelectOptionsView.restoreExistingValue(el, String(selected));
   }
-  const stock = r => '<span class="journal-stock"><strong>' + esc(r.name || '종목명 미확인') +
+  const stock = r => '<span class="journal-stock"><strong>' + esc(r.name || (r.market === 'us' ? r.code : '') || '종목명 미확인') +
     '</strong><small>' + esc(r.code) + ' · ' + (r.market === 'kr' ? '국내' : '미국') + '</small></span>';
   const detailFields = (r, plan) => [
     ['주문 접수(KST)',r.order_day + ' ' + (r.order_time || '미확인')],

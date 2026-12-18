@@ -68,12 +68,12 @@ def metadata(data, account_id, row):
     holding = matches[0] if len(matches) == 1 else {}
     name = holding.get("name") or ""
     if not name or name == code:
-        # Do not search private dashboard aliases or fuzzy names across users.
+        # A ticker is a valid holding label. Keep it when no master name exists.
         if domestic:
             names = [n for n, c in stock_master.KR_STOCK_ALIAS_MAP.items() if c == code]
             name = max(names, key=len, default="")
         else:
-            name = stock_master.US_STOCK_CODE_MAP.get(code, "")
+            name = stock_master.US_STOCK_CODE_MAP.get(code, "") or name or code
     sector = holding.get("sector")
     if not sector or sector == "기타":
         inferred = get_default_sector(code, name)

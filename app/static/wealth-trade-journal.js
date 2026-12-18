@@ -169,7 +169,7 @@
       group.forEach((r,i) => {
         const sector = String(r.sector || '').replace(/\s*\((?:보유종목|분류|계획)\)\s*$/, '').trim() || '미확인';
         const key = chartGroup === 'sector' ? sector : r.market + ':' + r.code;
-        if (!stocks.has(key)) stocks.set(key,{name:chartGroup === 'sector' ? sector : r.name || '종목명 미확인',
+        if (!stocks.has(key)) stocks.set(key,{name:chartGroup === 'sector' ? sector : r.name || (r.market === 'us' ? r.code : '') || '종목명 미확인',
           code:chartGroup === 'sector' ? '' : r.code,key,value:0n});
         stocks.get(key).value += sum.units[i];
       });
