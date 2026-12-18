@@ -6,9 +6,18 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-journal h2,.trade-journal h3,.trade-journal p { margin: 0; }
 .trade-journal-head p { margin-top: 4px; }
 .trade-journal-controls { padding: 14px; border-radius: var(--ui-radius-sm); background: var(--surface-2); border: 1px solid var(--line); }
+@media (min-width: 1051px) {
+  .trade-journal-controls { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:end; gap:var(--ui-gap-md); }
+  .trade-journal-controls .trade-date-bar { align-items:end; }
+  .trade-journal-controls .trade-range-toggle { min-height:40px; }
+  .trade-journal-controls .trade-day-fields { flex-wrap:nowrap; }
+  .trade-journal-controls .trade-journal-filters select { --ui-control-font-size:var(--ui-text-body); }
+}
 .trade-date-bar,.trade-day-fields,.trade-range-fields { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-gap-sm); }
 .trade-range-toggle { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .trade-journal-filters { display: grid; gap: var(--ui-gap-md); grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 14px; }
+.trade-journal-controls > .trade-date-bar { margin:0; }
+.trade-journal-controls > .trade-journal-filters { margin:0; }
 .trade-journal-filters label,.trade-range-fields label { display: grid; gap: var(--ui-gap-xs); font-size: var(--ui-text-compact); font-weight: var(--ui-weight-semibold); color: var(--muted); min-width: 0; }
 .trade-journal input:not([type=checkbox]),.trade-journal select { min-width: 0; width: 100%; }
 [data-theme="white"] .trade-journal input[type=date] { color-scheme: light; }
@@ -43,6 +52,9 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-fill-card dd { margin: 3px 0 0; font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .trade-fill-card footer { border-top: 1px solid var(--line); padding-top: 8px; }
 @media (max-width: 1050px) {
+  .trade-journal-controls { display:block; }
+  .trade-journal-controls > .trade-date-bar { margin-bottom:var(--ui-gap-md); }
+  .trade-journal-controls > .trade-journal-filters { margin-top:0; }
   .trade-journal-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .trade-journal-filters :is(#tradeAccount, #tradeMarket, #tradeSide) { --ui-control-font-size: var(--ui-text-body); }
   .trade-journal-table { display: none; }
