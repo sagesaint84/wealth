@@ -75,7 +75,6 @@
     updatePicks();
     $('tradePlans').disabled = busy || !revision || refreshNeeded;
     $('tradeReload').disabled = busy;
-    $('tradeOwner').disabled = !fixture && family() !== '모두';
     panel.querySelectorAll('#tradeDayFields button,#tradeDayFields input,#tradeRangeFields input,#tradeRange').forEach(el => {
       el.disabled = committing;
     });
@@ -128,9 +127,7 @@
   }
   function filters() {
     const choices = (id, list, title) => view.options($(id),list,title,$(id).value);
-    choices('tradeOwner',owners.map(n => [n,n]),'가족 모두');
-    if (!fixture && family() !== '모두') $('tradeOwner').value = family();
-    choices('tradeAccount',accounts.filter(a => !$('tradeOwner').value || a.owner === $('tradeOwner').value)
+    choices('tradeAccount',accounts.filter(a => family() === '모두' || a.owner === family())
       .map(a => [a.id,a.label]),'전체 계좌');
     choices('tradeMarket',[['kr','국내'],['us','해외']],'국내·해외');
     choices('tradeSide',[['buy','매수'],['sell','매도']],'거래 전체');
@@ -211,7 +208,6 @@
     const matches = createTextMatcher($('tradeSearch').value);
     const rows = records.filter(r => (fixture || family() === '모두' || r.owner === family()) &&
       (from && to && r.order_day >= from && r.order_day <= to) &&
-      (!$('tradeOwner').value || r.owner === $('tradeOwner').value) &&
       (!$('tradeAccount').value || r.account_id === $('tradeAccount').value) &&
       (!$('tradeMarket').value || r.market === $('tradeMarket').value) &&
       (!$('tradeSide').value || r.side === $('tradeSide').value) &&
@@ -456,7 +452,6 @@
         if (!op.current()) return;
         if (data.revision !== expected) throw new Error(label('CONFLICT'));
         rows = data.items.filter(r => (owner === '모두' || owner === r.owner) &&
-          (!$('tradeOwner').value || $('tradeOwner').value === r.owner) &&
           (!$('tradeAccount').value || $('tradeAccount').value === r.account_id));
         notice('');
       } catch (error) {
@@ -564,7 +559,7 @@
       return notice('연결된 계획을 확인할 수 없습니다. 목록을 다시 조회하세요.');
     const expected = revision, editor = editorTicket;
     const permitted = owners.filter(v => family() === '모두' || family() === v);
-    const preselected = $('tradeOwner').value || (permitted.length === 1 ? permitted[0] : '');
+    const preselected = family() !== '모두' ? family() : (permitted.length === 1 ? permitted[0] : '');
     view.editor({plan,row,linkOnly,chosen,linked:target ? 'trade' : holding ? 'holding' : null,accounts,owners:permitted,preselected,plans,previewOnly:!!fixture,async save(data) {
       if (busy || revision !== expected || editorTicket !== editor) throw new Error(label('CONFLICT'));
       const op = begin();
@@ -745,7 +740,6 @@
       $('tradeDayFields').hidden = range.checked;
     }
     picked.clear();
-    if (el === $('tradeOwner')) filters();
     render();
   }
   panel.addEventListener('change',filterChanged);
@@ -771,7 +765,7 @@
     showSchedule(null);
     revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];
     $('tradeSearch').value = '';
-    $('tradeAccount').value = $('tradeOwner').value = '';
+    $('tradeAccount').value = '';
     notice(''); filters(); render();
     if (!panel.classList.contains('wealth-invest-hidden')) void load();
   }
