@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from app.services.automation import journal
 from app.services.automation.daily_close import run_daily_close_for_user
 from app.services.automation.account_pre_sync import run_account_pre_sync_for_user
 from app.services.automation.execution_state import (
@@ -36,6 +37,8 @@ from app.services.ipo.reminders import run_ipo_listing_reminders, run_ipo_subscr
 from app.services.settings import (
     _TIME,
     get_effective_settings,
+    journal_schedule,
+    account_pre_sync_time,
     time_to_slot_id,
 )
 from app.services.system_settings import get_effective_system_settings
@@ -325,19 +328,16 @@ def resolve_due_jobs(
         daily_close_cfg = automation.get("daily_close") or {}
         if daily_close_cfg.get("enabled"):
             close_time = daily_close_cfg.get("time")
-            if isinstance(close_time, str) and _TIME.fullmatch(close_time):
-                close_hour, close_minute = map(int, close_time.split(":"))
-                pre_time = (current_dt.replace(hour=close_hour, minute=close_minute)
-                            - timedelta(minutes=10)).strftime("%H:%M")
-                if pre_time == current_time_str:
-                    due_jobs.append({
-                        "job": "account_pre_sync", "scope": "user", "username": username,
-                        "scheduled_time": pre_time,
-                        "execution_key": build_execution_key(
-                            job="account_pre_sync", target_date=current_date_str,
-                            time_str=pre_time, scope="user", username=username,
-                        ),
-                    })
+            pre_time = account_pre_sync_time(daily_close_cfg)
+            if pre_time == current_time_str:
+                due_jobs.append({
+                    "job": "account_pre_sync", "scope": "user", "username": username,
+                    "scheduled_time": pre_time,
+                    "execution_key": build_execution_key(
+                        job="account_pre_sync", target_date=current_date_str,
+                        time_str=pre_time, scope="user", username=username,
+                    ),
+                })
             if close_time == current_time_str:
                 due_jobs.append({
                     "job": "daily_close",
@@ -352,6 +352,9 @@ def resolve_due_jobs(
                         username=username,
                     ),
                 })
+
+        due_jobs.extend(journal.jobs(user_item, journal_schedule(
+            automation, user_item.get("id")), current_dt))
 
     # 3. Check for retryable executions from state
     try:
@@ -371,7 +374,7 @@ def resolve_due_jobs(
         job_type = rec.get("job")
         # Pre-sync has its own bounded fetch retry. Never replay it at close,
         # during daily-close catch-up, or after scheduler restart.
-        if job_type == "account_pre_sync":
+        if job_type == "account_pre_sync" or job_type in journal.MARKETS:
             continue
 
         if scope == "global":
@@ -456,6 +459,9 @@ async def execute_job(
     # Handle already-errored/unconfigured job descriptors
     if "status" in job:
         return dict(job)
+
+    if job_type in journal.MARKETS:
+        return await journal.execute(job, now, job.get("_session_check"))
 
     if job_type == "savings_auto_contribution":
         result = {"job": job_type, "scope": "user", "username": job.get("username"),
@@ -738,8 +744,35 @@ async def run_due_automation(
             "jobs": due_jobs,
         }
 
+    return await _dispatch_jobs(due_jobs, current_dt, state_path,
+                                daily_close_runner=daily_close_runner,
+                                account_pre_sync_runner=account_pre_sync_runner,
+                                reminder_runner=reminder_runner,
+                                listing_reminder_runner=listing_reminder_runner,
+                                ipo_refresh_runner=ipo_refresh_runner,
+                                toss_session_runner=toss_session_runner,
+                                savings_auto_runner=savings_auto_runner)
+
+
+async def sync_journal_now(user, session_check, disconnected):
+    now = datetime.now(KST)
+    config = journal.schedule(user["username"], user["id"])
+    # Never let a manual claim take the slot reserved for the pre-sync continuation.
+    if config["kr"] == now.strftime("%H:%M"):
+        return {"now": now.isoformat(), "dry_run": False, "jobs": []}
+    jobs = list(journal.jobs(user, config, now, immediate=True))
+    return await _dispatch_jobs(jobs, now, None, session_check=session_check, disconnected=disconnected)
+
+
+async def _dispatch_jobs(due_jobs, current_dt, state_path, *, session_check=None, disconnected=None, **runners):
     executed_jobs: list[dict[str, Any]] = []
-    for job in due_jobs:
+    # Finish all existing work (including close/notifications) before any journal I/O.
+    pre_results = {}
+    for job in sorted(due_jobs, key=lambda item: item["job"] in journal.MARKETS):
+        parent = job.get("pre_sync_key")
+        if parent and parent not in pre_results:
+            # A different dispatcher claimed this pre-sync. Only that process can continue it.
+            continue
         # Pre-errored jobs during resolution (e.g. settings corrupt, unconfigured owner)
         if "status" in job and job["status"] in ("failed", "unconfigured"):
             if job.get("is_retry") and job.get("execution_key"):
@@ -767,11 +800,13 @@ async def run_due_automation(
             )
             job["execution_key"] = key
 
+        is_journal = job["job"] in journal.MARKETS
+        descriptor = dict(job, username=job["subject"]) if is_journal else job
         # Claim execution atomically
         try:
             claim_res = claim_execution(
                 key=key,
-                job_descriptor=job,
+                job_descriptor=descriptor,
                 now=current_dt,
                 state_path=state_path,
             )
@@ -792,17 +827,9 @@ async def run_due_automation(
 
         # Execute claimed job
         try:
-            result = await execute_job(
-                job,
-                now=current_dt,
-                daily_close_runner=daily_close_runner,
-                account_pre_sync_runner=account_pre_sync_runner,
-                reminder_runner=reminder_runner,
-                listing_reminder_runner=listing_reminder_runner,
-                ipo_refresh_runner=ipo_refresh_runner,
-                toss_session_runner=toss_session_runner,
-                savings_auto_runner=savings_auto_runner,
-            )
+            execution = (dict(job, _session_check=session_check, _disconnected=disconnected,
+                              _pre_sync=pre_results.get(parent)) if is_journal else job)
+            result = await execute_job(execution, now=current_dt, **runners)
         except Exception as exc:
             logger.exception("Unexpected exception in execute_job for '%s'", key)
             result = {
@@ -818,27 +845,39 @@ async def run_due_automation(
             result["is_retry"] = True
             result["attempt_count"] = job.get("attempt_count", 1)
 
+        pre_sync = job["job"] == "account_pre_sync"
+        if pre_sync:
+            pre_results[key] = None
+        completed = datetime.now(KST) if is_journal else current_dt
         # Record outcome to persistent state
         if result.get("status") == "success":
             try:
                 record_execution_success(
                     key=key,
-                    now=current_dt,
+                    now=completed,
                     details=result.get("details"),
                     state_path=state_path,
                 )
             except Exception as exc:
+                if is_journal:
+                    result.update(status="failed", error="JOURNAL_STATE_UNVERIFIED")
                 logger.error("Failed to record execution success for '%s': %s", key, exc)
+            else:
+                if pre_sync:
+                    pre_results[key] = result.get("details")
         else:
             safe_err = sanitize_error_code(result.get("error") or "EXECUTION_FAILED")
             try:
                 record_execution_failure(
                     key=key,
-                    now=current_dt,
+                    now=completed,
                     error_code=safe_err,
+                    **({"journal_counts": result.get("details")} if is_journal else {}),
                     state_path=state_path,
                 )
             except Exception as exc:
+                if is_journal:
+                    result.update(status="failed", error="JOURNAL_STATE_UNVERIFIED")
                 logger.error("Failed to record execution failure for '%s': %s", key, exc)
 
         executed_jobs.append(result)

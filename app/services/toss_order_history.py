@@ -16,7 +16,6 @@ from app.services.portfolio import (
 from app.services.toss_openapi import TossOpenAPI, TossOpenAPIError, TossResponseFormatError
 
 _KST = timezone(timedelta(hours=9))
-_MAX_PAGES = 10
 
 
 # httpx logs complete URLs at INFO. Hide only order requests in this task,
@@ -230,7 +229,7 @@ async def brokerage_accounts(client: TossOpenAPI):
 
 
 async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, *,
-                      secret, nonce, sources=None, comparisons=None):
+                      secret, nonce, sources=None, comparisons=None, open_days=None):
     accounts = await brokerage_accounts(client)
     identities = {}
     mapped = _mapped_accounts(client.username, accounts, identities, secret=secret)
@@ -248,7 +247,8 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
             if group == "CLOSED":
                 params["limit"] = 100
             cursors = set()
-            for _ in range(_MAX_PAGES):
+            page_ids = set()
+            while True:
                 try:
                     page = await _read(client, "/api/v1/orders", params=params, account_seq=seq)
                 except OrderReadError as exc:
@@ -259,11 +259,18 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                 if not isinstance(page, dict) or not isinstance(page.get("orders"), list):
                     issues.add("ORDER_FORMAT_INVALID")
                     break
+                # Track progress before market/zero-fill filtering. A valid page
+                # may contain no rows for the requested market.
+                previous_count = len(page_ids)
                 for order in page["orders"]:
                     key = order.get("orderId") if isinstance(order, dict) else None
                     if not isinstance(key, str) or not key:
                         issues.add("ORDER_FORMAT_INVALID")
                         continue
+                    if key in page_ids:
+                        issues.add("ORDER_PAGE_INCOMPLETE")
+                        continue
+                    page_ids.add(key)
                     if (seq, key) in seen:
                         issues.add("ORDER_PAGE_INCOMPLETE")
                         continue
@@ -272,6 +279,12 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                     except (ValueError, TypeError):
                         issues.add("ORDER_FORMAT_INVALID")
                         continue
+                    if group == "OPEN" and open_days is not None:
+                        stamp = _timestamp(order.get("orderedAt"))
+                        if stamp is None:
+                            issues.add("ORDER_FORMAT_INVALID")
+                        elif start <= stamp.date() <= end:
+                            open_days.add(stamp.date())
                     if row:
                         if not valid_execution_fields(order, row):
                             issues.add("ORDER_FORMAT_INVALID")
@@ -285,14 +298,12 @@ async def read_orders(client: TossOpenAPI, start: date, end: date, market: str, 
                 cursor = page.get("nextCursor")
                 if page.get("hasNext") is False and cursor in (None, ""):
                     break
-                if (group == "OPEN" or page.get("hasNext") is not True or
+                if (group == "OPEN" or len(page_ids) == previous_count or page.get("hasNext") is not True or
                         not isinstance(cursor, str) or not cursor.strip() or cursor in cursors):
                     issues.add("ORDER_PAGE_INCOMPLETE")
                     break
                 cursors.add(cursor)
                 params["cursor"] = cursor
-            else:
-                issues.add("ORDER_PAGE_INCOMPLETE")
     if not client.credentials_current():
         raise OrderReadError("ORDER_AUTH_CHANGED")
     if mapped != _mapped_accounts(client.username, accounts, secret=secret):

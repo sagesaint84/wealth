@@ -1,5 +1,7 @@
 """Authenticated journal endpoints. Never return provider exceptions or raw identities."""
 import json
+import secrets
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -16,11 +18,11 @@ def response(body, status=200):
     return JSONResponse(body, status_code=status, headers=_HEADERS)
 
 
-async def body_of(request):
+async def body_of(request, limit=32768):
     store.check(request.headers.get("content-type", "").split(";")[0].strip() == "application/json")
     raw = bytearray()
     async for chunk in request.stream():
-        store.check(len(raw) + len(chunk) <= 32768, "TOO_LARGE", 413)
+        store.check(len(raw) + len(chunk) <= limit, "TOO_LARGE", 413)
         raw.extend(chunk)
     payload = json.loads(raw)
     store.check(isinstance(payload, dict))
@@ -47,18 +49,32 @@ def create_journal_router(runtime):
                 context = store.scope(runtime, user)
                 doc = store.read(user, request.state.user_id)
                 owners, accounts, _ = context
-                rows = [store.public(r, context) for r in doc[collection] if store.allowed(r, context)]
+                rows = [store.public(r, context) for r in doc.get(collection, []) if store.allowed(r, context)]
                 return response({"revision": doc["revision"], "items": rows, "owners": owners,
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})
             store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
-            payload = await body_of(request)
+            # Bound untrusted bytes, not the number of financial records.
+            limit = 32768
+            if collection == "batch-delete":
+                # A compact JSON UUID plus delimiters takes 35 bytes. Allow
+                # the entire current journal in one atomic signed operation.
+                limit += 40 * len(store.read(user, request.state.user_id)["trades"])
+            elif collection in ("preview", "confirm"):
+                limit = imports.IMPORT_REQUEST_BYTES if collection == "preview" else imports.CONFIRM_REQUEST_BYTES
+            payload = await body_of(request, limit)
             if collection in ("preview", "confirm"):
                 return response(await imports.process(runtime, request, payload, collection == "confirm"))
             if key is not None:
                 store.check(len(key) == 32)
             expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
             store.check(payload.get("journal_revision") == expected, "CONFLICT", 409)
+            if request.method == "DELETE":
+                store.check("ids" not in payload)
+                payload["ids"] = [key]
+                return response(store.remove(runtime, request, collection, payload))
+            if collection == "batch-delete":
+                return response(store.remove(runtime, request, "trades", payload))
             return response(store.edit(runtime, request, collection, key, payload))
         except store.JournalError as exc:
             return response({"code": exc.code}, exc.status)
@@ -70,6 +86,86 @@ def create_journal_router(runtime):
             return response({"code": "INVALID_INPUT"}, 400)
         except (FinancialStorageError, OSError):
             return response({"code": "STORAGE_UNAVAILABLE"}, 503)
+        except Exception:
+            return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
+
+    @router.get("/sync")
+    @router.patch("/sync")
+    @router.post("/sync")
+    async def journal_sync(request: Request):
+        from app.services import settings
+        from app.services.automation import journal
+        from app.services.update_permissions import active_account
+
+        username, uid = runtime.get_current_username(request), request.state.user_id
+
+        def session_current():
+            user = runtime._get_authenticated_user(request)
+            return active_account(user) and user.get("id") == uid and user.get("username") == username
+
+        try:
+            store.path_for(username)
+            store.check(session_current(), "DENIED", 403)
+            if request.method != "GET":
+                store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
+                payload = await body_of(request)
+                expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
+                store.check(expected == store.read(username, uid)["revision"], "CONFLICT", 409)
+                if request.method == "PATCH":
+                    if payload == {"action": "rebind_scope"}:
+                        store.check(not journal.schedule(username, uid)["enabled"], "CONFLICT", 409)
+                        context = store.scope(runtime, username)
+                        scope_key = store.sync_scope(context)
+                        client = runtime.TossOpenAPI(username=username)
+                        store.check(client.configured, "OPENAPI_REQUIRED", 409)
+                        _, provider_key = await imports.verified_sync_accounts(client, username, context,
+                                                                               secrets.token_bytes(32))
+                        start = datetime.now(journal.KST).date() - timedelta(days=6)
+
+                        def rebind(doc, current_scope, stamp):
+                            store.check(session_current() and client.credentials_current(), "DENIED", 403)
+                            store.check(store.sync_scope(current_scope) == scope_key, "ACCOUNT_SCOPE_CHANGED", 409)
+                            return store.rebind_progress(doc, uid, scope_key, provider_key, start)
+
+                        if await request.is_disconnected():
+                            raise store.JournalError("DENIED", 403)
+                        with settings.journal_schedule_lock(username):
+                            store.check(not journal.schedule(username, uid)["enabled"], "CONFLICT", 409)
+                            return response(store.mutate(runtime, request, expected, rebind))
+                    settings.save_journal_schedule(username, uid, payload)
+                else:
+                    from app.services.automation.dispatcher import sync_journal_now
+                    store.check(not payload and journal.schedule(username, uid)["enabled"], "DENIED", 403)
+                    def account_scope():
+                        owners, accounts, data = store.scope(runtime, username)
+                        bindings = [(a.get("id"), a.get("owner"), store.binding(a))
+                                    for a in data.get("accounts", []) if a.get("source") == "toss_api"]
+                        return owners, accounts, bindings
+
+                    original = account_scope()
+
+                    def same_scope():
+                        return session_current() and account_scope() == original
+
+                    run = await sync_journal_now({"username": username, "id": uid}, same_scope,
+                                                 request.is_disconnected)
+                    store.check(session_current(), "DENIED", 403)
+                    store.check(not any(j.get("error") == "JOURNAL_STATE_UNVERIFIED" for j in run["jobs"]),
+                                "WRITE_UNVERIFIED", 503)
+                    store.check(len(run["jobs"]) == 2 and all(j["status"] != "skipped" for j in run["jobs"]),
+                                "SYNC_BUSY", 409)
+            status = journal.status(username, uid)
+            fingerprint = store.sync_scope(store.scope(runtime, username))
+            progress = store.read(username, uid).get("sync_progress", {})
+            status["rebind_required"] = any(s["scope"] != fingerprint for s in progress.values()) or any(
+                run.get("error") == "ACCOUNT_SCOPE_CHANGED" for run in status["markets"].values())
+            return response(status)
+        except store.JournalError as exc:
+            return response({"code": exc.code}, exc.status)
+        except OrderReadError as exc:
+            return response({"code": exc.code}, 429 if exc.code == "ORDER_RATE_LIMITED" else 409)
+        except (settings.SettingsValidationError, ValueError, TypeError):
+            return response({"code": "INVALID_INPUT"}, 400)
         except Exception:
             return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
 
@@ -92,6 +188,22 @@ def create_journal_router(runtime):
     @router.patch("/records/{key}")
     async def journal_edit_record(request: Request, key: str):
         return await dispatch(request, "trades", key)
+
+    @router.delete("/records/{key}")
+    async def remove_record(request: Request, key: str):
+        return await dispatch(request, "trades", key)
+
+    @router.post("/records/batch-delete")
+    async def remove_records(request: Request):
+        return await dispatch(request, "batch-delete")
+
+    @router.get("/exclusions")
+    async def exclusions(request: Request):
+        return await dispatch(request, "excluded_orders")
+
+    @router.delete("/exclusions/{key}")
+    async def release_order(request: Request, key: str):
+        return await dispatch(request, "excluded_orders", key)
 
     @router.post("/import/preview")
     async def journal_preview(request: Request):

@@ -1,4 +1,3 @@
-/* Pure donut geometry and presentation. Data policy, DOM and events belong to callers. */
 (() => {
   'use strict';
 
@@ -29,14 +28,34 @@
     return stops.length ? `conic-gradient(${stops.join(',')})` : emptyBackground;
   };
 
-  // Shared presentation for home and portfolio; callers own ratios and colors.
-  const bind = (donut, items, { legend, root = donut, onSelect } = {}) => {
+  // Element-local listeners only. Read geometry on each hit, including after resize.
+  const bindings = new WeakMap();
+  function dispose(root) {
+    bindings.get(root)?.();
+    root.querySelectorAll('[data-bound-donut]').forEach(node => bindings.get(node)?.());
+  }
+  const bind = (donut, items, { legend, root = donut, onSelect, pin = false, bucket = false } = {}) => {
+    bindings.get(donut)?.();
+    donut.dataset.boundDonut = '';
     const rows = [...(legend?.querySelectorAll('[data-donut-key]') || [])];
+    bindings.set(donut, () => {
+      donut.onpointermove = donut.onpointerleave = donut.onclick = null;
+      rows.forEach(row => {
+        row.onpointerenter = row.onpointerleave = null;
+        if (bucket) row.onfocusin = row.onfocusout = null;
+        else row.onfocus = row.onblur = row.onkeydown = null;
+        if (pin) row.onclick = null;
+      });
+      delete donut.dataset.boundDonut;
+      bindings.delete(donut);
+    });
+    let selected = null;
     const activate = key => {
+      if (!key) key = selected;
       const item = items.find(item => item.key === key);
       if (item?.colorKey) donut.dataset.colorKey = item.colorKey;
       else delete donut.dataset.colorKey;
-      donut.style.background = conicGradient(items, { activeKey: key, emptyBackground: 'var(--line)' });
+      donut.style.background = conicGradient(items, { activeKey: key, maxEnd: bucket ? 100 : null, emptyBackground: bucket ? 'var(--surface-2)' : 'var(--line)' });
       donut.classList.toggle('has-donut-hover', Boolean(key));
       root.classList.toggle('has-donut-hover', Boolean(key));
       rows.forEach(row => row.classList.toggle('is-donut-active', row.dataset.donutKey === key));
@@ -46,13 +65,30 @@
       const inset = parseFloat(getComputedStyle(donut, '::after').top);
       return hitTest(items, { x: event.clientX - rect.left - rect.width / 2,
         y: event.clientY - rect.top - rect.height / 2,
-        innerRadius: Math.max(0, outer - (Number.isFinite(inset) ? inset : 24)), outerRadius: outer });
+        includeInner: !bucket, outerRadius: outer,
+        innerRadius: bucket ? (Number.isFinite(inset) && donut.clientWidth ?
+          Math.max(0, outer - inset * rect.width / donut.clientWidth) : outer) :
+          Math.max(0, outer - (Number.isFinite(inset) ? inset : 24)) });
     };
-    const select = key => { const item = items.find(item => item.key === key); if (item) onSelect?.(item); };
+    const select = key => {
+      if (pin) {
+        selected = selected === key ? null : key;
+        rows.forEach(row => row.setAttribute('aria-pressed',String(row.dataset.donutKey === selected)));
+        activate(selected);
+      }
+      const item = items.find(item => item.key === key);
+      if (item) onSelect?.(item);
+    };
     donut.onpointermove = event => activate(keyAt(event));
     donut.onpointerleave = () => activate(null);
     donut.onclick = event => select(keyAt(event));
     rows.forEach(row => {
+      if (bucket) {
+        row.onpointerenter = row.onfocusin = () => activate(row.dataset.donutKey);
+        row.onpointerleave = row.onfocusout = () => activate(null);
+        return;
+      }
+      if (pin) row.onclick = () => select(row.dataset.donutKey);
       row.onpointerenter = row.onfocus = () => activate(row.dataset.donutKey);
       row.onpointerleave = row.onblur = () => activate(null);
       row.onkeydown = event => {
@@ -64,7 +100,7 @@
     activate(null);
   };
 
-  window.WealthDonutChart = Object.freeze({ segments, hitTest, conicGradient, bind });
+  window.WealthDonutChart = Object.freeze({ palette: Object.freeze(['#5FC5D9','#A8C95B','#7F78E8','#A886DB','#CF788B','#D19A66','#82966A','#5A9FE8']), segments, hitTest, conicGradient, bind, dispose });
   // Retain the hit-test compatibility entry point used by existing callers.
   window.WealthDonutHitTest = hitTest;
 })();

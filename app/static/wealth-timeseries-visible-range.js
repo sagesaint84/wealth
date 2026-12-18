@@ -187,7 +187,7 @@
       thinXAxisLabels(shell, viewport, buckets.length, aggregated.mode, bounds);
     };
 
-    installViewportWatcher(viewport, content, update);
+    return installViewportWatcher(viewport, content, update);
   }
 
   function installFlow(shell, aggregated) {
@@ -244,13 +244,13 @@
       thinXAxisLabels(shell, viewport, buckets.length, aggregated.mode, bounds);
     };
 
-    installViewportWatcher(viewport, content, update);
+    return installViewportWatcher(viewport, content, update);
   }
 
   injectStyles();
   const scan = observeShells((shell, aggregated, kind) => {
-    if (kind === 'stock' || kind === 'networth') installState(shell, kind, aggregated);
-    else installFlow(shell, aggregated);
+    if (kind === 'stock' || kind === 'networth') return installState(shell, kind, aggregated);
+    return installFlow(shell, aggregated);
   });
   window.WealthTimeseriesVisibleRange = { scan };
 })();

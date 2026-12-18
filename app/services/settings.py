@@ -1,7 +1,8 @@
 """Strict, non-secret per-user notification and automation settings (D1)."""
 from __future__ import annotations
-import copy, json, os, re, threading
+import copy, hashlib, json, os, re, threading
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from app.services.user_manager import get_user_data_dir
@@ -11,6 +12,46 @@ _TIME = re.compile(r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
 _LOCKS: dict[str, threading.Lock] = {}; _LOCKS_GUARD = threading.Lock()
 class SettingsError(RuntimeError): pass
 class SettingsValidationError(SettingsError): pass
+
+JOURNAL_DEFAULTS = {"enabled": False, "us": "10:00"}
+
+
+def account_pre_sync_time(close):
+    time = close.get("time")
+    if close.get("enabled") and isinstance(time, str) and _TIME.fullmatch(time):
+        return (datetime.strptime(time, "%H:%M") - timedelta(minutes=10)).strftime("%H:%M")
+    return None
+
+
+def journal_identity(user_id):
+    return hashlib.sha256(("journal:" + user_id).encode()).hexdigest()
+
+
+def journal_schedule(automation, user_id):
+    config = automation.get("trade_journal") or {}
+    if not config or not isinstance(user_id, str) or not user_id or config.get("subject") != journal_identity(user_id):
+        config = JOURNAL_DEFAULTS
+    # The domestic slot is read-only, including for older candidates with a stored kr time.
+    return dict(enabled=config["enabled"], us=config["us"],
+                kr=account_pre_sync_time(automation.get("daily_close") or {}))
+
+
+def journal_schedule_lock(username):
+    return settings_lock(_path(username))
+
+
+def save_journal_schedule(username, user_id, values):
+    # Accept the previous candidate's kr input for compatibility, but never schedule from it.
+    if set(values) - {"kr"} != set(JOURNAL_DEFAULTS):
+        raise SettingsValidationError("INVALID_JOURNAL_SETTINGS")
+    path = _path(username)
+    with settings_lock(path):
+        current = load_stored_settings(username, path=path) or default_settings()
+        current["automation"]["trade_journal"] = dict(
+            enabled=values["enabled"], us=values["us"], subject=journal_identity(user_id)
+        )
+        _save(_validate(current), path)
+
 
 def default_settings() -> dict[str, Any]:
     return {"version": 1, "telegram": {"enabled": False, "chat_id": None, "allowed_user_id": None, "allowed_chat_id": None}, "discord": {"enabled": True}, "kakao": {"enabled": True}, "automation": {"timezone": "Asia/Seoul", "ipo_refresh_morning": {"enabled": True, "time": "07:30"}, "ipo_reminders": {"enabled": True, "times": ["09:00", "12:00", "15:00"]}, "ipo_listing_reminders": {"enabled": True, "times": ["08:50", "14:50"]}, "ipo_refresh_evening": {"enabled": True, "time": "18:30"}, "daily_close": {"enabled": True, "time": "21:00"}, "dividend_intelligence_alerts": {"enabled": False}}, "toss_wts": {"session_check_enabled": False}}
@@ -67,7 +108,14 @@ def _validate(doc: Any) -> dict:
     if type(t["enabled"]) is not bool or any(v is not None and (type(v) is not int) for k,v in t.items() if k!="enabled"): raise SettingsValidationError("INVALID_TELEGRAM_ID")
     if not isinstance(d,dict) or set(d)!={"enabled"} or type(d["enabled"]) is not bool: raise SettingsValidationError("INVALID_DISCORD_SETTINGS")
     if not isinstance(k,dict) or set(k)!={"enabled"} or type(k["enabled"]) is not bool: raise SettingsValidationError("INVALID_KAKAO_SETTINGS")
-    if not isinstance(a,dict) or set(a)!={"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    if not isinstance(a,dict) or set(a) - {"trade_journal"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    if "trade_journal" in a:
+        j = a["trade_journal"]
+        if (not isinstance(j, dict) or set(j) - {"kr"} != set(JOURNAL_DEFAULTS) | {"subject"}
+                or type(j["enabled"]) is not bool or not isinstance(j["subject"], str)
+                or not re.fullmatch("[a-f0-9]{64}", j["subject"])
+                or any(not isinstance(j[k], str) or not _TIME.fullmatch(j[k]) for k in ("kr", "us") if k in j)):
+            raise SettingsValidationError("INVALID_JOURNAL_SETTINGS")
     for name in ("ipo_refresh_morning","ipo_refresh_evening","daily_close"):
         x=a[name]
         if not isinstance(x,dict) or set(x)!={"enabled","time"} or type(x["enabled"]) is not bool or not isinstance(x["time"],str) or not _TIME.fullmatch(x["time"]): raise SettingsValidationError("INVALID_TIME")
@@ -136,6 +184,8 @@ def get_effective_settings(username:str, *, path:Path|None=None, include_automat
 def patch_settings(username:str, patch:dict, *, path:Path|None=None)->dict:
     path=path or _path(username)
     if not isinstance(patch,dict) or "version" in patch: raise SettingsValidationError("INVALID_PATCH")
+    if isinstance(patch.get("automation"), dict) and "trade_journal" in patch["automation"]:
+        raise SettingsValidationError("USE_JOURNAL_SETTINGS")
     with settings_lock(path):
         current=load_stored_settings(username,path=path) or default_settings(); candidate=_validate(_merge(current,patch)); _save(candidate,path)
     return get_effective_settings(username,path=path)

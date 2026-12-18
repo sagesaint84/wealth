@@ -127,6 +127,10 @@ def sanitize_error_code(error: Any) -> str:
     s = str(error).strip()
     s_upper = s.upper()
 
+    if s_upper in {"JOURNAL_PRE_SYNC_REQUIRED", "JOURNAL_WINDOW_CLOSED",
+                   "ORDER_RATE_LIMITED", "ACCOUNT_SCOPE_CHANGED", "ORDER_PAGE_INCOMPLETE",
+                   "JOURNAL_REVIEW_REQUIRED", "OPENAPI_REQUIRED", "ORDER_AUTH_CHANGED", "ORDER_ACCESS_DENIED"}:
+        return s_upper
     if "NO_GLOBAL_AUTOMATION_OWNER" in s_upper:
         return "NO_GLOBAL_AUTOMATION_OWNER"
     if "IPO_REFRESH_ALREADY_RUNNING" in s_upper or "IPOREFRESHALREADYRUNNING" in s_upper:
@@ -480,6 +484,7 @@ def record_execution_failure(
     *,
     now: datetime | None = None,
     error_code: str = "EXECUTION_FAILED",
+    journal_counts: dict | None = None,
     state_path: Path | None = None,
 ) -> dict[str, Any]:
     """Record failed attempt or completion of an execution."""
@@ -500,6 +505,9 @@ def record_execution_failure(
         record["status"] = "FAILED"
         record["completed_at"] = now_iso
         record["last_error_code"] = safe_code
+        if journal_counts is not None:
+            record["details"] = {k: journal_counts[k] for k in ("new", "update", "saved", "excluded", "review")
+                                 if type(journal_counts.get(k)) is int}
 
         save_execution_state(state, state_path)
         return record

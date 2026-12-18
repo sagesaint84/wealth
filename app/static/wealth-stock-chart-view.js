@@ -20,7 +20,7 @@ async function openStockChart(code, name, price, currency = 'KRW') {
 
   $("#stockChartTitle").textContent = currentStockChartName;
   $("#stockChartCode").textContent = `${currentStockChartCode} · ${currentStockChartCurrency}`;
-  $("#stockChartPrice").textContent = money(currentStockChartPrice, currentStockChartCurrency);
+  $("#stockChartPrice").textContent = price == null ? "—" : money(currentStockChartPrice, currentStockChartCurrency);
   $("#stockChartChange").textContent = "데이터 조회 중…";
   if (!['1D', '1W', '1M', '1Y'].includes(currentStockChartPeriod)) {
     currentStockChartPeriod = '1M';

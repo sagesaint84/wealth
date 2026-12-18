@@ -2,6 +2,13 @@
 (() => {
   'use strict';
 
+  const groups = new WeakMap();
+  function chartButton(item, html) {
+    const price = item.current_price == null ? '' : ' data-price="' + html(String(item.current_price)) + '"';
+    return `<button class="stock-chart-btn" data-code="${html(item.code)}" data-name="${html(item.name || item.code)}"${price}
+      data-currency="${html(item.currency)}" title="인터랙티브 차트" aria-label="${html(item.name || item.code)} 차트" type="button">📊</button>`;
+  }
+
   function create({ html, number, money, signClass }) {
     function renderAccountDetail(detail, variant = 'general') {
       const quantityDigits = variant === 'tax' ? 0 : 4;
@@ -38,9 +45,8 @@
         <td class="${signClass(item.return_rate)}">${item.return_rate >= 0 ? "+" : ""}${number(item.return_rate, 2)}%</td>
         <td class="${signClass(dayRate)}">${dayRate >= 0 ? "+" : ""}${number(dayRate, 2)}%</td>
         <td style="text-align:center;">
-          <button class="stock-chart-btn" data-code="${html(item.code)}" data-name="${html(item.name)}" data-price="${item.current_price}" data-currency="${item.currency}" title="인터랙티브 차트" type="button">
-            📊
-          </button>
+          ${chartButton(item, html)}
+          ${isTax ? '' : '<button type="button" class="button text compact" data-holding-plans>투자계획</button>'}
         </td>
       </tr>
     `;
@@ -62,6 +68,7 @@
         return renderRow(item, { accounts });
       }).join("");
 
+      tbody.querySelectorAll('[data-holding-plans]').forEach((button,i) => groups.set(button,items[i].items));
       $("#emptyHoldings") && ($("#emptyHoldings").hidden = items.length > 0);
       $(".table-wrap") && ($(".table-wrap").hidden = items.length === 0);
     }
@@ -69,5 +76,5 @@
     return Object.freeze({ renderRow, renderAccountDetail, renderTable });
   }
 
-  window.WealthHoldingsRowView = Object.freeze({ create });
+  window.WealthHoldingsRowView = Object.freeze({ create, chartButton, groupFor: button => groups.get(button) });
 })();

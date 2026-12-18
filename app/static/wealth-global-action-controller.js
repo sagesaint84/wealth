@@ -278,6 +278,12 @@
       }
 
       // 종목 차트 버튼 또는 종목명 클릭
+      const plans = e.target.closest('[data-holding-plans]');
+      if (plans) {
+        const items = window.WealthHoldingsRowView.groupFor(plans);
+        if (items?.length) await window.WealthTradeJournal.managePlans(items, message => window.alert(message));
+        return;
+      }
       const chartBtn = e.target.closest('.stock-chart-btn, .holding-name-link');
       if (chartBtn) {
         investmentActions.openHoldingChart(chartBtn);
@@ -412,30 +418,46 @@
 
   function bindPortfolioRefresh(app) {
     const { $ } = app;
-    $("#syncAccountsButton")?.addEventListener("click", (e) => {
+    let syncing = false;
+    $("#syncAccountsButton")?.addEventListener("click", async (e) => {
+      if (syncing) return;
+      const journal = window.WealthTradeJournal;
+      const scope = journal?.scope();
       const session = window.WealthAuthSession;
       const owner = session?.capture();
       if (session && !owner) return;
       const isCurrent = () => !session || session.isCurrent(owner);
-      return app.action(e.currentTarget, async () => {
-        window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
-        try {
-          const result = await app.api("/api/sync/all", { method: "POST" });
-          if (!isCurrent()) return;
-          await app.loadDashboard();
-          if (!isCurrent()) return;
-          const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
-          window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
-            state: hasPartial || result.errors?.length ? 'partial' : result.synced > 0 ? 'success' : 'empty',
-            message: result.message,
-            brokers: result.brokers || [],
-          }}));
-          return result;
-        } catch (error) {
-          if (isCurrent()) window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
-          throw error;
-        }
-      }, async () => { await app.loadMarkets(); }, owner);
+      syncing = true;
+      try {
+        return await app.action(e.currentTarget, async () => {
+          window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
+          try {
+            const result = await app.api("/api/sync/all", { method: "POST" });
+            if (!isCurrent()) return;
+            await app.loadDashboard();
+            if (!isCurrent()) return;
+            const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
+            window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
+              state: hasPartial || result.errors?.length ? 'partial' : result.synced > 0 ? 'success' : 'empty',
+              message: result.message,
+              brokers: result.brokers || [],
+            }}));
+            if (!journal || !isCurrent() || scope !== journal.scope()) return result;
+            let message;
+            try {
+              message = await journal.afterAccounts(result.brokers,scope);
+            } catch {
+              message = '동기화 결과를 확인하지 못했습니다. 매매일지를 새로고침하세요.';
+            }
+            if (!isCurrent()) return;
+            return message && scope === journal.scope() ?
+              {...result,message:(result.message || '계좌 동기화 완료') + '\n매매일지 · ' + message} : result;
+          } catch (error) {
+            if (isCurrent()) window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
+            throw error;
+          }
+        }, async () => { await app.loadMarkets(); }, owner);
+      } finally { syncing = false; }
     });
     const refreshPrices = (e) => app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => { await app.loadDashboard(); await app.loadMarkets(); });
     $("#refreshButton")?.addEventListener("click", refreshPrices);

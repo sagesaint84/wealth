@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
     <meta name="application-version" content="2.2.0" />
-    <meta name="application-assets-revision" content="2.2.0-release1" />
+    <meta name="application-assets-revision" content="2.2.0-journal-auto1" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.1.25-journal-plans1" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.1.25-journal-exclusions1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=10.9r6" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
@@ -524,16 +524,9 @@
       </section>
 <section id="tradeJournalPanel" class="panel trade-journal wealth-invest-hidden" aria-labelledby="tradeJournalTitle">
   <div class="trade-journal-head">
-    <div><h2 id="tradeJournalTitle">매매일지</h2><p class="wealth-help" id="tradeHint">주문 접수일(KST) 기준으로 거래를 확인하세요.</p></div>
-    <div class="trade-date-bar">
-    <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-button-size="standard" id="tradeNewPlan">투자계획 작성</button>
-    <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-button-size="standard" id="tradeFetch" hidden disabled>토스 거래 조회</button></div>
+    <div><h2 id="tradeJournalTitle">매매일지</h2><p class="wealth-help">주문 접수일(KST) 기준으로 거래를 확인하세요.</p></div>
+    <button type="button" class="button secondary wealth-ui-button" data-ui="button" id="tradePlans">투자계획 관리</button>
   </div>
-  <nav class="wealth-invest-tabs" aria-label="매매일지 화면">
-    <button type="button" data-journal="records" aria-pressed="true">거래일지</button>
-    <button type="button" data-journal="plans" aria-pressed="false">투자계획</button>
-    <button type="button" data-journal="import" aria-pressed="false">토스 거래 가져오기</button>
-  </nav>
   <div class="trade-journal-controls">
     <div class="trade-date-bar">
       <div id="tradeDayFields" class="trade-day-fields" hidden>
@@ -547,35 +540,52 @@
       <label class="trade-range-toggle"><input id="tradeRange" type="checkbox" checked> 기간 조회</label>
     </div>
     <div class="trade-journal-filters">
-      <label>가족<select class="wealth-ui-select" data-ui="select" id="tradeOwner"></select></label><label>증권사<select class="wealth-ui-select" data-ui="select" id="tradeBroker"></select></label>
+      <label>가족<select class="wealth-ui-select" data-ui="select" id="tradeOwner"></select></label>
       <label>계좌<select class="wealth-ui-select" data-ui="select" id="tradeAccount"></select></label><label>시장<select class="wealth-ui-select" data-ui="select" id="tradeMarket"></select></label>
       <label>거래 유형<select class="wealth-ui-select" data-ui="select" id="tradeSide"></select></label><label>종목 검색<input id="tradeSearch" type="search" class="wealth-ui-input" data-ui="input" placeholder="종목명·코드·메모"></label>
     </div>
   </div>
   <p id="tradeScope" class="wealth-help"></p>
+  <div id="tradeAuto" hidden>
+    <div class="trade-date-bar">
+      <details>
+        <summary id="tradeAutoStatus">자동 기록 설정</summary>
+        <p>예약 실행 시, 또는 가족 모두에서 계좌 동기화가 끝나면 최근 7일과 저장된 기준일로 확인되는 미동기화 기간의 토스 주문 중 신규 거래와 추가 체결을 저장합니다. 그 이전 거래는 별도 확인이 필요합니다. 시간은 한국 기준입니다.</p>
+        <div class="trade-date-bar">
+          <label><input type="checkbox" id="tradeAutoEnabled"> 자동 기록 사용</label>
+          <span id="tradeKrTime">국내 · 계좌 사전 동기화 완료 후</span>
+          <label>해외 <input id="tradeUsTime" type="time" class="wealth-ui-input" data-ui="input" value="10:00"></label>
+          <button type="button" id="tradeAutoSave" class="button compact wealth-ui-button" data-ui="button">설정 저장</button>
+        </div>
+      </details>
+      <button type="button" id="tradeSync" class="button compact wealth-ui-button" data-ui="button" hidden>지금 동기화</button>
+    </div>
+    <small id="tradeAutoResult" role="status"></small>
+    <div id="tradeRebind" hidden>
+      <p class="wealth-help">계좌 연결을 확인하세요. 새 범위는 최근 7일, 이전과 동일한 범위는 보관된 기준일부터 조회합니다. 이전 범위의 미수집 거래는 별도 확인이 필요합니다.</p>
+      <button type="button" id="tradeRebindButton" class="button compact wealth-ui-button" data-ui="button">계좌 확인 및 재개 준비</button>
+      <small id="tradeRebindHint" role="status"></small>
+    </div>
+  </div>
   <div class="trade-journal-summary">
     <div><span>전체 거래</span><strong id="tradeCount">0건</strong></div>
     <div><span>매수 주문</span><strong id="tradeBuyCount">0건</strong><small id="tradeBuyAmount">—</small></div>
     <div><span>매도 주문</span><strong id="tradeSellCount">0건</strong><small id="tradeSellAmount">—</small></div>
   </div>
-  <div class="trade-journal-head trade-results-head"><h3 id="tradeTitle">저장된 거래</h3>
-    <label class="trade-bulk-mobile" id="tradeBulk" hidden><input type="checkbox" id="tradeSelectAllMobile" aria-label="조회된 저장 가능 거래 전체 선택" disabled> 전체 선택</label>
-    <span id="tradeSelection" aria-live="polite"></span>
-    <button type="button" class="button primary wealth-ui-button" data-ui="button" data-button-size="standard" id="tradePreview" aria-describedby="tradeSelectHint" hidden disabled>선택 거래 가져오기</button>
-  </div>
-  <p class="wealth-help" id="tradeSelectHint" hidden></p>
-  <section id="tradeReview" class="trade-journal-controls" hidden tabindex="-1" aria-labelledby="tradeReviewTitle">
-    <div class="trade-journal-head"><h3 id="tradeReviewTitle">중복 확인 미리보기</h3><button type="button" class="button text compact wealth-ui-button" data-ui="button" id="tradeClose">닫기</button></div>
-    <ul id="tradeReviewRows"></ul>
-    <p class="wealth-help" id="tradeReviewHint"></p>
-    <button type="button" id="tradeSave" class="button primary wealth-ui-button" data-ui="button" data-button-size="standard" disabled>저장 확정</button>
+  <section id="tradeBuys" hidden>
+    <div class="trade-date-bar"><h3>매수 비중</h3>
+      <select id="tradeChartDay" class="wealth-ui-select" data-ui="select" aria-label="매수 비중 거래일"></select>
+    </div>
+    <div id="tradeDonuts"></div>
   </section>
+  <div class="journal-delete-tools">
+    <label class="trade-range-toggle"><input type="checkbox" id="tradePickAll"> 결과 전체 선택</label>
+    <button type="button" class="button secondary danger compact wealth-ui-button" data-ui="button" id="tradeDelete" disabled>선택 삭제 (0)</button>
+    <button type="button" class="button secondary compact wealth-ui-button" data-ui="button" id="tradeExcluded">제외 거래 관리</button>
+  </div>
+  <div class="trade-journal-head trade-results-head"><h3>저장된 거래</h3><button type="button" class="button text compact" id="tradeReload">새로고침</button></div>
   <p id="tradeNotice" class="wealth-help" role="status"></p>
-  <details id="tradeCoverage" hidden>
-    <summary>조회 범위와 저장 기준</summary>
-    <p class="wealth-help">주문 접수일(KST) 기준으로 종합매매 계좌의 체결분을 표시합니다. 장전·장후 시간외 종가 등 일부 주문은 빠질 수 있습니다. 한 번에 최대 50건까지 선택할 수 있습니다.</p>
-    <p class="wealth-help" id="tradeEvidence"></p>
-  </details>
+  <p id="tradeScrollHint" hidden>투자 방식 · 투자계획 · 메모는 표를 오른쪽으로 스크롤하세요 →</p>
   <div id="tradeResults"></div>
 </section>
 <section id="recordsPanel" class="panel records-panel">
@@ -3549,7 +3559,7 @@
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
     <script src="/static/wealth-color-preferences.js?v=2.1.23-planning-ownership1"></script>
     <script src="/static/wealth-settings-surface.js?v=2.1.25-notification-secret-card1"></script>
-    <script src="/static/wealth-donut-chart.js?v=2.1.9-common-donut1"></script>
+    <script src="/static/wealth-donut-chart.js?v=2.1.25-journal-exclusions1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.1.25-filter-pressed1"></script>
     <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
@@ -3563,7 +3573,7 @@
     <script src="/static/wealth-stock-records-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-sortable-table-view.js?v=2.1.25-filter-empty1"></script>
     <script src="/static/wealth-realized-pnl-view.js?v=2.1.25-filter-empty1"></script>
-    <script src="/static/wealth-stock-chart-view.js?v=2.1.20-shared-ui1"></script>
+    <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
     <script src="/static/wealth-actual-dividend-detail-view.js?v=2.1.25-filter-empty1"></script>
     <script src="/static/wealth-stock-records-view.js?v=2.1.20-shared-ui1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-form-events1"></script>
@@ -3580,7 +3590,7 @@
     <script src="/static/wealth-investment-summary-view.js?v=2.1.25-profit-daily-copy1"></script>
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.1.23-investment-interactions1"></script>
-    <script src="/static/wealth-holdings-row-view.js?v=2.1.23-investment-display1"></script>
+    <script src="/static/wealth-holdings-row-view.js?v=2.1.25-single-journal1"></script>
     <script src="/static/wealth-sector-view.js?v=2.1.23-api-loading-owner1"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.1.25-status-feedback1"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=2.1.9-ui-foundation1"></script>
@@ -3635,7 +3645,7 @@
     <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-planning-ownership1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
-    <script src="/static/wealth-global-action-controller.js?v=2.1.23-planning-ownership1"></script>
+    <script src="/static/wealth-global-action-controller.js?v=2.1.25-single-journal1"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
     <script src="/static/wealth-api-client.js?v=2.1.13-api-startup1"></script>
     <script src="/static/wealth-startup-read-controller.js?v=2.1.23-api-loading-owner1"></script>
@@ -3678,11 +3688,11 @@
     <script src="/static/wealth-ipo-date.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar.js?v=2.1.25-list-count1"></script>
-    <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1"></script>
+    <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1-lifetime1"></script>
     <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
-    <script src="/static/wealth-planning-buckets.js?v=2.1.25-filter-pressed1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=2.1.25-journal-plans1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.1.25-journal-plans1"></script>
+    <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.1.25-journal-exclusions1"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.1.25-journal-rebind1"></script>
     <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
   </body>
 </html>
