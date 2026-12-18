@@ -755,7 +755,7 @@ def test_journal_value_confirmation_rejects_changed_source(journal_value_case, c
 
 
 @pytest.mark.parametrize("field,value", [
-    ("filledQuantity", "2"), ("commission", "1"), ("tax", "1"),
+    ("filledQuantity", "2"), ("commission", None), ("tax", None),
     ("filledAt", "2026-12-16T10:00:00+09:00"), ("settlementDate", "2026-12-19"),
     ("averageFilledPrice", None), ("averageFilledPrice", "-1")
 ])
@@ -783,6 +783,19 @@ def test_journal_value_batch_is_atomic_and_stored_values_are_immutable(journal_v
     with pytest.raises(c.store.JournalError, match="IDENTITY_HOLD"):
         c.run()
     assert all(row in c.read()["trades"] for row in original)
+
+
+@pytest.mark.parametrize("field", ["commission", "tax"])
+def test_journal_explicit_fee_review(journal_value_case, field):
+    c = journal_value_case
+    c.details["order-0"]["execution"][field] = "1"
+    row = c.review()["items"][0]
+    assert row["execution_values"][field]["detail"] == "1"
+    assert not c.read()["trades"]
+    assert c.confirm([row["value_ticket"]])["persisted"]
+    assert c.read()["trades"][0][field] == "1"
+    assert len(c.review()["items"]) == 2
+    assert len(c.read()["trades"]) == 1
 
 
 def test_journal_partial_fill_value_mismatch_remains_held(journal_value_case):
@@ -848,6 +861,7 @@ def test_journal_precision_equivalence(currency, listed, detail, expected):
 
 @pytest.mark.parametrize("market,currency,code,list_price,detail_price,list_amount,detail_amount", [
     ("kr", "KRW", "005930", "756", "755.7", "7557", "7557"),
+    ("us", "USD", "QNDX", "22.12499", "22.12501", "399.99499", "399.99501"),
     ("us", "USD", "QNDX", "22.123456", "22.123457", "399.999981", "400.000012"),
 ])
 def test_journal_auto_precision_saves_exact_detail_and_resyncs(

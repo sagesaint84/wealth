@@ -161,7 +161,7 @@
       '<p role="status" class="wealth-help"></p><div class="journal-remove-list"></div>' +
       '<p class="wealth-help">원본 주문·체결 정보는 토스증권에서 확인하세요. 계좌 정보는 기존 계좌 수정 화면에서 변경할 수 있습니다.</p>' +
       '<div class="trade-date-bar"><button type="button" data-review-accounts class="button text compact">증권계좌 관리</button><button type="button" data-review-exclusions class="button text compact">제외 거래 관리</button></div>' +
-      '<div class="trade-date-bar" data-value-tools hidden><button type="button" class="button wealth-ui-button" data-ui="button">선택 상세값 저장 (0)</button></div>' +
+      '<div class="trade-date-bar" data-value-tools hidden><button type="button" class="button wealth-ui-button" data-ui="button">수락하고 저장 (0)</button></div>' +
       '<div class="trade-date-bar"><button type="button" class="button secondary wealth-ui-button" data-ui="button">닫기</button>' +
       '<button type="button" class="button secondary wealth-ui-button" data-ui="button">재검증</button>' +
       '<button type="button" class="button wealth-ui-button" data-ui="button">다시 동기화</button></div></form>';
@@ -174,7 +174,7 @@
     const selected = new Set();
     function updateValueSelection(active = false) {
       valueTools.hidden = !valueTickets.size;
-      saveButton.textContent = '선택 상세값 저장 (' + selected.size + ')';
+      saveButton.textContent = '수락하고 저장 (' + selected.size + ')';
       saveButton.disabled = active || preview || !selected.size;
       list.querySelectorAll('[data-review-value]').forEach(el => { el.disabled = active; });
     }
@@ -210,7 +210,9 @@
             const table = document.createElement('table');
             table.className = 'detail-table journal-value-comparison';
             table.innerHTML = '<thead><tr><th scope="col">목록</th><th scope="col">상세</th><th scope="col">상세−목록</th></tr></thead>' +
-              [['average_price','평균 체결단가'],['amount','체결금액']].map(([field,name]) => {
+              [['average_price','평균 체결단가'],['amount','체결금액'],['commission','수수료'],['tax','세금']]
+                .filter(([field]) => row.execution_values[field] && (['average_price','amount'].includes(field) ||
+                  row.execution_values[field].list !== row.execution_values[field].detail)).map(([field,name]) => {
                 const values = row.execution_values[field];
                 return '<tbody><tr><th colspan="3" scope="rowgroup">' + name + '</th></tr><tr>' +
                   ['list','detail','difference'].map(key => '<td>' + esc(money(values[key],row.currency)) + '</td>').join('') + '</tr></tbody>';
@@ -228,7 +230,7 @@
               if (box.checked) selected.add(id); else selected.delete(id);
               updateValueSelection();
             };
-            label.append(box,document.createTextNode('토스 앱과 상세값이 일치함을 확인했습니다.'));
+            label.append(box,document.createTextNode('차이를 확인하고 이 주문의 상세값으로 저장합니다.'));
             item.append(label);
           }
           if (row.reasons.includes('ACCOUNT_SCOPE_CHANGED') || row.reasons.includes('OWNER_UNASSIGNED')) {
@@ -247,7 +249,7 @@
     }
     saveButton.onclick = async () => {
       const tickets = [...selected].map(id => valueTickets.get(id));
-      if (preview || !tickets.length || !window.confirm('선택한 ' + tickets.length + '건의 토스 앱 체결금액과 상세값이 일치합니까? 서버가 동일 주문과 상세값을 다시 확인한 후 저장합니다.')) return;
+      if (preview || !tickets.length || !window.confirm('선택한 ' + tickets.length + '건을 토스 주문 상세값으로 저장할까요? 서버가 동일 주문과 상세값을 다시 확인한 후 저장합니다.')) return;
       pending(true);
       status.textContent = '선택 거래 재검증 및 저장 중…';
       try {

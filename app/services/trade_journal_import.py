@@ -429,6 +429,13 @@ def _precision_values_match(first, second, currency):
             if left is not right:
                 return False
         elif not _precision_equivalent(left, right, currency):
+            # Tiny differences may straddle a rounding boundary. Never
+            # extend this tolerance to quantity, identity or missing values.
+            limit = {"USD": Decimal("0.005"), "KRW": Decimal("0.5")}.get(currency)
+            with localcontext() as ctx:
+                ctx.prec = 80
+                if limit is not None and abs(Decimal(left) - Decimal(right)) < limit:
+                    continue
             return False
     return True
 
@@ -440,7 +447,7 @@ def _execution_value_comparison(row, latest):
                       "difference": format(Decimal(latest[key]) - Decimal(row[key]), "f")
                       if latest[key] is not None and row[key] is not None
                       and len(latest[key]) <= 40 and len(row[key]) <= 40 else None}
-                for key in EXECUTION_VALUES}
+                for key in PRECISION_VALUE_FIELDS}
 
 
 async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None, value_reviews=None,
@@ -491,14 +498,13 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                 # the existing new/update classification.
                 current_fields = _selection_fields(detail, latest)
                 precision_only = _value_only_difference(listed, current_fields, PRECISION_VALUE_FIELDS)
-                manual_value_only = _value_only_difference(listed, current_fields, EXECUTION_VALUES)
-                safe = (manual_value_only and _positive_execution_values(by_key[key])
+                # Explicit approval may include a fee/tax discrepancy, but
+                # must never discard a known value missing from the detail.
+                safe = (precision_only and _positive_execution_values(by_key[key])
                         and _positive_execution_values(latest)
+                        and all(latest[k] is not None or by_key[key][k] is None
+                                for k in ("commission", "tax"))
                         and latest["status_label"] == "전량 체결")
-                # The user confirmed the observed differences were normal
-                # decimal precision. Accept only a demonstrable bounded
-                # rounding/truncation relationship in every monetary field.
-                # Save the detail's exact strings; never store rounded results.
                 canonical = dict(new, **{field: latest[field] for field in PRECISION_VALUE_FIELDS},
                                  settlement_day=day)
                 precision_ok = (auto_precision and precision_only and status in ("new", "update")
@@ -507,13 +513,16 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                                 and _positive_execution_values(latest)
                                 and _precision_values_match(by_key[key], latest, latest["currency"]))
                 if value_reviews is not None and any(
-                        x.startswith(("averageFilledPrice", "filledAmount")) for x in fields.split(",")):
+                        by_key[key][k] != latest[k] for k in PRECISION_VALUE_FIELDS):
                     value_reviews[key] = {"values": _execution_value_comparison(by_key[key], latest),
                                           "proof": proof if safe and status == "new" and not precision_ok else None}
                 if precision_ok:
                     by_key[key].update({field: latest[field] for field in PRECISION_VALUE_FIELDS})
                 elif approved and safe and status == "new" and approved == proof:
-                    by_key[key].update({field: latest[field] for field in EXECUTION_VALUES})
+                    by_key[key].update({field: latest[field] for field in PRECISION_VALUE_FIELDS})
+                elif stored and precision_only and all(stored[k] == latest[k] for k in PRECISION_VALUE_FIELDS):
+                    # A previously accepted detail still matches exactly.
+                    by_key[key].update({field: stored[field] for field in PRECISION_VALUE_FIELDS})
                 elif (stored and precision_only
                       and _precision_values_match(by_key[key], latest, latest["currency"])
                       and _precision_values_match(stored, latest, latest["currency"])
