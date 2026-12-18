@@ -577,6 +577,11 @@ async def verified_sync_accounts(client, user, context, secret):
     return aliases, key
 
 
+def _partial_sources(doc, context, market):
+    return {r["source"]: date.fromisoformat(r["order_day"]) for r in doc["trades"]
+            if r["market"] == market and r["status_label"] == "일부 체결" and store.allowed(r, context)}
+
+
 def collection_window(doc, context, market, start, state):
     replay = doc.get("sync_replay", {}).get(market, {})
     floor = date.fromisoformat(state["start"])
@@ -586,9 +591,7 @@ def collection_window(doc, context, market, start, state):
         start = min(start, date.fromisoformat(state["open_from"]))
     if replay:
         start = min(start, min(date.fromisoformat(day) for day in replay.values()))
-    partial_sources = {r["source"]: date.fromisoformat(r["order_day"]) for r in doc["trades"]
-                       if r["market"] == market and r["status_label"] == "일부 체결"
-                       and store.allowed(r, context)}
+    partial_sources = _partial_sources(doc, context, market)
     if partial_sources:
         start = min(start, min(partial_sources.values()))
     return start, floor, anchor, partial_sources
@@ -614,7 +617,7 @@ async def _recheck_stored_execution_values(client, user, result, sources, contex
                               selected, comparisons, False, allow_review=True, stored_values=existing)
 
 
-async def review_orders(runtime, user, user_id, start, end, market, authorize, *, request=None):
+async def review_orders(runtime, user, user_id, start, end, market, authorize, *, request=None, explicit_window=False):
     """Re-evaluate current outstanding orders without writing or advancing progress."""
     authorize()
     context = store.scope(runtime, user)
@@ -628,10 +631,14 @@ async def review_orders(runtime, user, user_id, start, end, market, authorize, *
     if state:
         store.check(state["scope"] == store.sync_scope(context) and state["provider_scope"] == provider_scope,
                     "ACCOUNT_SCOPE_CHANGED", 409)
+    if explicit_window:
+        partial_sources = {key: day for key, day in _partial_sources(doc, context, market).items()
+                           if start <= day <= end}
+        store.check(start <= end, "ORDER_PAGE_INCOMPLETE", 409)
     else:
-        state = {"start": start.isoformat(), "through": None, "open_from": None}
-    start, _, anchor, partial_sources = collection_window(doc, context, market, start, state)
-    store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
+        state = state or {"start": start.isoformat(), "through": None, "open_from": None}
+        start, _, anchor, partial_sources = collection_window(doc, context, market, start, state)
+        store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
     query = {"from_date": start.isoformat(), "to_date": end.isoformat(), "market": market}
     comparisons = {}
     result = await read_orders(client, start, end, market, secret=secret, nonce=nonce,
@@ -762,7 +769,7 @@ async def confirm_execution_values(runtime, request, payload):
     return store.mutate(runtime, request, revision, apply)
 
 
-async def collect_orders(runtime, user, user_id, start, end, market, authorize, counts, *, disconnected=None, resume=False):
+async def collect_orders(runtime, user, user_id, start, end, market, authorize, counts, *, disconnected=None, resume=False, explicit_window=False):
     """Validate the complete list before any independently verified checkpoint."""
     authorize()
     context = store.scope(runtime, user)
@@ -773,7 +780,7 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
     secret, nonce, sources = secrets.token_bytes(32), uuid4().hex, {}
     initial_aliases, provider_scope = await verified_sync_accounts(client, user, context, secret)
     state = doc.get("sync_progress", {}).get(market)
-    if state is None:
+    if state is None and not explicit_window:
         def initialize(current, scope, stamp):
             store.check(store.sync_scope(scope) == fingerprint, "ACCOUNT_SCOPE_CHANGED", 409)
             current.setdefault("sync_progress", {})[market] = {
@@ -789,10 +796,19 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
         store.check(doc["revision"] == written["revision"], "CONFLICT", 409)
         state = doc["sync_progress"][market]
 
-    store.check(state["scope"] == fingerprint and state["provider_scope"] == provider_scope,
-                "ACCOUNT_SCOPE_CHANGED", 409)
-    start, floor, anchor, partial_sources = collection_window(doc, context, market, start, state)
-    store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
+    if state is not None:
+        store.check(state["scope"] == fingerprint and state["provider_scope"] == provider_scope,
+                    "ACCOUNT_SCOPE_CHANGED", 409)
+    # A user-selected historical window is independent of the continuous
+    # automatic checkpoint. Never clamp it to the automatic start date or
+    # pretend that a narrow/manual query completed the intervening history.
+    if explicit_window:
+        store.check(start <= end, "ORDER_PAGE_INCOMPLETE", 409)
+        partial_sources = {key: day for key, day in _partial_sources(doc, context, market).items()
+                           if start <= day <= end}
+    else:
+        start, floor, anchor, partial_sources = collection_window(doc, context, market, start, state)
+        store.check(start <= end and anchor <= end, "ORDER_PAGE_INCOMPLETE", 409)
     open_days = set()
     query = {"from_date": start.isoformat(), "to_date": end.isoformat(), "market": market}
     comparisons = {}
@@ -855,6 +871,18 @@ async def collect_orders(runtime, user, user_id, start, end, market, authorize, 
                 "ACCOUNT_SCOPE_CHANGED", 409)
     if disconnected is not None:
         store.check(not await disconnected(), "DENIED", 403)
+
+    if explicit_window:
+        authorize()
+        store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
+        current = store.scope(runtime, user)
+        store.check(store.sync_scope(current) == fingerprint and current[:2] == context[:2],
+                    "ACCOUNT_SCOPE_CHANGED", 409)
+        check_accounts(user, result, sources, current, secret)
+        store.check(store.read(user, user_id)["revision"] == revision, "CONFLICT", 409)
+        # Each written checkpoint already performed a durable read-back.
+        # A historical request leaves sync_progress and sync_replay alone.
+        return
 
     def advance(current, scope, stamp):
         store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)

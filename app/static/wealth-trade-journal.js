@@ -15,6 +15,11 @@
   $('tradeRangeFields').hidden = !range.checked;
   $('tradeDayFields').hidden = range.checked;
   const bounds = () => range.checked ? [start.value,end.value] : [date.value,date.value];
+  const selectedPeriod = () => {
+    const [from_date,to_date] = bounds();
+    return {from_date,to_date};
+  };
+  const periodText = period => period.from_date === period.to_date ? period.from_date : period.from_date + ' ~ ' + period.to_date;
   const family = () => typeof currentOwner === 'string' ? currentOwner : '모두';
   const base = '/api/trade-journal/';
   const errors = {
@@ -71,6 +76,9 @@
     $('tradePlans').disabled = busy || !revision || refreshNeeded;
     $('tradeReload').disabled = busy;
     $('tradeOwner').disabled = !fixture && family() !== '모두';
+    panel.querySelectorAll('#tradeDayFields button,#tradeDayFields input,#tradeRangeFields input,#tradeRange').forEach(el => {
+      el.disabled = committing;
+    });
     panel.querySelectorAll('[data-method],[data-plan-for],[data-open-plan],[data-link],[data-edit],[data-remove-trade]').forEach(el => {
       el.disabled = busy || refreshNeeded || !revision;
     });
@@ -263,40 +271,45 @@
     const warnings = [];
     const reviewCounts = [];
     for (const [market,title] of [['kr','국내'],['us','해외']]) {
-      const run = state?.markets[market];
-      if (run?.last_success) summary.push(title + ' ' + run.last_success.slice(0,16).replace('T',' '));
-      if (run?.status === 'FAILED') {
-        const saved = (run.counts?.new || 0) + (run.counts?.update || 0);
-        warnings.push(title + ' ' + (saved ? saved + '건 반영 후 중단 · ' : '') +
-          label(run.error || 'JOURNAL_REVIEW_REQUIRED'));
-        if (run.counts?.review) reviewCounts.push([market,title,run.counts.review]);
+      const automatic = state?.markets?.[market];
+      if (automatic?.last_success) summary.push(title + ' ' + automatic.last_success.slice(0,16).replace('T',' '));
+      for (const run of [automatic,state?.manual_markets?.[market]]) {
+        if (!run) continue;
+        const requested = run.range;
+        const heading = title + (requested ? ' ' + periodText(requested) : '');
+        if (run.status === 'FAILED') {
+          const saved = (run.counts?.new || 0) + (run.counts?.update || 0);
+          warnings.push(heading + ' ' + (saved ? saved + '건 반영 후 중단 · ' : '') +
+            label(run.error || 'JOURNAL_REVIEW_REQUIRED'));
+          if (run.counts?.review) reviewCounts.push([market,heading,run.counts.review,requested]);
+        }
+        if (run.status === 'RUNNING') warnings.push(heading + ' 동기화 중');
       }
-      if (run?.status === 'RUNNING') warnings.push(title + ' 동기화 중');
     }
     if (summary.length > 1) summary.splice(1,0,'마지막 성공(KST)');
     $('tradeAutoStatus').textContent = summary.join(' · ');
     $('tradeAutoResult').textContent = warnings.join(' ');
     const links = $('tradeReviewLinks');
     links.replaceChildren();
-    for (const [market,title,count] of reviewCounts) {
+    for (const [market,title,count,requested] of reviewCounts) {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'button text compact wealth-ui-button';
       button.dataset.reviewMarket = market; button.textContent = title + ' 확인 필요 ' + count + '건';
-      button.onclick = () => openReview(market,title);
+      button.onclick = () => openReview(market,title,requested);
       links.append(button);
     }
     $('tradeRebind').hidden = !state?.rebind_required;
     $('tradeRebindHint').textContent = enabled ? '자동 기록을 끄고 설정을 저장한 뒤 진행하세요.' : '계좌와 가족 귀속이 정확한지 확인한 뒤 진행하세요.';
   }
 
-  function openReview(market,title) {
+  function openReview(market,title,requested) {
     if (busy || family() !== '모두' || (!fixture && (!editorTicket || refreshNeeded))) return;
     view.reviewDialog(title,{preview:!!fixture, async load() {
       if (fixture) return demo.review[market];
       const op = begin();
       if (!op) return;
       try {
-        return await op.request(base+'review',{editor:editorTicket,market});
+        return await op.request(base+'review',{editor:editorTicket,market,...requested});
       } catch (error) {
         if (op.current()) throw new Error(safeMessage(error));
       } finally { op.finish(); }
@@ -329,7 +342,7 @@
         if (op.current()) committing = false;
         op.finish();
       }
-    }, retry:() => syncJournal(false)});
+    }, retry:() => syncJournal(false,requested)});
   }
 
   async function fetchSchedule(op) {
@@ -344,11 +357,13 @@
     }
   }
 
-  async function syncJournal(configure) {
+  async function syncJournal(configure,requested) {
     if (fixture || busy || !autoState || !editorTicket || refreshNeeded || family() !== '모두') return;
     const enabled = $('tradeAutoEnabled').checked;
     const us = $('tradeUsTime').value;
     if (configure && !us) return notice('해외 실행 시각을 입력하세요.');
+    if (requested && (!requested.from_date || !requested.to_date || requested.from_date > requested.to_date ||
+        requested.to_date > window.WealthDateHelper.getKstIsoDate())) return notice('조회 기간은 오늘까지의 주문일로 선택하세요.');
     if (configure && enabled && !autoState.schedule.enabled &&
         !window.confirm('예약 실행과 계좌 동기화 시 모든 연결 가족의 최근 7일과 저장된 기준일로 확인되는 미동기화 기간의 토스 주문을 자동으로 저장할까요? 매매일지에서 삭제한 주문은 제외를 해제하기 전까지 다시 가져오지 않습니다.')) return;
     const op = begin();
@@ -356,17 +371,17 @@
     committing = true;
     buttons();
     let outcome = '';
-    notice(configure ? '설정 저장 중…' : '국내·해외 주문 확인 중…');
+    notice(configure ? '설정 저장 중…' : (requested ? periodText(requested) + ' · ' : '') + '국내·해외 주문 확인 중…');
     try {
       const result = await op.request(base+'sync',configure ? {editor:editorTicket,enabled,us} :
-        {editor:editorTicket},configure ? 'PATCH' : 'POST');
+        {editor:editorTicket,...requested},configure ? 'PATCH' : 'POST');
       if (!op.current()) return;
       showSchedule(result);
       $('tradeAuto').querySelector('details').open = false;
-      outcome = configure ? '자동 기록 설정 저장 완료' : ['kr','us'].map((market,i) => {
-        const run = result.markets[market];
+      outcome = configure ? '자동 기록 설정 저장 완료' : (requested ? periodText(requested) + ' · ' : '') + ['kr','us'].map((market,i) => {
+        const run = result.sync_result?.[market] || (requested ? result.manual_markets?.[market] : result.markets?.[market]);
         return (i ? '해외 ' : '국내 ') + (run?.status === 'SUCCESS' ?
-          '신규 ' + run.counts.new + '건 · 갱신 ' + run.counts.update + '건 · 제외 ' + (run.counts.excluded || 0) + '건' : '확인 필요');
+          '신규 ' + run.counts.new + '건 · 갱신 ' + run.counts.update + '건 · 기존 ' + (run.counts.saved || 0) + '건 · 제외 ' + (run.counts.excluded || 0) + '건' : '확인 필요');
       }).join(' / ');
       notice(outcome);
     } catch (e) {
@@ -403,7 +418,7 @@
     } finally { op.finish(); }
   };
   $('tradeAutoSave').onclick = () => syncJournal(true);
-  $('tradeSync').onclick = () => syncJournal(false);
+  $('tradeSync').onclick = () => syncJournal(false,selectedPeriod());
   showSchedule(null);
 
   async function load() {

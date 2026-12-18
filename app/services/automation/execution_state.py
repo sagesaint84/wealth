@@ -457,6 +457,10 @@ def claim_execution(
             "details": None,
             "retryable": job_descriptor.get("retryable", True) is not False,
         }
+        # Optional metadata only for an explicitly requested journal period.
+        # The existing reservation still serializes both markets and entry points.
+        if job_descriptor.get("job") in ("journal_kr", "journal_us") and job_descriptor.get("journal_range"):
+            new_record["journal_range"] = dict(job_descriptor["journal_range"])
         executions[key] = new_record
         prune_execution_state(state, now_kst)
         save_execution_state(state, state_path)

@@ -1,6 +1,6 @@
 """Daily journal schedule and scoped execution. No browser credentials or order data in job state."""
 import asyncio
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from app.services import settings, trade_journal_import as imports, trade_journal_store as store
 from app.services.automation.account_pre_sync import read_pre_sync_for_close
@@ -20,7 +20,21 @@ def schedule(username, user_id):
     return settings.journal_schedule(doc.get("automation", {}), user_id)
 
 
-def jobs(user, config, now, *, immediate=False):
+def requested_window(payload, today):
+    """Validate optional inclusive KST order-receipt dates for a manual query."""
+    if not payload:
+        return None
+    store.check(set(payload) == {"from_date", "to_date"}, "INVALID_REQUEST")
+    try:
+        start, end = (date.fromisoformat(payload[key]) for key in ("from_date", "to_date"))
+    except (TypeError, ValueError):
+        raise store.JournalError("INVALID_REQUEST") from None
+    store.check(start.isoformat() == payload["from_date"] and end.isoformat() == payload["to_date"]
+                and start <= end <= today, "INVALID_REQUEST")
+    return {"from_date": start.isoformat(), "to_date": end.isoformat()}
+
+
+def jobs(user, config, now, *, immediate=False, requested_range=None):
     if not active_account(user) or (not immediate and not config["enabled"]) or not user.get("id"):
         return
     subject = settings.journal_identity(user["id"])
@@ -41,6 +55,7 @@ def jobs(user, config, now, *, immediate=False):
             yield dict(job=name, scope="user", username=user["username"], subject=subject,
                        pre_sync_key=parent,
                        scheduled_time=time, immediate=immediate, retryable=False,
+                       **({"journal_range": requested_range} if immediate and requested_range else {}),
                        execution_key=build_execution_key(job=name + "_manual" if immediate else name, scope="user", username=subject,
                                                          target_date=now.date().isoformat(), time_str=time))
 
@@ -53,28 +68,51 @@ def _runs(executions, subject, name):
 def _query_window(job, end):
     # Execution history is only a pacing hint. The journal owns recovery dates.
     runs = _runs(load_execution_state()["executions"].values(), job["subject"], job["job"])
-    previous = next((r for r in runs if r["status"] != "RUNNING"), None)
+    requested = job.get("journal_range")
+    previous = next((r for r in runs if r["status"] != "RUNNING" and r.get("journal_range") == requested), None)
     resume = bool(previous and previous.get("last_error_code") == "JOURNAL_WINDOW_CLOSED")
-    return end - timedelta(days=6), resume
+    return (date.fromisoformat(requested["from_date"]) if requested else end - timedelta(days=6)), resume
+
+
+COUNT_KEYS = ("new", "update", "saved", "excluded", "review")
+
+
+def _market_status(runs):
+    latest = runs[0]
+    details = latest.get("details") or {}
+    result = {
+        "status": latest["status"],
+        "last_attempt_at": latest["last_attempt_at"],
+        "error": sanitize_error_code(latest["last_error_code"]) if latest.get("last_error_code") else None,
+        "last_success": next((r["completed_at"] for r in runs if r["status"] == "SUCCESS"), None),
+        "counts": {key: details[key] for key in COUNT_KEYS if type(details.get(key)) is int},
+    }
+    if latest.get("journal_range"):
+        result["range"] = latest["journal_range"]
+    return result
 
 
 def status(username, user_id):
     subject = settings.journal_identity(user_id)
     executions = load_execution_state()["executions"].values()
-    result = {}
+    automatic, manual = {}, {}
     for name, market in MARKETS.items():
         runs = _runs(executions, subject, name)
-        if runs:
-            latest = runs[0]
-            details = latest.get("details") or {}
-            result[market] = {
-                "status": latest["status"],
-                "error": sanitize_error_code(latest["last_error_code"]) if latest.get("last_error_code") else None,
-                "last_success": next((r["completed_at"] for r in runs if r["status"] == "SUCCESS"), None),
-                "counts": {key: details[key] for key in ("new", "update", "saved", "excluded", "review")
-                           if type(details.get(key)) is int},
-            }
-    return {"schedule": schedule(username, user_id), "markets": result}
+        for destination, explicit in ((automatic, False), (manual, True)):
+            matching = [r for r in runs if bool(r.get("journal_range")) == explicit]
+            if matching:
+                destination[market] = _market_status(matching)
+    return {"schedule": schedule(username, user_id), "markets": automatic, "manual_markets": manual}
+
+
+def sync_outcome(jobs):
+    """Return the results of this request, independent of later job claims."""
+    return {MARKETS[job["job"]]: {
+                "status": job["status"].upper(),
+                "error": sanitize_error_code(job["error"]) if job.get("error") else None,
+                "counts": {key: job["details"][key] for key in COUNT_KEYS
+                           if type((job.get("details") or {}).get(key)) is int},
+            } for job in jobs if job.get("job") in MARKETS}
 
 
 def _verified_pre_sync(job, slot, current):
@@ -131,11 +169,13 @@ async def execute(job, now, session_check=None):
         if job.get("immediate"):
             store.check(disconnected and not await disconnected(), "DENIED", 403)
         user_id = authorize()
-        end = now.astimezone(KST).date()
+        requested = job.get("journal_range")
+        end = date.fromisoformat(requested["to_date"]) if requested else now.astimezone(KST).date()
         start, resume = _query_window(job, end)
         await asyncio.wait_for(
             imports.collect_orders(runtime, username, user_id, start, end,
-                                   market, authorize, counts, disconnected=disconnected, resume=resume),
+                                   market, authorize, counts, disconnected=disconnected, resume=resume,
+                                   explicit_window=bool(requested)),
             timeout=(deadline - datetime.now(KST)).total_seconds(),
         )
         result["status"] = "success"
