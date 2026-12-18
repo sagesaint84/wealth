@@ -230,6 +230,8 @@ def write_financial_json(path: Path, value) -> None:
     atomic replace and restrictive permissions. Callers hold the full RMW lock.
     """
     path = canonical_path(path)
+    if path.name == "trade_journal.json":
+        raise FinancialStorageError("JOURNAL_RECOVERY_READ_ONLY")
     with financial_lock(path):
         assert_write_allowed(path)
         if path.exists():

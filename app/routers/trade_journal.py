@@ -52,14 +52,8 @@ def create_journal_router(runtime):
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})
             store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
-            payload = await body_of(request)
-            if collection in ("preview", "confirm"):
-                return response(await imports.process(runtime, request, payload, collection == "confirm"))
-            if key is not None:
-                store.check(len(key) == 32)
-            expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
-            store.check(payload.get("journal_revision") == expected, "CONFLICT", 409)
-            return response(store.edit(runtime, request, collection, key, payload))
+            # Recovery runs with the previous UI and without journal writes.
+            raise store.JournalError("JOURNAL_RECOVERY_READ_ONLY", 409)
         except store.JournalError as exc:
             return response({"code": exc.code}, exc.status)
         except OrderReadError as exc:

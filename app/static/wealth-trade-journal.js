@@ -25,6 +25,7 @@
   let eligible = [], partial = false;
   let soleAccount = '', manualAccount = false, previewing = false;
   const errors = {
+    JOURNAL_RECOVERY_READ_ONLY:'복구 모드에서는 매매일지를 읽을 수 있으며 저장은 중지됩니다.',
     JOURNAL_UNAVAILABLE:'일지 처리 실패 · 저장 목록을 확인한 뒤 다시 조회하세요.',
     INVALID_REQUEST:'주문일과 조회 기간을 확인하세요.',
     DENIED:'가족 또는 계좌 권한을 확인하세요.', ORIGIN_DENIED:'접속 주소와 서버의 공개 주소를 확인하세요.',
