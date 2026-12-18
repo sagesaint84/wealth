@@ -481,8 +481,9 @@ def journal_case(tmp_path, monkeypatch):
                     return dict(orders=[], hasNext=False, nextCursor=None)
                 self.pages += 1
                 offset = int(params.get("cursor", 0))
-                rows = self.orders[offset:offset+5]
-                more = offset+5 < len(self.orders)
+                matching = [o for o in self.orders if params["from"] <= o["orderedAt"][:10] <= params["to"]]
+                rows = matching[offset:offset+5]
+                more = offset+5 < len(matching)
                 return dict(orders=rows, hasNext=more, nextCursor=str(offset+5) if more else None)
             key = path.rsplit("/", 1)[-1]
             if self.hook:
@@ -945,6 +946,214 @@ def test_journal_auto_precision_partial_fill_resync(journal_value_case):
     assert updated["id"] == saved["id"] and updated["amount"] == "199.999999"
     assert updated["quantity"] == "2" and updated["status_label"] == "일부 체결"
     assert c.run()["saved"] == 1 and c.read()["trades"] == [updated]
+
+
+def test_journal_manual_selected_dates_before_automatic_floor(journal_case):
+    from datetime import date
+    from copy import deepcopy
+    c = journal_case
+    all_orders = c.client.orders
+    c.client.orders = all_orders[:2]
+    c.client.orders[1]["status"] = "PARTIAL_FILLED"
+    assert c.run()["new"] == 2
+    progress = deepcopy(c.read()["sync_progress"])
+    prior = deepcopy(c.read()["trades"])
+    for i, day in [(2, "2026-12-10"), (3, "2026-12-11"), (4, "2026-12-12"), (5, "2026-12-18")]:
+        row = all_orders[i]
+        row["orderedAt"] = row["orderedAt"].replace("2026-12-16", day)
+        row["execution"]["filledAt"] = row["orderedAt"]
+        c.client.orders.append(row)
+
+    def manual(first, last):
+        counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+        asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, date.fromisoformat(first),
+                                         date.fromisoformat(last), "kr", lambda: None, counts, explicit_window=True))
+        return counts
+    assert manual("2026-12-11", "2026-12-11")["new"] == 1
+    assert manual("2026-12-11", "2026-12-11")["saved"] == 1
+    assert manual("2026-12-11", "2026-12-18") == dict(new=2, update=0, saved=3, excluded=0, review=0)
+    assert c.read()["sync_progress"] == progress
+    assert all(r in c.read()["trades"] for r in prior)
+    assert {r["order_day"] for r in c.read()["trades"]} == {"2026-12-11", "2026-12-12", "2026-12-16", "2026-12-18"}
+    assert len({r["source"] for r in c.read()["trades"]}) == len(c.read()["trades"]) == 5
+    old = next(r for r in c.read()["trades"] if r["order_day"] == "2026-12-11")
+    c.remove("trades", old)
+    assert manual("2026-12-11", "2026-12-11")["excluded"] == 1
+
+
+def test_journal_manual_range_checkpoints_preserve_auto_progress(journal_case):
+    from datetime import date
+    c = journal_case
+    for row in c.client.orders:
+        row["orderedAt"] = row["orderedAt"].replace("2026-12-16", "2026-12-11")
+        row["execution"]["filledAt"] = row["orderedAt"]
+    day = date(2026, 12, 11)
+    counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+    c.client.fail = "order-50"
+    with pytest.raises(c.imp.OrderReadError, match="ORDER_RATE_LIMITED"):
+        asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, day, day,
+                                         "kr", lambda: None, counts, explicit_window=True))
+    assert len(c.read()["trades"]) == 50 and not c.read().get("sync_progress")
+    c.client.fail = None
+    counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+    asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, day, day,
+                                     "kr", lambda: None, counts, explicit_window=True))
+    assert counts["new"] == 11 and counts["saved"] == 50
+    assert len(c.read()["trades"]) == 61 and not c.read().get("sync_progress")
+
+
+def test_journal_historical_review_uses_exact_requested_scope(journal_value_case):
+    from datetime import date
+    c = journal_value_case
+    for row in c.client.orders:
+        row["orderedAt"] = row["orderedAt"].replace("2026-12-16", "2026-12-11")
+        row["execution"]["filledAt"] = row["orderedAt"]
+    for row in c.details.values():
+        row["orderedAt"] = row["orderedAt"].replace("2026-12-16", "2026-12-11")
+        row["execution"]["filledAt"] = row["orderedAt"]
+    c.run()  # Initialize regular 12/16 progress; historical orders were not queried.
+    before = c.read()
+    day = date(2026, 12, 11)
+    review = asyncio.run(c.imp.review_orders(c.runtime, "journal_fixture", c.uid, day, day,
+                          "kr", lambda: None, request=c.request, explicit_window=True))
+    assert review["from_date"] == review["to_date"] == day.isoformat()
+    assert len(review["items"]) == 3 and c.read() == before
+    ticket = next(row["value_ticket"] for row in review["items"] if row.get("value_ticket"))
+    assert c.confirm([ticket])["persisted"]
+    assert c.read()["trades"][0]["order_day"] == day.isoformat()
+    assert c.read()["sync_progress"] == before["sync_progress"]
+
+
+@pytest.mark.parametrize("payload", [
+    {"from_date": "2026-12-11"},
+    {"from_date": "2026-12-18", "to_date": "2026-12-11"},
+    {"from_date": "2026-12-11", "to_date": "2026-12-19"},
+    {"from_date": "20261211", "to_date": "2026-12-18"},
+    {"from_date": 12, "to_date": "2026-12-18"},
+    {"from_date": "2026-12-11", "to_date": "2026-12-18", "account_id": "untrusted"},
+])
+def test_journal_rejects_invalid_selected_windows(payload):
+    from datetime import date
+    from app.services.automation import journal
+    with pytest.raises(journal.store.JournalError, match="INVALID_REQUEST"):
+        journal.requested_window(payload, date(2026, 12, 18))
+
+
+def test_journal_manual_range_claims_and_status_are_separate(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta
+    from app.services.automation import journal, execution_state as state
+    from app.services import settings
+    from uuid import uuid4
+    uid = str(uuid4())
+    user = {"username": "fixture", "id": uid}
+    now = datetime(2026, 12, 18, 20, 50, tzinfo=state.KST)
+    config = settings.journal_schedule(settings.default_settings()["automation"], uid)
+    requested = {"from_date": "2026-12-11", "to_date": "2026-12-18"}
+    manual = list(journal.jobs(user, config, now, immediate=True, requested_range=requested))
+    regular = list(journal.jobs(user, config, now, immediate=True))
+    path = tmp_path / "state.json"
+    monkeypatch.setattr(journal, "load_execution_state", lambda: state.load_execution_state(path))
+    monkeypatch.setattr(journal, "schedule", lambda *_: config)
+    descriptor = lambda job: dict(job, username=job["subject"])
+    key = regular[0]["execution_key"]
+    assert state.claim_execution(key, descriptor(regular[0]), now=now, state_path=path)["claimed"]
+    state.record_execution_success(key, now=now, state_path=path)
+    later = now + timedelta(minutes=1)
+    manual = list(journal.jobs(user, config, later, immediate=True, requested_range=requested))
+    assert len(manual) == 2 and all(j["journal_range"] == requested for j in manual)
+    key = manual[0]["execution_key"]
+    assert state.claim_execution(key, descriptor(manual[0]), now=later, state_path=path)["claimed"]
+    assert not state.claim_execution(manual[1]["execution_key"], descriptor(manual[1]),
+                                     now=later, state_path=path)["claimed"]
+    state.record_execution_failure(key, now=later, error_code="JOURNAL_WINDOW_CLOSED",
+                                  journal_counts={"review": 1}, state_path=path)
+    result = journal.status("fixture", uid)
+    assert result["markets"]["kr"]["status"] == "SUCCESS"
+    assert result["manual_markets"]["kr"]["range"] == requested
+    assert result["manual_markets"]["kr"]["counts"] == {"review": 1}
+    assert journal._query_window(manual[0], now.date()) == (datetime.fromisoformat("2026-12-11").date(), True)
+    assert journal._query_window(regular[0], now.date()) == (datetime.fromisoformat("2026-12-12").date(), False)
+
+
+def test_journal_sync_route_passes_selected_period(journal_value_case, monkeypatch):
+    from app.routers import trade_journal as routes
+    from app.services.automation import journal, dispatcher
+    from unittest.mock import patch
+    c = journal_value_case
+    req = c.request
+    req.method = "POST"
+    req.headers = {"content-type": "application/json", "sec-fetch-site": "same-origin", "origin": "http://localhost"}
+    from types import SimpleNamespace
+    req.url = SimpleNamespace(scheme="http", netloc="localhost")
+    requested = {"from_date": "2026-12-11", "to_date": "2026-12-18"}
+    called = []
+    async def dispatch(user, same_scope, disconnected, *, requested_range=None):
+        assert same_scope()
+        called.append(requested_range)
+        return {"jobs": [{"job": key, "status": "success",
+                          "details": {"new": 1, "saved": 2}} for key in journal.MARKETS]}
+    monkeypatch.setattr(dispatcher, "sync_journal_now", dispatch)
+    monkeypatch.setattr(journal, "status", lambda *_: {"schedule": {}, "markets": {}, "manual_markets": {}})
+    endpoint = next(r.endpoint for r in routes.create_journal_router(c.runtime).routes
+                    if r.path == "/api/trade-journal/sync" and "POST" in r.methods)
+    def send(payload):
+        async def stream():
+            yield json.dumps({"editor": c.imp.sign(c.runtime, req, "edit", c.read()["revision"]), **payload}).encode()
+        req.stream = stream
+        with patch.object(routes, "get_effective_system_settings", return_value={}):
+            return asyncio.run(endpoint(req))
+    result = send(requested)
+    assert result.status_code == 200 and called == [requested]
+    data = json.loads(result.body)
+    assert data["requested_range"] == requested and data["sync_result"]["kr"]["counts"] == {"new": 1, "saved": 2}
+    assert send({}).status_code == 200 and called[-1] is None
+    assert send({"from_date": "2026-12-11"}).status_code == 400
+
+
+def test_journal_execute_passes_selected_period_to_provider(journal_case, monkeypatch):
+    from datetime import datetime
+    from app.services.automation import journal
+    from app.services import settings
+    import app
+
+    c = journal_case
+    c.client.orders = c.client.orders[:1]
+    row = c.client.orders[0]
+    row["orderedAt"] = row["orderedAt"].replace("2026-12-16", "2026-12-11")
+    row["execution"]["filledAt"] = row["orderedAt"]
+    user = {"username": "journal_fixture", "id": c.uid}
+    config = settings.journal_schedule(settings.default_settings()["automation"], c.uid)
+    now = datetime.now(journal.KST)
+    requested = {"from_date": "2026-12-11", "to_date": "2026-12-11"}
+    job = list(journal.jobs(user, config, now, immediate=True, requested_range=requested))[0]
+    async def connected():
+        return False
+    job["_disconnected"] = connected
+    # Only this in-memory synthetic runtime is used, never the product app.
+    c.runtime.is_test_mode = lambda: False
+    monkeypatch.setattr(app, "main", c.runtime, raising=False)
+    monkeypatch.setattr(journal, "get_user_by_name", lambda _: user)
+    monkeypatch.setattr(journal, "schedule", lambda *_: config)
+    monkeypatch.setattr(journal, "load_execution_state", lambda: {"executions": {}})
+    result = asyncio.run(journal.execute(job, now, session_check=lambda: True))
+    assert result["status"] == "success" and result["details"]["new"] == 1
+    assert c.read()["trades"][0]["order_day"] == "2026-12-11"
+    assert not c.read().get("sync_progress")
+
+
+def test_journal_selected_period_cannot_bypass_changed_account_scope(journal_case):
+    from datetime import date
+    c = journal_case
+    c.client.orders = []
+    c.run()
+    before = c.read()
+    c.portfolio_write([dict(c.account, account_key="8", account_no="0008")])
+    c.client.accounts = [dict(accountSeq=8, accountNo="0000000008", accountType="BROKERAGE")]
+    with pytest.raises(c.store.JournalError, match="ACCOUNT_SCOPE_CHANGED"):
+        asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid,
+                                         date(2026, 12, 11), date(2026, 12, 18), "kr", lambda: None,
+                                         dict(new=0, update=0, saved=0, excluded=0, review=0), explicit_window=True))
+    assert c.read() == before
 
 
 def test_journal_manual_retry_and_reservation_are_independent(tmp_path):

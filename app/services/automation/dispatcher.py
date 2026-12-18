@@ -754,10 +754,10 @@ async def run_due_automation(
                                 savings_auto_runner=savings_auto_runner)
 
 
-async def sync_journal_now(user, session_check, disconnected):
+async def sync_journal_now(user, session_check, disconnected, *, requested_range=None):
     now = datetime.now(KST)
     config = journal.schedule(user["username"], user["id"])
-    jobs = list(journal.jobs(user, config, now, immediate=True))
+    jobs = list(journal.jobs(user, config, now, immediate=True, requested_range=requested_range))
     return await _dispatch_jobs(jobs, now, None, session_check=session_check, disconnected=disconnected)
 
 

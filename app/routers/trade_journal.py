@@ -1,7 +1,7 @@
 """Authenticated journal endpoints. Never return provider exceptions or raw identities."""
 import json
 import secrets
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -105,6 +105,8 @@ def create_journal_router(runtime):
             user = runtime._get_authenticated_user(request)
             return active_account(user) and user.get("id") == uid and user.get("username") == username
 
+        run = None
+        requested = None
         try:
             store.path_for(username)
             store.check(session_current(), "DENIED", 403)
@@ -137,7 +139,7 @@ def create_journal_router(runtime):
                     settings.save_journal_schedule(username, uid, payload)
                 else:
                     from app.services.automation.dispatcher import sync_journal_now
-                    store.check(not payload, "DENIED", 403)
+                    requested = journal.requested_window(payload, datetime.now(journal.KST).date())
                     def account_scope():
                         owners, accounts, data = store.scope(runtime, username)
                         bindings = [(a.get("id"), a.get("owner"), store.binding(a))
@@ -150,7 +152,7 @@ def create_journal_router(runtime):
                         return session_current() and account_scope() == original
 
                     run = await sync_journal_now({"username": username, "id": uid}, same_scope,
-                                                 request.is_disconnected)
+                                                 request.is_disconnected, requested_range=requested)
                     store.check(session_current(), "DENIED", 403)
                     store.check(not any(j.get("error") == "JOURNAL_STATE_UNVERIFIED" for j in run["jobs"]),
                                 "WRITE_UNVERIFIED", 503)
@@ -159,8 +161,14 @@ def create_journal_router(runtime):
             status = journal.status(username, uid)
             fingerprint = store.sync_scope(store.scope(runtime, username))
             progress = store.read(username, uid).get("sync_progress", {})
+            latest = [max((m.get(market, {}) for m in (status["markets"], status["manual_markets"])),
+                          key=lambda item: item.get("last_attempt_at", "")) for market in ("kr", "us")]
             status["rebind_required"] = any(s["scope"] != fingerprint for s in progress.values()) or any(
-                run.get("error") == "ACCOUNT_SCOPE_CHANGED" for run in status["markets"].values())
+                item.get("error") == "ACCOUNT_SCOPE_CHANGED" for item in latest)
+            if run is not None:
+                status["sync_result"] = journal.sync_outcome(run["jobs"])
+                if requested:
+                    status["requested_range"] = requested
             return response(status)
         except store.JournalError as exc:
             return response({"code": exc.code}, exc.status)
@@ -189,11 +197,16 @@ def create_journal_router(runtime):
             store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
             payload = await body_of(request)
             expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
-            store.check(set(payload) == {"market"} and payload["market"] in ("kr", "us"))
+            market = payload.pop("market", None)
+            store.check(market in ("kr", "us"))
             store.check(expected == store.read(username, uid)["revision"], "CONFLICT", 409)
-            end = datetime.now(journal.KST).date()
+            today = datetime.now(journal.KST).date()
+            requested = journal.requested_window(payload, today)
+            start = date.fromisoformat(requested["from_date"]) if requested else today - timedelta(days=6)
+            end = date.fromisoformat(requested["to_date"]) if requested else today
             result = await asyncio.wait_for(imports.review_orders(
-                runtime, username, uid, end - timedelta(days=6), end, payload["market"], authorize, request=request),
+                runtime, username, uid, start, end, market, authorize, request=request,
+                explicit_window=bool(requested)),
                 timeout=120)
             authorize()
             return response(result)
