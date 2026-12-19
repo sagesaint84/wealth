@@ -307,3 +307,17 @@
 }
 
 .broker-realized-screen .toss-wts-control-item[hidden] { display: none !important; }
+
+.broker-realized-screen [data-source-display] {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  color: var(--text-muted, var(--muted));
+}
+.broker-realized-screen .toss-wts-control-item:has([data-source-display]) > span {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+}

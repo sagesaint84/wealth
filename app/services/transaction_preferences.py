@@ -9,7 +9,12 @@ OWNERS = {"모두", "아빠", "엄마", "자녀"}
 METHODS = {"credit_card", "bank_account", "cash"}
 FIELDS = {"income_account_id", "expense_payment_method", "expense_card_id",
           "expense_account_id", "transfer_account_id"}
-WORKFLOWS = {"toss_wts_realized", "toss_wts_income"}
+IMPORT_BROKERS = {
+    "toss_wts_realized": "toss", "toss_wts_income": "toss",
+    "kis_realized": "kis", "nh_realized": "nh",
+    "kiwoom_realized": "kiwoom", "kb_realized": "kb",
+}
+WORKFLOWS = set(IMPORT_BROKERS)
 
 
 def owner_matches(item, owner):
@@ -73,9 +78,10 @@ def set_import_default(workflow, account_id, owner="모두", username=None):
     data = read_financial_json(_get_portfolio_file(username), default={})
     if account_id:
         account = next((a for a in data.get("accounts", []) if a.get("id") == account_id), None)
-        broker = str((account or {}).get("broker", "")).lower()
-        if not account or not owner_matches(account, owner) or not ("toss" in broker or "토스" in broker):
-            raise ValueError("소유자 범위에 있는 토스증권 계좌를 선택해 주세요.")
+        from app.services.broker_registry import normalize_broker
+        broker = normalize_broker((account or {}).get("broker"))
+        if not account or not owner_matches(account, owner) or broker != IMPORT_BROKERS[workflow]:
+            raise ValueError("소유자 범위에 있는 해당 증권사 계좌를 선택해 주세요.")
     get_import_defaults(username)
     defaults = data.setdefault("settings", {}).setdefault("import_destination_defaults", {})
     if account_id:

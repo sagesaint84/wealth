@@ -390,7 +390,7 @@
         renderState: (status, text) => brokerUI.renderBrokerState('kb', status, text),
         populateSourceAccounts: populateKbSourceAccounts, updateSelectionUI: updateKbSelectionUI,
         errorText: kbSafeError, errorFallback: 'KB 연동 상태 확인에 실패했습니다.',
-        configurationWarning: 'KB증권 OpenAPI 설정이 필요합니다.',
+        configurationWarning: '설정 > API 연결에서 KB증권 실현손익 계좌와 API 설정을 확인하세요.',
         noAccountsWarning: '조회 가능한 KB 계좌가 없습니다.',
       });
     }

@@ -169,6 +169,18 @@ def delete_user_broker_openapi(username: str, broker: str) -> dict[str, Any]:
 # It remains pending live SSQM2442 validation.
 
 
+def resolve_kb_account_context(config: dict[str, Any]) -> tuple[str, str]:
+    """Read a legacy full account only when both provider fields are absent."""
+    account = str(config.get("gnl_ac_no") or "").replace("-", "").strip()
+    product = str(config.get("gds_no") or "").strip()
+    if not account and not product and config.get("account11"):
+        try:
+            _, account, product = _validate_and_derive_kb_account(config["account11"])
+        except ValueError:
+            return "", ""
+    return account, product
+
+
 def _validate_and_derive_kb_account(val: str) -> tuple[str, str, str]:
     """Validate 11-digit KB account number and derive (account11, gnl_ac_no, gds_no).
 
@@ -312,8 +324,7 @@ def get_masked_user_openapi_config(username: str) -> dict[str, dict[str, Any]]:
             "configured": bool(key and sec),
         }
         if broker == "kb":
-            kb_acct = b_cfg.get("gnl_ac_no", "")
-            kb_prod = b_cfg.get("gds_no", "")
+            kb_acct, kb_prod = resolve_kb_account_context(b_cfg)
             account11 = b_cfg.get("account11", "")
             masked[broker]["has_provider_account"] = bool(kb_acct)
             masked[broker]["has_product_number"] = bool(kb_prod)

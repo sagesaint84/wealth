@@ -4,6 +4,7 @@
   const field = name => form()?.querySelector(`[name='${name}']`);
   let defaults = {};
   let importDefaults = {};
+  let importLoad;
   function notice(message) { const el = document.getElementById('ledgerDefaultNotice'); if (el) el.textContent = message; }
   function selectExisting(name, id) {
     const select = field(name);
@@ -73,10 +74,12 @@
     document.getElementById('ledgerInterestLink').checked = Boolean(tx?.mirror_to_dividend_interest);
     eligibility();
   }
-  async function loadImports() {
-    importDefaults = {};
-    try { importDefaults = (await api('/api/import-destination-defaults')).defaults || {}; }
-    catch (_) { /* Failed preference load must never invent a destination. */ }
+  function loadImports() {
+    if (!importLoad) importLoad = (async () => {
+      try { importDefaults = (await api('/api/import-destination-defaults')).defaults || {}; }
+      catch (_) { importLoad = null; }
+    })();
+    return importLoad;
   }
   function importNotice(select, message, notify = false, error = false) {
     const status = document.getElementById(`${select.id}DefaultNotice`);
@@ -95,6 +98,22 @@
   async function restoreImportSelection(select, workflow, accounts) {
     await loadImports();
     importSelection(select, workflow, select.value, accounts);
+  }
+  async function restoreBrokerSelection(select, workflow, accounts, scope) {
+    await loadImports();
+    if (select.value || select.dataset.sourceScope !== scope || !select.isConnected) return;
+    const preferred = importDefaults[workflow];
+    const eligible = accounts.filter(a => currentOwner === '모두' || !currentOwner || [currentOwner, '모두'].includes(a.owner || '모두'));
+    if (!preferred || !eligible.some(a => String(a.id) === preferred) || ![...select.options].some(o => o.value === preferred)) return;
+    select.value = preferred;
+    importNotice(select, '기본 목적 계좌');
+    select.dataset.restoringDefault = 'true';
+    try { select.dispatchEvent(new Event('change', {bubbles: true})); }
+    finally { delete select.dataset.restoringDefault; }
+  }
+  function bindBrokerImport(workflow, selectId, remember, clear) {
+    remember.addEventListener('click', () => saveImport(workflow, selectId, false));
+    clear.addEventListener('click', () => saveImport(workflow, selectId, true));
   }
   async function saveImport(workflow, selectId, clear) {
     const select = document.getElementById(selectId);
@@ -117,5 +136,5 @@
       document.getElementById(`${id}Clear`)?.addEventListener('click', () => saveImport(workflow, id, true));
     });
   });
-  window.WealthTransactionDefaults = {load, apply, eligibility, restoreInterest, loadImports, importSelection, restoreImportSelection};
+  window.WealthTransactionDefaults = {load, apply, eligibility, restoreInterest, loadImports, importSelection, restoreImportSelection, restoreBrokerSelection, bindBrokerImport};
 })();

@@ -103,14 +103,13 @@ class KBOpenAPI:
 
     def __init__(self, username: str = "sagesaint") -> None:
         self.username = username
-        from app.services.user_openapi import get_user_openapi_config
+        from app.services.user_openapi import get_user_openapi_config, resolve_kb_account_context
         cfg = get_user_openapi_config(username).get("kb", {})
 
         self.base_url = os.getenv("KB_OPENAPI_BASE_URL", "https://developer.kbsec.com:32484").rstrip("/")
         self.app_key = cfg.get("app_key", "")
         self.app_secret = cfg.get("app_secret", "")
-        self.gnl_ac_no = cfg.get("gnl_ac_no", "").replace("-", "").strip()
-        self.gds_no = cfg.get("gds_no", "").strip()
+        self.gnl_ac_no, self.gds_no = resolve_kb_account_context(cfg)
         self._token: Token | None = None
         user_dir = Path(__file__).resolve().parents[2] / "data" / "users" / username
         user_dir.mkdir(parents=True, exist_ok=True)
