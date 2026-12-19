@@ -15,7 +15,7 @@ from itsdangerous import BadData
 
 from app.services import settings, stock_master, trade_journal_store as store
 from app.services.financial_json import FinancialStorageError
-from app.services.portfolio import get_default_sector, normalize_broker_account_no
+from app.services.portfolio import normalize_broker_account_no, resolve_stock_sector, stock_sector_index, stock_sector_key
 from app.services.toss_order_history import (
     OrderReadError, brokerage_accounts, detail_differences, order_selection_key, read_orders, valid_execution_fields,
     _mapped_accounts, _project, _read, _selection_fields,
@@ -29,6 +29,7 @@ CONFIRM_REQUEST_BYTES = 2 * IMPORT_REQUEST_BYTES
 # account check and a durable read-back before advancing the revision.
 DETAIL_BATCH = 50
 RAW = store.TRADE - {"plan_id"}
+EXECUTION_RAW = RAW - {"name", "sector"}
 EXECUTION_VALUES = ("average_price", "amount")
 # Decimal-only provider representation differences may affect these numeric
 # execution fields. Human value-review tickets remain limited to price/amount.
@@ -60,21 +61,16 @@ def verify(runtime, request, kind, ticket):
 
 
 def matching_holding(data, account_id, row):
-    code, currency = row["code"], row["currency"]
-    domestic = row["market"] == "kr"
-    markets = {"KRX", "KR"} if domestic else {"TOSS_US", "NAS", "NYS", "AMX", "US"}
     matches = [h for h in data.get("holdings", []) if h.get("account_id") == account_id
-               and h.get("market") in markets and h.get("code") == code and h.get("currency") == currency]
+               and stock_sector_key(h) == stock_sector_key(row)]
     return matches[0] if len(matches) == 1 else {}
 
 
-def display_sector(data, row):
-    """Resolve current holding classification without changing journal records."""
-    holding = matching_holding(data, row["account_id"], row)
-    if holding:
-        return holding.get("sector") or get_default_sector(row["code"], holding.get("name") or "")
-    saved = re.sub(r"\s*\((?:보유종목|분류|계획)\)\s*$", "", row.get("sector") or "").strip()
-    return saved or get_default_sector(row["code"], row.get("name") or "")
+def display_sector(data, row, index=None):
+    """Resolve current classification without modifying historical financial records."""
+    if index is None:
+        index = stock_sector_index(data.get("holdings", []))
+    return resolve_stock_sector(index, row)
 
 
 def metadata(data, account_id, row):
@@ -89,14 +85,7 @@ def metadata(data, account_id, row):
             name = max(names, key=len, default="")
         else:
             name = stock_master.US_STOCK_CODE_MAP.get(code, "") or name or code
-    sector = holding.get("sector")
-    if holding:
-        sector = sector or get_default_sector(code, name)
-    elif not sector or sector == "기타":
-        inferred = get_default_sector(code, name)
-        sector = inferred + " (분류)" if inferred != "기타" else ""
-    else:
-        sector += " (보유종목)"
+    sector = display_sector(data, {**row, "name": name})
     return name[:120], sector[:120]
 
 
@@ -116,14 +105,14 @@ def classify(old, new, reasons=None):
     if old["settlement_day"] is not None and new["settlement_day"] not in (None, old["settlement_day"]):
         return review("SETTLEMENT_CHANGED")
     # Metadata alone must not turn an imported order into another fill.
-    if all(old[k] == new[k] for k in RAW - {"settlement_day"}):
+    if all(old[k] == new[k] for k in EXECUTION_RAW - {"settlement_day"}):
         return "saved"
     before, after = Decimal(old["quantity"]), Decimal(new["quantity"])
     terminal = new["status_label"] in ("전량 체결", "일부 체결 후 취소")
     if (old["status_label"] == "일부 체결" and (after > before or (after == before and terminal))
             and (not old["filled_at"] or (new["filled_at"] and new["filled_at"] >= old["filled_at"]))
             and new["status_label"] in ("일부 체결", "전량 체결", "일부 체결 후 취소")
-            and all(new[k] is not None or old[k] is None for k in RAW)
+            and all(new[k] is not None or old[k] is None for k in EXECUTION_RAW)
             and (old["amount"] is None or Decimal(new["amount"]) >= Decimal(old["amount"]))):
         return "update"
     return review("STORED_EXECUTION_CHANGED")
@@ -609,7 +598,7 @@ def _commit_batch(doc, context, stamp, user_id, client, inspect, expected, detai
             continue
         store.check(store.allowed(new, context) and status in ("new", "update"), "SOURCE_CHANGED", 409)
         if status == "update":
-            old.update({field: new[field] for field in RAW})
+            old.update({field: new[field] for field in EXECUTION_RAW})
             old.update(revision=old["revision"] + 1, updated_at=stamp)
             ids.append(old["id"])
         else:
@@ -663,7 +652,7 @@ async def _recheck_stored_execution_values(client, user, result, sources, contex
         if (status != "review" or reasons.get(key) != ["STORED_EXECUTION_CHANGED"]
                 or not old
                 or not _positive_execution_values(old) or not _positive_execution_values(new)
-                or any(old[k] != new[k] for k in RAW - set(PRECISION_VALUE_FIELDS) - {"settlement_day"})):
+                or any(old[k] != new[k] for k in EXECUTION_RAW - set(PRECISION_VALUE_FIELDS) - {"settlement_day"})):
             continue
         existing[key] = old
         selected.append((new, old, status))

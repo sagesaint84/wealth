@@ -172,7 +172,9 @@ def replace_holdings_in_scopes(
     scopes: Iterable[ResolvedHoldingScope],
 ) -> int:
     """Replace only explicitly verified provider/account/market scopes."""
-    from app.services.portfolio import upsert_holdings
+    from app.services.portfolio import (
+        SECTOR_CONFLICT, resolve_stock_sector, sector_label, stock_sector_index, stock_sector_key, upsert_holdings,
+    )
 
     rows = list(holdings)
     scope_list = tuple(scopes)
@@ -181,6 +183,12 @@ def replace_holdings_in_scopes(
     for row in rows:
         if row.get("source") != source or not any(holding_matches_scope(row, scope) for scope in scope_list):
             raise ValueError("returned holding falls outside the verified replacement scope")
+    previous_holdings = data.get("holdings", [])
+    sector_index = stock_sector_index(previous_holdings)
+    account_sectors = {
+        (str(holding.get("account_id") or ""), stock_sector_key(holding)): sector_label(holding.get("sector"))
+        for holding in previous_holdings if sector_label(holding.get("sector"))
+    }
     existing_ids = {
         (
             str(holding.get("account_id") or ""),
@@ -191,6 +199,11 @@ def replace_holdings_in_scopes(
         if holding.get("source") == source and holding.get("id")
     }
     for row in rows:
+        sector = account_sectors.get((str(row.get("account_id") or ""), stock_sector_key(row)))
+        if not sector and stock_sector_key(row) in sector_index:
+            sector = resolve_stock_sector(sector_index, row)
+        if sector and sector != SECTOR_CONFLICT:
+            row["sector"] = sector
         existing_id = existing_ids.get((
             str(row.get("account_id") or ""),
             str(row.get("market") or "").strip().upper(),

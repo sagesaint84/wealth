@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.services.portfolio import normalize_holding, upsert_holdings
+from app.services.portfolio import apply_stock_sector, get_default_sector, normalize_holding, upsert_holdings
 
 
 class HoldingCreate(BaseModel):
@@ -22,6 +22,7 @@ class HoldingCreate(BaseModel):
     currency: str = "KRW"
     market: str = ""
     owner: str = "모두"
+    sector: str | None = Field(default=None, max_length=120)
 
 
 def create_holdings_routers(
@@ -70,6 +71,8 @@ def create_holdings_routers(
                 raise HTTPException(400, str(exc)) from exc
             item = normalize_holding(payload.model_dump(), account["id"], account["broker"], account["name"], "manual")
             upsert_holdings(data, [item])
+            if payload.sector is not None:
+                apply_stock_sector(data["holdings"], item, payload.sector.strip() or get_default_sector(item["code"], item["name"]))
             write_portfolio(data, username=username)
             return {"message": "보유종목을 저장했습니다.", "dashboard": get_dashboard(username=username)}
 
@@ -102,9 +105,14 @@ def create_holdings_routers(
                 account = resolve_holding_account(data, payload.model_dump(), current=current)
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from exc
-            item = normalize_holding(payload.model_dump(), account["id"], account["broker"], account["name"], current.get("source", "manual"))
+            values = payload.model_dump()
+            if payload.sector is None:
+                values["sector"] = current.get("sector")
+            item = normalize_holding(values, account["id"], account["broker"], account["name"], current.get("source", "manual"))
             item["id"] = holding_id
             data["holdings"] = [item if holding["id"] == holding_id else holding for holding in data["holdings"]]
+            if payload.sector is not None:
+                apply_stock_sector(data["holdings"], item, payload.sector.strip() or get_default_sector(item["code"], item["name"]))
             write_portfolio(data, username=username)
             return {"message": "보유종목을 수정했습니다.", "dashboard": get_dashboard(username=username)}
 
