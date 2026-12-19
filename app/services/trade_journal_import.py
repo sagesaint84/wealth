@@ -326,7 +326,8 @@ async def process(runtime, request, payload, confirm):
     # Re-read the same scope. No financial fields are accepted from the browser.
     result = await read_orders(client, date.fromisoformat(query["from_date"]),
                                date.fromisoformat(query["to_date"]), query["market"],
-                               secret=secret, nonce=nonce, sources=sources, comparisons=comparisons)
+                               secret=secret, nonce=nonce, sources=sources, comparisons=comparisons,
+                               capture_comparisons=True)
     _require_full_response(result)
     store.check(digest(sorted(result["accounts"])) == accounts_digest, "ACCOUNT_SCOPE_CHANGED", 409)
 
@@ -336,7 +337,7 @@ async def process(runtime, request, payload, confirm):
     selected = inspect(doc, store.scope(runtime, user))
 
     details = await _verify_details(client, user, result, sources, query, secret, nonce, keys,
-                                    selected, comparisons, confirm)
+                                    selected, comparisons, confirm, auto_precision=True)
     active = runtime._get_authenticated_user(request)
     store.check(active and active.get("id") == request.state.user_id, "DENIED", 403)
     store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
@@ -442,8 +443,26 @@ def _precision_values_match(first, second, currency):
                 ctx.prec = 80
                 if limit is not None and abs(Decimal(left) - Decimal(right)) < limit:
                     continue
+            if field in ("commission", "tax") and _fee_precision_equivalent(left, right, currency):
+                continue
             return False
     return True
+
+
+def _fee_precision_equivalent(first, second, currency):
+    """Accept a coarser reported fee only when it rounds from the finer value."""
+    with localcontext() as ctx:
+        ctx.prec = 80
+        a, b = Decimal(first), Decimal(second)
+        limit = {"USD": Decimal("0.05"), "KRW": Decimal("0.5")}.get(currency)
+        if limit is None or abs(a - b) > limit:
+            return False
+        places = [len(v.partition(".")[2].rstrip("0")) for v in (first, second)]
+        if places[0] == places[1]:
+            return False
+        coarse, fine = (a, b) if places[0] < places[1] else (b, a)
+        unit = Decimal(1).scaleb(-min(places))
+        return coarse == fine.quantize(unit, rounding=ROUND_HALF_UP)
 
 
 def _execution_value_comparison(row, latest):
