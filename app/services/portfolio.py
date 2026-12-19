@@ -341,6 +341,61 @@ def get_default_sector(code: str, name: str = "") -> str:
     return "기타"
 
 
+SECTOR_CONFLICT = "분류 확인 필요"
+
+
+def stock_sector_key(row: dict[str, Any]) -> tuple[str, str, str]:
+    market = clean_text(row.get("market")).upper().replace(" ", "")
+    if market in {"KR", "KRX", "KOSPI", "KOSDAQ"}:
+        market = "KR"
+    elif market in {"US", "TOSS_US", "NAS", "NYS", "AMX", "NASDAQ", "NYSE", "AMEX"}:
+        market = "US"
+    return market, clean_text(row.get("currency")).upper(), clean_text(row.get("code")).upper()
+
+
+def sector_label(value: Any) -> str:
+    return re.sub(r"\s*\((?:보유종목|분류|계획)\)\s*$", "", clean_text(value)).strip()
+
+
+def stock_sector_index(holdings: Iterable[dict[str, Any]], fallback: Iterable[dict[str, Any]] = ()) -> dict[tuple[str, str, str], set[str]]:
+    index: dict[tuple[str, str, str], set[str]] = {}
+    for holding in holdings:
+        key = stock_sector_key(holding)
+        sector = sector_label(holding.get("sector"))
+        if key[0] and key[1] and key[2] and sector and sector != SECTOR_CONFLICT:
+            index.setdefault(key, set()).add(sector)
+    historical: dict[tuple[str, str, str], set[str]] = {}
+    for row in fallback:
+        key = stock_sector_key(row)
+        sector = sector_label(row.get("sector"))
+        if all(key) and key not in index and sector and sector != SECTOR_CONFLICT:
+            historical.setdefault(key, set()).add(sector)
+    index.update(historical)
+    return index
+
+
+def resolve_stock_sector(index: dict, row: dict[str, Any]) -> str:
+    sectors = index.get(stock_sector_key(row), set())
+    specific = sectors - {"기타"}
+    if len(specific) > 1:
+        return SECTOR_CONFLICT
+    if specific:
+        return next(iter(specific))
+    if sectors:
+        return "기타"
+    return sector_label(row.get("sector")) or get_default_sector(row.get("code", ""), row.get("name") or "")
+
+
+def apply_stock_sector(holdings: Iterable[dict[str, Any]], row: dict[str, Any], sector: str) -> None:
+    """Apply an explicitly edited classification to this user's matching instrument."""
+    key = stock_sector_key(row)
+    if not all(key) or not sector or sector == SECTOR_CONFLICT:
+        return
+    for holding in holdings:
+        if stock_sector_key(holding) == key:
+            holding["sector"] = sector
+
+
 def normalize_holding(raw: dict[str, Any], account_id: str, broker: str, account_name: str, source: str = "manual") -> dict[str, Any]:
     from app.services.stock_master import resolve_stock_info
     raw_code = clean_text(raw.get("code"))
@@ -369,6 +424,7 @@ def normalize_holding(raw: dict[str, Any], account_id: str, broker: str, account
 
 
 def upsert_holdings(data: dict[str, Any], holdings: Iterable[dict[str, Any]], replace_source: str | None = None) -> int:
+    sectors = stock_sector_index(data["holdings"])
     if replace_source:
         data["holdings"] = [h for h in data["holdings"] if h.get("source") != replace_source]
     index = {(h["account_id"], h["code"]): position for position, h in enumerate(data["holdings"])}
@@ -377,6 +433,10 @@ def upsert_holdings(data: dict[str, Any], holdings: Iterable[dict[str, Any]], re
         key = (holding["account_id"], holding["code"])
         if not holding["code"] or holding["quantity"] <= 0:
             continue
+        if stock_sector_key(holding) in sectors:
+            sector = resolve_stock_sector(sectors, holding)
+            if sector != SECTOR_CONFLICT:
+                holding["sector"] = sector
         if key in index:
             holding["id"] = data["holdings"][index[key]]["id"]
             data["holdings"][index[key]] = holding
@@ -773,8 +833,9 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
 
     # 섹터별 포트폴리오 집계
     sectors: dict[str, dict[str, Any]] = {}
+    sector_index = stock_sector_index(data.get("holdings", []))
     for item in enriched:
-        sec = item.get("sector") or get_default_sector(item.get("code", ""), item.get("name", ""))
+        sec = resolve_stock_sector(sector_index, item)
         item["sector"] = sec
         s_obj = sectors.setdefault(sec, {
             "name": sec,

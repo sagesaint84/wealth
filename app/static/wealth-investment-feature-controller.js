@@ -839,6 +839,7 @@
         const form = e.currentTarget;
         if (!form.reportValidity()) return;
         const payload = Object.fromEntries(new FormData(form));
+        if (form.dataset.sectorChanged !== 'true') delete payload.sector;
         if (!payload.owner) payload.owner = "모두";
         ["quantity", "avg_price", "current_price"].forEach(key => { payload[key] = Number(payload[key] || 0); });
 

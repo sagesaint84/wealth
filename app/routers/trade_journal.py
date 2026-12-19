@@ -48,11 +48,14 @@ def create_journal_router(runtime):
             if request.method == "GET":
                 context = store.scope(runtime, user)
                 doc = store.read(user, request.state.user_id)
-                owners, accounts, _ = context
+                owners, accounts, portfolio = context
                 rows = [store.public(r, context) for r in doc.get(collection, []) if store.allowed(r, context)]
-                if collection == "trades":
+                if collection in ("trades", "plans"):
+                    from app.services.portfolio import stock_sector_index
+                    history = (r for kind in ("trades", "plans") for r in doc.get(kind, []) if store.allowed(r, context))
+                    sectors = stock_sector_index(portfolio.get("holdings", []), history)
                     for row in rows:
-                        row["sector"] = imports.display_sector(context[2], row)
+                        row["sector"] = imports.display_sector(portfolio, row, sectors)
                 return response({"revision": doc["revision"], "items": rows, "owners": owners,
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})
