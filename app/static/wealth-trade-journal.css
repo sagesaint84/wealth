@@ -19,6 +19,8 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
 .trade-journal-controls > .trade-date-bar { margin:0; }
 .trade-journal-controls > .trade-journal-filters { margin:0; }
 .trade-journal-filters label,.trade-range-fields label { display: grid; gap: var(--ui-gap-xs); font-size: var(--ui-text-compact); font-weight: var(--ui-weight-semibold); color: var(--muted); min-width: 0; }
+.holdings-scope-filters { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 14px 0; }
+.holdings-scope-filters :is(select,input) { min-width: 0; width: 100%; }
 .trade-journal input:not([type=checkbox]),.trade-journal select { min-width: 0; width: 100%; }
 [data-theme="white"] .trade-journal input[type=date] { color-scheme: light; }
 .trade-journal .trade-day-fields input { width: auto; }
@@ -61,6 +63,8 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJourna
   .trade-journal-cards { display: grid; gap: var(--ui-gap-sm); }
 }
 @media (max-width: 560px) {
+  .holdings-scope-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .holdings-scope-filters label:last-child { grid-column: 1 / -1; }
   .trade-journal-summary > div:first-child { grid-column:1/-1; }
   .trade-journal-filters,.trade-journal-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .trade-journal-controls { padding: 10px; }

@@ -77,5 +77,14 @@
     replace(datalist, names.map(value => ({ value, label: '' })));
   }
 
-  window.WealthSelectOptionsView = Object.freeze({ replace, restoreExistingValue, insertBefore, renderYears, renderRecordAccounts, renderAccountNames });
+  function renderStockScope(accountSelect, marketSelect, accounts) {
+    const account = accountSelect.value, market = marketSelect.value;
+    replace(accountSelect, accounts.map(a => ({value:a.id, label:a.label || a.name})), '전체 계좌', {reuse:true});
+    restoreExistingValue(accountSelect, account);
+    replace(marketSelect, [{value:'kr',label:'국내'},{value:'us',label:'해외'}], '국내·해외', {reuse:true});
+    restoreExistingValue(marketSelect, market);
+  }
+
+  window.WealthSelectOptionsView = Object.freeze({ replace, restoreExistingValue, insertBefore, renderYears, renderRecordAccounts, renderAccountNames,
+    renderStockScope });
 })();

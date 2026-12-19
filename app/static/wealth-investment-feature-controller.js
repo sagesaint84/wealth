@@ -239,6 +239,8 @@
       const search = app.$("#searchInput");
       if (!query || !tab || !search) return;
       tab.click(); // Reuse the existing tab handler, state, aria and visibility updates.
+      app.$('#holdingAccount').value = '';
+      app.$('#holdingMarket').value = '';
       search.value = query;
       if (app.dashboard) renderHoldings(app.dashboard);
       heatmapView.renderTooltip(document.getElementById("heatmapTooltip"), null);
@@ -263,8 +265,12 @@
     function renderHoldings(data) {
       data = data || app.dashboard || app.rawDashboard || {};
       syncHoldingSignalsContext();
+      const account = app.$('#holdingAccount'), market = app.$('#holdingMarket');
+      window.WealthSelectOptionsView.renderStockScope(account, market,
+        (data.accounts || []).map(a => ({id:a.id, label:[a.broker,a.name,a.owner].filter(Boolean).join(' · ')})));
       const items = app.prepareHoldingRows(data.holdings || [], {
         search: app.$("#searchInput")?.value ?? "",
+        account: account.value, market: market.value,
         sortField: holdingSortField,
         sortOrder: holdingSortOrder,
       });
@@ -763,6 +769,9 @@
 
       // 8. 검색창 및 종목 수정/삭제 리스너
       app.$("#searchInput")?.addEventListener("input", () => app.dashboard && renderHoldings(app.dashboard));
+      for (const id of ['#holdingAccount','#holdingMarket']) {
+        app.$(id)?.addEventListener('change', () => app.dashboard && renderHoldings(app.dashboard));
+      }
     }
 
     function bindHoldingsList() {
