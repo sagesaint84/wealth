@@ -607,6 +607,11 @@
         totalActualDivKrw = divRecords.reduce((sum, r) => sum + Number(r.amount_krw || r.dividend_krw || r.amount || 0), 0);
       }
     }
+    // The portfolio income card includes account interest. Keep the existing
+    // dividend totals used by other financial summaries unchanged.
+    const portfolioIncomeKrw = o === '모두'
+      ? totalActualDivKrw + Number(curDiv.total_actual_interest_krw || 0)
+      : divRecords.reduce((sum, r) => sum + Number(r.amount_krw || r.dividend_krw || r.amount || 0), 0);
 
     // 통합 실현손익 (주식·공모주, 배당·이자, 부동산)
     const soldProperties = data.sold_real_estates || inputs.rawDashboard?.sold_real_estates || [];
@@ -698,6 +703,7 @@
         usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockReturnRate, usdHoldingCount,
         realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
         totalActualDivKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
+        portfolioIncomeKrw,
         dailyPnl: {
           profit: hasDayProfit ? dayProfit : null,
           rate: Number.isFinite(rate) ? rate : null,

@@ -59,9 +59,13 @@
     }),item => item.percent);
     const group = document.createElement('div');
     group.className = 'wealth-bucket-chart-row';
+    const totalLabel = document.createElement('strong');
+    totalLabel.className = 'trade-chart-total';
+    totalLabel.textContent = total;
+    root.append(totalLabel);
     group.innerHTML = '<div class="wealth-bucket-donut" role="img" aria-label="' + currency +
       ' ' + side + ' 비중"><span>' + side + ' 합계</span><strong>' + currency + '</strong></div>' +
-      '<div class="wealth-bucket-legend"><strong>' + esc(total) + '</strong>' + segments.map(item =>
+      '<div class="wealth-bucket-legend">' + segments.map(item =>
         '<div class="wealth-bucket-legend-row has-color-control" data-donut-key="' + item.key +
         '" style="--bucket-color:' + item.color + '"><button type="button" class="wealth-inline-color-control" data-journal-color data-inline-color' +
         ' data-color-group="' + colorGroup + '" data-color-key="' + esc(item.colorKey) +

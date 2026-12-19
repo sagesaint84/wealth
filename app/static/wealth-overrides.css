@@ -5481,3 +5481,6 @@ dialog.dialog .dialog-actions {
 .portfolio-today-trades .summary-row-val small { color:var(--muted); }
 #portfolioTodayOpenJournal { align-self:flex-end; }
 .portfolio-today-trades .summary-row-val > strong { display:flex; flex-direction:column; align-items:flex-end; }
+.portfolio-today-trades .summary-row-val .portfolio-today-usd {
+  color:var(--workspace-accent, #2dd4bf); font-size:13px; font-weight:600;
+}

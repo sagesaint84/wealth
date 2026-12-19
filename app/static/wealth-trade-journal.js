@@ -150,7 +150,14 @@
       return view.money(scale ? digits.slice(0,-scale) + '.' + digits.slice(-scale) : digits,currency);
     };
     const whole = value => (value + 10n ** BigInt(scale) / 2n) / (10n ** BigInt(scale));
-    return {units,total:units.reduce((a,b) => a+b,0n),format,whole};
+    const fixed = (value, places) => {
+      const shift = scale - places;
+      const rounded = shift > 0 ? (value + 10n ** BigInt(shift) / 2n) / 10n ** BigInt(shift) :
+        value * 10n ** BigInt(-shift);
+      const digits = rounded.toString().padStart(places+1,'0');
+      return places ? digits.slice(0,-places) + '.' + digits.slice(-places) : digits;
+    };
+    return {units,total:units.reduce((a,b) => a+b,0n),format,whole,fixed};
   }
 
   // Use the same dashboard USD rate as the holdings overview. Keep decimal
@@ -193,7 +200,7 @@
       if (!sum?.total) continue;
       const section = document.createElement('section');
       const heading = document.createElement('h4');
-      heading.textContent = title + ' 비중 · 원화 환산';
+      heading.textContent = title + ' 비중';
       section.append(heading);
       root.append(section);
       const stocks = new Map();
@@ -215,11 +222,6 @@
       warning.textContent = '환율 또는 거래금액을 확인할 수 없어 해당 비중을 표시하지 못했습니다.';
       root.append(warning);
     }
-    if (trades.some(r => r.currency === 'USD') && !missingRate) {
-      const note = document.createElement('small');
-      note.textContent = '해외 거래는 현재 대시보드 USD 환율을 적용합니다.';
-      root.append(note);
-    }
     $('tradeBuys').hidden = false;
     panel.querySelectorAll('[data-trade-chart-group]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.tradeChartGroup === chartGroup));
@@ -228,15 +230,24 @@
   }
 
   function amountSummary(group) {
-    const lines = [];
-    for (const currency of ['KRW','USD']) {
-      const values = group.filter(r => r.currency === currency).map(r => r.amount);
-      if (!values.length) continue;
-      const sum = exactAmounts(values,currency);
-      lines.push(sum ? sum.format(sum.total) : currency + ' 금액 미확인');
-    }
-    if (group.some(r => !['KRW','USD'].includes(r.currency))) lines.push('통화 미확인');
-    return lines.join('\n') || '—';
+    if (!group.length) return {won:'—',usd:''};
+    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
+    const converted = group.map(r => r.currency === 'KRW' ? r.amount :
+      r.currency === 'USD' ? krwAmount(r.amount,rate) : null);
+    const total = converted.every(v => v != null) ? exactAmounts(converted,'KRW') : null;
+    const dollars = group.filter(r => r.currency === 'USD').map(r => r.amount);
+    const usd = dollars.length ? exactAmounts(dollars,'USD') : null;
+    const won = total ? new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',
+      maximumFractionDigits:0}).format(total.whole(total.total)) : '원화 환산 미확인';
+    const dollarText = usd ? '$' + usd.fixed(usd.total,2).replace(/\B(?=(\d{3})+(?!\d))/g,',') :
+      dollars.length ? 'USD 금액 미확인' : '';
+    return {won,usd:dollarText};
+  }
+  function showAmount(primary, secondary, group) {
+    const summary = amountSummary(group);
+    primary.textContent = summary.won;
+    secondary.textContent = summary.usd ? summary.usd + ' · 해외 거래분' : '';
+    secondary.hidden = !summary.usd;
   }
   const scrollHint = $('tradeScrollHint');
   function updateScrollHint() {
@@ -271,8 +282,18 @@
     for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
       const group = rows.filter(r => r.side === side);
       $('trade' + id + 'Count').textContent = ready ? formatRecordCount(group.length) : '—';
-      $('trade' + id + 'Amount').textContent = ready ? amountSummary(group) : '—';
+      if (ready) showAmount($('trade' + id + 'Amount'),$('trade' + id + 'Usd'),group);
+      else {
+        $('trade' + id + 'Amount').textContent = '—';
+        $('trade' + id + 'Usd').hidden = true;
+      }
     }
+    const fxNote = $('tradeFxNote');
+    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
+    fxNote.hidden = !ready || !rows.some(r => r.currency === 'USD');
+    fxNote.textContent = Number.isFinite(Number(rate)) && Number(rate) > 0 ?
+      '현재 USD 환율 ' + Number(rate).toLocaleString('ko-KR',{maximumFractionDigits:4}) + '원 적용' :
+      'USD 환율 미확인';
     $('tradeScope').textContent =
       from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
     tableSize?.disconnect();
@@ -850,6 +871,7 @@
     count:document.getElementById('portfolioToday' + side + 'Count')
   }));
   let todayRequest = 0;
+  let todayRows = null;
   function portfolioVisible() {
     return document.documentElement.dataset.wealthInvestTab === 'overview' &&
       !document.querySelector('[data-wealth-page="invest"]')?.hidden;
@@ -866,26 +888,24 @@
     todayAmounts.forEach(({side,amount,count}) => {
       if (!amount || !count) return;
       const trades = items.filter(r => r.side === side);
-      const currencies = [...new Set(trades.map(r => r.currency))];
-      const totals = currencies.map(currency => {
-        const group = trades.filter(r => r.currency === currency);
-        const sum = exactAmounts(group.map(r => r.amount),currency);
-        return sum ? sum.format(sum.total) : currency + ' 금액 미확인';
-      });
+      const summary = amountSummary(trades);
       amount.replaceChildren();
-      if (!totals.length) amount.textContent = '—';
-      else totals.forEach(total => {
-        const line = document.createElement('span');
-        line.textContent = total;
-        amount.append(line);
-      });
+      const won = document.createElement('span');
+      won.textContent = summary.won;
+      amount.append(won);
+      if (summary.usd) {
+        const usd = document.createElement('span');
+        usd.className = 'portfolio-today-usd';
+        usd.textContent = summary.usd + ' · 해외 거래분';
+        amount.append(usd);
+      }
       count.textContent = trades.length + '건';
     });
   }
   async function loadPortfolioToday() {
     if (!todayAmounts[0].amount || !portfolioVisible()) return;
     const id = ++todayRequest, owner = family();
-    if (fixture) { if (demo) renderToday(records); return; }
+    if (fixture) { if (demo) { todayRows = records; renderToday(records); } return; }
     const session = window.WealthAuthSession?.capture();
     if (!session) return;
     todayStatus('조회 중…');
@@ -895,7 +915,8 @@
       const data = await response.json();
       if (id !== todayRequest || owner !== family() || !window.WealthAuthSession.isCurrent(session)) return;
       if (!Array.isArray(data.items)) throw new Error();
-      renderToday(data.items);
+      todayRows = data.items;
+      renderToday(todayRows);
     } catch (_) {
       if (id === todayRequest && owner === family() && window.WealthAuthSession.isCurrent(session))
         todayStatus('조회 실패');
@@ -903,11 +924,15 @@
   }
   function clearPortfolioToday() {
     todayRequest++;
+    todayRows = null;
     todayStatus('—');
     void loadPortfolioToday();
   }
   window.addEventListener('wealth:auth-session', clearPortfolioToday);
   window.addEventListener('wealth:journal-owner-change', clearPortfolioToday);
+  window.addEventListener('wealth:portfolio', () => {
+    if (todayRows && portfolioVisible()) renderToday(todayRows);
+  });
   window.addEventListener('wealth:view', ({detail}) => { if (detail === 'invest') void loadPortfolioToday(); });
   document.getElementById('portfolioTodayOpenJournal')?.addEventListener('click', () => {
     document.querySelector('.wealth-invest-tabs [data-invest="trades"]')?.click();

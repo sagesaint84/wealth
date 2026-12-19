@@ -56,7 +56,7 @@
         if (dividendResult.status === 'rejected') throw dividendResult.reason;
         const divRes = dividendResult.value;
         if (divRes) {
-          const totalActual = Number(divRes.total_actual_dividend_krw || 0);
+          const totalActual = Number(divRes.total_actual_dividend_krw || 0) + Number(divRes.total_actual_interest_krw || 0);
           const actualEl = app.$("#summaryActualDividend");
           if (actualEl) {
             actualEl.textContent = app.money(totalActual);

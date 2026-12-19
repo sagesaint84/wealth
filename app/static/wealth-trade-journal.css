@@ -230,6 +230,48 @@ html:has(#journalReview:modal) { overflow:hidden; }
 #tradeDonuts .wealth-bucket-legend-row small {
   color:inherit; font-size:inherit; font-weight:var(--ui-weight-semibold);
 }
+.trade-journal-summary {
+  grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1.5fr));
+  gap:var(--ui-gap-md);
+}
+.trade-journal-summary > div {
+  padding:var(--ui-gap-md) 16px;
+  background:var(--surface-2);
+  border-radius:var(--ui-radius-control);
+}
+.trade-summary-heading { display:flex; align-items:center; gap:var(--ui-gap-sm); }
+.trade-summary-heading strong {
+  margin:0; padding:2px 7px; border:1px solid var(--line);
+  border-radius:999px; font-size:var(--ui-text-body); color:var(--muted);
+}
+.trade-summary-amount {
+  display:block; margin-top:5px; font-size:clamp(18px,2vw,26px);
+  color:var(--text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.trade-journal-summary > div:first-child > strong {
+  display:block; margin:5px 0 0; font-size:clamp(20px,2vw,26px);
+}
+.trade-journal-summary :is(#tradeBuyUsd,#tradeSellUsd) {
+  color:var(--workspace-accent); font-size:var(--ui-text-label);
+  font-weight:var(--ui-weight-semibold); margin-top:3px;
+}
+.trade-fx-note { color:var(--muted); font-size:var(--ui-text-compact); }
+#tradeBuys > .trade-date-bar { gap:var(--ui-gap-sm); }
+#tradeDonuts > section {
+  padding:var(--ui-gap-md); border:1px solid var(--line);
+  border-radius:var(--ui-radius-control); background:var(--surface-1);
+}
+#tradeDonuts > section > h4 { margin:0 0 8px; font-size:var(--ui-text-label); }
+#tradeDonuts .trade-chart-total {
+  display:block; margin-bottom:var(--ui-gap-md); font-size:var(--ui-text-label);
+  font-variant-numeric:tabular-nums;
+}
+@media (max-width:560px) {
+  .trade-journal-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ui-gap-sm); }
+  .trade-journal-summary > div:first-child { grid-column:1/-1; }
+  .trade-journal-summary > div { padding:var(--ui-gap-sm); }
+  .trade-summary-amount { font-size:18px; }
+}
 @media (min-width:1051px) {
   #tradeDonuts .wealth-bucket-legend-row.has-color-control {
     grid-template-columns:20px minmax(0,1fr) 7ch 18ch;
