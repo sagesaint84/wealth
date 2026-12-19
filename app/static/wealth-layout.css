@@ -2301,6 +2301,59 @@ body.wealth-layout {
 #expectedProfitRow .wealth-profit-numbers > strong { max-width:100%; overflow-wrap:anywhere; }
 #expectedProfitRow .summary-row-val { min-width:0; }
 
+/* Home and stock portfolio share allocation presentation and card spacing. */
+.wealth-portfolio-allocation {
+  container-type:inline-size; min-width:0; padding:17px;
+  border:1px solid var(--line); border-radius:14px; background:var(--surface-2);
+}
+.wealth-portfolio-chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.wealth-portfolio-chart-head h4 { margin:0 0 3px; font-size:16px; color:var(--text); }
+.wealth-portfolio-chart-head small,.wealth-portfolio-chart-empty { color:var(--muted); font-size:12px; }
+.wealth-portfolio-chart-head > strong { font-size:15px; font-variant-numeric:tabular-nums; text-align:right; }
+.wealth-portfolio-chart-content { display:grid; grid-template-columns:150px minmax(0,1fr); gap:17px; align-items:start; padding-top:16px; }
+.wealth-portfolio-donut { width:150px; }
+.wealth-portfolio-donut strong { font-size:15px; max-width:98px; overflow-wrap:normal; }
+.wealth-portfolio-donut span { font-size:11px; }
+.wealth-portfolio-legend { display:grid; min-width:0; }
+.wealth-portfolio-legend-row { padding:9px 0; border-bottom:1px solid var(--line); min-width:0; }
+.wealth-portfolio-legend-row:last-child { border-bottom:0; }
+.wealth-portfolio-legend-line { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:5px; }
+.wealth-portfolio-name { color:var(--text); font:inherit; font-size:13px; font-weight:700; text-align:left; min-width:0; overflow-wrap:anywhere; }
+button.wealth-portfolio-name { background:none; border:0; padding:0; cursor:pointer; }
+button.wealth-portfolio-name:hover { text-decoration:underline; }
+.wealth-portfolio-percent,.wealth-portfolio-legend-amount,.wealth-portfolio-chart-head { font-variant-numeric:tabular-nums; }
+.wealth-portfolio-percent { font-size:13px; color:var(--text); }
+.wealth-portfolio-legend-amount { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 8px; padding-left:41px; color:var(--muted); font-size:11px; }
+.wealth-portfolio-legend-amount strong { color:var(--text); font-size:12px; }
+.wealth-portfolio-legend-amount .is-positive,.wealth-portfolio-legend-amount .up { color:var(--red,#f43f5e); }
+.wealth-portfolio-legend-amount .is-negative,.wealth-portfolio-legend-amount .down { color:#38bdf8; }
+.wealth-portfolio-bar { height:4px; margin:6px 0 0 41px; background:var(--line); border-radius:8px; overflow:hidden; }
+.wealth-portfolio-bar i { display:block; height:100%; background:var(--portfolio-color); border-radius:8px; }
+.wealth-portfolio-allocation.has-donut-hover .wealth-portfolio-legend-row { opacity:.55; }
+.wealth-portfolio-allocation.has-donut-hover .wealth-portfolio-legend-row.is-donut-active { opacity:1; }
+.wealth-asset-kpi { grid-template-columns:34px minmax(75px,1fr) minmax(0,auto); align-items:center; gap:8px 10px; padding:10px 13px; border-left:3px solid var(--kpi-color); border-radius:9px; background:color-mix(in srgb,var(--kpi-color) 6%,var(--surface-2)); }
+.wealth-asset-kpi-icon { width:31px; height:31px; grid-column:1; grid-row:1; }
+.wealth-asset-kpi > div { display:contents; }
+.wealth-asset-kpi > div > span:first-child { grid-column:2; grid-row:1; color:var(--text); font-size:14px; font-weight:700; margin:0; }
+.wealth-asset-kpi > div > strong { grid-column:3; grid-row:1; font-size:18px; margin:0; text-align:right; }
+.wealth-asset-kpi > div > .wealth-asset-secondary-row { grid-column:2 / 4; margin:0; }
+.overview-panel .summary-row { border-radius:9px; padding:10px 13px; }
+.overview-panel .summary-row.featured { border-left-width:3px; border-left-style:solid; }
+@container (max-width:440px) {
+  .wealth-portfolio-chart-content { grid-template-columns:120px minmax(0,1fr); gap:10px; }
+  .wealth-portfolio-donut { width:120px; }
+  .wealth-portfolio-donut::after { inset:20px; }
+  .wealth-portfolio-donut strong { font-size:13px; max-width:78px; }
+}
+@container (max-width:360px) {
+  .wealth-portfolio-chart-content { grid-template-columns:1fr; gap:8px; }
+  .wealth-portfolio-donut { margin:0 auto; }
+}
+@media (max-width:560px) {
+  .wealth-portfolio-allocation { padding:13px; }
+  .wealth-asset-kpi > div > strong { font-size:15px; }
+}
+
 #marketGrid .market-sentiment { display:flex; flex-direction:column; justify-content:flex-start; gap:8px; min-width:0; }
 #marketGrid .market-sentiment details { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
 #marketGrid .market-sentiment strong { white-space:normal; }
