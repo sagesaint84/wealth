@@ -16,6 +16,7 @@
       resolveIncomeRecordStock,
       sortIncomeDetailRows,
       syncIncomeMonthNavUI,
+      updateIncomePeriod,
     } = shared;
 
     let currentPnlSortField = 'date';
@@ -53,10 +54,13 @@
     }
 
     function setSelectedPnlPeriod(year, month) {
-      window.WealthUnifiedTimeseries?.clearDetail('pnl', {render:false});
-      selectedPnlYear = String(year);
-      selectedPnlMonth = month !== null && month !== undefined ? Number(month) : null;
-      syncPnlMonthNavUI();
+      updateIncomePeriod({
+        prefix: 'pnl', year, month, sync: syncPnlMonthNavUI,
+        setSelection: (year, month) => {
+          selectedPnlYear = year;
+          selectedPnlMonth = month;
+        },
+      });
     }
 
     async function loadRealizedPnl(owner = app.currentOwner, year = selectedPnlYear, tradeType = currentPnlTradeType) {

@@ -1,6 +1,10 @@
 (() => {
   'use strict';
 
+  function nextSortOrder(nextField, currentField, order) {
+    return nextField !== currentField || order === 'asc' ? 'desc' : 'asc';
+  }
+
   // Columns are declared by the view with static field names, labels and styles.
   function createHeadingRenderer(sortAttribute, selectedField, order) {
     return (field, label, { center = false, style = '' } = {}) => {
@@ -25,5 +29,5 @@
     container.innerHTML = header + empty;
   }
 
-  window.WealthSortableTableView = Object.freeze({ createHeadingRenderer, detailHeader, renderEmptyDetail });
+  window.WealthSortableTableView = Object.freeze({ nextSortOrder, createHeadingRenderer, detailHeader, renderEmptyDetail });
 })();

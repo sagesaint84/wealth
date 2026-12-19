@@ -6,7 +6,7 @@
   function chartButton(item, html) {
     const price = item.current_price == null ? '' : ' data-price="' + html(String(item.current_price)) + '"';
     return `<button class="stock-chart-btn" data-code="${html(item.code)}" data-name="${html(item.name || item.code)}"${price}
-      data-currency="${html(item.currency)}" title="인터랙티브 차트" aria-label="${html(item.name || item.code)} 차트" type="button">📊</button>`;
+      data-currency="${html(item.currency)}" title="인터랙티브 차트" aria-label="${html(item.name || item.code)} 차트" type="button"><span class="wealth-ui-icon" data-icon="portfolio" aria-hidden="true"></span></button>`;
   }
 
   function create({ html, number, money, signClass }) {
@@ -15,8 +15,8 @@
       return `
       <span class="holding-account-detail">
         ${html(detail.broker)} ${html(detail.accountName)}${html(detail.ownerLabel || '')} ${number(detail.quantity, quantityDigits)}주
-        <button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" type="button">✎</button>
-        <button class="mini-edit-button delete-button" data-id="${detail.id}" title="삭제" type="button">×</button>
+        <button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" aria-label="계좌 보유종목 수정" type="button"><span class="wealth-ui-icon" data-icon="edit" aria-hidden="true"></span></button>
+        <button class="mini-edit-button delete-button" data-id="${detail.id}" title="삭제" aria-label="계좌 보유종목 삭제" type="button"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span></button>
       </span>
     `;
     }

@@ -164,6 +164,14 @@ def holding_matches_scope(holding: dict[str, Any], scope: ResolvedHoldingScope) 
     return str(holding.get("market") or "").strip().upper() == target
 
 
+def validate_holding_replacement(rows, source: str, scopes: tuple[ResolvedHoldingScope, ...]) -> None:
+    if not scopes:
+        raise ValueError("authoritative holdings replacement requires a scope")
+    for row in rows:
+        if row.get("source") != source or not any(holding_matches_scope(row, scope) for scope in scopes):
+            raise ValueError("returned holding falls outside the verified replacement scope")
+
+
 def replace_holdings_in_scopes(
     data: dict[str, Any],
     holdings: Iterable[dict[str, Any]],
@@ -178,11 +186,7 @@ def replace_holdings_in_scopes(
 
     rows = list(holdings)
     scope_list = tuple(scopes)
-    if not scope_list:
-        raise ValueError("authoritative holdings replacement requires a scope")
-    for row in rows:
-        if row.get("source") != source or not any(holding_matches_scope(row, scope) for scope in scope_list):
-            raise ValueError("returned holding falls outside the verified replacement scope")
+    validate_holding_replacement(rows, source, scope_list)
     previous_holdings = data.get("holdings", [])
     sector_index = stock_sector_index(previous_holdings)
     account_sectors = {

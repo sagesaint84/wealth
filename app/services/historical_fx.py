@@ -50,6 +50,16 @@ def save_cached_fx(fx_map: dict[str, float]) -> None:
         logger.warning(f"환율 캐시 파일 저장 실패: {e}")
 
 
+def _merge_daily_chart_rates(result: dict, fx_map: dict[str, float]) -> None:
+    """Merge Yahoo daily closes using the existing KST date convention."""
+    timestamps = result.get("timestamp", [])
+    quotes = result.get("indicators", {}).get("quote", [{}])[0].get("close", [])
+    for ts, close in zip(timestamps, quotes):
+        if ts and close and float(close) > 0:
+            day = (datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc) + datetime.timedelta(hours=9)).strftime("%Y-%m-%d")
+            fx_map[day] = round(float(close), 2)
+
+
 async def sync_historical_fx() -> dict[str, float]:
     """야후 파이낸스에서 5년치 일별 환율(KRW=X)을 비동기로 수집하여 캐싱합니다."""
     global _LAST_FETCH_TIME
@@ -65,15 +75,8 @@ async def sync_historical_fx() -> dict[str, float]:
             resp = await client.get(url, headers=headers)
             if resp.status_code == 200:
                 res_data = resp.json().get("chart", {}).get("result", [{}])[0]
-                timestamps = res_data.get("timestamp", [])
-                quotes = res_data.get("indicators", {}).get("quote", [{}])[0].get("close", [])
-                
                 fx_map = load_cached_fx()
-                for ts, close in zip(timestamps, quotes):
-                    if ts and close and float(close) > 0:
-                        dt = (datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc) + datetime.timedelta(hours=9)).strftime("%Y-%m-%d")
-                        fx_map[dt] = round(float(close), 2)
-                
+                _merge_daily_chart_rates(res_data, fx_map)
                 save_cached_fx(fx_map)
                 _LAST_FETCH_TIME = datetime.datetime.now()
                 logger.info(f"과거 환율 데이터 동기화 완료: 총 {len(fx_map)}일자 캐싱됨")
@@ -97,12 +100,7 @@ def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
             r = httpx.get(url, headers=headers, timeout=5.0)
             if r.status_code == 200:
                 res = r.json().get("chart", {}).get("result", [{}])[0]
-                timestamps = res.get("timestamp", [])
-                quotes = res.get("indicators", {}).get("quote", [{}])[0].get("close", [])
-                for ts, close in zip(timestamps, quotes):
-                    if ts and close and float(close) > 0:
-                        dt = (datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc) + datetime.timedelta(hours=9)).strftime("%Y-%m-%d")
-                        fx_map[dt] = round(float(close), 2)
+                _merge_daily_chart_rates(res, fx_map)
                 save_cached_fx(fx_map)
         except Exception:
             pass

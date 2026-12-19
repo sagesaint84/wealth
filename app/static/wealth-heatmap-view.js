@@ -124,7 +124,6 @@ function renderLegend({ cap, theme, maxCap, periodLabel }) {
   const legRight = $("#legendCapRight");
   const legBar = $("#legendBar");
   const legText = $("#legendText");
-  const tipNote = $("#heatmapTipNote");
   const capSel = document.getElementById("heatmapCapSelect");
 
   if (capSel) {
@@ -141,7 +140,6 @@ function renderLegend({ cap, theme, maxCap, periodLabel }) {
     else if (theme === "neon") legText.textContent = "하락(Cyan) ← 0 → 상승(Violet)";
     else legText.textContent = "하락(Blue) ← 0 → 상승(Red)";
   }
-  if (tipNote) tipNote.textContent = `면적 = 포지션 규모 · 색 = ${periodLabel} 손익률 (범위 ±${cap}%) · 선택하면 보유종목 탭에서 검색`;
 }
 
 function renderTreemap(container, tiles, height) {

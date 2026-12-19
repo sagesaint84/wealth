@@ -291,6 +291,7 @@ A. 운영자가 홈 3탭 변경을 배포했는지 확인하세요. 적용 전 �
 
 처음 사용하는 분은 이 README만으로 주요 기능을 살펴볼 수 있습니다. 더 깊은 기술·운영 정보는 아래 문서에 별도로 보관합니다.
 
+- [기술 문서 색인](docs/README.md)
 - [변경 내역과 버전별 업데이트 — CHANGELOG](CHANGELOG.md)
 - [보안·인증정보 설정 원칙](docs/SECURITY_AND_CONFIG.md)
 - [프로젝트 최신 운영 상태 및 검증](docs/PROJECT_STATE.md)

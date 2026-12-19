@@ -5,7 +5,7 @@
     let range = '1Y';
     const historyPanel = document.createElement('article');
     historyPanel.className = 'wealth-history wealth-composition';
-    historyPanel.innerHTML = `<div class="wealth-section-heading wealth-history-heading"><div><p class="wealth-eyebrow">NET WORTH HISTORY</p><h3>순자산 추이</h3></div></div>
+    historyPanel.innerHTML = `<div class="wealth-section-heading wealth-history-heading wealth-ui-section-header" data-ui="section-header"><div><h3>순자산 추이</h3></div></div>
       <div class="wealth-periods compact-record-tabs" aria-label="순자산 조회 기간"><button type="button" class="heatmap-tab" data-period="1D">일간</button><button type="button" class="heatmap-tab" data-period="1W">주간</button><button type="button" class="heatmap-tab" data-period="1M">월간</button><button type="button" class="heatmap-tab active" data-period="1Y">연간</button><button type="button" class="heatmap-tab" data-period="ALL">전체</button></div>
       <p id="wealthHistoryStatus" class="wealth-help" role="status">기록을 불러오는 중입니다.</p><div class="wealth-history-main"><div id="wealthHistoryPlot"></div><details id="wealthHistoryDetails" class="wealth-history-details" open></details></div>`;
     home.querySelector('#wealthHistorySlot').append(historyPanel);
