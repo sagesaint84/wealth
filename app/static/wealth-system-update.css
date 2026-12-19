@@ -1,5 +1,9 @@
 .system-update { max-width: 960px; min-width: 0; }
 .system-update p { color: var(--muted); line-height: 1.6; }
+.system-update-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+.system-update-dialog [hidden] { display: none !important; }
+.system-update-dialog .dialog-actions { flex-wrap: wrap; }
+.system-update-dialog #updateProgressStatus:empty { display: none; }
 .update-facts { display: grid; gap: 12px; margin: 20px 0; }
 .update-facts > div { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .update-facts dt { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
