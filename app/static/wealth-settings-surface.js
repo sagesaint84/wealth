@@ -363,9 +363,9 @@
     </section>
     <form id="updateAuthorization" class="update-authorization">
       <div class="update-actions"><button id="updateInstall" type="button" class="button primary" disabled>업데이트 설치</button><button id="updateConfirm" type="button" class="button secondary" disabled>실제 화면 정상 확인</button></div>
-      <p>실제 화면을 확인한 뒤 정상 확인을 눌러 주세요. 이미지 정리는 별도 미리보기·승인 후 진행하며 현재 이미지와 마지막 정상 롤백 이미지는 보존합니다.</p>
-      <button id="updateCleanupPreview" type="button" class="button secondary" disabled>과거 Wealth 이미지 정리 미리보기</button>
-      <p id="updateCleanupHint" role="status"></p><ul id="updateCleanupImages"></ul><p>보존할 현재·롤백 이미지</p><ul id="updateCleanupPreserved"></ul><button id="updateCleanup" type="button" class="button secondary" disabled>미리본 이미지 정리</button>
+      <p>설치 검증이 끝나면 사용하지 않는 이전 Wealth 이미지를 자동 정리합니다. 설치 실패 시에는 기존 이미지로 자동 복구합니다.</p>
+      <div hidden><button id="updateCleanupPreview" type="button" disabled></button>
+      <p id="updateCleanupHint" role="status"></p><ul id="updateCleanupImages"></ul><ul id="updateCleanupPreserved"></ul><button id="updateCleanup" type="button" disabled></button></div>
     </form>
     <dialog id="updateActionDialog" class="dialog dialog--compact" aria-labelledby="updateActionTitle" aria-describedby="updateActionDescription">
       <form method="dialog">
@@ -374,6 +374,12 @@
         <ul id="updateActionDetails"></ul>
         <div class="dialog-actions"><button type="submit" value="cancel" class="button secondary" autofocus>취소</button><button id="updateActionAccept" type="submit" value="confirm" class="button primary">확인</button></div>
       </form>
+    </dialog>
+    <dialog id="updateProgressDialog" class="dialog dialog--compact" aria-labelledby="updateProgressTitle">
+      <div class="dialog-head"><h2 id="updateProgressTitle">업데이트 진행</h2></div>
+      <p id="updateProgressStatus" role="status" aria-live="polite"></p>
+      <p>서버 교체 중 잠시 연결이 끊길 수 있습니다. 연결되면 진행 상태를 다시 확인합니다.</p>
+      <div class="dialog-actions"><button id="updateProgressClose" type="button" class="button secondary">닫기</button></div>
     </dialog>
 
   </section>

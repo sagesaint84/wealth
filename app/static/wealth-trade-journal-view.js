@@ -48,7 +48,7 @@
       (plan.account_id === null || plan.account_id === row.account_id);
   }
 
-  function buyChart(root,currency,items,total,mode = 'stock') {
+  function buyChart(root,currency,items,total,mode = 'stock',side = '매수') {
     const chart = window.WealthDonutChart;
     const colors = window.WealthColorPreferences;
     const colorGroup = 'stock_category_colors';
@@ -60,7 +60,7 @@
     const group = document.createElement('div');
     group.className = 'wealth-bucket-chart-row';
     group.innerHTML = '<div class="wealth-bucket-donut" role="img" aria-label="' + currency +
-      ' 매수 비중"><span>매수 합계</span><strong>' + currency + '</strong></div>' +
+      ' ' + side + ' 비중"><span>' + side + ' 합계</span><strong>' + currency + '</strong></div>' +
       '<div class="wealth-bucket-legend"><strong>' + esc(total) + '</strong>' + segments.map(item =>
         '<div class="wealth-bucket-legend-row has-color-control" data-donut-key="' + item.key +
         '" style="--bucket-color:' + item.color + '"><button type="button" class="wealth-inline-color-control" data-journal-color data-inline-color' +

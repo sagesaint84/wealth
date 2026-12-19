@@ -175,6 +175,9 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 .journal-remove-list button { display:block; margin-top:var(--ui-gap-xs); }
 
 #tradeDonuts .wealth-bucket-chart-row { align-items:start; }
+#tradeDonuts { display:grid; gap:var(--ui-gap-md); }
+#tradeDonuts > section { min-width:0; }
+#tradeDonuts > section > h4 { margin:var(--ui-gap-sm) 0; }
 #tradeDonuts .wealth-bucket-legend-row [data-donut-select] { text-align:left; justify-content:flex-start; color:inherit; font:inherit; padding-inline:0; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 #tradeBuys [data-trade-chart-group][aria-pressed="true"] { border-color:var(--workspace-accent); color:var(--workspace-accent); }
 

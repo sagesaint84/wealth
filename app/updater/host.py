@@ -201,6 +201,10 @@ class DockerHost:
         import re
         return bool(refs) and all(r.startswith(IMAGE + '@sha256:') for r in refs) and all(re.fullmatch(re.escape(IMAGE) + r':(?:[a-f0-9]{7,40}|latest)', t) for t in tags)
 
+    def wealth_images(self):
+        rows = self.command(['image', 'ls', '--no-trunc', '--quiet', '--filter', 'reference=' + IMAGE + ':*']).split()
+        return list(dict.fromkeys(i for i in rows if DIGEST.fullmatch(i)))
+
     def remove(self, image_id, protected):
         if not self.removable(image_id, protected):
             raise UpdateError('IMAGE_PROTECTED')
@@ -324,6 +328,30 @@ class Engine:
 
     def run(self, job):
         try:
+            if job['kind'] == 'auto_cleanup':
+                self.stage(job, 'cleaning')
+                removed, skipped = [], []
+                current = self.driver.snapshot()['image_id']
+                if current != job['current_image_id']:
+                    raise UpdateError('CLEANUP_PLAN_CHANGED')
+                images = list(dict.fromkeys([*job['images'], *self.driver.wealth_images()]))
+                for image_id in (i for i in images if i != current):
+                    try:
+                        current = self.driver.snapshot()['image_id']
+                        if current != job['current_image_id']:
+                            raise UpdateError('CLEANUP_PLAN_CHANGED')
+                        self.driver.remove(image_id, {current})
+                        removed.append(image_id)
+                        with self.mutex:
+                            self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
+                            if (self.state['rollback'] or {}).get('image_id') == image_id:
+                                self.state['rollback'] = None
+                    except UpdateError:
+                        skipped.append(image_id)
+                    self.stage(job, 'cleaning', removed=removed, skipped=skipped)
+                self.stage(job, 'failed' if skipped else 'succeeded',
+                           **({'error': 'IMAGE_CLEANUP_PARTIAL'} if skipped else {}))
+                return
             if job['kind'] == 'cleanup':
                 self.stage(job, 'cleaning')
                 removed, skipped = [], []
@@ -366,7 +394,22 @@ class Engine:
             with self.mutex:
                 self.state['rollback'] = {k: baseline[k] for k in ('sha', 'digest', 'image_id')}
                 self.state['managed'] = list(dict.fromkeys([*self.state['managed'], baseline['image_id'], image_id]))
-                self.stage(job, 'succeeded')
+                # Persist the verified install and cleanup job together. Rollback
+                # remains available throughout replacement and health checks.
+                now = int(time.time())
+                cleanup = {'id': os.urandom(16).hex(), 'kind': 'auto_cleanup', 'stage': 'queued',
+                           'actor': job['actor'], 'created_at': now, 'updated_at': now,
+                           'confirmed': False, 'current_image_id': image_id,
+                           'images': [i for i in self.state['managed'] if i != image_id]}
+                job.update(stage='succeeded', updated_at=now)
+                if cleanup['images']:
+                    self.state['jobs'].append(cleanup)
+                self.save()
+            if cleanup['images']:
+                try:
+                    self.spawn(lambda: self.run(cleanup))
+                except Exception:
+                    self.stage(cleanup, 'failed', error='IMAGE_CLEANUP_PARTIAL')
         except Exception as exc:
             self.stage(job, job['stage'], error=exc.code if isinstance(exc, UpdateError) else 'UPDATE_INTERNAL_ERROR')
             if job.get('may_have_replaced'):

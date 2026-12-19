@@ -59,13 +59,28 @@ def verify(runtime, request, kind, ticket):
     return data
 
 
-def metadata(data, account_id, row):
+def matching_holding(data, account_id, row):
     code, currency = row["code"], row["currency"]
     domestic = row["market"] == "kr"
     markets = {"KRX", "KR"} if domestic else {"TOSS_US", "NAS", "NYS", "AMX", "US"}
     matches = [h for h in data.get("holdings", []) if h.get("account_id") == account_id
                and h.get("market") in markets and h.get("code") == code and h.get("currency") == currency]
-    holding = matches[0] if len(matches) == 1 else {}
+    return matches[0] if len(matches) == 1 else {}
+
+
+def display_sector(data, row):
+    """Resolve current holding classification without changing journal records."""
+    holding = matching_holding(data, row["account_id"], row)
+    if holding:
+        return holding.get("sector") or get_default_sector(row["code"], holding.get("name") or "")
+    saved = re.sub(r"\s*\((?:보유종목|분류|계획)\)\s*$", "", row.get("sector") or "").strip()
+    return saved or get_default_sector(row["code"], row.get("name") or "")
+
+
+def metadata(data, account_id, row):
+    code = row["code"]
+    domestic = row["market"] == "kr"
+    holding = matching_holding(data, account_id, row)
     name = holding.get("name") or ""
     if not name or name == code:
         # A ticker is a valid holding label. Keep it when no master name exists.
@@ -75,7 +90,9 @@ def metadata(data, account_id, row):
         else:
             name = stock_master.US_STOCK_CODE_MAP.get(code, "") or name or code
     sector = holding.get("sector")
-    if not sector or sector == "기타":
+    if holding:
+        sector = sector or get_default_sector(code, name)
+    elif not sector or sector == "기타":
         inferred = get_default_sector(code, name)
         sector = inferred + " (분류)" if inferred != "기타" else ""
     else:
