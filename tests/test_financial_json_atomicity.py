@@ -859,6 +859,41 @@ def test_journal_precision_equivalence(currency, listed, detail, expected):
     assert _precision_equivalent(listed, detail, currency) is expected
 
 
+def test_journal_provider_fee_rounding_with_fractional_execution_values():
+    from app.services.trade_journal_import import _precision_values_match
+
+    listed = dict(average_price="72.515", amount="1812.875", commission="1.26", tax=None)
+    detail = dict(average_price="72.51", amount="1812.87", commission="1.3", tax=None)
+    assert _precision_values_match(listed, detail, "USD")
+    assert _precision_values_match(detail, listed, "USD")
+    assert not _precision_values_match(listed, dict(detail, commission="1.4"), "USD")
+    assert not _precision_values_match(listed, dict(detail, amount="1813.87"), "USD")
+    assert not _precision_values_match(listed, dict(detail, tax="0"), "USD")
+
+
+def test_journal_auto_precision_fee_manual_and_sync(journal_value_case):
+    c = journal_value_case
+    c.client.orders = c.client.orders[:1]
+    listed = c.client.orders[0]
+    listed.update(symbol="QLD", currency="USD")
+    listed["execution"].update(averageFilledPrice="72.515", filledAmount="1812.875",
+                               filledQuantity="25", commission="1.26", tax=None)
+    c.details["order-0"] = dict(listed, execution=dict(
+        listed["execution"], averageFilledPrice="72.51", filledAmount="1812.87", commission="1.3"))
+    query = dict(from_date=c.day.isoformat(), to_date=c.day.isoformat(), market="us")
+    selection = asyncio.run(c.imp.fetch_selection(c.runtime, c.request, c.client, c.day, c.day, query))
+    payload = dict(selection_ticket=selection["selection_ticket"], keys=[selection["rows"][0]["selection_key"]])
+    preview = asyncio.run(c.imp.process(c.runtime, c.request, payload, False))
+    assert preview["ticket"] and preview["items"][0]["detail_matched"]
+    saved = asyncio.run(c.imp.process(c.runtime, c.request, dict(ticket=preview["ticket"]), True))
+    assert saved["persisted"]
+    row = c.read()["trades"][0]
+    assert (row["average_price"], row["amount"], row["commission"]) == ("72.51", "1812.87", "1.3")
+    counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+    asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, c.day, c.day, "us", lambda: None, counts))
+    assert counts["saved"] == 1 and c.read()["trades"] == [row]
+
+
 @pytest.mark.parametrize("market,currency,code,list_price,detail_price,list_amount,detail_amount", [
     ("kr", "KRW", "005930", "756", "755.7", "7557", "7557"),
     ("us", "USD", "QNDX", "22.12499", "22.12501", "399.99499", "399.99501"),
