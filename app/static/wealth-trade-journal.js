@@ -934,9 +934,6 @@
     if (todayRows && portfolioVisible()) renderToday(todayRows);
   });
   window.addEventListener('wealth:view', ({detail}) => { if (detail === 'invest') void loadPortfolioToday(); });
-  document.getElementById('portfolioTodayOpenJournal')?.addEventListener('click', () => {
-    document.querySelector('.wealth-invest-tabs [data-invest="trades"]')?.click();
-  });
   filters(); render();
   if (!fixture && !panel.classList.contains('wealth-invest-hidden')) void load();
   void loadPortfolioToday();

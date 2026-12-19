@@ -1,6 +1,14 @@
 # Wealth Project State
 
-## 현재 main — PR #464 병합 후
+## 현재 main — PR #466 병합 후
+
+- main `115a9c0c3c872a361d0484ad3ac8caac28c393af`. [PR #465](https://github.com/sagesaint84/wealth/pull/465)는 실현손익 증권사 화면과 계좌 선택을 공통화했고, [PR #466](https://github.com/sagesaint84/wealth/pull/466)은 기본계좌 지정·해제, 원본 조회 범위 우선 표시, KB 설정 상태 안내를 반영했다.
+- #466 커밋 `924a30e11d8b25f86c584c191eaa029ca41894e3`. Python AST·JS 구문·diff 검사와 Chrome 합성 화면 PASS. 실제 KB 조회·가져오기 저장은 PENDING이다.
+- [GHCR 게시 작업](https://github.com/sagesaint84/wealth/actions/runs/50500474337) 성공. 게시 manifest Digest `sha256:67c4ba32a28719cfdce4990f8cbbfb9c60c826787bc27e5093b136b48ce79852`를 빌드 로그에서 확인했다. Oracle 실행 SHA·Digest는 사용자 확인이 필요하다.
+- 사용자 화면에서 KB API 키 등록 후에도 실현손익 상태에 계좌번호·상품번호 확인 안내가 표시됐다. 설정 → API 연결 → KB증권에 11자리 원본 계좌를 저장하고 상태 확인을 다시 실행한다. 내부 계좌·상품번호 분리는 기존 저장 경로가 담당한다. Wealth 귀속 계좌 선택과 원본 계좌 설정은 별개다.
+- 이미 원본 계좌를 저장했는데도 동일하면 사용자별 설정 저장·읽기 경로와 배포 SHA를 점검한다. 인증정보와 전체 계좌번호는 로그나 문서에 남기지 않는다.
+
+## 이전 기록 — PR #464 병합 후
 
 - main `1c3f3199e71726d134644ad1926f02f95e20af80`. [PR #464](https://github.com/sagesaint84/wealth/pull/464)는 체결단가·금액의 미세 차이와 수수료 반올림을 제한적으로 자동 허용한다. 실제 금액 불일치 수락 저장과 주문·계좌 검증은 유지한다.
 - 격리 금융 집중 검사 50건, Python AST, JS 문법, diff 검사 PASS. 실제 Oracle 금융 저장과 재조회는 PENDING이다.
