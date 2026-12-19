@@ -429,8 +429,10 @@ def _precision_equivalent(first, second, currency):
 
 
 def _precision_values_match(first, second, currency):
-    """Allow bounded decimal differences only when both sources provide a value."""
+    """Compare execution values without using commission as a match criterion."""
     for field in PRECISION_VALUE_FIELDS:
+        if field == "commission":
+            continue
         left, right = first[field], second[field]
         if left is None or right is None:
             if left is not right:
@@ -443,7 +445,7 @@ def _precision_values_match(first, second, currency):
                 ctx.prec = 80
                 if limit is not None and abs(Decimal(left) - Decimal(right)) < limit:
                     continue
-            if field in ("commission", "tax") and _fee_precision_equivalent(left, right, currency):
+            if field == "tax" and _fee_precision_equivalent(left, right, currency):
                 continue
             return False
     return True
@@ -530,8 +532,10 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                         and all(latest[k] is not None or by_key[key][k] is None
                                 for k in ("commission", "tax"))
                         and latest["status_label"] == "전량 체결")
-                canonical = dict(new, **{field: latest[field] for field in PRECISION_VALUE_FIELDS},
-                                 settlement_day=day)
+                values = {field: latest[field] for field in PRECISION_VALUE_FIELDS}
+                if values["commission"] is None:
+                    values["commission"] = by_key[key]["commission"]
+                canonical = dict(new, **values, settlement_day=day)
                 precision_ok = (auto_precision and precision_only and status in ("new", "update")
                                 and classify(old, canonical) == status
                                 and _positive_execution_values(by_key[key])
@@ -542,7 +546,7 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                     value_reviews[key] = {"values": _execution_value_comparison(by_key[key], latest),
                                           "proof": proof if safe and status == "new" and not precision_ok else None}
                 if precision_ok:
-                    by_key[key].update({field: latest[field] for field in PRECISION_VALUE_FIELDS})
+                    by_key[key].update(values)
                 elif approved and safe and status == "new" and approved == proof:
                     by_key[key].update({field: latest[field] for field in PRECISION_VALUE_FIELDS})
                 elif stored and precision_only and all(stored[k] == latest[k] for k in PRECISION_VALUE_FIELDS):
