@@ -86,8 +86,11 @@
         state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
         populateSourceAccounts();
         if (!data.configured) {
-          renderState('action_required', '미설정 (API 키 필요)');
-          showMessage(configurationWarning, 'warning');
+          const missing = (data.missing_configuration || []).map(key => ({
+            api_credentials: 'API 키', account: '계좌번호', product: '상품번호',
+          })[key]).filter(Boolean);
+          renderState('action_required', missing.length ? '설정 확인 필요 · ' + missing.join(', ') : '미설정 (API 키 필요)');
+          showMessage(missing.length ? configurationWarning + ' 필요한 항목 · ' + missing.join(', ') : configurationWarning, 'warning');
         } else if (!state.accounts.length) {
           renderState('action_required', '계좌 미등록');
           showMessage(noAccountsWarning, 'warning');

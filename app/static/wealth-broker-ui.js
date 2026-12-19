@@ -21,6 +21,45 @@
       const previousFetchWrap = fetchButton.parentElement;
       const oldActionWrappers = Array.from(bar.querySelectorAll('.toss-wts-import-bar-left, .toss-wts-import-bar-right'));
       destinationWrap.className = 'toss-wts-control-item toss-wts-account-control';
+      if (screen.key !== 'toss') {
+        const head = document.createElement('div');
+        head.className = 'toss-wts-account-head';
+        const label = destinationWrap.querySelector('label');
+        const remember = document.createElement('button');
+        const clear = document.createElement('button');
+        const buttons = document.createElement('div');
+        const notice = document.createElement('span');
+        buttons.className = 'import-default-controls';
+        notice.id = destination.id + 'DefaultNotice';
+        notice.className = 'import-default-status';
+        notice.setAttribute('aria-live', 'polite');
+        for (const button of [remember, clear]) {
+          button.type = 'button';
+          button.className = 'button secondary compact';
+          button.setAttribute('aria-describedby', notice.id);
+        }
+        remember.textContent = '기본계좌로 지정';
+        clear.textContent = '해제';
+        clear.setAttribute('aria-label', screen.name + ' 실현손익 기본계좌 해제');
+        buttons.append(remember, clear);
+        if (label) head.append(label);
+        head.append(buttons);
+        destinationWrap.prepend(head);
+        destinationWrap.append(notice);
+        window.WealthTransactionDefaults?.bindBrokerImport(screen.key + '_realized', destination.id, remember, clear);
+      }
+      if (!controls.querySelector('select[id$="SourceAccount"]')) {
+        const source = document.createElement('div');
+        source.className = 'toss-wts-control-item';
+        const label = document.createElement('span');
+        label.textContent = '원본 조회 범위';
+        const output = document.createElement('output');
+        output.dataset.sourceDisplay = screen.key;
+        output.className = 'toss-wts-select';
+        output.textContent = screen.key === 'toss' ? 'WTS 세션 · 계좌 범위 미확인' : '상태 확인 후 표시';
+        source.append(label, output);
+        controls.prepend(source);
+      }
       // Reparent existing controls; values, IDs, disabled state and listeners survive.
       bar.append(fetchButton, importButton, badge);
       bar.className = 'toss-wts-control-action toss-wts-import-actions';
@@ -320,16 +359,12 @@
       if (!controls || !destinationWrap) return;
       const source = controls.querySelector('select[id$="SourceAccount"]');
       const sourceWrap = source?.closest('.toss-wts-control-item');
-      // A source can be implicit only when the provider returned one account
-      // and its verified mapping is the currently selected destination.
-      const mapped = !!(source?.value && source.dataset.singleMappedDestination
-        && source.dataset.singleMappedDestination === destination.value);
-      if (sourceWrap) sourceWrap.hidden = mapped;
-      if (!source || mapped) controls.prepend(destinationWrap);
-      else {
-        const actions = controls.querySelector('.toss-wts-import-actions');
-        controls.insertBefore(destinationWrap, actions || null);
+      if (sourceWrap) {
+        sourceWrap.hidden = false;
+        controls.prepend(sourceWrap);
       }
+      const actions = controls.querySelector('.toss-wts-import-actions');
+      controls.insertBefore(destinationWrap, actions || null);
     }
 
     function populateBrokerSourceAccountSelect(select, accounts, fallbackLabel) {
@@ -357,13 +392,13 @@
     }
 
     function populateBrokerDestinationAccountSelect(
-      select, accounts, mappedAccount, maskAccountDisplayLabel, { defaultBroker = 'Wealth' } = {},
+      select, accounts, mappedAccount, maskAccountDisplayLabel, { defaultBroker = 'Wealth', sourceScope } = {},
     ) {
       const source = select.closest('.toss-wts-controls')?.querySelector('select[id$="SourceAccount"]');
-      const scope = source?.value || '';
-      const scopeChanged = !!source && select.dataset.sourceScope !== scope;
+      const scope = sourceScope ?? source?.value ?? '';
+      const scopeChanged = select.dataset.sourceScope !== scope;
       const current = scopeChanged ? '' : select.value;
-      if (source) select.dataset.sourceScope = scope;
+      select.dataset.sourceScope = scope;
       const preferred = typeof mappedAccount === 'function' ? mappedAccount() : mappedAccount;
       const entries = accounts.map(account => {
         const id = String(account.id || '');
@@ -378,6 +413,14 @@
         || (preferred && restoreExistingValue(select, String(preferred)));
       if (!restored) select.value = '';
       syncBrokerAccountLayout(select);
+      const screen = [...brokerScreens.values()].find(item => item.destinationId === select.id);
+      const display = select.closest('.toss-wts-controls')?.querySelector('[data-source-display="kis"]');
+      if (display && screen?.key === 'kis') {
+        display.textContent = screen.state?.sourceAccountLabel || '상태 확인 후 표시';
+      }
+      if (!select.value && !preferred && scope && screen && screen.key !== 'toss') {
+        window.WealthTransactionDefaults?.restoreBrokerSelection(select, screen.key + '_realized', accounts, scope);
+      }
     }
 
     function appendSelectOption(select, value, label) {

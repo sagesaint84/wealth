@@ -510,6 +510,13 @@ def create_broker_realized_routers(
             return JSONResponse(
                 {
                     "configured": False, "accounts": [], "broker": "KB증권",
+                    "missing_configuration": [
+                        name for name, present in (
+                            ("api_credentials", client.configured),
+                            ("account", bool(client.gnl_ac_no)),
+                            ("product", bool(client.gds_no)),
+                        ) if not present
+                    ],
                     "available_markets": ["kr"], "source_scope_verified": False,
                 },
                 headers={"Cache-Control": "no-store"},

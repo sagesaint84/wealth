@@ -148,6 +148,7 @@
         showKisMessage('네트워크 오류가 발생했습니다.', 'error');
       } finally {
         setKisLoading(false);
+        populateKisDestinationAccounts();
       }
     }
 
@@ -250,7 +251,7 @@
         return kisRealizedState.mappedDestAccountId || localMapped;
       };
       brokerUI.populateBrokerDestinationAccountSelect(
-        select, allowedAccounts, getMappedAccount, maskAccountDisplayLabel, { defaultBroker: '' },
+        select, allowedAccounts, getMappedAccount, maskAccountDisplayLabel, { defaultBroker: '', sourceScope: kisRealizedState.sourceAccountKey || '' },
       );
     }
 
@@ -440,7 +441,7 @@
       document.getElementById('kisDestinationAccount')?.addEventListener('change', (e) => {
         const key = kisRealizedState.sourceAccountKey;
         const val = e.target.value;
-        if (key && val) {
+        if (key && val && !e.target.dataset.restoringDefault) {
           localStorage.setItem('kis_account_map_' + key, val);
           kisRealizedState.mappedDestAccountId = val;
         }
