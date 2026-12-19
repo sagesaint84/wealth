@@ -1,0 +1,25 @@
+# Wealth 문서 안내
+
+## 현재 기준
+
+- [PROJECT_STATE](PROJECT_STATE.md) — main 기준 개발 상태, 검증 근거, 운영 확인 상태
+- [ROADMAP](ROADMAP.md) — 다음 작업 순서, 모듈화 범위와 버전 계획
+- [CHANGELOG](../CHANGELOG.md) — 병합·릴리스 이력
+- [사용 설명서](../README.md) — 화면과 사용 방법
+- [보안 설정](SECURITY_AND_CONFIG.md), [시스템 업데이트](SYSTEM_UPDATE.md) — 운영 계약
+
+## 기술 계약
+
+- [공통 색상](shared-color-system.md)
+- [KB 실현손익](kb_realized_pnl_contract_2026-09.md), [KB 정규화](kb_generic_normalizer_contract_2026-09.md)
+- [국민연금 자료](national-pension-import.md), [연도별 납부 이력](national-pension-yearly-history.md)
+
+## 과거 기록
+
+- [보관 자료](archive/)에는 과거 계획과 검증 근거를 보존한다.
+- [홈 3탭 검증](archive/home-three-tabs-2026-10/HOME_THREE_TABS_VALIDATION.md)은 당시 성능 실패와 재검증 근거를 포함한다.
+- [이전 모듈화 계획](archive/roadmap-modularization-2026-11.md)은 당시 상태를 보존한다. 현재 순서는 ROADMAP을 따른다.
+- 기존 버전별 운영·보안 문서는 참조 링크 유지를 위해 기존 위치에 보존한다.
+
+- [구현 검토와 개선 계획](IMPLEMENTATION_REVIEW.md)
+- [모듈화 단계별 기록](modularization/README.md)

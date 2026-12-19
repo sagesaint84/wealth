@@ -27,6 +27,12 @@ from app.services.file_import_identity import (
     retain_new_occurrences,
 )
 
+from app.services.ledger_import_identity import (
+    _ledger_file_import_fingerprint, _document_duplicate_flags, _document_digest,
+)
+
+from app.services.ledger_document_validation import validate_document_rows
+
 DEFAULT_CATEGORIES = {
     "expense": [
         "식비/외식",
@@ -1064,37 +1070,6 @@ def process_recurring_deductions(
     return processed
 
 
-def _ledger_file_import_fingerprint(record: dict[str, Any]) -> str | None:
-    stored = record.get(FILE_IMPORT_FINGERPRINT_FIELD)
-    if isinstance(stored, str) and stored.startswith("file-import:ledger:v1:"):
-        return stored
-    # Only legacy rows matching the old file-import shape participate. Manual,
-    # card, recurring, and account-linked transactions remain separate sources.
-    if (
-        record.get("source")
-        or "is_settled" in record
-        or record.get("card_id")
-        or record.get("is_recurring")
-        or record.get("account_id")
-    ):
-        return None
-    return build_file_import_fingerprint("ledger", {
-        "date": canonical_text(record.get("date")),
-        "type": canonical_text(record.get("type")),
-        "amount": canonical_number(record.get("amount")),
-        "category": canonical_text(record.get("category")),
-        "owner": canonical_text(record.get("owner")),
-        "pay_method": canonical_text(record.get("pay_method")),
-        "merchant": canonical_text(record.get("merchant")),
-        "memo": canonical_text(record.get("memo")),
-        "transaction_time": canonical_text(record.get("transaction_time")),
-        "balance_after": canonical_number(record.get("balance_after")),
-        "source_institution": canonical_text(record.get("source_institution")),
-        "counterparty": canonical_text(record.get("counterparty")),
-        "source_reference": canonical_text(record.get("source_reference")),
-    })
-
-
 @financial_rmw('ledger.json')
 def import_ledger_from_file_bytes(
     file_bytes: bytes,
@@ -1373,86 +1348,7 @@ def document_import_options(username: str) -> dict:
 
 
 def _validate_document_rows(rows, data: dict, owners: list[str]) -> list[dict]:
-    import re
-    from decimal import InvalidOperation
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 200:
-        raise ValueError('선택한 거래는 1~200개여야 합니다.')
-    allowed = {'date', 'amount', 'type', 'owner', 'category', 'merchant', 'transaction_time',
-               'memo', 'direction', 'source_kind', 'special_confirmed', 'duplicate_confirmed'}
-    result = []
-    for row in rows:
-        if not isinstance(row, dict) or set(row) - allowed:
-            raise ValueError('허용되지 않은 거래 항목입니다.')
-        day = row.get('date')
-        if not isinstance(day, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
-            raise ValueError('연도를 포함한 거래일을 입력해 주세요.')
-        try:
-            date.fromisoformat(day)
-            raw = row.get('amount')
-            if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
-                raise ValueError()
-            amount = Decimal(str(raw))
-            if (not amount.is_finite() or amount <= 0 or amount > Decimal('9007199254740991')
-                    or Decimal(str(float(amount))) != amount):
-                raise ValueError()
-        except (ValueError, InvalidOperation, OverflowError):
-            raise ValueError('금액은 유한한 양수로 입력해 주세요.') from None
-        kind, owner, category = row.get('type'), row.get('owner'), row.get('category')
-        if (not isinstance(kind, str) or kind not in {'income', 'expense', 'transfer'}
-                or not isinstance(owner, str) or not owner
-                or owner not in owners):
-            raise ValueError('거래 종류와 소유자를 직접 선택해 주세요.')
-        if (not isinstance(category, str) or not category
-                or category not in data.get('categories', DEFAULT_CATEGORIES)[kind]):
-            raise ValueError('거래 종류에 맞는 분류를 선택해 주세요.')
-        direction = row.get('direction')
-        if not isinstance(direction, str) or direction not in {'inflow', 'outflow'} or (kind == 'income' and direction != 'inflow') or (kind == 'expense' and direction != 'outflow'):
-            raise ValueError('입출금과 거래 종류를 확인해 주세요.')
-        source_kind = row.get('source_kind', 'unknown')
-        if not isinstance(source_kind, str) or source_kind not in {'unknown', 'normal', 'bank_transfer', 'card_approval_candidate', 'card_cancellation', 'refund', 'card_bill'}:
-            raise ValueError('거래 성격을 확인해 주세요.')
-        if source_kind == 'bank_transfer' and kind != 'transfer':
-            raise ValueError('이체는 이체 종류로 확인해 주세요.')
-        for flag in ('special_confirmed', 'duplicate_confirmed'):
-            if flag in row and type(row[flag]) is not bool:
-                raise ValueError('확인 여부를 확인해 주세요.')
-        if source_kind in {'card_cancellation', 'refund'} and row.get('special_confirmed') is not True:
-            raise ValueError('취소·환불의 반영 방법을 먼저 확인해 주세요.')
-        normalized = {'date': day, 'amount': canonical_number(amount), 'type': kind, 'owner': owner,
-            'category': category, 'direction': direction, 'source_kind': source_kind,
-            'special_confirmed': row.get('special_confirmed', False),
-            'duplicate_confirmed': row.get('duplicate_confirmed', False)}
-        for field, limit in (('merchant', 200), ('transaction_time', 5), ('memo', 1000)):
-            value = row.get(field, '')
-            if not isinstance(value, str) or len(value) > limit or any(ord(c) < 32 for c in value):
-                raise ValueError('선택 입력 항목을 확인해 주세요.')
-            normalized[field] = value.strip()
-        clock = normalized['transaction_time']
-        if clock and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', clock):
-            raise ValueError('시간은 HH:MM으로 입력해 주세요.')
-        result.append(normalized)
-    return result
-
-
-def _document_duplicate_flags(rows: list[dict], existing: list[dict]) -> list[bool]:
-    # Optional OCR labels/time may have been corrected, so they cannot disprove
-    # a matching economic core. Warn, never delete legitimate identical purchases.
-    def core(row):
-        try:
-            return tuple(canonical_text(row.get(key)) for key in ('date', 'type', 'owner')) + (canonical_number(row.get('amount')),)
-        except ValueError:
-            return None
-    flags = []
-    prior = list(existing)
-    for row in rows:
-        same = [old for old in prior if core(old) == core(row)]
-        flags.append(bool(same))
-        prior.append(row)
-    return flags
-
-
-def _document_digest(rows: list[dict]) -> str:
-    return build_file_import_fingerprint('ledger-document-request', {'rows': rows})
+    return validate_document_rows(rows, data, owners, DEFAULT_CATEGORIES)
 
 
 def review_document_transactions(rows, username: str) -> dict:

@@ -17,7 +17,14 @@
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
-  nav.innerHTML = '<button type="button" data-invest="overview">📊 포트폴리오</button><button type="button" data-invest="heatmap">🗺️ 히트맵</button><button type="button" data-invest="records">🗓️ 주식기록</button><button type="button" data-invest="trades">📒 매매일지</button><button type="button" data-invest="buckets">🎯 전략 버킷</button><button type="button" data-invest="tax_accounts">🧾 절세계좌</button><button type="button" data-invest="holdings">📋 보유종목</button>';
+  const investmentTabs = [
+    ['overview','포트폴리오','portfolio'], ['heatmap','히트맵','map'],
+    ['records','주식기록','calendar-grid'], ['trades','매매일지','journal'],
+    ['buckets','전략 버킷','target'], ['tax_accounts','절세계좌','receipt'],
+    ['holdings','보유종목','list']
+  ];
+  nav.innerHTML = investmentTabs.map(([key,label,icon]) =>
+    `<button type="button" data-invest="${key}"><span class="wealth-ui-icon" data-icon="${icon}" aria-hidden="true"></span>${label}</button>`).join('');
   invest.prepend(nav);
   function selectTab(tab) {
     tab = window.WealthInvestTabState.select(tab);
@@ -33,7 +40,7 @@
     nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.invest === tab)));
     window.dispatchEvent(new CustomEvent('wealth:view',{detail:'invest'}));
   }
-  nav.addEventListener('click', e => { if(e.target.dataset.invest) selectTab(e.target.dataset.invest); });
+  nav.addEventListener('click', e => { const tab = e.target.closest('button[data-invest]'); if (tab) selectTab(tab.dataset.invest); });
   selectTab(window.WealthInvestTabState.current());
   buckets.mountTargetDialog();
 

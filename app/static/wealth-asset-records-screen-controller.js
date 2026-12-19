@@ -20,9 +20,7 @@
     }
 
     function applyMode(taxView) {
-      const recordsEyebrow = document.getElementById('recordsEyebrow');
       const recordsHeading = document.getElementById('recordsHeadingText');
-      if (recordsEyebrow) recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS';
       if (recordsHeading) recordsHeading.textContent = taxView ? '절세계좌' : '주식기록';
 
       if (taxView) {

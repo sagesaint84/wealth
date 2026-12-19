@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
     <meta name="application-version" content="2.2.1" />
-    <meta name="application-assets-revision" content="2.2.1-heatmap-card-sector1" />
+    <meta name="application-assets-revision" content="2.2.1-modules3" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -99,14 +99,14 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.1-heatmap-card-sector1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.1-portfolio-shared1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=stock-scope1" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.1-stock-scope1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-system-update.css?v=update-dialog2" />
-    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.1-realized-account1" />
+    <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
+    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.1-modules3" />
     <link rel="stylesheet" href="/static/wealth-national-pension.css?v=2.0.2-r2" />
     <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=2.1.9-ui-foundation1" />
   </head>
@@ -138,7 +138,6 @@
         <div id="adminUsersView" role="tabpanel" aria-labelledby="adminUsersTab">
         <div class="panel-head admin-panel-head" style="padding-bottom:16px;">
           <div>
-            <p class="eyebrow" style="color:#a78bfa;">SYSTEM ADMINISTRATION</p>
             <h2 style="font-size:22px;display:flex;align-items:center;gap:10px;">
               👑 시스템 사용자 계정 관리
               <span class="admin-badge" style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;">Admin Only</span>
@@ -236,7 +235,7 @@
       <div class="wealth-nav-bottom"><a href="#settings" data-wealth-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="8" cy="7" r="3"></circle><circle cx="16" cy="17" r="3"></circle></svg><span>설정</span></a><small>개인 · 가족 자산관리</small></div>
     </nav><script>WealthWorkspaceRoute.sync();</script>
     <div class="wealth-content">
-      <div class="wealth-page-head"><div><p class="wealth-eyebrow">YOUR FINANCIAL OVERVIEW</p><h2 id="wealthPageTitle" tabindex="-1">가족의 자산을 한눈에</h2><p id="wealthPageDescription" hidden></p></div><a class="wealth-settings-link" href="#settings" aria-label="설정 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="8" cy="7" r="3"></circle><circle cx="16" cy="17" r="3"></circle></svg></a></div><script>WealthWorkspaceRoute.sync();</script>
+      <div class="wealth-page-head"><div><h2 id="wealthPageTitle" tabindex="-1">가족의 자산을 한눈에</h2><p id="wealthPageDescription" hidden></p></div><a class="wealth-settings-link" href="#settings" aria-label="설정 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="8" cy="7" r="3"></circle><circle cx="16" cy="17" r="3"></circle></svg></a></div><script>WealthWorkspaceRoute.sync();</script>
       <div class="wealth-owner-bar"><span>조회 범위</span><div id="wealthOwnerSlot"><div class="family-tabs topbar-family-tabs" id="topbarFamilyTabs" style="margin-left:4px;">
               <button type="button" class="family-tab active" data-owner="모두">모두</button>
             </div></div><div class="wealth-refresh-actions"><button id="refreshButton" title="시세를 갱신합니다. 증권사 잔고 동기화와 별개입니다." class="button secondary wealth-ui-button" data-ui="button" type="button">시세 갱신</button><button id="syncAccountsButton" title="설정된 증권사에서 잔고와 보유종목을 가져옵니다." class="button secondary wealth-ui-button" data-ui="button" type="button">계좌 동기화</button></div></div>
@@ -246,13 +245,12 @@
           <button type="button" id="homeTab-history" data-home-tab="history" role="tab" aria-controls="wealthHistorySlot" aria-selected="false" tabindex="-1">순자산 추이</button>
           <button type="button" id="homeTab-markets" data-home-tab="markets" role="tab" aria-controls="wealthMarketSlot" aria-selected="false" tabindex="-1">주요지수</button>
         </div><script>WealthWorkspaceRoute.syncHome();</script>
-        <article class="wealth-composition wealth-home-asset-portfolio" id="homeAssetPortfolioPanel" data-home-panel="portfolio" role="tabpanel" aria-labelledby="homeTab-portfolio" tabindex="0"><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><div class="wealth-section-heading"><div><p class="wealth-eyebrow">ASSET PORTFOLIO</p><h3>자산 포트폴리오</h3></div><a href="#assets">자산 상세보기 ↗</a></div><div class="wealth-asset-dashboard"><div id="wealthAssetKpis" class="wealth-asset-kpis" aria-label="자산 포트폴리오 요약"><article class="wealth-asset-kpi tone-net"><span class="wealth-asset-kpi-icon">◆</span><div><span>순자산</span><strong id="wealthAssetNetWorth">—</strong><span class="wealth-asset-secondary-row is-debt"><em>총부채</em><small id="wealthAssetDebtDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-invest"><span class="wealth-asset-kpi-icon">◈</span><div><span>투자자산</span><strong id="wealthAssetInvest">—</strong><span class="wealth-asset-secondary-row"><em>주식</em><small id="wealthAssetStockDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산</em><small id="wealthAssetPropertyDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-profit"><span class="wealth-asset-kpi-icon">↗</span><div><span>기대수익</span><strong id="wealthAssetExpected">—</strong><span class="wealth-asset-secondary-row"><em>주식 기대수익</em><small id="wealthAssetStockExpected">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 기대수익</em><small id="wealthAssetPropertyExpected">—</small></span></div></article><article class="wealth-asset-kpi tone-realized"><span class="wealth-asset-kpi-icon">▤</span><div><span>실현손익</span><strong id="wealthAssetRealized">—</strong><span class="wealth-asset-secondary-row"><em>배당/이자</em><small id="wealthAssetDividendDetail">—</small></span><span class="wealth-asset-secondary-row"><em>주식 매매차익</em><small id="wealthAssetTradeDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 실현손익</em><small id="wealthAssetPropertyRealized">—</small></span></div></article><article class="wealth-asset-kpi tone-safe"><span class="wealth-asset-kpi-icon">◇</span><div><span>안전자산</span><strong id="wealthAssetSafe">—</strong><span class="wealth-asset-secondary-row"><em>보험</em><small id="wealthAssetInsuranceDetail">—</small></span><span class="wealth-asset-secondary-row"><em>임차보증금</em><small id="wealthAssetDepositDetail">—</small></span><span class="wealth-asset-secondary-row"><em>예수금 및 예금</em><small id="wealthAssetSafeDetail">—</small></span></div></article></div><div id="homePortfolioAllocation" class="wealth-portfolio-allocation"></div></div></article>
+        <article class="wealth-composition wealth-home-asset-portfolio" id="homeAssetPortfolioPanel" data-home-panel="portfolio" role="tabpanel" aria-labelledby="homeTab-portfolio" tabindex="0"><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><div class="wealth-section-heading wealth-ui-section-header" data-ui="section-header"><div><h3>자산 포트폴리오</h3></div><a href="#assets">자산 상세보기 ↗</a></div><div class="wealth-asset-dashboard"><div id="wealthAssetKpis" class="wealth-asset-kpis" aria-label="자산 포트폴리오 요약"><article class="wealth-asset-kpi tone-net"><span class="wealth-asset-kpi-icon">◆</span><div><span>순자산</span><strong id="wealthAssetNetWorth">—</strong><span class="wealth-asset-secondary-row is-debt"><em>총부채</em><small id="wealthAssetDebtDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-invest"><span class="wealth-asset-kpi-icon">◈</span><div><span>투자자산</span><strong id="wealthAssetInvest">—</strong><span class="wealth-asset-secondary-row"><em>주식</em><small id="wealthAssetStockDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산</em><small id="wealthAssetPropertyDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-profit"><span class="wealth-asset-kpi-icon">↗</span><div><span>기대수익</span><strong id="wealthAssetExpected">—</strong><span class="wealth-asset-secondary-row"><em>주식 기대수익</em><small id="wealthAssetStockExpected">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 기대수익</em><small id="wealthAssetPropertyExpected">—</small></span></div></article><article class="wealth-asset-kpi tone-realized"><span class="wealth-asset-kpi-icon">▤</span><div><span>실현손익</span><strong id="wealthAssetRealized">—</strong><span class="wealth-asset-secondary-row"><em>배당/이자</em><small id="wealthAssetDividendDetail">—</small></span><span class="wealth-asset-secondary-row"><em>주식 매매차익</em><small id="wealthAssetTradeDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 실현손익</em><small id="wealthAssetPropertyRealized">—</small></span></div></article><article class="wealth-asset-kpi tone-safe"><span class="wealth-asset-kpi-icon">◇</span><div><span>안전자산</span><strong id="wealthAssetSafe">—</strong><span class="wealth-asset-secondary-row"><em>보험</em><small id="wealthAssetInsuranceDetail">—</small></span><span class="wealth-asset-secondary-row"><em>임차보증금</em><small id="wealthAssetDepositDetail">—</small></span><span class="wealth-asset-secondary-row"><em>예수금 및 예금</em><small id="wealthAssetSafeDetail">—</small></span></div></article></div><div id="homePortfolioAllocation" class="wealth-portfolio-allocation"></div></div></article>
         <div id="wealthHistorySlot" data-home-panel="history" role="tabpanel" aria-labelledby="homeTab-history" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script></div>
         <div id="wealthMarketSlot" data-home-panel="markets" role="tabpanel" aria-labelledby="homeTab-markets" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><section id="marketPanel" class="panel market-panel user-asset-section" style="margin-top:16px;">
         <div class="panel-head market-head" style="flex-wrap:wrap;gap:0.75rem;align-items:center;">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <p class="eyebrow">MARKET OVERVIEW</p>
               <h2>주요지수</h2>
             </div>
             <!-- 주요지수 기간 선택 탭 (일간 주간 월간 연간 전체) -->
@@ -288,10 +286,9 @@
       </section>
       <section data-wealth-page="invest" aria-label="주식 투자" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script>
 <section id="summaryPanel" class="panel summary-panel overview-panel">
-        <div class="panel-head" style="flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <div class="panel-head wealth-ui-section-header" data-ui="section-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <p class="eyebrow">PORTFOLIO OVERVIEW</p>
               <h2>포트폴리오</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -417,10 +414,9 @@
         </div>
       </section>
 <section id="assetHeatmapPanel" class="panel heatmap-panel">
-        <div class="panel-head heatmap-head">
+        <div class="panel-head heatmap-head wealth-ui-section-header" data-ui="section-header">
           <div class="heatmap-title-wrap" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <p class="eyebrow">PORTFOLIO HEATMAP</p>
               <h2>히트맵</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -466,24 +462,23 @@
               <span class="legend-cap" id="legendCapRight">+15%</span>
               <span class="legend-text" id="legendText">하락 ← 0 → 상승</span>
             </div>
-            <span class="heatmap-tip-note" id="heatmapTipNote">면적 = 포지션 규모 · 색 = 일간 등락률 · 선택하면 보유종목 탭에서 검색</span>
+
           </div>
         </div>
       </section>
 <section id="holdingsPanel" class="panel holdings-panel">
-        <div class="panel-head holdings-head" style="flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <div class="panel-head holdings-head wealth-ui-section-header" data-ui="section-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <p class="eyebrow">HOLDINGS</p>
               <h2>보유 종목</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
             <div class="family-tabs" id="holdingsFamilyTabs" style="margin-left:4px;"></div>
           </div>
           <div class="toolbar" style="margin-left:auto;">
-            <button id="addButton" class="button secondary wealth-ui-button" data-ui="button" type="button">➕ 종목추가</button>
-            <button id="importButton" class="button secondary wealth-ui-button" data-ui="button" type="button">📂 가져오기</button>
-            <button id="clearAllHoldingsBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="보유종목 전체 일괄 삭제">🗑️ 일괄삭제</button>
+            <button id="addButton" class="button secondary wealth-ui-button" data-ui="button" type="button"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 종목추가</button>
+            <button id="importButton" class="button secondary wealth-ui-button" data-ui="button" type="button"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
+            <button id="clearAllHoldingsBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="보유종목 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
           </div>
         </div>
 
@@ -517,7 +512,7 @@
         </div>
       </section>
 <section id="tradeJournalPanel" class="panel trade-journal wealth-invest-hidden" aria-labelledby="tradeJournalTitle">
-  <div class="trade-journal-head">
+  <div class="trade-journal-head wealth-ui-section-header" data-ui="section-header">
     <div><h2 id="tradeJournalTitle">매매일지</h2></div>
     <button type="button" class="button secondary wealth-ui-button" data-ui="button" id="tradePlans">투자계획 관리</button>
   </div>
@@ -587,10 +582,9 @@
   <div id="tradeResults"></div>
 </section>
 <section id="recordsPanel" class="panel records-panel">
-        <div class="panel-head records-head" style="flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <div class="panel-head records-head wealth-ui-section-header" data-ui="section-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <p class="eyebrow" id="recordsEyebrow">STOCK RECORDS</p>
               <h2><span id="recordsHeadingText">주식기록</span></h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -626,7 +620,6 @@
         <div class="account-panel-head-row">
           <div class="panel-head" style="flex-wrap:wrap;gap:0.5rem;display:flex;align-items:center;">
             <div>
-              <p class="eyebrow">ACCOUNTS & WEALTH</p>
               <h2>자산</h2>
             </div>
 
@@ -639,14 +632,14 @@
             <div class="toolbar" style="margin-left:auto;display:flex;gap:6px;align-items:center;">
               <button id="accountOrderLock" class="button secondary compact" type="button" title="계좌/기관 순서 잠금" aria-label="계좌/기관 순서 잠금" aria-pressed="false" disabled>🔒 순서 잠금</button>
               <div id="securitiesActions" style="display:flex;gap:6px;align-items:center;">
-                <button id="addAccountBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="증권 계좌 추가">➕ 증권계좌 추가</button>
-                <button id="accountImportBtn" class="button secondary compact" type="button" title="증권계좌 파일 가져오기">📂 계좌 가져오기</button>
+                <button id="addAccountBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="증권 계좌 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 증권계좌 추가</button>
+                <button id="accountImportBtn" class="button secondary compact" type="button" title="증권계좌 파일 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 계좌 가져오기</button>
               </div>
               <div id="bankingActions" style="display:none;gap:6px;align-items:center;">
                 <button id="addBankIntegratedBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="은행 계좌 추가 (자유통장 / 예·적금 / 대출)">🏦 계좌 추가</button>
               </div>
               <div id="insuranceActions" style="display:none;gap:6px;align-items:center;">
-                <button id="addInsuranceBtn" class="button secondary compact" type="button" title="보험 / 연금 / 공제 추가">➕ 보험/연금 추가</button>
+                <button id="addInsuranceBtn" class="button secondary compact" type="button" title="보험 / 연금 / 공제 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 보험/연금 추가</button>
               </div>
               <div id="realEstateActions" style="display:none;gap:6px;align-items:center;">
                 <button id="addRealEstateBtn" class="button secondary compact" type="button" title="부동산 자산 추가">🏠 부동산 추가</button>
@@ -792,7 +785,7 @@
               <button type="button" class="real-estate-subtab" data-subtab="rental">임대 (<span id="reRentalCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="lease">임차 (<span id="reLeaseCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="sold" style="border-color:rgba(245,158,11,0.4);color:#f59e0b;">🏷️ 매도 (<span id="reSoldCount">0</span>)</button>
-              <button type="button" class="button secondary compact" id="btnDirectAddSoldRe" onclick="openDirectAddSoldReDialog()" style="margin-left:auto;display:none;font-size:11.5px;color:#f59e0b;border-color:rgba(245,158,11,0.4);padding:4px 9px;border-radius:7px;">➕ 매도 기록 추가</button>
+              <button type="button" class="button secondary compact" id="btnDirectAddSoldRe" onclick="openDirectAddSoldReDialog()" style="margin-left:auto;display:none;font-size:11.5px;color:#f59e0b;border-color:rgba(245,158,11,0.4);padding:4px 9px;border-radius:7px;"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 매도 기록 추가</button>
             </div>
 
             <div id="realEstateGrid" class="savings-card-grid" style="margin-top:12px;"></div>
@@ -803,9 +796,8 @@
       </section>
 </section><section data-wealth-page="income" aria-label="머니 로그" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script>
 <section id="calendarPanel" class="panel calendar-panel wealth-income-hidden"><script>WealthWorkspaceRoute.select(document.currentScript.parentElement, 'calendar');</script>
-        <div class="panel-head calendar-head" style="flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <div class="panel-head calendar-head wealth-ui-section-header" data-ui="section-header">
           <div>
-            <p class="eyebrow">FINANCIAL CALENDAR</p>
             <h2>통합 캘린더</h2>
           </div>
           <div class="calendar-controls">
@@ -828,7 +820,6 @@
         <div class="panel-head dividend-head wealth-ui-section-header" data-ui="section-header">
           <div class="dividend-title-wrap wealth-ui-section-header__leading">
             <div class="wealth-ui-section-header__heading">
-              <p class="eyebrow">PROFIT & LOSS</p>
               <h2>실현손익</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -853,9 +844,9 @@
             </select>
           </div>
           <div class="toolbar wealth-ui-section-header__actions">
-            <button id="addPnlBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 추가">➕ 손익 추가</button>
-            <button id="importPnlBtn" class="button secondary compact" type="button" title="매도 실현손익 엑셀 가져오기">📂 가져오기</button>
-            <button id="clearAllPnlBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 전체 일괄 삭제">🗑️ 일괄삭제</button>
+            <button id="addPnlBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 손익 추가</button>
+            <button id="importPnlBtn" class="button secondary compact" type="button" title="매도 실현손익 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
+            <button id="clearAllPnlBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
           </div>
         </div>
 
@@ -1324,7 +1315,6 @@
         <div class="panel-head dividend-head wealth-ui-section-header" data-ui="section-header">
           <div class="dividend-title-wrap wealth-ui-section-header__leading">
             <div class="wealth-ui-section-header__heading">
-              <p class="eyebrow">DIVIDEND</p>
               <h2>배당금</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -1350,9 +1340,9 @@
           </div>
           <div class="toolbar wealth-ui-section-header__actions">
             <button id="refreshDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="배당 정보 재조회" style="display:none;">↻ 조회</button>
-            <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가">➕ 배당 추가</button>
-            <button id="importDividendBtn" class="button secondary compact" type="button" title="실제 배당금 엑셀 가져오기">📂 가져오기</button>
-            <button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제">🗑️ 일괄삭제</button>
+            <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
+            <button id="importDividendBtn" class="button secondary compact" type="button" title="실제 배당금 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
+            <button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
           </div>
         </div>
 
@@ -1485,10 +1475,9 @@
         </div>
       </section>
 <section id="ledgerSectionPanel" class="panel ledger-section-panel wealth-income-hidden" style="margin-top:18px;"><script>WealthWorkspaceRoute.select(document.currentScript.parentElement, 'ledger');</script>
-        <div class="panel-head ledger-panel-head" style="flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
-          <div class="ledger-head-left" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div class="ledger-title-wrap">
-              <p class="eyebrow">HOUSEHOLD LEDGER</p>
+        <div class="panel-head ledger-panel-head wealth-ui-section-header" data-ui="section-header">
+          <div class="ledger-head-left wealth-ui-section-header__leading">
+            <div class="ledger-title-wrap wealth-ui-section-header__heading">
               <h2>가계부</h2>
             </div>
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
@@ -1503,11 +1492,11 @@
             </div>
           </div>
 
-          <div class="toolbar ledger-toolbar" style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div class="toolbar ledger-toolbar wealth-ui-section-header__actions">
             <button id="ledgerOpenCardsBtn" class="button secondary compact" type="button" onclick="openLedgerCardsModal()">💳 카드 관리</button>
             <button id="ledgerOpenRecurringBtn" class="button secondary compact" type="button" onclick="openLedgerRecurringModal()">🛡️ 고정지출</button>
-            <button id="ledgerOpenExcelBtn" class="button secondary compact" type="button" onclick="openLedgerExcelModal()">📂 가져오기</button>
-            <button id="ledgerAddTxBtn" class="button primary wealth-ui-button" data-ui="button" type="button" onclick="openLedgerTxModal()">➕ 내역 추가</button>
+            <button id="ledgerOpenExcelBtn" class="button secondary compact" type="button" onclick="openLedgerExcelModal()"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
+            <button id="ledgerAddTxBtn" class="button primary wealth-ui-button" data-ui="button" type="button" onclick="openLedgerTxModal()"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 내역 추가</button>
           </div>
         </div>
 
@@ -1539,7 +1528,6 @@
             <div class="sub-panel ledger-sub-panel" style="padding:16px 18px;border-radius:12px;">
               <div class="panel-head" style="margin-bottom:10px;padding:0;">
                 <div>
-                  <p class="eyebrow" style="color:#38bdf8;margin:0 0 2px 0;">EXPENSE BREAKDOWN</p>
                   <h3 style="font-size:15px;margin:0;">카테고리별 지출 분석</h3>
                 </div>
               </div>
@@ -1561,7 +1549,6 @@
           <div class="sub-panel ledger-history-panel" style="margin-top:14px;border-radius:12px;padding:16px 18px;">
             <div class="panel-head" style="flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0;">
               <div>
-                <p class="eyebrow" style="margin:0 0 2px 0;">TRANSACTION HISTORY</p>
                 <h3 style="font-size:15px;display:flex;align-items:center;gap:8px;margin:0;">
                   상세 거래 내역
                   <span id="ledgerTxCountBadge" class="ledger-tx-count-badge">0건</span>
@@ -1585,10 +1572,9 @@
         </div>
       </section>
 <section id="ipoPanel" class="panel ipo-panel wealth-income-hidden" style="margin-top:18px;"><script>WealthWorkspaceRoute.select(document.currentScript.parentElement, 'ipo');</script>
-        <div class="panel-head ipo-head" style="flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <div class="panel-head ipo-head wealth-ui-section-header" data-ui="section-header">
           <div>
-            <p class="eyebrow">IPO SCHEDULE &amp; SCORE</p>
-            <h2>공모주 <small style="font-size:12px;color:var(--muted,#94a3b8);font-weight:normal;">Wealth IPO Subsystem</small></h2>
+            <h2>공모주</h2>
           </div>
           <div class="toolbar ipo-toolbar">
             <button type="button" id="ipoRefreshBtn" class="button secondary wealth-ui-button" data-ui="button">새로고침</button>
@@ -2749,8 +2735,8 @@
 
     <div class="bottom-actions" style="text-align:center; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-bottom:8px;">
       <button id="exportButton" class="button secondary" type="button" style="font-size:14px;">💾 데이터 저장하기</button>
-      <button id="importBackupBtn" class="button secondary" type="button" style="font-size:14px;">📂 데이터 불러오기</button>
-      <button id="clearButton" class="button secondary danger" type="button" style="font-size:14px;">🗑️ 데이터 지우기</button>
+      <button id="importBackupBtn" class="button secondary" type="button" style="font-size:14px;"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 데이터 불러오기</button>
+      <button id="clearButton" class="button secondary danger" type="button" style="font-size:14px;"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 데이터 지우기</button>
       <input id="importBackupFile" type="file" accept=".json" style="display:none;" />
     </div>
     <div style="text-align:center;">
@@ -3550,7 +3536,7 @@
 
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
     <script src="/static/wealth-color-preferences.js?v=2.2.0-journal-daily1"></script>
-    <script src="/static/wealth-settings-surface.js?v=update-dialog2"></script>
+    <script src="/static/wealth-settings-surface.js?v=2.2.1-update-dialog2"></script>
     <script src="/static/wealth-donut-chart.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.1.25-filter-pressed1"></script>
@@ -3563,7 +3549,7 @@
     <script src="/static/wealth-ledger-data.js?v=2.1.24-record-date-sort1"></script>
     <script src="/static/wealth-ledger-transactions-model.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-stock-records-model.js?v=2.1.9-full-integration1"></script>
-    <script src="/static/wealth-sortable-table-view.js?v=2.1.25-filter-empty1"></script>
+    <script src="/static/wealth-sortable-table-view.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-realized-pnl-view.js?v=2.1.25-filter-empty1"></script>
     <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
     <script src="/static/wealth-actual-dividend-detail-view.js?v=2.1.25-filter-empty1"></script>
@@ -3574,23 +3560,23 @@
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.1.24-broker-status2"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
-    <script src="/static/wealth-broker-ui.js?v=2.2.1-realized-account1"></script>
+    <script src="/static/wealth-broker-ui.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-holding-signals.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-income-month-navigation.js?v=2.1.9-date-owner2"></script>
     <script src="/static/wealth-ledger-screen-controller.js?v=2.1.25-ledger-select1"></script>
     <script src="/static/wealth-account-yearly-view.js?v=2.1.23-tax-presentation1"></script>
     <script src="/static/wealth-investment-summary-view.js?v=2.2.1-portfolio-summary2"></script>
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
-    <script src="/static/wealth-asset-records-screen-controller.js?v=2.1.23-investment-interactions1"></script>
-    <script src="/static/wealth-holdings-row-view.js?v=2.1.25-single-journal1"></script>
+    <script src="/static/wealth-asset-records-screen-controller.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-holdings-row-view.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-sector-view.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.1.25-status-feedback1"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=2.1.9-ui-foundation1"></script>
     <script src="/static/wealth-tax-accounts-view.js?v=2.1.25-sort-headings1"></script>
-    <script src="/static/wealth-select-options-view.js?v=stock-scope1"></script>
+    <script src="/static/wealth-select-options-view.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-holding-account-options-view.js?v=2.1.25-shared-datalist1"></script>
     <script src="/static/wealth-holding-dialog-controller.js?v=2.2.1-shared-sector1"></script>
-    <script src="/static/wealth-dashboard-owner-model.js?v=stock-scope1"></script>
+    <script src="/static/wealth-dashboard-owner-model.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-stock-autocomplete.js?v=2.1.25-shared-datalist1"></script>
     <script src="/static/wealth-ledger-transactions-view.js?v=2.1.25-list-count1"></script>
     <script src="/static/wealth-bank-account-options.js?v=2.1.25-shared-select-options1"></script>
@@ -3604,8 +3590,8 @@
     <script src="/static/wealth-operation-feedback.js?v=2.1.25-chart-style1"></script>
     <script src="/static/wealth-family-view.js?v=2.1.25-restore-select1"></script>
     <script src="/static/wealth-heatmap-model.js?v=2.1.9-full-integration1"></script>
-    <script src="/static/wealth-heatmap-view.js?v=2.2.1-heatmap-card-sector1"></script>
-    <script src="/static/wealth-broker-realized-screen-controller.js?v=2.1.24-broker-row-selection1"></script>
+    <script src="/static/wealth-heatmap-view.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-broker-realized-screen-controller.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-ledger-feature-controller.js?v=2.1.25-ledger-period-display1"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.1.25-broker-account-select1"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.1.25-broker-account1"></script>
@@ -3630,10 +3616,10 @@
     <script src="/static/wealth-insurance-pension-feature-controller.js?v=2.1.24-financial-feature-ownership1"></script>
     <script src="/static/wealth-real-estate-feature-controller.js?v=2.1.25-owner-year-select1"></script>
     <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.1.25-list-count1"></script>
-    <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.1.25-list-count1"></script>
-    <script src="/static/wealth-income-feature-controller.js?v=2.1.25-income-controls1"></script>
-    <script src="/static/wealth-investment-feature-controller.js?v=stock-scope1"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-income-feature-controller.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-investment-feature-controller.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-planning-ownership1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
@@ -3665,7 +3651,7 @@
     <script src="/static/wealth-settings-toss-session.js?v=2.1.23-toss-settings1"></script>
     <script src="/static/wealth-settings-system.js?v=2.1.23-settings-system1"></script>
     <script src="/static/wealth-settings.js?v=2.1.24-notification-test-flow2"></script>
-    <script src="/static/wealth-system-update.js?v=update-dialog2"></script>
+    <script src="/static/wealth-system-update.js?v=2.2.1-update-dialog2"></script>
     <script src="/static/wealth-ipo-applicant-api.js?v=2.1.24-ipo-applicant-read1"></script>
     <script src="/static/wealth-ipo-applicant-model.js?v=2.1.23-ipo-domain1"></script>
     <script src="/static/wealth-ipo-applicant-view.js?v=2.1.25-ipo-select1"></script>
@@ -3681,11 +3667,12 @@
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar.js?v=2.1.25-list-count1"></script>
     <script src="/static/wealth-planning-model.js?v=2.1.25-chart-style1-lifetime1"></script>
-    <script src="/static/wealth-planning-history.js?v=2.1.25-period-buttons1"></script>
+    <script src="/static/wealth-planning-history.js?v=2.2.1-modules3"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=journal-toss-fx1"></script>
-    <script src="/static/wealth-trade-journal.js?v=journal-toss-fx1"></script>
-    <script src="/static/wealth-planning.js?v=2.1.25-trade-preview1"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.2.1-journal-toss-fx1"></script>
+    <script src="/static/wealth-decimal.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.2.1-modules3"></script>
+    <script src="/static/wealth-planning.js?v=2.2.1-modules3"></script>
   </body>
 </html>
 

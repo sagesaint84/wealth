@@ -16,6 +16,7 @@
       resolveIncomeRecordStock,
       sortIncomeDetailRows,
       syncIncomeMonthNavUI,
+      updateIncomePeriod,
     } = shared;
 
     let currentDivSortField = 'date';
@@ -113,10 +114,13 @@
     }
 
     function setSelectedDividendPeriod(year, month) {
-      window.WealthUnifiedTimeseries?.clearDetail('dividend', {render:false});
-      selectedDividendYear = String(year);
-      selectedDividendMonth = month !== null && month !== undefined ? Number(month) : null;
-      syncDividendMonthNavUI();
+      updateIncomePeriod({
+        prefix: 'dividend', year, month, sync: syncDividendMonthNavUI,
+        setSelection: (year, month) => {
+          selectedDividendYear = year;
+          selectedDividendMonth = month;
+        },
+      });
     }
 
     function normalizeMonthlyDividendSchedule(monthlySchedule) {

@@ -653,9 +653,7 @@
       filterHoldingsByClassification(sectorItem.dataset.sectorFilter);
     }
 
-    function nextSortOrder(nextField, currentField, order) {
-      return nextField !== currentField || order === 'asc' ? 'desc' : 'asc';
-    }
+    const { nextSortOrder } = window.WealthSortableTableView;
 
     function sortTaxHoldings(taxTh) {
       const sortField = taxTh.dataset.taxSort;

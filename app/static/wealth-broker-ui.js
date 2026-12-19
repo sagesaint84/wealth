@@ -211,9 +211,9 @@
       bindBrokerImportRowSelection(body, `.${checkboxClass}`, state, onUpdate);
     }
 
-    function bindBrokerImportRowSelection(body, selector, state, onUpdate) {
+    function bindBrokerImportRowSelection(body, selector, state, onUpdate, readIndex = target => Number(target.dataset.index)) {
       bindFeedSelection(body, selector, event => {
-        const index = Number(event.target.dataset.index);
+        const index = readIndex(event.target);
         if (event.target.checked) {
           state.selectedIndices.add(index);
         } else {

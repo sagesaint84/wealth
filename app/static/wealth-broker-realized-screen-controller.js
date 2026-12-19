@@ -26,15 +26,7 @@
         if (!shouldSyncRowOptions || shouldSyncRowOptions(rows, status)) {
           syncBrokerRowImportOptions(state);
         }
-        brokerUI.bindFeedSelection(tbody, `.${checkboxClass}`, event => {
-          const index = readIndex(event.target);
-          if (event.target.checked) {
-            state.selectedIndices.add(index);
-          } else {
-            state.selectedIndices.delete(index);
-          }
-          onUpdate();
-        });
+        brokerUI.bindBrokerImportRowSelection(tbody, `.${checkboxClass}`, state, onUpdate, readIndex);
         return;
       }
       brokerUI.renderBrokerImportFeedTable({

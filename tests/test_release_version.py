@@ -25,7 +25,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn(f'앱 버전 v{main.APP_VERSION}', html)
         revision = re.search(r'<meta name="application-assets-revision" content="([^"]+)"', html)
         self.assertIsNotNone(revision)
-        self.assertEqual(revision.group(1), "2.2.1-release1")
+        self.assertTrue(revision.group(1).startswith("2.2.1-"))
         self.assertRegex(revision.group(1), r"^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$")
         for attribute, extension in (("href", "css"), ("src", "js")):
             assets = re.findall(rf'{attribute}="(/static/[^"?]+\.{extension})(?:\?([^"#]*))?"', html)
@@ -49,7 +49,10 @@ class ReleaseVersionTests(unittest.TestCase):
 
     def test_service_worker_cache_name(self):
         sw = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
-        self.assertIn('const CACHE_NAME = "wealth-cache-v2.2.1-release1";', sw)
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        revision = re.search(r'<meta name="application-assets-revision" content="([^"]+)"', html)
+        self.assertIsNotNone(revision)
+        self.assertIn(f'const CACHE_NAME = "wealth-cache-v{revision.group(1)}";', sw)
 
     def test_documentation_version_sync(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

@@ -42,6 +42,12 @@
       }
     }
 
+    function updateIncomePeriod({ prefix, year, month, setSelection, sync }) {
+      window.WealthUnifiedTimeseries?.clearDetail(prefix, {render:false});
+      setSelection(String(year), month !== null && month !== undefined ? Number(month) : null);
+      sync();
+    }
+
     function bindMonthNavigation({ prefix, getYear, getMonth, setPeriod, sync, beforeSelect, beforePeriodChange, refresh }) {
       window.WealthIncomeMonthNavigation.bind({
         prefix, getKstYearMonth, shiftYearMonth, parseYearMonth,
@@ -250,6 +256,7 @@
       resolveIncomeRecordStock,
       sortIncomeDetailRows,
       syncIncomeMonthNavUI,
+      updateIncomePeriod,
     };
     const dividend = window.WealthDividendFeatureController.create(app, shared);
     const pnl = window.WealthRealizedPnlFeatureController.create(app, shared);

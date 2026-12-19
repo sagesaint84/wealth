@@ -1,7 +1,7 @@
 """Short-lived order selection and optimistic, all-or-nothing journal import."""
 from collections import Counter
 from datetime import date
-from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, localcontext
+from decimal import Decimal
 import hashlib
 import hmac
 import json
@@ -21,6 +21,11 @@ from app.services.toss_order_history import (
     _mapped_accounts, _project, _read, _selection_fields,
 )
 
+from app.services.trade_journal_precision import (
+    EXECUTION_VALUES, PRECISION_VALUE_FIELDS, _positive_execution_values,
+    _value_only_difference, _precision_equivalent, _precision_values_match, _execution_value_comparison,
+)
+
 # Only issue a commit ticket for an explicit set of individually verified
 # account/order pairs. Neither a display key nor list completeness proves identity.
 IMPORT_REQUEST_BYTES = 512 * 1024
@@ -30,10 +35,6 @@ CONFIRM_REQUEST_BYTES = 2 * IMPORT_REQUEST_BYTES
 DETAIL_BATCH = 50
 RAW = store.TRADE - {"plan_id"}
 EXECUTION_RAW = RAW - {"name", "sector"}
-EXECUTION_VALUES = ("average_price", "amount")
-# Decimal-only provider representation differences may affect these numeric
-# execution fields. Human value-review tickets remain limited to price/amount.
-PRECISION_VALUE_FIELDS = (*EXECUTION_VALUES, "commission", "tax")
 IMMUTABLE = (*store.PRIVATE, "owner", "account_id", "market", "code", "currency", "side", "order_day", "order_time")
 
 
@@ -379,84 +380,6 @@ def _inspector(user, result, sources, secret, keys):
         return [selected[k] for k in keys]
 
     return inspect
-
-
-def _positive_execution_values(row):
-    try:
-        for field in EXECUTION_VALUES:
-            store.number(row[field])
-    except store.JournalError:
-        return False
-    return all(row[field] is not None and Decimal(row[field]) > 0 for field in EXECUTION_VALUES)
-
-
-def _value_only_difference(listed, current, fields=EXECUTION_VALUES):
-    # Compare every normalized identity/status field and all other execution
-    # values, except the explicitly scoped decimal fields.
-    if listed is None or listed[:4] != current[:4]:
-        return False
-    return ({k: v for k, v in listed[-1].items() if k not in fields}
-            == {k: v for k, v in current[-1].items() if k not in fields})
-
-
-def _precision_equivalent(first, second, currency):
-    """Recognize bounded decimal representation differences, not price corrections."""
-    with localcontext() as ctx:
-        ctx.prec = 80
-        a, b = Decimal(first), Decimal(second)
-        if a == b:
-            return True
-        # Conservative application guard. Never accept a difference of a
-        # whole won or cent, even if one endpoint omits fractional digits.
-        minor = {"KRW": Decimal("1"), "USD": Decimal("0.01")}.get(currency)
-        difference = abs(a - b)
-        if minor is None or difference >= minor:
-            return False
-        # Aggregated fractional fills can differ by several last digits;
-        # regard them as equivalent only when both round to the same
-        # native-currency minor unit, or a coarser displayed value is an
-        # exact rounding/truncation of the finer representation.
-        if a.quantize(minor, rounding=ROUND_HALF_UP) == b.quantize(minor, rounding=ROUND_HALF_UP):
-            return True
-        a_places = len(first.partition(".")[2].rstrip("0"))
-        b_places = len(second.partition(".")[2].rstrip("0"))
-        if a_places == b_places:
-            return False
-        unit = Decimal(1).scaleb(-min(a_places, b_places))
-        coarse, fine = (a, b) if a_places < b_places else (b, a)
-        return coarse in (fine.quantize(unit, rounding=ROUND_HALF_UP),
-                          fine.quantize(unit, rounding=ROUND_DOWN))
-
-
-def _precision_values_match(first, second, currency):
-    """Compare execution values without using commission or tax as match criteria."""
-    for field in PRECISION_VALUE_FIELDS:
-        if field in ("commission", "tax"):
-            continue
-        left, right = first[field], second[field]
-        if left is None or right is None:
-            if left is not right:
-                return False
-        elif not _precision_equivalent(left, right, currency):
-            # Tiny differences may straddle a rounding boundary. Never
-            # extend this tolerance to quantity, identity or missing values.
-            limit = {"USD": Decimal("0.005"), "KRW": Decimal("0.5")}.get(currency)
-            with localcontext() as ctx:
-                ctx.prec = 80
-                if limit is not None and abs(Decimal(left) - Decimal(right)) < limit:
-                    continue
-            return False
-    return True
-
-
-def _execution_value_comparison(row, latest):
-    with localcontext() as ctx:
-        ctx.prec = 80
-        return {key: {"list": row[key], "detail": latest[key],
-                      "difference": format(Decimal(latest[key]) - Decimal(row[key]), "f")
-                      if latest[key] is not None and row[key] is not None
-                      and len(latest[key]) <= 40 and len(row[key]) <= 40 else None}
-                for key in PRECISION_VALUE_FIELDS}
 
 
 async def _verify_details(client, user, result, sources, query, secret, nonce, keys, selected, comparisons, confirm, *, allow_review=False, review_reasons=None, value_reviews=None,
