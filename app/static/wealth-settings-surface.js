@@ -343,17 +343,17 @@
       </section>
   <section id="settingsSystemPanel" class="system-update" role="tabpanel" aria-labelledby="settingsSystemTab" data-settings-panel="system" hidden>
     <h3>시스템 업데이트</h3>
-    <p>관리자 또는 시스템 업데이트 권한을 받은 계정이 설치·정리할 수 있습니다. 설치 중 잠시 연결이 끊길 수 있으며, 서버 검증에 실패하면 이전 이미지로 자동 복구합니다.</p>
+    <div class="update-actions"><button id="updateCheck" type="button" class="button primary" disabled>업데이트 확인</button></div>
     <dl class="update-facts">
       <div><dt>현재 앱 버전</dt><dd id="updateVersion">확인 중</dd></div>
       <div><dt>실행 Git SHA</dt><dd id="updateCurrentSha">확인 전</dd></div>
       <div><dt>실행 이미지 digest</dt><dd id="updateCurrentDigest">확인 전</dd></div>
       <div id="updateRollbackRow" hidden><dt>롤백 이미지</dt><dd id="updateRollback">확인 전</dd></div>
     </dl>
-    <p id="updateStatus" role="status" aria-live="polite"></p>
     <a id="updateRelogin" href="/logout" hidden>다시 로그인</a>
     <p id="updateError" class="settings-error" role="alert" hidden></p>
-    <div class="update-actions"><button id="updateCheck" type="button" class="button secondary" disabled>업데이트 확인</button><button id="updateRefresh" type="button" class="button secondary">실행 상태 새로고침</button></div>
+    <dialog id="updateProgressDialog" class="dialog dialog--compact system-update-dialog" aria-labelledby="updateProgressTitle">
+      <div class="dialog-head"><h2 id="updateProgressTitle">시스템 업데이트</h2></div>
     <section id="updateRelease" aria-label="최신 배포본" hidden>
       <h4>최신 검증 배포본</h4><dl class="update-facts">
         <div><dt>Git SHA</dt><dd id="updateLatestSha"></dd></div><div><dt>고정 digest</dt><dd id="updateLatestDigest"></dd></div>
@@ -361,25 +361,9 @@
         <div><dt>이미지 압축 크기 / 필요 여유 / 현재 여유</dt><dd id="updateSpace"></dd></div>
       </dl><ul id="updateChanges"></ul>
     </section>
-    <form id="updateAuthorization" class="update-authorization">
-      <div class="update-actions"><button id="updateInstall" type="button" class="button primary" disabled>업데이트 설치</button><button id="updateConfirm" type="button" class="button secondary" disabled>실제 화면 정상 확인</button></div>
-      <p>설치 검증이 끝나면 사용하지 않는 이전 Wealth 이미지를 자동 정리합니다. 설치 실패 시에는 기존 이미지로 자동 복구합니다.</p>
-      <div hidden><button id="updateCleanupPreview" type="button" disabled></button>
-      <p id="updateCleanupHint" role="status"></p><ul id="updateCleanupImages"></ul><ul id="updateCleanupPreserved"></ul><button id="updateCleanup" type="button" disabled></button></div>
-    </form>
-    <dialog id="updateActionDialog" class="dialog dialog--compact" aria-labelledby="updateActionTitle" aria-describedby="updateActionDescription">
-      <form method="dialog">
-        <div class="dialog-head"><h2 id="updateActionTitle"></h2><button type="submit" value="cancel" class="close" aria-label="취소하고 닫기">×</button></div>
-        <p id="updateActionDescription" class="dialog-description"></p>
-        <ul id="updateActionDetails"></ul>
-        <div class="dialog-actions"><button type="submit" value="cancel" class="button secondary" autofocus>취소</button><button id="updateActionAccept" type="submit" value="confirm" class="button primary">확인</button></div>
-      </form>
-    </dialog>
-    <dialog id="updateProgressDialog" class="dialog dialog--compact" aria-labelledby="updateProgressTitle">
-      <div class="dialog-head"><h2 id="updateProgressTitle">업데이트 진행</h2></div>
+      <p id="updateDialogError" class="settings-error" role="alert" hidden></p>
       <p id="updateProgressStatus" role="status" aria-live="polite"></p>
-      <p>서버 교체 중 잠시 연결이 끊길 수 있습니다. 연결되면 진행 상태를 다시 확인합니다.</p>
-      <div class="dialog-actions"><button id="updateProgressClose" type="button" class="button secondary">닫기</button></div>
+      <div class="dialog-actions"><button id="updateInstall" type="button" class="button primary" disabled>업데이트 설치</button><button id="updateProgressClose" type="button" class="button secondary">닫기</button></div>
     </dialog>
 
   </section>

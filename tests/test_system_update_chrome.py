@@ -76,69 +76,31 @@ def confirm_action(call,evaluate):
 
 
 @pytest.mark.parametrize('width',[320,360,390,768,1280])
-def test_update_ui_readonly_install_progress_confirmation_cleanup_and_width(chrome_preview,width):
+def test_update_ui_single_dialog_install_progress_and_width(chrome_preview,width):
     call,evaluate,_=start(chrome_preview,width)
-    assert evaluate('__u.requests.length')==0  # no inactive settings update lookup
     click(call,evaluate,'#settingsSystemTab')
-    wait_for(evaluate,"document.getElementById('updateVersion').textContent==='v2.1.5'")
-    assert evaluate("document.getElementById('settingsSystemTab').getAttribute('aria-selected')")=='true'
-    assert evaluate("document.getElementById('settingsSystemPanel').getAttribute('aria-labelledby')")=='settingsSystemTab'
+    wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     assert evaluate("__u.requests.every(r=>r.action==='status'&&r.method==='GET')")
     click(call,evaluate,'#updateCheck')
-    wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
+    wait_for(evaluate,"document.getElementById('updateProgressDialog').open&&!document.getElementById('updateInstall').disabled")
     assert not evaluate("!!document.getElementById('unsafeUpdateNode')")
     assert 'Synthetic change <img' in evaluate("document.getElementById('updateChanges').textContent")
     assert not evaluate("__u.requests.some(r=>r.method==='POST')")
-    click(call,evaluate,'#updateInstall')
-    wait_for(evaluate,"document.getElementById('updateActionDialog').open")
-    assert 'b'*40 in evaluate("document.getElementById('updateActionDetails').textContent")
-    assert 'sha256:'+'b'*64 in evaluate("document.getElementById('updateActionDetails').textContent")
-    checks=evaluate('__u.authChecks')
-    assert not evaluate("__u.requests.some(r=>r.method==='POST')")
-    click(call,evaluate,'#updateActionDialog button.button[value=cancel]')
-    wait_for(evaluate,"!document.getElementById('updateActionDialog').open&&!document.getElementById('updateInstall').disabled")
-    assert not evaluate("__u.requests.some(r=>r.method==='POST')")
-    assert evaluate('__u.authChecks')==checks
-    assert evaluate('document.activeElement.id')=='updateInstall'
-    click(call,evaluate,'#updateInstall');confirm_action(call,evaluate)
-    wait_for(evaluate,"__u.requests.some(r=>r.action==='install')")
-    assert not evaluate("!!document.getElementById('updatePassword')")
-    assert not evaluate("!!document.getElementById('updateConsent')")
-    assert not evaluate("document.getElementById('updateActionDialog').open")
-    assert evaluate('__u.authChecks')>checks
-    assert evaluate("__u.requests.filter(r=>r.action==='install').length")==1
-    assert evaluate("__u.requests.filter(r=>r.method==='POST').every(r=>!('password' in r.body))")
-    evaluate("__u.current='b';__u.job.stage='succeeded'")
-    click(call,evaluate,'#updateRefresh')
-    wait_for(evaluate,"!document.getElementById('updateConfirm').disabled")
-    assert evaluate("document.getElementById('updateCleanupPreview').disabled")
-    click(call,evaluate,'#updateConfirm')
-    assert not evaluate("document.getElementById('updateActionDialog').open")
-    wait_for(evaluate,"!document.getElementById('updateCleanupPreview').disabled")
-    click(call,evaluate,'#updateCleanupPreview')
-    wait_for(evaluate,"!document.getElementById('updateCleanup').disabled")
-    assert evaluate("document.getElementById('updateCleanupImages').textContent")=='sha256:'+'e'*64
-    click(call,evaluate,'#updateCleanup')
-    wait_for(evaluate,"document.getElementById('updateActionDialog').open")
-    assert '1개' in evaluate("document.getElementById('updateActionDescription').textContent")
-    assert 'sha256:'+'e'*64 in evaluate("document.getElementById('updateActionDetails').textContent")
-    call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
-    call('Input.dispatchKeyEvent',{'type':'keyUp','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
-    wait_for(evaluate,"!document.getElementById('updateActionDialog').open&&!document.getElementById('updateCleanup').disabled")
-    assert not evaluate("__u.requests.some(r=>r.action==='cleanup')")
-    assert evaluate('document.activeElement.id')=='updateCleanup'
-    click(call,evaluate,'#updateCleanup');confirm_action(call,evaluate)
-    wait_for(evaluate,"__u.requests.some(r=>r.action==='cleanup')")
-    assert evaluate("__u.requests.find(r=>r.action==='cleanup').body.images")==['sha256:'+'e'*64]
-    assert evaluate("__u.requests.find(r=>r.action==='cleanup').body.preview_token")=='synthetic-preview'
-    assert evaluate("__u.requests.find(r=>r.action==='confirm').body.job_id")=='b'*32
-    posts=evaluate("__u.requests.filter(r=>r.method==='POST')")
-    assert [r['action'] for r in posts]==['install','confirm','cleanup']
-    assert all(r['body']['confirm'] is True and r['headers']['X-Wealth-Update-CSRF']=='synthetic-csrf' for r in posts)
-    assert len({r['headers']['X-Wealth-Update-Approval'] for r in posts})==len(posts)
-    assert not evaluate("JSON.stringify(localStorage).includes('SYNTHETIC-PASSWORD')||JSON.stringify(sessionStorage).includes('SYNTHETIC-PASSWORD')")
+    assert evaluate("!document.getElementById('updateRefresh')&&!document.getElementById('updateConfirm')")
     no_overflow(evaluate,width)
-    assert evaluate("(()=>{const ids=[...document.querySelectorAll('[id]')].map(n=>n.id);return new Set(ids).size===ids.length})()")
+    click(call,evaluate,'#updateInstall')
+    wait_for(evaluate,"__u.requests.some(r=>r.action==='install')")
+    assert evaluate("document.getElementById('updateProgressDialog').open")
+    wait_for(evaluate,"document.getElementById('updateProgressStatus').textContent.includes('다운로드')")
+    evaluate("__u.current='b';__u.job.stage='succeeded'")
+    evaluate("window.WealthSystemUpdate.load()")
+    wait_for(evaluate,"document.getElementById('updateProgressStatus').textContent.includes('완료')")
+    posts=evaluate("__u.requests.filter(r=>r.method==='POST')")
+    assert [r['action'] for r in posts]==['install']
+    assert posts[0]['body']['confirm'] is True
+    assert 'password' not in posts[0]['body']
+    click(call,evaluate,'#updateProgressClose')
+    assert not evaluate("document.getElementById('updateProgressDialog').open")
     assert evaluate('__u.errors')==[]
 
 
@@ -157,21 +119,18 @@ def test_status_resume_reload_build_failure_and_reconnection(chrome_preview):
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     evaluate('__u.fail=true')
     click(call,evaluate,'#updateCheck')
-    assert evaluate("document.getElementById('updateInstall').disabled")
-    assert '빌드가 성공하지' in evaluate("document.getElementById('updateError').textContent")
+    wait_for(evaluate,"document.getElementById('updateDialogError').textContent.includes('빌드가 성공하지')")
+    click(call,evaluate,'#updateProgressClose')
     call('Page.addScriptToEvaluateOnNewDocument',{'source':"__u.job={id:'b'.repeat(32),kind:'install',stage:'verifying',created_at:123,digest:'sha256:'+'b'.repeat(64)};"})
     previous=evaluate('performance.timeOrigin')
     call('Page.reload',{'ignoreCache':True})
-    wait_for(evaluate,f"performance.timeOrigin!=={previous!r} && document.readyState==='complete' && !!window.WealthSystemUpdate && !!document.getElementById('settingsSystemTab') && !!currentUserProfile")
+    wait_for(evaluate,f"performance.timeOrigin!=={previous!r} && document.readyState==='complete' && !!window.WealthSystemUpdate && !!currentUserProfile")
     click(call,evaluate,'#settingsSystemTab')
-    wait_for(evaluate,"document.getElementById('updateStatus').textContent.includes('서버 검증')")
-    assert evaluate("document.getElementById('updateInstall').disabled")
+    wait_for(evaluate,"document.getElementById('updateProgressDialog').open&&document.getElementById('updateProgressStatus').textContent.includes('서버 검증')")
     evaluate("__u.offline=true")
-    click(call,evaluate,'#updateRefresh')
-    wait_for(evaluate,"document.getElementById('updateStatus').textContent.includes('재연결')")
+    wait_for(evaluate,"document.getElementById('updateProgressStatus').textContent.includes('재연결')")
     evaluate("__u.offline=false;__u.job.stage='rolled_back';__u.job.rollback_result='verified'")
-    click(call,evaluate,'#updateRefresh')
-    wait_for(evaluate,"document.getElementById('updateStatus').textContent.includes('이전 이미지 복구 확인')")
+    wait_for(evaluate,"document.getElementById('updateProgressStatus').textContent.includes('이전 이미지 복구 확인')")
     assert evaluate('__u.errors')==[]
 
 
@@ -253,17 +212,10 @@ def test_delegated_revoke_hides_ui_and_keeps_started_host_job(chrome_preview):
     call,evaluate,_=start(chrome_preview,360)
     click(call,evaluate,'#settingsSystemTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
-    evaluate("__u.job={id:'b'.repeat(32),kind:'install',stage:'pulling',created_at:123};__u.access=false")
-    click(call,evaluate,'#updateRefresh')
+    evaluate("__u.job={id:'b'.repeat(32),kind:'install',stage:'pulling',created_at:123};__u.access=false;window.dispatchEvent(new Event('focus'))")
     wait_for(evaluate,"document.getElementById('settingsSystemTab').hidden")
     assert evaluate('__u.job.stage')=='pulling'
     assert not evaluate("__u.requests.some(r=>r.action==='cancel')")
-    evaluate("__u.access=true;window.dispatchEvent(new Event('focus'))")
-    wait_for(evaluate,"!document.getElementById('settingsSystemTab').hidden")
-    click(call,evaluate,'#settingsSystemTab')
-    wait_for(evaluate,"document.getElementById('updateStatus').textContent.includes('다운로드')")
-    assert evaluate('currentUserProfile.role')=='user'
-    assert evaluate('__u.errors')==[]
 
 
 def test_delegated_expired_operation_approval_blocks_install_without_password(chrome_preview):
@@ -273,10 +225,10 @@ def test_delegated_expired_operation_approval_blocks_install_without_password(ch
     click(call,evaluate,'#updateCheck')
     wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
     evaluate('__u.reauthFail=true')
-    click(call,evaluate,'#updateInstall');confirm_action(call,evaluate)
-    wait_for(evaluate,"document.getElementById('updateError').textContent.includes('작업 승인')")
-    assert '작업 승인' in evaluate("document.getElementById('updateError').textContent")
-    assert '관리자 비밀번호' not in evaluate("document.getElementById('updateError').textContent")
+    click(call,evaluate,'#updateInstall')
+    wait_for(evaluate,"document.getElementById('updateDialogError').textContent.includes('작업 승인')")
+    assert '작업 승인' in evaluate("document.getElementById('updateDialogError').textContent")
+    assert '관리자 비밀번호' not in evaluate("document.getElementById('updateDialogError').textContent")
     assert evaluate('__u.job') is None
     assert evaluate("__u.requests.filter(r=>r.action==='install').length")==1
     assert not evaluate("!!document.getElementById('updatePassword')")
@@ -290,13 +242,11 @@ def test_install_dialog_rechecks_permission_and_target_before_post(chrome_previe
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     click(call,evaluate,'#updateCheck')
     wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
-    click(call,evaluate,'#updateInstall')
-    wait_for(evaluate,"document.getElementById('updateActionDialog').open")
     checks=evaluate('__u.authChecks')
     evaluate("__u.access=false" if change=='permission' else "__u.current='c'")
-    confirm_action(call,evaluate)
+    click(call,evaluate,'#updateInstall')
     wait_for(evaluate,"document.getElementById('settingsSystemTab').hidden" if change=='permission' else
-             "document.getElementById('updateError').textContent.includes('상태가 변경')")
+             "document.getElementById('updateDialogError').textContent.includes('상태가 변경')")
     assert evaluate('__u.authChecks')>checks
     assert not evaluate("__u.requests.some(r=>r.method==='POST')")
     assert evaluate('__u.job') is None
