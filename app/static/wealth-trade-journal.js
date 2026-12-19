@@ -790,6 +790,75 @@
     records = orders.map((r,i) => ({...r,...demo.rows[i],id:'example-'+i,
         average_price:cents(fixture.fills[i][11],r.currency),status_label:'전량 체결'}));
   }
+  // Read the same authorized journal records for the portfolio summary.
+  const todayAmounts = ['Buy','Sell'].map(side => ({
+    side:side.toLowerCase(), amount:document.getElementById('portfolioToday' + side),
+    count:document.getElementById('portfolioToday' + side + 'Count')
+  }));
+  let todayRequest = 0;
+  function portfolioVisible() {
+    return document.documentElement.dataset.wealthInvestTab === 'overview' &&
+      !document.querySelector('[data-wealth-page="invest"]')?.hidden;
+  }
+  function todayStatus(message) {
+    todayAmounts.forEach(({amount,count}) => {
+      if (amount) amount.textContent = message;
+      if (count) count.textContent = '';
+    });
+  }
+  function renderToday(rows) {
+    const today = window.WealthDateHelper.getKstIsoDate();
+    const items = rows.filter(r => r.order_day === today && (family() === '모두' || r.owner === family()));
+    todayAmounts.forEach(({side,amount,count}) => {
+      if (!amount || !count) return;
+      const trades = items.filter(r => r.side === side);
+      const currencies = [...new Set(trades.map(r => r.currency))];
+      const totals = currencies.map(currency => {
+        const group = trades.filter(r => r.currency === currency);
+        const sum = exactAmounts(group.map(r => r.amount),currency);
+        return sum ? sum.format(sum.total) : currency + ' 금액 미확인';
+      });
+      amount.replaceChildren();
+      if (!totals.length) amount.textContent = '—';
+      else totals.forEach(total => {
+        const line = document.createElement('span');
+        line.textContent = total;
+        amount.append(line);
+      });
+      count.textContent = trades.length + '건';
+    });
+  }
+  async function loadPortfolioToday() {
+    if (!todayAmounts[0].amount || !portfolioVisible()) return;
+    const id = ++todayRequest, owner = family();
+    if (fixture) { if (demo) renderToday(records); return; }
+    const session = window.WealthAuthSession?.capture();
+    if (!session) return;
+    todayStatus('조회 중…');
+    try {
+      const response = await fetch(base + 'records',{cache:'no-store',signal:session.signal});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (id !== todayRequest || owner !== family() || !window.WealthAuthSession.isCurrent(session)) return;
+      if (!Array.isArray(data.items)) throw new Error();
+      renderToday(data.items);
+    } catch (_) {
+      if (id === todayRequest && owner === family() && window.WealthAuthSession.isCurrent(session))
+        todayStatus('조회 실패');
+    }
+  }
+  function clearPortfolioToday() {
+    todayRequest++;
+    todayStatus('—');
+    void loadPortfolioToday();
+  }
+  window.addEventListener('wealth:auth-session', clearPortfolioToday);
+  window.addEventListener('wealth:journal-owner-change', clearPortfolioToday);
+  window.addEventListener('wealth:view', ({detail}) => { if (detail === 'invest') void loadPortfolioToday(); });
+  document.getElementById('portfolioTodayOpenJournal')?.addEventListener('click', () => {
+    document.querySelector('.wealth-invest-tabs [data-invest="trades"]')?.click();
+  });
   filters(); render();
   if (!fixture && !panel.classList.contains('wealth-invest-hidden')) void load();
+  void loadPortfolioToday();
 })();

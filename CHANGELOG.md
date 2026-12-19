@@ -1,5 +1,9 @@
 # Wealth 변경 이력
 
+## PR #455–#457 — 매매일지 표시·검토
+
+- #455 보류 거래 검토와 필터, #456 ETF 명칭과 매수 요약, #457 범례 비중·금액 정렬 개선이 main에 병합됐다.
+
 ## Wealth v2.2.0 — Toss 매매일지·투자계획 및 선택 저장
 
 - [PR #439](https://github.com/sagesaint84/wealth/pull/439): 주문일(KST) 기준 Toss OpenAPI 조회. 실제 주문 목록 조회를 사용자 화면에서 확인했다.

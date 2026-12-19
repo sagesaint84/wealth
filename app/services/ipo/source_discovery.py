@@ -37,8 +37,6 @@ KST = timezone(timedelta(hours=9))
 _NPAY_CALENDAR_FIELDS = ("subscription_start", "subscription_end", "expected_listing_date")
 _COMPLETED_LISTING_SOURCE = "naver_completed"
 _COMPLETED_LISTING_URL = f"{NAVER_STOCK_BASE_URL}{NAVER_IPO_PROGRESS_PATH}?IpoProgressType=LISTING"
-# Allow a terminal page after three full pages without accepting truncated data.
-_COMPLETED_LISTING_MAX_PAGES = 4
 
 
 def _shift_month(first: date, months: int) -> date:
@@ -1544,7 +1542,7 @@ def _reconcile_missing_npay_schedules(npay, market, raw_items, *, target, end, a
 def _sync_completed_listings(
     market: dict[str, Any], *, as_of: date, naver_client: Any | None,
 ) -> tuple[str, int]:
-    """Supplement existing IPOs only, after a complete bounded LISTING read."""
+    """Supplement existing IPOs only after a complete LISTING read."""
     by_code: dict[str, list[dict[str, Any]]] = {}
     candidates = set()
     tomorrow = as_of + timedelta(days=1)
@@ -1573,7 +1571,7 @@ def _sync_completed_listings(
 
     try:
         client = naver_client if naver_client is not None else NaverIpoClient()
-        rows = client.fetch_completed_listings(max_pages=_COMPLETED_LISTING_MAX_PAGES)
+        rows = client.fetch_completed_listings()
         if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows):
             raise NaverIpoClientError("Invalid completed IPO observations")
     except ExternalNetworkDisabled:

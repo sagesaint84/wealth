@@ -92,8 +92,6 @@
     // ── 정통 Squarify 트리맵 알고리즘 ──
     function squarify(items, x, y, width, height) { return window.WealthHeatmapModel.squarify(items, x, y, width, height); }
 
-    let lastValidHeatmapWidth = 0;
-
     function renderTreemapContainer(container, items, period = "1D", theme = "kr", capSetting = "auto") {
       if (!container) return;
       if (!items.length) {
@@ -107,20 +105,9 @@
         it.weight = totalVal > 0 ? (it.value / totalVal) * 100 : 0;
       });
 
-      if (container.clientWidth > 200) {
-        lastValidHeatmapWidth = container.clientWidth;
-      }
-
-      let width = container.clientWidth;
-      if (!width || width < 200) {
-        if (lastValidHeatmapWidth > 200) {
-          width = lastValidHeatmapWidth;
-        } else {
-          const shell = document.querySelector(".shell");
-          const shellW = shell ? shell.clientWidth : window.innerWidth;
-          width = Math.max(320, shellW - 48);
-        }
-      }
+      // Hidden tabs have no measurable width. Render after the tab becomes visible.
+      const width = container.clientWidth;
+      if (width <= 0) return;
 
       const height = Math.max(380, Math.min(540, Math.round(width * 0.46)));
 
@@ -166,7 +153,12 @@
 
       const groups = new Map();
       holdings.forEach((item) => {
-        const key = `${item.code}|${item.currency}|${item.name}`;
+        // Combine the same instrument across accounts and family members,
+        // even when brokers provide different display names.
+        const code = String(item.code || '').trim().toUpperCase();
+        const market = String(item.market || '').trim().toUpperCase();
+        const currency = String(item.currency || '').trim().toUpperCase();
+        const key = JSON.stringify([market, currency, code || null, code ? null : item.name]);
         const group = groups.get(key) || {
           code: item.code,
           name: item.name,
@@ -939,15 +931,27 @@
     }
 
     function bindHeatmapResize() {
+      const visible = () => app.dashboard && app.currentWealthView() === 'invest' &&
+        window.WealthInvestTabState?.current() === 'heatmap';
+      let frame = 0;
+      const renderVisible = () => {
+        if (!visible() || frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (visible()) renderHeatmaps(app.dashboard);
+        });
+      };
+      window.addEventListener('wealth:view', ({detail}) => {
+        if (detail === 'invest') renderVisible();
+      });
       window.addEventListener('resize', () => {
         clearTimeout(heatmapResizeTimer);
         heatmapResizeTimer = setTimeout(() => {
           heatmapResizeTimer = null;
-          if (app.dashboard && app.currentWealthView() === 'invest' && window.WealthInvestTabState?.current() === 'heatmap') {
-            renderHeatmaps(app.dashboard);
-          }
+          renderVisible();
         }, 200);
       });
+      renderVisible();
     }
 
     return {

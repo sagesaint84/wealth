@@ -299,6 +299,7 @@
     setSigned('wealthAssetStockExpected', s.stockExpected, value => `${signedWon(value)} (${pct(s.stockExpectedRate)})`);
     setSigned('wealthAssetDayDetail', s.dayProfit);
     setText('wealthAssetDayDate', s.dayDate ? `${s.dayDate} 대비` : '전일 대비');
+    setSigned('wealthAssetPropertyRealized', s.propertyRealized);
     setSigned('wealthAssetTradeDetail', s.realizedTrade);
     setSigned('wealthAssetDividendDetail', s.dividendInterest);
     setText('wealthAssetYearDetail', signedWon(s.realizedYear));

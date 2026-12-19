@@ -20,7 +20,7 @@ METADATA_DATE = re.compile(r'^(?:발급|발행|작성|출력|촬영|조회)\s*(?
 TIME = re.compile(r'(?<!\d)([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?!\d)')
 # Capture malformed numeric tokens WHOLE instead of accepting a valid suffix.
 MONEY = re.compile(r'([^\s가-힣]+(?:[ \t]+[^\s가-힣]+)*)[ \t]*원')
-MAX_ROWS = 200
+MAX_PREVIEW_ROWS = 5000  # Resource bound; reject rather than truncate.
 SUMMARY_LABELS = ('현재 잔액', '현재잔액', '총 잔액', '총잔액', '사용합계',
     '사용 합계', '이용합계', '이용 합계', '총 이용', '총이용', '총 사용', '총사용', '합계금액', '합계 금액')
 SPLIT_HANGUL = re.compile(r'(?<![가-힣])[가-힣](?:[ \t]+[가-힣]){2,}(?![가-힣])')
@@ -503,10 +503,8 @@ def parse_pages(pages, document_type='auto'):
                 row['warnings'].append('동일 후보가 반복됩니다. 중복 또는 별도 거래인지 확인해 주세요.')
             seen.add(identity); result.append(row); last = row
             party = None; party_reasons = []; current_time = None
-            if len(result) >= MAX_ROWS:
-                warnings.append('미리보기는 200행으로 제한됩니다.'); break
-        if len(result) >= MAX_ROWS:
-            break
+            if len(result) > MAX_PREVIEW_ROWS:
+                raise ValueError('Document row limit')
     for row in result:
         row.pop('_line')
     if not result:
