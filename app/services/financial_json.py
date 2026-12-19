@@ -20,6 +20,11 @@ class FinancialStorageError(RuntimeError):
     """Financial storage is unavailable or structurally corrupt; never bootstrap it."""
 
 
+def journal_recovery_read_only() -> bool:
+    """Operator-controlled recovery mode. Normal installations remain writable."""
+    return os.environ.get("WEALTH_JOURNAL_RECOVERY_READ_ONLY") == "1"
+
+
 _LOCKS: dict[str, threading.RLock] = {}
 _GUARD = threading.Lock()
 _LOCAL = threading.local()
@@ -230,6 +235,8 @@ def write_financial_json(path: Path, value) -> None:
     atomic replace and restrictive permissions. Callers hold the full RMW lock.
     """
     path = canonical_path(path)
+    if path.name == "trade_journal.json" and journal_recovery_read_only():
+        raise FinancialStorageError("JOURNAL_RECOVERY_READ_ONLY")
     with financial_lock(path):
         assert_write_allowed(path)
         if path.exists():

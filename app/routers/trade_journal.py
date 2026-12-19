@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.services import trade_journal_store as store, trade_journal_import as imports
-from app.services.financial_json import FinancialStorageError
+from app.services.financial_json import FinancialStorageError, journal_recovery_read_only
 from app.services.toss_order_history import OrderReadError
 from app.services.system_settings import get_effective_system_settings
 
@@ -59,6 +59,7 @@ def create_journal_router(runtime):
                 return response({"revision": doc["revision"], "items": rows, "owners": owners,
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})
+            store.check(not journal_recovery_read_only(), "JOURNAL_RECOVERY_READ_ONLY", 409)
             store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
             # Bound untrusted bytes, not the number of financial records.
             limit = 32768
@@ -117,6 +118,7 @@ def create_journal_router(runtime):
             store.path_for(username)
             store.check(session_current(), "DENIED", 403)
             if request.method != "GET":
+                store.check(not journal_recovery_read_only(), "JOURNAL_RECOVERY_READ_ONLY", 409)
                 store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
                 payload = await body_of(request)
                 expected = imports.verify(runtime, request, "edit", payload.pop("editor", None))
@@ -165,6 +167,7 @@ def create_journal_router(runtime):
                     store.check(len(run["jobs"]) == 2 and all(j["status"] != "skipped" for j in run["jobs"]),
                                 "SYNC_BUSY", 409)
             status = journal.status(username, uid)
+            status["recovery_read_only"] = journal_recovery_read_only()
             fingerprint = store.sync_scope(store.scope(runtime, username))
             progress = store.read(username, uid).get("sync_progress", {})
             latest = [max((m.get(market, {}) for m in (status["markets"], status["manual_markets"])),
