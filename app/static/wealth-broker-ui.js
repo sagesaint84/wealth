@@ -37,6 +37,8 @@
       const sourceItems = items.filter(element => element.querySelector('select[id$="SourceAccount"]'));
       const conditions = items.filter(element => !sourceItems.includes(element) && element !== fromWrap && element !== toWrap && element !== destinationWrap);
       controls.append(...sourceItems, ...conditions, fromWrap, toWrap, destinationWrap, bar);
+      destination.addEventListener('change', () => syncBrokerAccountLayout(destination));
+      syncBrokerAccountLayout(destination);
       if (active && controls.contains(active) && document.activeElement !== active) {
         active.focus({ preventScroll: true });
         if (cursorStart != null && cursorEnd != null) {
@@ -191,6 +193,7 @@
         brokerScreens.set(screen.key, screen);
         mountImportControls(screen);
         const card = document.getElementById(screen.cardId);
+        card?.classList.add('broker-realized-screen');
         const badge = card?.querySelector('.toss-wts-badge');
         if (badge) badge.textContent = `${screen.connection} · 읽기 전용`;
         renderBrokerState(screen.key, 'unchecked');
@@ -311,7 +314,28 @@
       setButtonDisabled(fetchButtonId, loading || !sourceAccountKey);
     }
 
+    function syncBrokerAccountLayout(destination) {
+      const controls = destination?.closest('.toss-wts-controls');
+      const destinationWrap = destination?.closest('.toss-wts-account-control');
+      if (!controls || !destinationWrap) return;
+      const source = controls.querySelector('select[id$="SourceAccount"]');
+      const sourceWrap = source?.closest('.toss-wts-control-item');
+      // A source can be implicit only when the provider returned one account
+      // and its verified mapping is the currently selected destination.
+      const mapped = !!(source?.value && source.dataset.singleMappedDestination
+        && source.dataset.singleMappedDestination === destination.value);
+      if (sourceWrap) sourceWrap.hidden = mapped;
+      if (!source || mapped) controls.prepend(destinationWrap);
+      else {
+        const actions = controls.querySelector('.toss-wts-import-actions');
+        controls.insertBefore(destinationWrap, actions || null);
+      }
+    }
+
     function populateBrokerSourceAccountSelect(select, accounts, fallbackLabel) {
+      const mapped = accounts.length === 1
+        ? (accounts[0].auto_selected_account_id || accounts[0].mapped_destination_account_id || '') : '';
+      select.dataset.singleMappedDestination = String(mapped);
       const current = select.value;
       const entries = accounts.map(account => ({
         value: account.source_account_key,
@@ -335,7 +359,11 @@
     function populateBrokerDestinationAccountSelect(
       select, accounts, mappedAccount, maskAccountDisplayLabel, { defaultBroker = 'Wealth' } = {},
     ) {
-      const current = select.value;
+      const source = select.closest('.toss-wts-controls')?.querySelector('select[id$="SourceAccount"]');
+      const scope = source?.value || '';
+      const scopeChanged = !!source && select.dataset.sourceScope !== scope;
+      const current = scopeChanged ? '' : select.value;
+      if (source) select.dataset.sourceScope = scope;
       const preferred = typeof mappedAccount === 'function' ? mappedAccount() : mappedAccount;
       const entries = accounts.map(account => {
         const id = String(account.id || '');
@@ -349,6 +377,7 @@
       const restored = (current && restoreExistingValue(select, current))
         || (preferred && restoreExistingValue(select, String(preferred)));
       if (!restored) select.value = '';
+      syncBrokerAccountLayout(select);
     }
 
     function appendSelectOption(select, value, label) {

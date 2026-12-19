@@ -216,3 +216,94 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Shared realized-profit import layout. Keep provider-specific fields intact. */
+.broker-realized-screen {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.broker-realized-screen .toss-wts-header {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.broker-realized-screen .toss-wts-banner {
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  align-items: flex-start;
+}
+.broker-realized-screen .toss-wts-controls {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.broker-realized-screen .toss-wts-control-item {
+  flex: 1 1 130px;
+  min-width: 0;
+  width: auto;
+  gap: 5px;
+}
+.broker-realized-screen .toss-wts-control-item:has(select[id$="SourceAccount"]) {
+  flex-basis: 155px;
+}
+.broker-realized-screen .toss-wts-controls .toss-wts-account-control {
+  flex: 1.5 1 190px;
+  max-width: none;
+  min-width: 0;
+  width: auto;
+}
+.broker-realized-screen .toss-wts-controls :is(.toss-wts-input, .toss-wts-select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+}
+.broker-realized-screen .toss-wts-controls .toss-wts-import-actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-left: 0;
+  width: auto;
+}
+.broker-realized-screen .toss-wts-import-actions :is(button, .toss-wts-selected-count) {
+  white-space: nowrap;
+}
+.broker-realized-screen .toss-wts-table {
+  width: 100%;
+  min-width: 900px;
+  table-layout: fixed;
+}
+.broker-realized-screen .toss-wts-table :is(th, td) {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.broker-realized-screen .toss-wts-table th:first-child { width: 4%; }
+.broker-realized-screen .toss-wts-table th:nth-child(2) { width: 9%; }
+.broker-realized-screen .toss-wts-table th:nth-child(3) { width: 15%; }
+.broker-realized-screen .toss-wts-table th:nth-child(4) { width: 8%; }
+.broker-realized-screen .toss-wts-table th:nth-child(5) { width: 12%; }
+.broker-realized-screen .toss-wts-table th:nth-child(6) { width: 6%; }
+.broker-realized-screen .toss-wts-table th:nth-child(7),
+.broker-realized-screen .toss-wts-table th:nth-child(8),
+.broker-realized-screen .toss-wts-table th:nth-child(9) { width: 9%; }
+.broker-realized-screen .toss-wts-table th:nth-child(10) { width: 7%; }
+.broker-realized-screen .toss-wts-table th:nth-child(11) { width: 12%; }
+@media (max-width: 760px) {
+  .broker-realized-screen .toss-wts-control-item {
+    flex: 1 1 135px;
+  }
+  .broker-realized-screen .toss-wts-controls .toss-wts-account-control,
+  .broker-realized-screen .toss-wts-controls .toss-wts-import-actions {
+    flex: 1 1 100%;
+  }
+}
+
+.broker-realized-screen .toss-wts-control-item[hidden] { display: none !important; }
