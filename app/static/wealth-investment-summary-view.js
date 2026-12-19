@@ -12,7 +12,7 @@
       if (cashBadge) cashBadge.textContent = `(예수금 ${money(cash, currency)})`;
     }
 
-    function renderDailyPnl({ profit, rate, date }) {
+    function renderDailyPnl({ profit, rate }) {
       const profitEl = $("#dayProfitVal");
       if (profitEl) {
         profitEl.title = '당일 가격변동 손익 ÷ 총 주식자산';
@@ -26,11 +26,6 @@
           profitEl.style.color = profit >= 0 ? "#f43f5e" : "#38bdf8";
         }
       }
-      const caption = $("#dayCaption");
-      if (caption) {
-        caption.textContent = date ? `${date} 기록 기준` : '기록 기준 없음';
-        caption.title = '일 수익은 시장 session 가격변동 손익이며 전 기록 대비 평가액 변화와 다릅니다.';
-      }
     }
 
     function renderRealizedPnlCaption(realizedView) {
@@ -41,8 +36,8 @@
     }
 
     function renderSummary({
-      s, totalStockVal, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
-      usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockReturnRate, usdHoldingCount,
+      s, totalStockVal, totalStockCount, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
+      usdStockValUsd, usdStockProfitUsd, usdStockReturnRate, usdHoldingCount,
       realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
       totalActualDivKrw, portfolioIncomeKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
       dailyPnl, krwCurrency, usdCurrency, updatedAt,
@@ -53,6 +48,13 @@
       if ($("#totalInvestRow")) $("#totalInvestRow").style.display = "flex";
       if ($("#totalInvestLabelText")) $("#totalInvestLabelText").textContent = "주식 자산";
       if ($("#totalValue")) $("#totalValue").textContent = money(totalStockVal);
+      if ($("#totalStockCount")) $("#totalStockCount").textContent = `(${totalStockCount}개 종목)`;
+      if ($("#totalStockProfit")) {
+        const profit = Number(s.profit_krw) || 0;
+        const rate = Number(s.return_rate) || 0;
+        $("#totalStockProfit").textContent = `${profit >= 0 ? '+' : ''}${money(profit)} (${rate >= 0 ? '+' : ''}${number(rate, 2)}%)`;
+        $("#totalStockProfit").style.color = profit >= 0 ? "#f43f5e" : "#38bdf8";
+      }
 
       // 2-1. 원화 주식 카드 표시
       if ($("#krwStockRow")) $("#krwStockRow").style.display = "flex";
@@ -64,20 +66,20 @@
         $("#summaryKrwStockProfit").style.color = krwStockProfit >= 0 ? "#f43f5e" : "#38bdf8";
       }
       if ($("#summaryKrwStockCount")) {
-        $("#summaryKrwStockCount").textContent = `${krwHoldingCount}개 종목`;
+        $("#summaryKrwStockCount").textContent = `(${krwHoldingCount}개 종목)`;
       }
 
       // 2-2. 달러 주식 카드 표시
       if ($("#usdStockRow")) $("#usdStockRow").style.display = "flex";
-      if ($("#summaryUsdStockValKrw")) $("#summaryUsdStockValKrw").textContent = money(usdStockValKrw);
       if ($("#summaryUsdStockValUsd")) {
-        $("#summaryUsdStockValUsd").textContent = `$${number(usdStockValUsd, 2)} (${usdHoldingCount}개 종목)`;
+        $("#summaryUsdStockValUsd").textContent = `$${number(usdStockValUsd, 2)}`;
       }
+      if ($("#summaryUsdStockCount")) $("#summaryUsdStockCount").textContent = `(${usdHoldingCount}개 종목)`;
       if ($("#summaryUsdStockProfit")) {
-        const uSign = usdStockProfitKrw >= 0 ? "+" : "";
+        const uSign = usdStockProfitUsd >= 0 ? "+" : "−";
         const urSign = usdStockReturnRate >= 0 ? "+" : "";
-        $("#summaryUsdStockProfit").textContent = `${uSign}${money(usdStockProfitKrw)} (${urSign}${number(usdStockReturnRate, 2)}%)`;
-        $("#summaryUsdStockProfit").style.color = usdStockProfitKrw >= 0 ? "#f43f5e" : "#38bdf8";
+        $("#summaryUsdStockProfit").textContent = `${uSign}$${number(Math.abs(usdStockProfitUsd), 2)} (${urSign}${number(usdStockReturnRate, 2)}%)`;
+        $("#summaryUsdStockProfit").style.color = usdStockProfitUsd >= 0 ? "#f43f5e" : "#38bdf8";
       }
 
       // 3. 주식 기대수익 (주식 평가손익) & 일간 수익
@@ -88,7 +90,7 @@
       }
       const profitRateEl = $("#profitRate");
       if (profitRateEl) {
-        profitRateEl.textContent = `(${s.return_rate >= 0 ? "+" : ""}${number(s.return_rate)}%)`;
+        profitRateEl.textContent = `(${s.return_rate >= 0 ? "+" : ""}${number(s.return_rate, 2)}%)`;
       }
       // Share the existing stock-profit tone, including its zero/missing fallback.
       const totalProfitNonnegative = (s.profit_krw || 0) >= 0;
@@ -126,7 +128,8 @@
       if ($("#dividendRow")) $("#dividendRow").style.display = "flex";
       if ($("#divLabelText")) $("#divLabelText").textContent = "배당 이자";
       if ($("#summaryActualDividend")) {
-        $("#summaryActualDividend").textContent = money(portfolioIncomeKrw ?? totalActualDivKrw);
+        const income = portfolioIncomeKrw ?? totalActualDivKrw;
+        $("#summaryActualDividend").textContent = `${income >= 0 ? '+' : ''}${money(income)}`;
       }
       if ($("#divYearLabel")) $("#divYearLabel").textContent = `${currYear2Digit}년`;
       if ($("#summaryActualDivYear")) {

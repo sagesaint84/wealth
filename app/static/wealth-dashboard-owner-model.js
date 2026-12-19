@@ -647,10 +647,16 @@
     const usdKrwRate = (data.fx_rates || inputs.rawDashboard?.fx_rates || {})['USD'] || 1385;
     let krwStockVal = 0, krwStockCost = 0;
     let usdStockValUsd = 0, usdStockValKrw = 0, usdStockCostUsd = 0, usdStockCostKrw = 0;
-    let krwHoldingCount = 0, usdHoldingCount = 0;
+    const stockSymbols = new Set();
+    const krwSymbols = new Set(), usdSymbols = new Set();
 
     curHoldings.forEach(h => {
       const curr = (h.currency || 'KRW').toUpperCase();
+      const symbol = String(h.code || h.name || '').trim().toUpperCase();
+      if (symbol) {
+        stockSymbols.add(`${curr}|${symbol}`);
+        (curr === 'KRW' ? krwSymbols : usdSymbols).add(`${curr}|${symbol}`);
+      }
       const mValKrw = Number(h.market_value_krw || 0);
       const cValKrw = Number(h.cost_value_krw || 0);
       const mValNative = Number(h.market_value != null ? h.market_value : (mValKrw / usdKrwRate));
@@ -659,16 +665,15 @@
       if (curr === 'KRW') {
         krwStockVal += mValKrw;
         krwStockCost += cValKrw;
-        krwHoldingCount += 1;
       } else {
         usdStockValUsd += mValNative;
         usdStockValKrw += mValKrw || (mValNative * usdKrwRate);
         usdStockCostUsd += cValNative;
         usdStockCostKrw += cValKrw || (cValNative * usdKrwRate);
-        usdHoldingCount += 1;
       }
     });
 
+    const krwHoldingCount = krwSymbols.size, usdHoldingCount = usdSymbols.size;
     const krwStockProfit = krwStockVal - krwStockCost;
     const krwStockReturnRate = krwStockCost > 0 ? (krwStockProfit / krwStockCost) * 100 : 0;
 
@@ -699,8 +704,8 @@
 
     return {
       card: {
-        s, totalStockVal, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
-        usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockReturnRate, usdHoldingCount,
+        s, totalStockVal, totalStockCount: stockSymbols.size, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
+        usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockProfitUsd, usdStockReturnRate, usdHoldingCount,
         realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
         totalActualDivKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
         portfolioIncomeKrw,

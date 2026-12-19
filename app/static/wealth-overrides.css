@@ -5484,3 +5484,31 @@ dialog.dialog .dialog-actions {
 .portfolio-today-trades .summary-row-val .portfolio-today-usd {
   color:var(--workspace-accent, #2dd4bf); font-size:13px; font-weight:600;
 }
+
+
+/* Stock portfolio summary amounts and period captions. */
+#totalInvestRow .portfolio-primary-value,
+#krwStockRow .portfolio-primary-value,
+#usdStockRow .portfolio-primary-value {
+  display:flex; align-items:baseline; justify-content:flex-end; flex-wrap:wrap; gap:6px;
+}
+#krwStockRow .portfolio-primary-value strong,
+#usdStockRow .portfolio-primary-value strong { font-size:18px; font-weight:800; }
+.portfolio-holding-count, .portfolio-period-label { color:var(--muted); font-size:11.5px; font-weight:500; }
+.portfolio-secondary-value { margin-top:4px; font-size:12px; line-height:1.5; font-weight:700; }
+#realizedPnlRow .portfolio-period-label,
+#dividendRow .portfolio-period-label { min-width:30px; text-align:right; }
+
+#realizedPnlRow .portfolio-period-values,
+#dividendRow .portfolio-period-values {
+  display:grid; grid-template-columns:max-content max-content; justify-content:end;
+  align-items:baseline; column-gap:8px; row-gap:3px;
+}
+.portfolio-period-values .portfolio-period-label { text-align:right; }
+#realizedPnlRow .portfolio-period-values strong { color:#f43f5e; font-size:15px; font-weight:700; }
+#dividendRow .portfolio-period-values strong { font-size:15px; font-weight:600; }
+#dividendRow #summaryActualDivYear, #dividendRow #summaryActualDivMonth { color:#a78bfa; }
+@media (max-width:480px) {
+  #realizedPnlRow .portfolio-period-values, #dividendRow .portfolio-period-values { column-gap:4px; }
+  #realizedPnlRow .portfolio-period-values strong, #dividendRow .portfolio-period-values strong { font-size:13px; }
+}
