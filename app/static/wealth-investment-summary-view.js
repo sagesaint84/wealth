@@ -44,14 +44,14 @@
       s, totalStockVal, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
       usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockReturnRate, usdHoldingCount,
       realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
-      totalActualDivKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
+      totalActualDivKrw, portfolioIncomeKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
       dailyPnl, krwCurrency, usdCurrency, updatedAt,
     }) {
       renderRealizedPnlCaption(realizedView);
 
       // 2. 총 주식자산
       if ($("#totalInvestRow")) $("#totalInvestRow").style.display = "flex";
-      if ($("#totalInvestLabelText")) $("#totalInvestLabelText").textContent = "총 주식자산";
+      if ($("#totalInvestLabelText")) $("#totalInvestLabelText").textContent = "주식 자산";
       if ($("#totalValue")) $("#totalValue").textContent = money(totalStockVal);
 
       // 2-1. 원화 주식 카드 표시
@@ -82,7 +82,7 @@
 
       // 3. 주식 기대수익 (주식 평가손익) & 일간 수익
       if ($("#expectedProfitRow")) $("#expectedProfitRow").style.display = "flex";
-      if ($("#profitLabelText")) $("#profitLabelText").textContent = "주식 기대수익";
+      if ($("#profitLabelText")) $("#profitLabelText").textContent = "기대 수익";
       if ($("#totalProfit")) {
         $("#totalProfit").textContent = money(s.profit_krw);
       }
@@ -103,7 +103,7 @@
 
       // 4. 주식 실현손익
       if ($("#realizedPnlRow")) $("#realizedPnlRow").style.display = "flex";
-      if ($("#pnlLabelText")) $("#pnlLabelText").textContent = "주식 실현손익";
+      if ($("#pnlLabelText")) $("#pnlLabelText").textContent = "실현 손익";
       if ($("#summaryRealizedPnl")) {
         $("#summaryRealizedPnl").textContent = `${totalRealizedKrw >= 0 ? "+" : ""}${money(totalRealizedKrw)}`;
         $("#summaryRealizedPnl").className = totalRealizedKrw > 0 ? 'gain up' : (totalRealizedKrw < 0 ? 'loss down' : '');
@@ -124,9 +124,9 @@
 
       // 5. 배당금 (주식 탭에서 별도 표시)
       if ($("#dividendRow")) $("#dividendRow").style.display = "flex";
-      if ($("#divLabelText")) $("#divLabelText").textContent = "배당금";
+      if ($("#divLabelText")) $("#divLabelText").textContent = "배당 이자";
       if ($("#summaryActualDividend")) {
-        $("#summaryActualDividend").textContent = money(totalActualDivKrw);
+        $("#summaryActualDividend").textContent = money(portfolioIncomeKrw ?? totalActualDivKrw);
       }
       if ($("#divYearLabel")) $("#divYearLabel").textContent = `${currYear2Digit}년`;
       if ($("#summaryActualDivYear")) {
