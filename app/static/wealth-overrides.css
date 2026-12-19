@@ -5512,3 +5512,21 @@ dialog.dialog .dialog-actions {
   #realizedPnlRow .portfolio-period-values, #dividendRow .portfolio-period-values { column-gap:4px; }
   #realizedPnlRow .portfolio-period-values strong, #dividendRow .portfolio-period-values strong { font-size:13px; }
 }
+/* Holding heatmap cards retain their return-based background. */
+.heatmap-card-item.heatmap-card-with-sector {
+  justify-content:flex-start; min-width:0; gap:0;
+}
+.heatmap-card-with-sector .heatmap-card-rate {
+  flex-shrink:0; font-size:14px; font-weight:800; color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.7);
+}
+.heatmap-card-sector {
+  align-self:flex-start; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; margin-top:5px; padding:2px 7px; border-radius:4px;
+  background:rgba(255,255,255,.12); color:#e1e9fa; font-size:10px; font-weight:600;
+}
+.heatmap-card-weight { flex-shrink:0; color:#fff; font-size:12px; font-weight:700; }
+.heatmap-card-weight-track {
+  height:4px; margin-top:9px; overflow:hidden; border-radius:4px; background:rgba(255,255,255,.18);
+}
+.heatmap-card-weight-fill { height:100%; border-radius:4px; background:#a78bfa; }

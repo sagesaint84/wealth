@@ -8,8 +8,10 @@
     }
 
     function renderHoldingCards(container, cards, onCardSelect) {
-      renderCardMode(container, cards.map(({ name, weight, value, selectedRate, backgroundColor }) => ({
+      renderCardMode(container, cards.map(({ name, sector, weight, value, selectedRate, backgroundColor }) => ({
         name,
+        sector,
+        weight: Number.isFinite(weight) ? Math.max(0, Math.min(100, weight)) : 0,
         weightText: `${number(weight, 1)}%`,
         valueText: money(value),
         rateText: `${selectedRate >= 0 ? '+' : ''}${number(selectedRate, 2)}%`,
@@ -61,7 +63,7 @@
 
       cards.forEach((cardData) => {
         const card = document.createElement("div");
-        card.className = "heatmap-card-item";
+        card.className = "heatmap-card-item heatmap-card-with-sector";
         card.setAttribute("role", "button");
         card.tabIndex = 0;
         card.setAttribute("aria-label", `${cardData.name} 보유종목 보기`);
@@ -72,22 +74,38 @@
         const name = document.createElement("strong");
         name.style.cssText = "font-size:13.5px;font-weight:700;color:#ffffff;text-shadow:0 1px 3px rgba(0,0,0,0.55);";
         name.textContent = cardData.name == null ? "" : String(cardData.name);
-        const weight = document.createElement("span");
-        weight.style.cssText = "font-size:11.5px;color:rgba(255,255,255,0.8);font-weight:600;";
-        weight.textContent = cardData.weightText;
-        heading.append(name, weight);
+        const rate = document.createElement("b");
+        rate.className = "heatmap-card-rate";
+        rate.textContent = cardData.rateText;
+        heading.append(name, rate);
+
+        const sector = document.createElement("span");
+        sector.className = "heatmap-card-sector";
+        sector.textContent = cardData.sector || "기타";
+        sector.title = sector.textContent;
 
         const details = document.createElement("div");
         details.style.cssText = "display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;";
         const value = document.createElement("small");
         value.style.cssText = "font-size:11.5px;color:rgba(255,255,255,0.85);";
         value.textContent = cardData.valueText;
-        const rate = document.createElement("b");
-        rate.style.cssText = "font-size:14px;font-weight:800;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,0.7);";
-        rate.textContent = cardData.rateText;
-        details.append(value, rate);
+        const weight = document.createElement("span");
+        weight.className = "heatmap-card-weight";
+        weight.textContent = cardData.weightText;
+        details.append(value, weight);
 
-        card.append(heading, details);
+        const track = document.createElement("div");
+        track.className = "heatmap-card-weight-track";
+        track.setAttribute("role", "meter");
+        track.setAttribute("aria-label", "보유 비중");
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", "100");
+        track.setAttribute("aria-valuenow", String(cardData.weight));
+        const fill = document.createElement("div");
+        fill.className = "heatmap-card-weight-fill";
+        fill.style.width = cardData.weight + "%";
+        track.append(fill);
+        card.append(heading, sector, details, track);
         card.addEventListener("click", () => onCardSelect(cardData.name));
         card.addEventListener("keydown", (event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
