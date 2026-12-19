@@ -429,9 +429,9 @@ def _precision_equivalent(first, second, currency):
 
 
 def _precision_values_match(first, second, currency):
-    """Compare execution values without using commission as a match criterion."""
+    """Compare execution values without using commission or tax as match criteria."""
     for field in PRECISION_VALUE_FIELDS:
-        if field == "commission":
+        if field in ("commission", "tax"):
             continue
         left, right = first[field], second[field]
         if left is None or right is None:
@@ -445,26 +445,8 @@ def _precision_values_match(first, second, currency):
                 ctx.prec = 80
                 if limit is not None and abs(Decimal(left) - Decimal(right)) < limit:
                     continue
-            if field == "tax" and _fee_precision_equivalent(left, right, currency):
-                continue
             return False
     return True
-
-
-def _fee_precision_equivalent(first, second, currency):
-    """Accept a coarser reported fee only when it rounds from the finer value."""
-    with localcontext() as ctx:
-        ctx.prec = 80
-        a, b = Decimal(first), Decimal(second)
-        limit = {"USD": Decimal("0.05"), "KRW": Decimal("0.5")}.get(currency)
-        if limit is None or abs(a - b) > limit:
-            return False
-        places = [len(v.partition(".")[2].rstrip("0")) for v in (first, second)]
-        if places[0] == places[1]:
-            return False
-        coarse, fine = (a, b) if places[0] < places[1] else (b, a)
-        unit = Decimal(1).scaleb(-min(places))
-        return coarse == fine.quantize(unit, rounding=ROUND_HALF_UP)
 
 
 def _execution_value_comparison(row, latest):
@@ -533,8 +515,9 @@ async def _verify_details(client, user, result, sources, query, secret, nonce, k
                                 for k in ("commission", "tax"))
                         and latest["status_label"] == "전량 체결")
                 values = {field: latest[field] for field in PRECISION_VALUE_FIELDS}
-                if values["commission"] is None:
-                    values["commission"] = by_key[key]["commission"]
+                for field in ("commission", "tax"):
+                    if values[field] is None:
+                        values[field] = by_key[key][field]
                 canonical = dict(new, **values, settlement_day=day)
                 precision_ok = (auto_precision and precision_only and status in ("new", "update")
                                 and classify(old, canonical) == status

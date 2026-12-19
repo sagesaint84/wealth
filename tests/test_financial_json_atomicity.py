@@ -868,7 +868,7 @@ def test_journal_provider_fee_rounding_with_fractional_execution_values():
     assert _precision_values_match(detail, listed, "USD")
     assert _precision_values_match(listed, dict(detail, commission="1.4"), "USD")
     assert not _precision_values_match(listed, dict(detail, amount="1813.87"), "USD")
-    assert not _precision_values_match(listed, dict(detail, tax="0"), "USD")
+    assert _precision_values_match(listed, dict(detail, tax="0"), "USD")
 
 
 @pytest.mark.parametrize("fee,detail_fee", [
@@ -883,7 +883,30 @@ def test_journal_ignores_commission_difference(fee, detail_fee):
     assert _precision_values_match(detail, listed, "USD")
     assert _precision_values_match(listed, detail, "KRW")
     assert not _precision_values_match(listed, dict(detail, amount="4190"), "USD")
-    assert not _precision_values_match(listed, dict(detail, tax="0"), "USD")
+    assert _precision_values_match(listed, dict(detail, tax="0"), "USD")
+
+
+@pytest.mark.parametrize("tax,detail_tax", [("0.15", "0.14"), ("0", "100"), ("1", None), (None, "1")])
+def test_journal_ignores_tax_difference_and_resyncs(journal_value_case, tax, detail_tax):
+    c = journal_value_case
+    c.client.orders = c.client.orders[:1]
+    listed = c.client.orders[0]
+    listed.update(symbol="TEST", currency="USD")
+    listed["execution"].update(averageFilledPrice="120.845", filledAmount="7250.7",
+                               filledQuantity="60", commission="5.07", tax=tax)
+    c.details["order-0"] = dict(listed, execution=dict(
+        listed["execution"], averageFilledPrice="120.84", commission="4.92", tax=detail_tax))
+    def run():
+        counts = dict(new=0, update=0, saved=0, excluded=0, review=0)
+        asyncio.run(c.imp.collect_orders(c.runtime, "journal_fixture", c.uid, c.day, c.day,
+                                         "us", lambda: None, counts))
+        return counts
+    assert run()["new"] == 1
+    row = c.read()["trades"][0]
+    assert row["tax"] == (detail_tax if detail_tax is not None else tax)
+    listed["execution"]["tax"] = "100"
+    c.details["order-0"]["execution"]["tax"] = "200"
+    assert run()["saved"] == 1 and c.read()["trades"] == [row]
 
 
 @pytest.mark.parametrize("price,detail_price,amount,detail_amount,quantity,fee,detail_fee", [
@@ -977,7 +1000,7 @@ def test_journal_auto_precision_saves_exact_detail_and_resyncs(
     assert run()["excluded"] == 1 and not c.read()["trades"]
 
 
-@pytest.mark.parametrize("change", ["amount", "price", "quantity", "tax", "status", "time", "settlement"])
+@pytest.mark.parametrize("change", ["amount", "price", "quantity", "status", "time", "settlement"])
 def test_journal_auto_precision_retains_real_mismatch_and_valid_orders(journal_value_case, change):
     c = journal_value_case
     detail = c.details["order-0"]
