@@ -96,6 +96,7 @@
         row.onfocusout = event => { if (!row.contains(event.relatedTarget)) activate(null); };
       }
       row.onkeydown = event => {
+        if (event.target !== row) return;
         if (onSelect && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault(); select(row.dataset.donutKey);
         }
@@ -104,7 +105,71 @@
     activate(null);
   };
 
-  window.WealthDonutChart = Object.freeze({ palette: Object.freeze(['#5FC5D9','#A8C95B','#7F78E8','#A886DB','#CF788B','#D19A66','#82966A','#5A9FE8']), segments, hitTest, conicGradient, bind, dispose });
+  // Shared allocation presentation. Callers retain their own financial data,
+  // color preferences and selection actions.
+  function renderPortfolio(root, { title, caption, totalText, centerText, centerLabel, items, colorGroup, onSelect }) {
+    dispose(root);
+    root.replaceChildren();
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const head = element('div', 'wealth-portfolio-chart-head');
+    const heading = element('div');
+    heading.append(element('h4', '', title), element('small', '', caption));
+    head.append(heading, element('strong', '', totalText));
+    root.append(head);
+    if (!items.length) {
+      root.append(element('p', 'wealth-portfolio-chart-empty', '표시할 자산이 없습니다.'));
+      return;
+    }
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    const parts = segments(items, item => total > 0 ? item.value / total * 100 : 0);
+    const content = element('div', 'wealth-portfolio-chart-content');
+    const donut = element('div', 'wealth-asset-donut wealth-portfolio-donut');
+    donut.setAttribute('role', 'img');
+    donut.setAttribute('aria-label', title + ' · ' + totalText);
+    donut.append(element('span', '', centerLabel), element('strong', '', centerText));
+    const legend = element('div', 'wealth-portfolio-legend');
+    for (const item of parts) {
+      const row = element('div', 'wealth-portfolio-legend-row');
+      row.dataset.donutKey = item.key;
+      row.style.setProperty('--portfolio-color', item.color);
+      const line = element('div', 'wealth-portfolio-legend-line');
+      const color = element('button', 'wealth-inline-color-control');
+      color.type = 'button';
+      Object.assign(color.dataset, { journalColor:'', inlineColor:'', colorGroup, colorKey:item.colorKey, colorLabel:item.name });
+      color.style.setProperty('--chosen-color', item.color);
+      color.setAttribute('aria-label', item.name + ' 색상 변경');
+      color.setAttribute('aria-haspopup', 'dialog');
+      const name = element(onSelect ? 'button' : 'strong', 'wealth-portfolio-name', item.name);
+      if (onSelect) {
+        name.type = 'button';
+        name.addEventListener('click', () => onSelect(item));
+        row.addEventListener('click', event => { if (!event.target.closest('button')) onSelect(item); });
+      }
+      line.append(color, name, element('strong', 'wealth-portfolio-percent', item.end === item.start ? '0.0%' : ((item.end-item.start).toFixed(1) + '%')));
+      const amount = element('div', 'wealth-portfolio-legend-amount');
+      amount.append(element('span', '', item.detail || ''), element('strong', '', item.amountText));
+      if (item.metricText) {
+        const metric = element('small', item.metricClass || '', item.metricText);
+        if (item.metricTitle) metric.title = item.metricTitle;
+        amount.append(metric);
+      }
+      const bar = element('div', 'wealth-portfolio-bar');
+      const fill = element('i');
+      fill.style.width = Math.min(100, Math.max(0, item.end-item.start)) + '%';
+      bar.append(fill);
+      row.append(line, amount, bar);
+      legend.append(row);
+    }
+    content.append(donut, legend);
+    root.append(content);
+    bind(donut, parts, { root:content, legend, onSelect });
+  }
+  window.WealthDonutChart = Object.freeze({ palette: Object.freeze(['#5FC5D9','#A8C95B','#7F78E8','#A886DB','#CF788B','#D19A66','#82966A','#5A9FE8']), segments, hitTest, conicGradient, bind, dispose, renderPortfolio });
   // Retain the hit-test compatibility entry point used by existing callers.
   window.WealthDonutHitTest = hitTest;
 })();

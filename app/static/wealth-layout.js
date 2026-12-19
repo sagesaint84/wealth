@@ -310,54 +310,24 @@
     const palette = ['#9b8afb','#61c9b2','#6ea6ec','#e7bc71','#c891bd','#5aa9cf','#ef7b8e','#8bbf74','#a9a1d6'];
     const items = (s.classifications || []).filter(item => Number(item.market_value_krw || 0) > 0).map((item, index) => ({ ...item, color: window.WealthColorPreferences.register('asset_category_colors',item,palette[index % palette.length]), colorKey: window.WealthColorPreferences.keyFor('asset_category_colors',item) }));
     const total = items.reduce((sum, item) => sum + Math.max(0, Number(item.market_value_krw || 0)), 0);
-    const donut = document.getElementById('homeAssetAllocationDonut');
-    const donutLegend = document.getElementById('homeAssetAllocationLegend');
-    const legend = document.getElementById('wealthMixLegend');
-    donutLegend.replaceChildren(); legend.replaceChildren();
-    const segments = window.WealthDonutChart.segments(items.map((item, index) => ({...item, key:`asset-${index}`})),
-      item => total > 0 ? Math.max(0, Number(item.market_value_krw || 0)) / total * 100 : 0);
-    document.getElementById('homeAssetAllocationTotal').textContent = won(total);
-    segments.forEach(item => {
-      const row = document.createElement('span'); row.style.setProperty('--mix-color', item.color); row.dataset.donutKey=item.key; row.dataset.colorKey=item.colorKey; row.tabIndex=0;
-      const name = document.createElement('span'); name.textContent = item.name;
-      const weight = document.createElement('strong'); weight.textContent = `${Number(item.weight || 0).toFixed(1)}%`;
-      row.append(name, weight); donutLegend.append(row);
-    });
-    window.WealthDonutChart.bind(donut, segments, { legend: donutLegend });
-    items.forEach(item => {
-      const label = item.name; const value = Number(item.market_value_krw || 0); const color = item.color;
-      const row = document.createElement('div');
-      const name = document.createElement('span'); name.textContent = label; name.style.setProperty('--mix-color', color); row.dataset.colorKey=item.colorKey;
-      const amount = document.createElement('strong'); amount.textContent = won(value);
-      let secondary = `${Number(item.holding_count || 0)}종목 · 비중 ${Number(item.weight || 0).toFixed(1)}%`;
-      if (label === '부동산') secondary = `부동산 평가액 · 비중 ${Number(item.weight || 0).toFixed(1)}%`;
-      else if (label === '현금·예수금') secondary = `은행 예수금 포함 · 예적금 포함 · 비중 ${Number(item.weight || 0).toFixed(1)}%`;
-      else if (label === '보험') secondary = `예상 수령액/해약환급금 등 · 비중 ${Number(item.weight || 0).toFixed(1)}%`;
-      const detail = document.createElement('small'); detail.textContent = secondary;
-      const metric = document.createElement('b');
-      const returnRate = window.WealthAssetReturnDisplay(item, {
-        rate: s.propertyExpectedRate, profit: s.propertyExpected, cost: s.propertyPurchaseValue,
+    const root = document.getElementById('homePortfolioAllocation');
+    const rows = items.map(item => {
+      const label = item.name;
+      let detail = Number(item.holding_count || 0) + '종목';
+      if (label === '부동산') detail = '부동산 평가액';
+      else if (label === '현금·예수금') detail = '은행 예수금·예적금 포함';
+      else if (label === '보험') detail = '예상 수령액·해약환급금 등';
+      const rate = window.WealthAssetReturnDisplay(item, {
+        rate:s.propertyExpectedRate, profit:s.propertyExpected, cost:s.propertyPurchaseValue,
       }, s.insuranceReturn);
-      metric.textContent = returnRate === null ? '—' : pct(returnRate);
-      if (label === '보험' && returnRate === 0) metric.textContent = '0.00%';
-      metric.className = returnRate === null ? 'muted' : (returnRate >= 0 ? 'up' : 'down');
-      metric.dataset.metric = 'return-rate';
-      const metricLabel = label === '보험'
-        ? `${returnRate === null ? '수익률 미산정' : `수익률 ${metric.textContent}`} · ${s.insuranceReturn?.description || '예상 단순수익률 미산정: 근거 없음'}`
-        : (returnRate === null ? '수익률 미산정' : `수익률 ${metric.textContent}`);
-      metric.title = metricLabel;
-      metric.setAttribute('aria-label', metricLabel);
-      const title = document.createElement('div'); title.append(name, detail);
-      const values = document.createElement('div'); values.append(amount, metric);
-      if (label === '보험' && s.insuranceReturn) {
-        const scopeLabel = document.createElement('small');
-        scopeLabel.dataset.insuranceRoiScope = '';
-        scopeLabel.textContent = s.insuranceReturn.scope;
-        scopeLabel.className = 'insurance-roi-scope';
-        values.append(scopeLabel);
-      }
-      row.append(title, values); legend.append(row);
+      const metricText = rate === null ? '' : pct(rate);
+      return {...item, key:'asset:' + label, value:Number(item.market_value_krw), amountText:won(item.market_value_krw),
+        detail, metricText, metricClass:rate >= 0 ? 'is-positive' : 'is-negative',
+        metricTitle:label === '보험' ? s.insuranceReturn?.description || '보험 수익률' : '수익률'};
     });
+    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'자산별 평가금액 비중',
+      totalText:won(total), centerLabel:'전체 자산', centerText:window.WealthFormat.compactWon(total),
+      items:rows, colorGroup:'asset_category_colors'});
   });
   window.addEventListener('wealth:colors', () => { if(lastAssetSummary) window.dispatchEvent(new CustomEvent('wealth:summary',{detail:lastAssetSummary})); });
 })();

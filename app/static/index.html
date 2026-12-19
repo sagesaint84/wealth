@@ -98,7 +98,7 @@
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.1-portfolio-amount1" />
-    <link rel="stylesheet" href="/static/wealth-layout.css?v=2.1.20-shared-ui1" />
+    <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.1-portfolio-shared1" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.1-journal-amount1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
@@ -246,7 +246,7 @@
           <button type="button" id="homeTab-history" data-home-tab="history" role="tab" aria-controls="wealthHistorySlot" aria-selected="false" tabindex="-1">순자산 추이</button>
           <button type="button" id="homeTab-markets" data-home-tab="markets" role="tab" aria-controls="wealthMarketSlot" aria-selected="false" tabindex="-1">주요지수</button>
         </div><script>WealthWorkspaceRoute.syncHome();</script>
-        <article class="wealth-composition wealth-home-asset-portfolio" id="homeAssetPortfolioPanel" data-home-panel="portfolio" role="tabpanel" aria-labelledby="homeTab-portfolio" tabindex="0"><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><div class="wealth-section-heading"><div><p class="wealth-eyebrow">ASSET PORTFOLIO</p><h3>자산 포트폴리오</h3></div><a href="#assets">자산 상세보기 ↗</a></div><div class="wealth-asset-dashboard"><div id="wealthAssetKpis" class="wealth-asset-kpis" aria-label="자산 포트폴리오 요약"><article class="wealth-asset-kpi tone-net"><span class="wealth-asset-kpi-icon">◆</span><div><span>순자산</span><strong id="wealthAssetNetWorth">—</strong><span class="wealth-asset-secondary-row is-debt"><em>총부채</em><small id="wealthAssetDebtDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-invest"><span class="wealth-asset-kpi-icon">◈</span><div><span>투자자산</span><strong id="wealthAssetInvest">—</strong><span class="wealth-asset-secondary-row"><em>주식</em><small id="wealthAssetStockDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산</em><small id="wealthAssetPropertyDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-profit"><span class="wealth-asset-kpi-icon">↗</span><div><span>기대수익</span><strong id="wealthAssetExpected">—</strong><span class="wealth-asset-secondary-row"><em>주식 기대수익</em><small id="wealthAssetStockExpected">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 기대수익</em><small id="wealthAssetPropertyExpected">—</small></span></div></article><article class="wealth-asset-kpi tone-realized"><span class="wealth-asset-kpi-icon">▤</span><div><span>실현손익</span><strong id="wealthAssetRealized">—</strong><span class="wealth-asset-secondary-row"><em>배당/이자</em><small id="wealthAssetDividendDetail">—</small></span><span class="wealth-asset-secondary-row"><em>주식 매매차익</em><small id="wealthAssetTradeDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 실현손익</em><small id="wealthAssetPropertyRealized">—</small></span></div></article><article class="wealth-asset-kpi tone-safe"><span class="wealth-asset-kpi-icon">◇</span><div><span>안전자산</span><strong id="wealthAssetSafe">—</strong><span class="wealth-asset-secondary-row"><em>보험</em><small id="wealthAssetInsuranceDetail">—</small></span><span class="wealth-asset-secondary-row"><em>임차보증금</em><small id="wealthAssetDepositDetail">—</small></span><span class="wealth-asset-secondary-row"><em>예수금 및 예금</em><small id="wealthAssetSafeDetail">—</small></span></div></article></div><div class="wealth-asset-allocation"><div class="wealth-asset-allocation-head"><div><span class="wealth-eyebrow">ASSET ALLOCATION</span><h4>전체 자산 구성</h4></div><div id="homeAssetAllocationDonut" class="wealth-asset-donut" role="img" aria-label="전체 자산 구성"><span>전체 자산</span><strong id="homeAssetAllocationTotal">—</strong></div><div id="homeAssetAllocationLegend" class="wealth-asset-donut-legend"></div></div><div id="wealthMixLegend" class="wealth-mix-legend wealth-asset-breakdown"><p class="wealth-help">자산 정보가 준비되면 구성을 표시합니다.</p></div></div></div></article>
+        <article class="wealth-composition wealth-home-asset-portfolio" id="homeAssetPortfolioPanel" data-home-panel="portfolio" role="tabpanel" aria-labelledby="homeTab-portfolio" tabindex="0"><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><div class="wealth-section-heading"><div><p class="wealth-eyebrow">ASSET PORTFOLIO</p><h3>자산 포트폴리오</h3></div><a href="#assets">자산 상세보기 ↗</a></div><div class="wealth-asset-dashboard"><div id="wealthAssetKpis" class="wealth-asset-kpis" aria-label="자산 포트폴리오 요약"><article class="wealth-asset-kpi tone-net"><span class="wealth-asset-kpi-icon">◆</span><div><span>순자산</span><strong id="wealthAssetNetWorth">—</strong><span class="wealth-asset-secondary-row is-debt"><em>총부채</em><small id="wealthAssetDebtDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-invest"><span class="wealth-asset-kpi-icon">◈</span><div><span>투자자산</span><strong id="wealthAssetInvest">—</strong><span class="wealth-asset-secondary-row"><em>주식</em><small id="wealthAssetStockDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산</em><small id="wealthAssetPropertyDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-profit"><span class="wealth-asset-kpi-icon">↗</span><div><span>기대수익</span><strong id="wealthAssetExpected">—</strong><span class="wealth-asset-secondary-row"><em>주식 기대수익</em><small id="wealthAssetStockExpected">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 기대수익</em><small id="wealthAssetPropertyExpected">—</small></span></div></article><article class="wealth-asset-kpi tone-realized"><span class="wealth-asset-kpi-icon">▤</span><div><span>실현손익</span><strong id="wealthAssetRealized">—</strong><span class="wealth-asset-secondary-row"><em>배당/이자</em><small id="wealthAssetDividendDetail">—</small></span><span class="wealth-asset-secondary-row"><em>주식 매매차익</em><small id="wealthAssetTradeDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 실현손익</em><small id="wealthAssetPropertyRealized">—</small></span></div></article><article class="wealth-asset-kpi tone-safe"><span class="wealth-asset-kpi-icon">◇</span><div><span>안전자산</span><strong id="wealthAssetSafe">—</strong><span class="wealth-asset-secondary-row"><em>보험</em><small id="wealthAssetInsuranceDetail">—</small></span><span class="wealth-asset-secondary-row"><em>임차보증금</em><small id="wealthAssetDepositDetail">—</small></span><span class="wealth-asset-secondary-row"><em>예수금 및 예금</em><small id="wealthAssetSafeDetail">—</small></span></div></article></div><div id="homePortfolioAllocation" class="wealth-portfolio-allocation"></div></div></article>
         <div id="wealthHistorySlot" data-home-panel="history" role="tabpanel" aria-labelledby="homeTab-history" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script></div>
         <div id="wealthMarketSlot" data-home-panel="markets" role="tabpanel" aria-labelledby="homeTab-markets" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><section id="marketPanel" class="panel market-panel user-asset-section" style="margin-top:16px;">
         <div class="panel-head market-head" style="flex-wrap:wrap;gap:0.75rem;align-items:center;">
@@ -432,8 +432,7 @@
 
           <!-- 우측 열: 투자자산 분류 (도넛 차트 + 섹터/자산별 리스트) -->
           <div class="overview-alloc-col">
-            <div id="sectorDonutWrap" style="display:block;margin:6px 0 12px;"></div>
-            <div id="classificationList" class="classification-list sector-mode"></div>
+            <div id="sectorDonutWrap" class="wealth-portfolio-allocation"></div>
           </div>
         </div>
       </section>
@@ -3574,12 +3573,12 @@
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
     <script src="/static/wealth-color-preferences.js?v=2.2.0-journal-daily1"></script>
     <script src="/static/wealth-settings-surface.js?v=2.2.1-update-progress1"></script>
-    <script src="/static/wealth-donut-chart.js?v=2.2.0-journal-daily1"></script>
+    <script src="/static/wealth-donut-chart.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.1.25-filter-pressed1"></script>
     <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
     <script src="/static/wealth-date-helper.js?v=2.1.25-settings-time1"></script>
-    <script src="/static/wealth-layout.js?v=2.1.25-property-realized1"></script>
+    <script src="/static/wealth-layout.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=2.1.23-display-owner1"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=2.1.23-display-owner1"></script>
@@ -3606,7 +3605,7 @@
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.1.23-investment-interactions1"></script>
     <script src="/static/wealth-holdings-row-view.js?v=2.1.25-single-journal1"></script>
-    <script src="/static/wealth-sector-view.js?v=2.1.23-api-loading-owner1"></script>
+    <script src="/static/wealth-sector-view.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.1.25-status-feedback1"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=2.1.9-ui-foundation1"></script>
     <script src="/static/wealth-tax-accounts-view.js?v=2.1.25-sort-headings1"></script>
