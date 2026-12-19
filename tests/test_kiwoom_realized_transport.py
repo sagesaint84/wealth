@@ -8,7 +8,6 @@ os.environ.setdefault("WEALTH_TEST_SIGNING_SECRET", "synthetic-kiwoom-test-secre
 
 from app.services.kiwoom_openapi import (
     KIWOOM_DOMESTIC_SAFE_CHUNK_MONTHS,
-    KIWOOM_REALIZED_MAX_PAGES,
     KiwoomOpenAPI,
     KiwoomOpenAPIError,
     compute_kiwoom_account_key,
@@ -285,15 +284,15 @@ class KiwoomRealizedTransportTests(unittest.TestCase):
                 asyncio.run(self.client._fetch_realized_pages(object(), "token", path="/x", api_id="x", body={}, rows_field="items", delay=AsyncMock()))
         self.assertEqual(repeated.await_count, 2)
 
-    def test_page_limit_is_ten(self):
+    def test_continues_beyond_old_page_limit(self):
         pages = AsyncMock(side_effect=[
             ({"items": [{"page": index + 1}]}, "Y", f"KEY-{index}", "token")
-            for index in range(KIWOOM_REALIZED_MAX_PAGES)
-        ])
+            for index in range(10)
+        ] + [({"items": [{"page": 11}]}, "N", "", "token")])
         with patch.object(self.client, "_post_realized_page", new=pages):
-            with self.assertRaisesRegex(KiwoomOpenAPIError, "PAGINATION_LIMIT_EXCEEDED"):
-                asyncio.run(self.client._fetch_realized_pages(object(), "token", path="/x", api_id="x", body={}, rows_field="items", delay=AsyncMock()))
-        self.assertEqual(pages.await_count, 10)
+            rows, _ = asyncio.run(self.client._fetch_realized_pages(object(), "token", path="/x", api_id="x", body={}, rows_field="items", delay=AsyncMock()))
+        self.assertEqual(pages.await_count, 11)
+        self.assertEqual(len(rows), 11)
 
     def test_account_identity_and_secret_fail_closed(self):
         first = compute_kiwoom_account_key("1234-567890", secret="synthetic-secret")

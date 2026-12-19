@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from app.services.document_extraction import DECODE_SLOTS, MAX_BYTES, detect_file
+from app.services.ledger_document import MAX_PREVIEW_ROWS
 
 
 def preview(data, mime, document_type='auto'):
@@ -34,12 +35,12 @@ def preview(data, mime, document_type='auto'):
                     process.kill()
                 process.communicate()
                 raise ValueError('분석 시간이 초과했습니다. 페이지를 줄이거나 수동 입력해 주세요.') from None
-            if process.returncode or len(output) > 300_000:
+            if process.returncode or len(output) > 8_000_000:
                 raise ValueError('오프라인 문서 분석을 완료하지 못했습니다. 도구 설치·파일 상태를 확인해 주세요.')
             result = json.loads(output)
             if (not isinstance(result, dict) or set(result) != {'document_type', 'status', 'rows', 'warnings'}
                     or result['status'] != 'review_required' or not isinstance(result['rows'], list)
-                    or len(result['rows']) > 200 or not isinstance(result['warnings'], list)):
+                    or len(result['rows']) > MAX_PREVIEW_ROWS or not isinstance(result['warnings'], list)):
                 raise ValueError('분석 결과 형식을 확인해 주세요.')
             return result
     except (OSError, subprocess.SubprocessError, UnicodeError, json.JSONDecodeError):

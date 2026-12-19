@@ -6,6 +6,8 @@ listing records for corroborating actual listing dates.
 
 from __future__ import annotations
 
+from itertools import count
+
 from datetime import datetime
 import json
 import logging
@@ -189,7 +191,7 @@ class NaverIpoClient:
         self,
         *,
         page_size: int = 100,
-        max_pages: int = 20,
+        max_pages: int | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch all completed IPO listings using pagination.
 
@@ -200,7 +202,7 @@ class NaverIpoClient:
 
         if page_size < 1 or page_size > 100:
             raise NaverIpoClientError(f"Invalid page_size: {page_size}")
-        if max_pages < 1:
+        if max_pages is not None and max_pages < 1:
             raise NaverIpoClientError(f"Invalid max_pages: {max_pages}")
 
         all_listings: list[dict[str, Any]] = []
@@ -208,7 +210,11 @@ class NaverIpoClient:
 
         client = httpx.Client(timeout=15.0, follow_redirects=False)
         try:
-            for page_index in range(max_pages):
+            for page_index in count():
+                if max_pages is not None and page_index >= max_pages:
+                    raise NaverIpoClientError(
+                        f"max_pages ({max_pages}) exhausted with full pages: listings exceed limit, partial data prohibited"
+                    )
                 params = {
                     "IpoProgressType": "LISTING",
                     "startIdx": page_index,
@@ -258,10 +264,6 @@ class NaverIpoClient:
 
                 if len(page_rows) < page_size:
                     break
-            else:
-                raise NaverIpoClientError(
-                    f"max_pages ({max_pages}) exhausted with full pages: listings exceed limit, partial data prohibited"
-                )
         finally:
             client.close()
 

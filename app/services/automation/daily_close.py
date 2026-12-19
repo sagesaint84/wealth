@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, localcontext
 from typing import Any, Callable
 from app.services.telegram_config import TelegramConfig, resolve_telegram_config
 from app.services.telegram_management import send_telegram_message, TelegramManagementError
@@ -44,6 +45,47 @@ def _won(value: Any) -> str:
     return f"{round(_number(value)):,}원"
 
 
+def read_daily_journal_summary(username: str, user_id: str, today: str, runtime: Any) -> dict[str, Any]:
+    """Read only the current user's authorized, saved orders for the KST order date."""
+    from app.services import trade_journal_store as store
+
+    context = store.scope(runtime, username)
+    doc = store.read(username, user_id)
+    totals = {side: {"count": 0, "amounts": {}, "unknown": set()} for side in ("buy", "sell")}
+    for row in doc["trades"]:
+        if row["order_day"] != today or not store.allowed(row, context):
+            continue
+        entry = totals[row["side"]]
+        entry["count"] += 1
+        currency = row["currency"]
+        if row["amount"] is None:
+            entry["unknown"].add(currency)
+        else:
+            with localcontext() as ctx:
+                ctx.prec = 60 + len(str(len(doc["trades"])))
+                entry["amounts"][currency] = entry["amounts"].get(currency, Decimal(0)) + Decimal(row["amount"])
+    return totals
+
+
+def _journal_summary_lines(totals: dict[str, Any] | None) -> list[str]:
+    if totals is None or totals.get("unavailable"):
+        return ["📒 매매일지: 확인 필요"]
+    lines = []
+    for side, label in (("buy", "매수"), ("sell", "매도")):
+        entry = totals[side]
+        amounts = []
+        for currency in sorted(set(entry["amounts"]) | entry["unknown"]):
+            if currency in entry["unknown"]:
+                amounts.append(f"{currency} 금액 미확인")
+            else:
+                value = format(entry["amounts"][currency], ",f")
+                if "." in value:
+                    value = value.rstrip("0").rstrip(".")
+                amounts.append(f"{value} {currency}")
+        lines.append(f"📒 {label} {entry['count']}건" + (f" · {' / '.join(amounts)}" if amounts else ""))
+    return lines
+
+
 def build_daily_close_summary(
     data: dict[str, Any],
     sync_result: dict[str, Any],
@@ -52,6 +94,7 @@ def build_daily_close_summary(
     net_snapshots: list[dict[str, Any]],
     today: str,
     previous_stock_record: dict[str, Any] | None = None,
+    journal_summary: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Pure function generating canonical daily close summary text and metrics.
 
@@ -231,6 +274,7 @@ def build_daily_close_summary(
     message_lines = [
         f"📊 Wealth 일일 마감 · {today}",
         "",
+        *(_journal_summary_lines(journal_summary) if journal_summary is not None else []),
         f"💎 순자산: {_won(net_worth)}",
         f"🏦 총자산: {_won(total_assets)}",
         f"💳 총부채: {_won(total_all_debt)}",
@@ -683,7 +727,15 @@ async def run_daily_close_for_user(
             "notification_status": "skipped",
         }
 
-    # 5. summary
+    # 5. summary — journal read failures must not block the close.
+    journal_summary = None
+    try:
+        from app import main as runtime
+        journal_summary = read_daily_journal_summary(safe_user, user.get("id"), today, runtime)
+        steps["trade_journal"] = {"status": "success"}
+    except Exception:
+        logger.warning("Daily close journal summary unavailable")
+        steps["trade_journal"] = {"status": "unavailable"}
     summary_message, metrics = build_daily_close_summary(
         data=data,
         sync_result=sync_result,
@@ -692,6 +744,7 @@ async def run_daily_close_for_user(
         net_snapshots=net_snapshots,
         today=today,
         previous_stock_record=previous_stock_record,
+        journal_summary=journal_summary if journal_summary is not None else {"unavailable": True},
     )
     steps["summary"] = {"status": "success"}
 

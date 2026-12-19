@@ -284,7 +284,7 @@ class NpayIpoClient:
         return rows
 
     def fetch_completed_ipos(self, *, target_date_str: str) -> list[dict[str, Any]]:
-        """Explicit history read using the existing bounded Npay stock paginator."""
+        """Explicit history read using the shared NAVER listing paginator."""
         from app.services.ipo.naver_client import NaverIpoClient
         target = date.fromisoformat(target_date_str)
         observations = []

@@ -7,7 +7,6 @@ os.environ.setdefault("WEALTH_ENV", "test")
 os.environ.setdefault("WEALTH_TEST_SIGNING_SECRET", "synthetic-kb-test-secret")
 
 from app.services.kb_openapi import (
-    KB_REALIZED_MAX_PAGES,
     KBOpenAPI,
     KBOpenAPIError,
     compute_kb_account_key,
@@ -368,14 +367,14 @@ class KBRealizedTransportTests(unittest.TestCase):
             with self.assertRaises(KBOpenAPIError):
                 asyncio.run(self.client.fetch_domestic_realized_pnl(from_date="20260901", to_date="20260930", delay=AsyncMock()))
 
-    def test_page_limit_guard_fails_entire_fetch(self):
-        # Generate 501 responses with unique keys
+    def test_continues_beyond_old_page_limit(self):
+        # The final page terminates after the old limit.
         responses = [
             FakeResponse({
                 "dataHeader": {"resultCode": "200"},
-                "dataBody": {"nxt_key": f"KEY_{i}", "Record1": [{"id": i}]},
+                "dataBody": {"nxt_key": f"KEY_{i}" if i < 500 else " ", "Record1": [{"id": i}]},
             })
-            for i in range(KB_REALIZED_MAX_PAGES + 1)
+            for i in range(501)
         ]
         fake = FakeClient(responses)
         with (
@@ -383,9 +382,8 @@ class KBRealizedTransportTests(unittest.TestCase):
             patch("app.services.kb_openapi.httpx.AsyncClient", return_value=fake),
             patch.object(self.client, "_access_token", new=AsyncMock(return_value="tok")),
         ):
-            with self.assertRaises(KBOpenAPIError) as ctx:
-                asyncio.run(self.client.fetch_domestic_realized_pnl(from_date="20260901", to_date="20260930", delay=AsyncMock()))
-            self.assertIn("한도", str(ctx.exception))
+            rows, _, _ = asyncio.run(self.client.fetch_domestic_realized_pnl(from_date="20260901", to_date="20260930", delay=AsyncMock()))
+            self.assertEqual(len(rows), 501)
 
 
 class KBDataHeaderContractTests(unittest.TestCase):

@@ -8,6 +8,11 @@
   const add = byId('ledgerOcrAdd'), check = byId('ledgerOcrCheck'), save = byId('ledgerOcrSave');
   const confirmation = byId('ledgerOcrConfirmation'), confirmed = byId('ledgerOcrConfirmed');
   const summary = byId('ledgerOcrSummary');
+  const pageSize = 50, reviewLimit = 200;
+  let page = 0;
+  const pages = document.createElement('nav');
+  pages.setAttribute('aria-label','거래 후보 페이지');
+  review.before(pages);
   let drafts = [], options = null, analysisRevision = 0, draftRevision = 0, controller = null;
   let checked = null, pending = null, busy = false, analyzing = false, lifecycle = 0;
   const kinds = {unknown:'미확인',normal:'일반 거래',bank_transfer:'이체',card_approval_candidate:'카드 승인',card_cancellation:'취소',refund:'환불',card_bill:'카드대금'};
@@ -56,7 +61,7 @@
   function update() {
     const rows = selected();
     summary.textContent = `전체 ${drafts.length}행 · 선택 ${rows.length}행 · 미확인 필수값 ${rows.filter(row=>problems(row).length).length}행`;
-    for (const row of drafts) {
+    for (const row of drafts.slice(page*pageSize,(page+1)*pageSize)) {
       const message = review.querySelector(`[data-errors="${row.id}"]`);
       if (message) message.textContent = problems(row).length ? '확인 필요: '+problems(row).join(', ') : '필수값 입력 완료 · 최종 검토 필요';
       const unknown = review.querySelector(`[data-amount-unknown="${row.id}"]`);
@@ -101,7 +106,19 @@
   }
   function render() {
     review.replaceChildren();
-    for(const row of drafts) {
+    page=Math.min(page,Math.max(0,Math.ceil(drafts.length/pageSize)-1));
+    pages.replaceChildren();
+    const pageCount=Math.ceil(drafts.length/pageSize);
+    pages.hidden=pageCount<=1;
+    if(pageCount>1){
+      const previous=node('button','이전'),next=node('button','다음');
+      for(const button of [previous,next]){button.type='button';button.className='button secondary compact';}
+      previous.disabled=page===0;next.disabled=page===pageCount-1;
+      previous.addEventListener('click',()=>{if(!busy){page--;render();}});
+      next.addEventListener('click',()=>{if(!busy){page++;render();}});
+      pages.append(previous,node('span',` ${page+1} / ${pageCount} `),next);
+    }
+    for(const row of drafts.slice(page*pageSize,(page+1)*pageSize)) {
       const card=document.createElement('article');card.className='ledger-ocr-row';card.dataset.row=row.id;
       card.append(tick(row,'selected','이 행 추가 대상으로 선택'));
       card.append(node('p',row.reference || '수동 입력 · 모든 필수값을 직접 확인해 주세요.'));
@@ -154,6 +171,7 @@
   add.addEventListener('click',()=>{drafts.push(newRow());changed();render();});
   check.addEventListener('click',async()=>{
     if(busy)return;
+    if(selected().length>reviewLimit){status.textContent='한 번에 최대 200행을 검토·저장할 수 있습니다. 선택을 나누어 주세요.';return;}
     if(selected().some(row=>problems(row).length)){status.textContent='선택 행의 필수값을 먼저 입력해 주세요.';update();return;}
     const version=draftRevision, rows=selected(), wasUncertain=!!pending;
     if(wasUncertain)rows.forEach(row=>{row.duplicate_confirmed=false;});
@@ -209,14 +227,16 @@
       if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'분석하지 못했습니다.');
       if(!Array.isArray(data.rows))throw new Error('분석 형식을 확인하지 못했습니다.');
       drafts.push(...data.rows.map(newRow));changed();render();
+      const warnings=Array.isArray(data.warnings)?data.warnings.filter(value=>typeof value==='string').join(' '):'';
       status.textContent=data.rows.length?'인식값은 미확인 초안입니다. 수정·선택한 행만 검토 후 추가하세요.':'읽은 거래가 없습니다. 수동 행을 추가해 주세요.';
+      if(warnings)status.textContent+=' '+warnings;
     } catch(error){if(active===analysisRevision && error.name!=='AbortError')status.textContent=error.message+' 기존 초안은 유지됩니다. 수동 행을 추가할 수 있습니다.';}
     finally {if(active===analysisRevision){analyzing=false;controller=null;controls();}}
   });
   byId('ledgerExcelDialog')?.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
   byId('ledgerExcelDialog')?.addEventListener('close',()=>{
     lifecycle++;analysisRevision++;controller?.abort();controller=null;analyzing=false;fileInput.value='';
-    if(!busy && !pending){drafts=[];checked=null;draftRevision++;review.replaceChildren();confirmation.hidden=true;confirmed.checked=false;status.textContent='';}
+    if(!busy && !pending){drafts=[];checked=null;draftRevision++;review.replaceChildren();page=0;pages.replaceChildren();pages.hidden=true;confirmation.hidden=true;confirmed.checked=false;status.textContent='';}
     controls();
   });
   controls();

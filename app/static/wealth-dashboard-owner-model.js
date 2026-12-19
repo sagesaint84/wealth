@@ -608,10 +608,29 @@
       }
     }
 
-    // 통합 실현손익 (매매차익 + 배당금 및 이자)
-    const combinedRealizedKrw = totalRealizedKrw + totalActualDivKrw;
-    const combinedYearRealizedKrw = yearRealizedKrw + yearActualDivKrw;
-    const combinedMonthRealizedKrw = monthRealizedKrw + monthActualDivKrw;
+    // 통합 실현손익 (주식·공모주, 배당·이자, 부동산)
+    const soldProperties = data.sold_real_estates || inputs.rawDashboard?.sold_real_estates || [];
+    // Legacy name-based matches can also belong to the stock summary.
+    const stockPnlIds = new Set(stockPnlRecords.map(record => record.id).filter(Boolean));
+    let propertyRealized = 0;
+    let propertyYearRealized = 0;
+    let propertyMonthRealized = 0;
+    soldProperties.forEach(record => {
+      if (record.id && stockPnlIds.has(record.id)) return;
+      const share = propertyOwnerShare(record, o);
+      if (share === null) return;
+      const amount = finiteRealizedPnlNumber(record.pnl_krw ?? record.pnl);
+      if (amount === null) return;
+      const value = amount * share;
+      propertyRealized += value;
+      const date = String(record.date || '').replaceAll('-', '');
+      if (date.startsWith(currFullYear)) propertyYearRealized += value;
+      if (date.startsWith(`${currFullYear}${currMonthStr}`)) propertyMonthRealized += value;
+    });
+
+    const combinedRealizedKrw = totalRealizedKrw + totalActualDivKrw + propertyRealized;
+    const combinedYearRealizedKrw = yearRealizedKrw + yearActualDivKrw + propertyYearRealized;
+    const combinedMonthRealizedKrw = monthRealizedKrw + monthActualDivKrw + propertyMonthRealized;
 
     // 원화 및 달러 주식 세부 계산 (소유자별 보유종목 직접 정밀 집계)
     const allHoldings = data.holdings || inputs.rawDashboard?.holdings || [];
@@ -698,7 +717,7 @@
         realized: combinedRealizedKrw, safe: totalSafeAssets,
         stock: totalStockVal, property: totalREInvestEquity,
         deposits: totalTenantDepositVal, insurance: insuranceTotal,
-        realizedTrade: totalRealizedKrw, dividendInterest: totalActualDivKrw,
+        realizedTrade: totalRealizedKrw, dividendInterest: totalActualDivKrw, propertyRealized,
         realizedYear: combinedYearRealizedKrw, realizedMonth: combinedMonthRealizedKrw,
         dayProfit: Number((data.day_change || {}).day_profit_krw || 0),
         dayRate: 0,

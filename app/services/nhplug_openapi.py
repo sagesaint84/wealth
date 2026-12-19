@@ -298,7 +298,9 @@ class NhPlugOpenAPI:
         pages: list[dict[str, Any]] = []
         cts = ""
         seen: set[str] = set()
-        for _ in range(20):
+        while True:
+            if not require_complete_scope and len(pages) >= 20:
+                raise NhPlugOpenAPIError("나무증권 연속조회 한도를 초과했습니다.")
             page = await self._call(path, input_0, cts=cts)
             pages.append(page)
             meta = page.get("_wealth_continuation", {})
@@ -327,7 +329,6 @@ class NhPlugOpenAPI:
                 return pages
             seen.add(next_cts)
             cts = next_cts
-        raise NhPlugOpenAPIError("나무증권 연속조회 한도를 초과했습니다.")
 
     @staticmethod
     def _active_realized_row(row: dict[str, Any], sell_amount_field: str, pnl_field: str) -> bool:

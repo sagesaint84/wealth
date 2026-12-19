@@ -47,7 +47,6 @@ class KBTransientAPIError(KBOpenAPIError):
         super().__init__(f"KB_HTTP_{status_code}")
 
 
-KB_REALIZED_MAX_PAGES = 500
 
 
 def as_float(value: Any) -> float:
@@ -659,7 +658,7 @@ class KBOpenAPI:
         async with httpx.AsyncClient(timeout=25.0) as client:
             token = await self._access_token(client)
 
-            for page_index in range(KB_REALIZED_MAX_PAGES):
+            while True:
                 data_body, next_key, token = await self._post_ssqm2442_page(
                     client,
                     token,
@@ -692,10 +691,5 @@ class KBOpenAPI:
 
                 seen_keys.add(next_key)
 
-                if page_index + 1 >= KB_REALIZED_MAX_PAGES:
-                    raise KBOpenAPIError("KB증권 실현손익 연속조회 안전 한도(500페이지)를 초과했습니다.")
-
                 current_nxt_key = next_key
                 await wait(0.2)
-
-            raise KBOpenAPIError("KB증권 실현손익 연속조회 안전 한도를 초과했습니다.")

@@ -207,6 +207,30 @@ class KISOpenAPI:
             error.status_code = response.status_code
             raise error
 
+    async def _balance_pages(self, client, url, headers, params, size, label):
+        headers, params = headers.copy(), params.copy()
+        seen = set()
+        while True:
+            response = await client.get(url, headers=headers, params=params)
+            self._raise_for_response(response)
+            try:
+                body = self._validate_balance_body(response.json(), label)
+            except ValueError as exc:
+                raise KISOpenAPIError(f"한국투자증권 {label} 응답이 올바른 JSON이 아닙니다.") from exc
+            continuation = response.headers.get("tr_cont")
+            if continuation is None or continuation.strip().upper() not in {"", "D", "E", "M", "F"}:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 상태를 확인할 수 없습니다.")
+            yield body
+            if continuation.strip().upper() not in {"M", "F"}:
+                return
+            cursor = tuple(str(body.get(f"ctx_area_{part}{size}") or "").strip() for part in ("fk", "nk"))
+            if not any(cursor) or cursor in seen:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 키가 없거나 반복됩니다.")
+            seen.add(cursor)
+            params[f"CTX_AREA_FK{size}"], params[f"CTX_AREA_NK{size}"] = cursor
+            headers["tr_cont"] = "N"
+            await asyncio.sleep(0.6 if self.is_virtual else 0.2)
+
     async def fetch_domestic_balance(self, client: httpx.AsyncClient, token: str) -> tuple[list[dict[str, Any]], float]:
         """국내주식 잔고 및 예수금 조회 (TTTC8434R / VTTC8434R)"""
         cano, prdt_cd = self._parse_account_no()
@@ -238,34 +262,15 @@ class KISOpenAPI:
 
         holdings: list[dict[str, Any]] = []
         summaries: list[dict[str, Any]] = []
-        for page in range(10):
-            response = await client.get(
+        async for body in self._balance_pages(client,
                 f"{self.base_url}/uapi/domestic-stock/v1/trading/inquire-balance",
-                headers=headers,
-                params=params,
-            )
-            self._raise_for_response(response)
-            try:
-                body = self._validate_balance_body(response.json(), "국내 잔고")
-            except ValueError as exc:
-                raise KISOpenAPIError("한국투자증권 국내 잔고 응답이 올바른 JSON이 아닙니다.") from exc
+                headers, params, "100", "국내 잔고"):
             output2 = body.get("output2", [])
             summaries.extend(output2 if isinstance(output2, list) else [output2])
             for item in body["output1"]:
                 if not isinstance(item, dict):
                     raise KISOpenAPIError("한국투자증권 국내 보유종목 항목 형식이 올바르지 않습니다.")
                 holdings.append(item)
-            continuation = str(response.headers.get("tr_cont", "")).upper()
-            if continuation not in {"M", "F"}:
-                break
-            fk = str(body.get("ctx_area_fk100", ""))
-            nk = str(body.get("ctx_area_nk100", ""))
-            if not fk and not nk:
-                raise KISOpenAPIError("한국투자증권 국내 잔고 연속조회 키가 없습니다.")
-            params["CTX_AREA_FK100"], params["CTX_AREA_NK100"] = fk, nk
-            headers["tr_cont"] = "N"
-        else:
-            raise KISOpenAPIError("한국투자증권 국내 잔고 연속조회 한도를 초과했습니다.")
 
         parsed_holdings: list[dict[str, Any]] = []
         for item in holdings:
@@ -334,31 +339,12 @@ class KISOpenAPI:
         cash_usd = 0.0
         raw_items: list[dict[str, Any]] = []
         summaries: list[dict[str, Any]] = []
-        for _ in range(10):
-            response = await client.get(
+        async for body in self._balance_pages(client,
                 f"{self.base_url}/uapi/overseas-stock/v1/trading/inquire-balance",
-                headers=headers,
-                params=params,
-            )
-            self._raise_for_response(response)
-            try:
-                body = self._validate_balance_body(response.json(), "해외 잔고")
-            except ValueError as exc:
-                raise KISOpenAPIError("한국투자증권 해외 잔고 응답이 올바른 JSON이 아닙니다.") from exc
+                headers, params, "200", "해외 잔고"):
             raw_items.extend(body["output1"])
             output2 = body.get("output2", {})
             summaries.extend(output2 if isinstance(output2, list) else [output2])
-            continuation = str(response.headers.get("tr_cont", "")).upper()
-            if continuation not in {"M", "F"}:
-                break
-            fk = str(body.get("ctx_area_fk200", ""))
-            nk = str(body.get("ctx_area_nk200", ""))
-            if not fk and not nk:
-                raise KISOpenAPIError("한국투자증권 해외 잔고 연속조회 키가 없습니다.")
-            params["CTX_AREA_FK200"], params["CTX_AREA_NK200"] = fk, nk
-            headers["tr_cont"] = "N"
-        else:
-            raise KISOpenAPIError("한국투자증권 해외 잔고 연속조회 한도를 초과했습니다.")
         for item in raw_items:
             if not isinstance(item, dict):
                 raise KISOpenAPIError("한국투자증권 해외 보유종목 항목 형식이 올바르지 않습니다.")
@@ -438,13 +424,64 @@ class KISOpenAPI:
                 cash_valid=True,
             )
 
+    async def _fetch_profit_pages(
+        self, client: httpx.AsyncClient, url: str, headers: dict[str, str],
+        params: dict[str, str], cursor_size: str, label: str, max_pages: int | None,
+    ) -> list[dict[str, Any]]:
+        # A result is returned only after the provider indicates the last page.
+        if max_pages is not None and max_pages < 1:
+            raise ValueError("max_pages must be positive")
+        headers, params = headers.copy(), params.copy()
+        fk_key, nk_key = f"CTX_AREA_FK{cursor_size}", f"CTX_AREA_NK{cursor_size}"
+        rows: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        page = 0
+        while True:
+            response = await client.get(url, headers=headers, params=params)
+            self._raise_for_response(response)
+            page += 1
+            try:
+                body = response.json()
+            except ValueError as exc:
+                raise KISOpenAPIError(f"한국투자증권 {label} 응답이 올바른 JSON이 아닙니다.") from exc
+            if not isinstance(body, dict) or "rt_cd" not in body:
+                raise KISOpenAPIError(f"한국투자증권 {label} 응답 형식이 올바르지 않습니다.")
+            if str(body["rt_cd"]) != "0":
+                raise KISOpenAPIError(f"한국투자증권 {label} 조회 오류: {body.get('msg1') or body.get('msg_cd') or '업무 오류'}")
+            items = body.get("output1")
+            if isinstance(items, dict):
+                items = [items] if items else []
+            if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
+                raise KISOpenAPIError(f"한국투자증권 {label} 거래 항목 형식이 올바르지 않습니다.")
+            rows.extend(items)
+            continuation = response.headers.get("tr_cont")
+            if continuation is None:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 상태를 확인할 수 없습니다.")
+            continuation = continuation.strip().upper()
+            if continuation in {"", "D", "E"}:
+                return rows
+            if continuation not in {"M", "F"}:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 상태가 올바르지 않습니다.")
+            fk = str(body.get(f"ctx_area_fk{cursor_size}") or "").strip()
+            nk = str(body.get(f"ctx_area_nk{cursor_size}") or "").strip()
+            cursor = (fk, nk)
+            if not any(cursor) or cursor in seen:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 키가 없거나 반복됩니다.")
+            if max_pages is not None and page >= max_pages:
+                raise KISOpenAPIError(f"한국투자증권 {label} 연속조회 한도를 초과했습니다. 조회 기간을 나눠 주세요.")
+            seen.add(cursor)
+            params[fk_key], params[nk_key] = cursor
+            headers["tr_cont"] = "N"
+            # KIS examples pace consecutive requests with smart_sleep().
+            await asyncio.sleep(0.6 if self.is_virtual else 0.2)
+
     async def fetch_domestic_period_trade_profit(
         self,
         client: httpx.AsyncClient,
         token: str,
         inqr_strt_dt: str,
         inqr_end_dt: str,
-        max_pages: int = 20,
+        max_pages: int | None = None,
     ) -> list[dict[str, Any]]:
         """국내주식 기간별 매매손익 조회 (TTTC8715R / VTTC8715R)"""
         cano, prdt_cd = self._parse_account_no()
@@ -472,51 +509,10 @@ class KISOpenAPI:
             "CTX_AREA_NK100": "",
         }
 
-        rows: list[dict[str, Any]] = []
-        seen_keys: set[tuple[str, str]] = set()
-
-        for _ in range(max_pages):
-            response = await client.get(
-                f"{self.base_url}/uapi/domestic-stock/v1/trading/inquire-period-trade-profit",
-                headers=headers,
-                params=params,
-            )
-            self._raise_for_response(response)
-            try:
-                body = response.json()
-            except ValueError as exc:
-                raise KISOpenAPIError("한국투자증권 국내 기간매매손익 응답이 올바른 JSON이 아닙니다.") from exc
-
-            if not isinstance(body, dict):
-                raise KISOpenAPIError("한국투자증권 국내 기간매매손익 응답 형식이 올바르지 않습니다.")
-            if str(body.get("rt_cd", "0")) != "0":
-                raise KISOpenAPIError(f"한국투자증권 국내 기간매매손익 조회 오류: {body.get('msg1') or body.get('msg_cd') or '업무 오류'}")
-
-            items = body.get("output1", [])
-            if isinstance(items, list):
-                for it in items:
-                    if isinstance(it, dict):
-                        rows.append(it)
-            elif isinstance(items, dict):
-                rows.append(items)
-
-            continuation = str(response.headers.get("tr_cont", "")).upper()
-            if continuation not in {"M", "F"}:
-                break
-
-            fk = str(body.get("ctx_area_fk100", "")).strip()
-            nk = str(body.get("ctx_area_nk100", "")).strip()
-            if not fk and not nk:
-                break
-            if (fk, nk) in seen_keys:
-                break
-            seen_keys.add((fk, nk))
-
-            params["CTX_AREA_FK100"] = fk
-            params["CTX_AREA_NK100"] = nk
-            headers["tr_cont"] = "N"
-
-        return rows
+        return await self._fetch_profit_pages(
+            client, f"{self.base_url}/uapi/domestic-stock/v1/trading/inquire-period-trade-profit",
+            headers, params, "100", "국내 기간매매손익", max_pages,
+        )
 
     async def fetch_overseas_period_profit(
         self,
@@ -524,7 +520,7 @@ class KISOpenAPI:
         token: str,
         inqr_strt_dt: str,
         inqr_end_dt: str,
-        max_pages: int = 20,
+        max_pages: int | None = None,
     ) -> list[dict[str, Any]]:
         """해외주식 기간손익 조회 (TTTS3039R / VTTS3039R)"""
         cano, prdt_cd = self._parse_account_no()
@@ -554,51 +550,10 @@ class KISOpenAPI:
             "CTX_AREA_NK200": "",
         }
 
-        rows: list[dict[str, Any]] = []
-        seen_keys: set[tuple[str, str]] = set()
-
-        for _ in range(max_pages):
-            response = await client.get(
-                f"{self.base_url}/uapi/overseas-stock/v1/trading/inquire-period-profit",
-                headers=headers,
-                params=params,
-            )
-            self._raise_for_response(response)
-            try:
-                body = response.json()
-            except ValueError as exc:
-                raise KISOpenAPIError("한국투자증권 해외 기간손익 응답이 올바른 JSON이 아닙니다.") from exc
-
-            if not isinstance(body, dict):
-                raise KISOpenAPIError("한국투자증권 해외 기간손익 응답 형식이 올바르지 않습니다.")
-            if str(body.get("rt_cd", "0")) != "0":
-                raise KISOpenAPIError(f"한국투자증권 해외 기간손익 조회 오류: {body.get('msg1') or body.get('msg_cd') or '업무 오류'}")
-
-            items = body.get("output1", [])
-            if isinstance(items, list):
-                for it in items:
-                    if isinstance(it, dict):
-                        rows.append(it)
-            elif isinstance(items, dict):
-                rows.append(items)
-
-            continuation = str(response.headers.get("tr_cont", "")).upper()
-            if continuation not in {"M", "F"}:
-                break
-
-            fk = str(body.get("ctx_area_fk200", "")).strip()
-            nk = str(body.get("ctx_area_nk200", "")).strip()
-            if not fk and not nk:
-                break
-            if (fk, nk) in seen_keys:
-                break
-            seen_keys.add((fk, nk))
-
-            params["CTX_AREA_FK200"] = fk
-            params["CTX_AREA_NK200"] = nk
-            headers["tr_cont"] = "N"
-
-        return rows
+        return await self._fetch_profit_pages(
+            client, f"{self.base_url}/uapi/overseas-stock/v1/trading/inquire-period-profit",
+            headers, params, "200", "해외 기간손익", max_pages,
+        )
 
     async def fetch_realized_profit(
         self,

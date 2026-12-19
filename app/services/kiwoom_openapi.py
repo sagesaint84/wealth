@@ -34,7 +34,6 @@ class KiwoomOpenAPIError(RuntimeError):
 
 _KST = timezone(timedelta(hours=9))
 TOKEN_SAFETY_MARGIN_SECONDS = 60.0
-KIWOOM_REALIZED_MAX_PAGES = 10
 KIWOOM_DOMESTIC_SAFE_CHUNK_MONTHS = 3
 _KIWOOM_NO_DATA_MARKER = "_kiwoom_ust21530_no_data"
 _UST21530_NO_DATA_CODE = Decimal("20")
@@ -384,7 +383,7 @@ class KiwoomOpenAPI:
         cont_yn = next_key = ""
         seen_keys: set[str] = set()
         wait = delay or asyncio.sleep
-        for page_index in range(KIWOOM_REALIZED_MAX_PAGES):
+        while True:
             payload, response_cont_yn, response_next_key, token = await self._post_realized_page(
                 client, token, path, api_id, body, cont_yn=cont_yn, next_key=next_key,
             )
@@ -397,6 +396,8 @@ class KiwoomOpenAPI:
             if is_no_data and page_rows:
                 raise KiwoomOpenAPIError("키움증권 실현손익 no-data 응답 형식이 올바르지 않습니다.")
             rows.extend(page_rows)
+            if response_cont_yn not in {"", "N", "Y"}:
+                raise KiwoomOpenAPIError("PAGINATION_INVALID_CONTINUATION")
             if response_cont_yn != "Y":
                 return rows, token
             if not response_next_key:
@@ -404,11 +405,8 @@ class KiwoomOpenAPI:
             if response_next_key in seen_keys:
                 raise KiwoomOpenAPIError("PAGINATION_CONTINUATION_KEY_REPEATED")
             seen_keys.add(response_next_key)
-            if page_index + 1 >= KIWOOM_REALIZED_MAX_PAGES:
-                raise KiwoomOpenAPIError("PAGINATION_LIMIT_EXCEEDED")
             cont_yn, next_key = "Y", response_next_key
             await wait(0.2)
-        raise KiwoomOpenAPIError("PAGINATION_LIMIT_EXCEEDED")
 
     async def discover_realized_source_account(
         self, client: httpx.AsyncClient, token: str,
@@ -477,7 +475,8 @@ class KiwoomOpenAPI:
         rows: list[dict[str, Any]] = []
         cont_yn = next_key = ""
         current_token = token
-        for _ in range(20):
+        seen_keys: set[str] = set()
+        while True:
             body, cont_yn, next_key = await self._post_api(
                 client, current_token, "kt00018", {"qry_tp": "1", "dmst_stex_tp": "KRX"},
                 cont_yn="Y" if cont_yn == "Y" else "", next_key=next_key,
@@ -485,17 +484,19 @@ class KiwoomOpenAPI:
             if getattr(self, "_token", None) and self._token.value:
                 current_token = self._token.value
             page = body.get("acnt_evlt_remn_indv_tot")
-            if not isinstance(page, list):
-                raise KiwoomOpenAPIError("키움증권 잔고 응답의 acnt_evlt_remn_indv_tot 형식이 올바르지 않습니다.")
-            if not all(isinstance(item, dict) for item in page):
-                raise KiwoomOpenAPIError("키움증권 보유종목 항목 형식이 올바르지 않습니다.")
+            if not isinstance(page, list) or not all(isinstance(item, dict) for item in page):
+                raise KiwoomOpenAPIError("키움증권 보유종목 응답 형식이 올바르지 않습니다.")
             rows.extend(page)
+            cont_yn = cont_yn.strip().upper()
+            if cont_yn not in {"", "N", "Y"}:
+                raise KiwoomOpenAPIError("키움증권 잔고 연속조회 상태가 올바르지 않습니다.")
             if cont_yn != "Y":
                 break
-            if not next_key:
-                raise KiwoomOpenAPIError("키움증권 잔고 연속조회 키가 없습니다.")
-        else:
-            raise KiwoomOpenAPIError("키움증권 잔고 연속조회 한도를 초과했습니다.")
+            next_key = next_key.strip()
+            if not next_key or next_key in seen_keys:
+                raise KiwoomOpenAPIError("키움증권 잔고 연속조회 키가 없거나 반복됩니다.")
+            seen_keys.add(next_key)
+            await asyncio.sleep(0.2)
         if getattr(self, "_token", None) and self._token.value:
             current_token = self._token.value
         deposit, _, _ = await self._post_api(client, current_token, "kt00001", {"qry_tp": "2"})

@@ -5470,3 +5470,14 @@ dialog.dialog .dialog-actions {
 [data-theme="white"] .settings-surface .settings-source.environment{color:#0369a1}
 [data-theme="white"] .settings-surface :is(.settings-status-grid>div,.settings-management){background:#f1f5f9;border-color:#cbd5e1}
 [data-theme="white"] .settings-surface :is(.settings-status-grid span,.settings-history-summary,.automation-status-head p,.automation-status-meta,.automation-status-recent-main span,.automation-status-empty){color:#64748b}
+
+/* 당일 매매금액 */
+.portfolio-today-trades { margin-top: 6px; }
+.portfolio-today-buy { background:rgba(244,63,94,.06); border-left:3px solid #f43f5e; }
+.portfolio-today-sell { background:rgba(56,189,248,.06); border-left:3px solid #38bdf8; }
+.portfolio-today-buy .card-icon { color:#f43f5e; background:rgba(244,63,94,.2); }
+.portfolio-today-sell .card-icon { color:#38bdf8; background:rgba(56,189,248,.2); }
+.portfolio-today-trades .summary-row-val { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+.portfolio-today-trades .summary-row-val small { color:var(--muted); }
+#portfolioTodayOpenJournal { align-self:flex-end; }
+.portfolio-today-trades .summary-row-val > strong { display:flex; flex-direction:column; align-items:flex-end; }

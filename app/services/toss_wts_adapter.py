@@ -245,20 +245,31 @@ class TossWtsAdapter:
         self._require_ready()
         if is_test_mode():
             raise TossWtsAdapterError("TEST_MODE_DISABLED")
-        payload = self._run_json(
-            _PROFIT_DAILY,
-            (
-                "--from", query_range["effective_from_date"],
-                "--to", query_range["effective_to_date"],
-                "--currency", normalized_currency,
-            ),
-        )
-        result = self._normalize_profit_daily(
-            payload,
-            query_range["effective_from_date"],
-            query_range["effective_to_date"],
-            normalized_currency,
-        )
+        def fetch_window(start: date, end: date) -> dict[str, Any]:
+            payload = self._run_json(
+                _PROFIT_DAILY,
+                ("--from", start.isoformat(), "--to", end.isoformat(), "--currency", normalized_currency),
+            )
+            result = self._normalize_profit_daily(payload, start.isoformat(), end.isoformat(), normalized_currency)
+            # v0.50.3 can return after 50 pages of 100 without exposing the last flag.
+            if len(result["stocks"]) >= 5000:
+                if start == end:
+                    raise TossWtsAdapterError("PAGINATION_LIMIT_EXCEEDED")
+                middle = start + timedelta(days=(end - start).days // 2)
+                left = fetch_window(start, middle)
+                right = fetch_window(middle + timedelta(days=1), end)
+                for row in left["stocks"]:
+                    if not start.isoformat() <= row["date"] <= middle.isoformat():
+                        raise TossWtsAdapterError("INVALID_SCHEMA")
+                for row in right["stocks"]:
+                    if not (middle + timedelta(days=1)).isoformat() <= row["date"] <= end.isoformat():
+                        raise TossWtsAdapterError("INVALID_SCHEMA")
+                result["stocks"] = left["stocks"] + right["stocks"]
+                result["fetched_at"] = right["fetched_at"]
+            return result
+
+        result = fetch_window(date.fromisoformat(query_range["effective_from_date"]),
+                              date.fromisoformat(query_range["effective_to_date"]))
         result.update(query_range)
         return result
 
