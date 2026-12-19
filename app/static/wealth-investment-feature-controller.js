@@ -162,6 +162,7 @@
         const group = groups.get(key) || {
           code: item.code,
           name: item.name,
+          sector: item.sector || '기타',
           currency: item.currency,
           market: item.market,
           quantity: 0,
@@ -182,6 +183,7 @@
         group.market_value_krw += Number(item.market_value_krw || 0);
         group.cost_value_krw += Number(item.cost_value_krw || 0);
         group.profit_krw += Number(item.profit_krw || 0);
+        if (group.sector === '기타' && item.sector) group.sector = item.sector;
         if (item.day_change_rate != null && Number(item.day_change_rate) !== 0) {
           group.day_change_rate = Number(item.day_change_rate);
         }
@@ -218,6 +220,7 @@
 
           return {
             name: it.name,
+            sector: it.sector,
             weight: it.weight,
             value: it.value,
             selectedRate,
