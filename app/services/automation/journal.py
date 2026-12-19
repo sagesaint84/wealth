@@ -8,7 +8,7 @@ from app.services.automation.execution_state import (
     KST, build_execution_key, load_execution_state, sanitize_error_code,
 )
 from app.services.toss_order_history import OrderReadError
-from app.services.financial_json import FinancialStorageError
+from app.services.financial_json import FinancialStorageError, journal_recovery_read_only
 from app.services.update_permissions import active_account
 from app.services.user_manager import get_user_by_name
 
@@ -35,6 +35,8 @@ def requested_window(payload, today):
 
 
 def jobs(user, config, now, *, immediate=False, requested_range=None):
+    if journal_recovery_read_only():
+        return
     if not active_account(user) or (not immediate and not config["enabled"]) or not user.get("id"):
         return
     subject = settings.journal_identity(user["id"])

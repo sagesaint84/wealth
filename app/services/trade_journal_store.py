@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from app.services import user_manager
 from app.services.user_identity import validate_user_id
-from app.services.financial_json import financial_user_locks, read_financial_json, write_financial_json
+from app.services.financial_json import financial_user_locks, read_financial_json, write_financial_json, journal_recovery_read_only
 from app.services.portfolio import canonical_broker_account_identity, normalize_broker_account_no, read_portfolio_readonly
 
 EMPTY = dict(schema_version=1, revision=1, plans=[], trades=[], updated_at=None)
@@ -291,6 +291,7 @@ def mutate(runtime, request, revision, operation):
 
 def mutate_for_user(runtime, username, user_id, revision, operation, authorize):
     # Both session and dispatcher callers must revalidate their own authority under lock.
+    check(not journal_recovery_read_only(), "JOURNAL_RECOVERY_READ_ONLY", 409)
     check(positive_int(revision))
     path = path_for(username)
     with financial_user_locks(username, "portfolio.json", "trade_journal.json"):

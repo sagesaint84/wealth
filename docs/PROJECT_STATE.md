@@ -1,5 +1,11 @@
 # Wealth Project State
 
+## 매매일지 복구 후보
+
+- 과거 `codex/journal-rollback-bridge`는 읽기 전용 복구 이미지 후보였다. 현재 main에는 확장 일지 검증과 제외·동기화 기준 보존이 이미 반영되어 있다.
+- 현재 코드에 선택형 복구 모드를 추가했다. 모든 앱·자동화 프로세스에 `WEALTH_JOURNAL_RECOVERY_READ_ONLY=1`을 설정하면 일지 쓰기와 자동 기록을 중지한다. 기본값은 꺼짐이다. 원본 파일을 삭제하거나 변환하지 않는다.
+- 합성 확장 일지 읽기·쓰기 차단·설정 보존 격리 검사 PASS. 구버전 이미지 자체의 호환성과 운영 배포는 HOLD이며, 현재 코드의 복구 모드 검증으로 구버전 이미지 호환성을 보장하지 않는다.
+
 ## 현재 main — PR #466 병합 후
 
 - main `115a9c0c3c872a361d0484ad3ac8caac28c393af`. [PR #465](https://github.com/sagesaint84/wealth/pull/465)는 실현손익 증권사 화면과 계좌 선택을 공통화했고, [PR #466](https://github.com/sagesaint84/wealth/pull/466)은 기본계좌 지정·해제, 원본 조회 범위 우선 표시, KB 설정 상태 안내를 반영했다.
