@@ -125,6 +125,13 @@ class DockerHost:
             raise UpdateError('IMAGE_INVALID')
         return json.loads(self.command(['image', 'inspect', ref]))[0]
 
+    def image_present(self, image_id):
+        if not isinstance(image_id, str) or not DIGEST.fullmatch(image_id):
+            raise UpdateError('IMAGE_INVALID')
+        # Include untagged images. A Docker error must not be treated as absence.
+        ids = self.command(['image', 'ls', '--all', '--no-trunc', '--quiet']).split()
+        return image_id in ids
+
     def containers(self, exclude_wealth=False):
         rows = self.command(['ps', '-aq']).split()
         if not rows:
@@ -265,8 +272,12 @@ class Engine:
     def status(self):
         with self.mutex:
             current = self.driver.snapshot()
+            rollback = self.state['rollback']
+            if rollback and not self.driver.image_present(rollback['image_id']):
+                rollback = None  # A historical reference is not an available image.
             return {'current': {k: current[k] for k in ('sha', 'digest', 'image_id', 'restarts')},
-                    'rollback': self.state['rollback'], 'jobs': [self.public_job(j) for j in self.state['jobs'][-20:]],
+                    'rollback': rollback, 'rollback_available': bool(rollback),
+                    'jobs': [self.public_job(j) for j in self.state['jobs'][-20:]],
                     'busy': any(j['stage'] in ACTIVE for j in self.state['jobs'])}
 
     def protected(self):

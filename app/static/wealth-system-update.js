@@ -51,7 +51,10 @@
     text('updateVersion', 'v' + snapshot.app_version);
     text('updateCurrentSha', snapshot.current?.sha);
     text('updateCurrentDigest', snapshot.current?.digest);
-    text('updateRollback', snapshot.rollback?.digest || '아직 기록된 롤백 이미지 없음');
+    const rollbackRow = byId('updateRollbackRow');
+    const rollbackAvailable = snapshot.rollback_available === true && !!snapshot.rollback?.digest;
+    if (rollbackRow) rollbackRow.hidden = !rollbackAvailable;
+    text('updateRollback', rollbackAvailable ? snapshot.rollback.digest : '');
     const job = snapshot.jobs?.at(-1);
     const progress = byId('updateProgressDialog');
     if (progress?.open) {
@@ -74,9 +77,10 @@
     byId('updateConfirm').disabled = !authorized || busy || !installed || installed.confirmed || installed.digest !== snapshot.current?.digest;
     byId('updateCleanupPreview').disabled = busy || !installed?.confirmed;
     byId('updateCleanup').disabled = !authorized || busy || !installed?.confirmed || !preview?.images?.length || !preview.preview_token;
+    const protectedLabel = rollbackAvailable ? '현재 이미지와 롤백 이미지' : '현재 이미지';
     text('updateCleanupHint', preview && !preview.images.length
-      ? '정리할 이미지가 없습니다. 현재 이미지와 롤백 이미지는 보호됩니다.'
-      : '현재 이미지와 롤백 이미지는 보호됩니다. 정리 전 미리보기가 필요합니다.');
+      ? `정리할 이미지가 없습니다. ${protectedLabel}는 보호됩니다.`
+      : `${protectedLabel}는 보호됩니다. 정리 전 미리보기가 필요합니다.`);
   }
   function schedule() {
     clearTimeout(timer); timer = null;
@@ -126,6 +130,7 @@
     progressTarget = null;
     cancelGrant();
     text('updateVersion','확인 중');
+    if (byId('updateRollbackRow')) byId('updateRollbackRow').hidden = true;
     for (const id of ['updateCurrentSha','updateCurrentDigest','updateRollback']) text(id);
     for (const id of ['updateStatus','updateLatestSha','updateLatestDigest','updateChecked','updateSpace',
       'updateCleanupHint','updateActionTitle','updateActionDescription','updateActionAccept','adminUpdatePermissionMessage']) text(id,'');

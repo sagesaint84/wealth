@@ -40,6 +40,7 @@ class FakeDriver:
     def free_bytes(self):return self.free
     def inspect_image(self,ref):
         return {'Id':ref,'Config':{'Labels':{'org.opencontainers.image.revision':NEW_SHA if ref==NEW_ID else OLD_SHA}}}
+    def image_present(self,image_id):return image_id not in self.removed
     def pull(self,digest):
         self.calls.append(('pull',digest))
         if self.fail=='pull':raise UpdateError('PULL_FAILED')
@@ -88,6 +89,16 @@ def test_success_pins_digest_preserves_baseline_and_requires_user_confirmation(w
     engine.dispatch(request('confirm',{'job_id':job['id']}))
     assert job['confirmed']
     assert engine.preview()['preserved']==sorted([OLD_ID,NEW_ID])
+
+
+def test_status_hides_missing_rollback_without_changing_state(worker):
+    engine,driver,_,_=worker
+    finish(worker)
+    assert engine.status()['rollback_available'] is True
+    driver.removed.append(OLD_ID)
+    status=engine.status()
+    assert status['rollback'] is None and status['rollback_available'] is False
+    assert engine.state['rollback']['image_id']==OLD_ID
 
 
 @pytest.mark.parametrize('failure',['pull','replace','verify'])

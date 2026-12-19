@@ -348,7 +348,7 @@
       <div><dt>현재 앱 버전</dt><dd id="updateVersion">확인 중</dd></div>
       <div><dt>실행 Git SHA</dt><dd id="updateCurrentSha">확인 전</dd></div>
       <div><dt>실행 이미지 digest</dt><dd id="updateCurrentDigest">확인 전</dd></div>
-      <div><dt>롤백 이미지</dt><dd id="updateRollback">확인 전</dd></div>
+      <div id="updateRollbackRow" hidden><dt>롤백 이미지</dt><dd id="updateRollback">확인 전</dd></div>
     </dl>
     <p id="updateStatus" role="status" aria-live="polite"></p>
     <a id="updateRelogin" href="/logout" hidden>다시 로그인</a>
