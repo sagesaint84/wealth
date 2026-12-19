@@ -50,6 +50,9 @@ def create_journal_router(runtime):
                 doc = store.read(user, request.state.user_id)
                 owners, accounts, _ = context
                 rows = [store.public(r, context) for r in doc.get(collection, []) if store.allowed(r, context)]
+                if collection == "trades":
+                    for row in rows:
+                        row["sector"] = imports.display_sector(context[2], row)
                 return response({"revision": doc["revision"], "items": rows, "owners": owners,
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})

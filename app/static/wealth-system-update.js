@@ -5,7 +5,7 @@
   const errors = {UPDATE_PERMISSION_LOOKUP_FAILED:'권한 정보를 조회하지 못했습니다. 실행 상태를 새로고침한 뒤 다시 시도해 주세요.',UPDATER_UNAVAILABLE:'호스트 실행기에 연결할 수 없습니다. 기존 서버 연결 상태를 확인해 주세요.',UPDATER_NOT_INSTALLED:'기존 호스트 실행기의 연결 상태를 확인해 주세요.',BUILD_NOT_READY:'최신 main 이미지가 아직 준비되지 않았습니다.',BUILD_NOT_SUCCESSFUL:'최신 main 빌드가 성공하지 않아 설치할 수 없습니다.',BUILD_EVIDENCE_UNAVAILABLE:'빌드 증거에 접근할 수 없습니다. 호스트의 GitHub 읽기 권한을 확인해 주세요.',RELEASE_UNAVAILABLE:'최신 배포 정보를 확인하지 못했습니다. 현재 운영은 유지됩니다.',UPDATE_REAUTH_FAILED:'본인 비밀번호를 다시 확인해 주세요.',UPDATE_APPROVAL_INVALID:'작업 승인이 만료되었거나 이미 사용되었습니다. 실행 상태를 새로고침해 주세요.',UPDATE_CSRF_INVALID:'보안 확인이 만료됐습니다. 실행 상태를 새로고침해 주세요.',UPDATE_ORIGIN_FORBIDDEN:'설정의 공개 주소와 현재 접속 주소가 일치하는지 확인해 주세요.',UPDATE_RATE_LIMIT:'요청이 많습니다. 잠시 후 다시 시도해 주세요.',INSUFFICIENT_SPACE:'안전한 설치에 필요한 디스크 여유가 부족합니다.',RELEASE_CHANGED_RECHECK:'배포본이 변경됐습니다. 업데이트 확인을 다시 눌러 주세요.',UPDATE_LOCKED:'다른 작업이 진행 중이거나 복구 확인이 필요합니다.',USER_CONFIRMATION_REQUIRED:'실제 화면의 정상 동작을 먼저 확인해 주세요.'};
   let snapshot = null, latest = null, preview = null, csrf = '', operationToken = '', pending = false, timer = null, loading = null, reconnect = false;
   let sessionExpired = false, metadataPending = null, grant = null, grantPending = false;
-  let grantRequest = null, dismissAction = null;
+  let grantRequest = null, dismissAction = null, progressTarget = null;
   const capture = () => window.WealthAuthSession?.capture();
   const isCurrent = owner => !!owner && window.WealthAuthSession.isCurrent(owner);
   function requireCurrent(owner) {
@@ -53,6 +53,18 @@
     text('updateCurrentDigest', snapshot.current?.digest);
     text('updateRollback', snapshot.rollback?.digest || '아직 기록된 롤백 이미지 없음');
     const job = snapshot.jobs?.at(-1);
+    const progress = byId('updateProgressDialog');
+    if (progress?.open) {
+      const install = snapshot.jobs?.findLast(j => j.kind === 'install' && j.digest === progressTarget);
+      let status = reconnect ? '서버 재연결 대기 중…' : !install ? '설치 요청 확인 중…' :
+        stages[install.stage] || install.stage;
+      if (install?.stage === 'succeeded' && job?.kind === 'auto_cleanup') {
+        status = ['queued','cleaning'].includes(job.stage) ? '설치 완료 · 이전 이미지 정리 중…' :
+          job.stage === 'failed' ? '설치 완료 · 일부 이미지 정리 실패 또는 보호됨' : '설치 및 이미지 정리 완료';
+      }
+      if (install?.error) status += ' · ' + message(install.error);
+      text('updateProgressStatus',status);
+    }
     text('updateStatus', snapshot.host_available ? (job ? `${stages[job.stage] || job.stage}${job.error ? ' · '+message(job.error) : ''}` : '호스트 실행기 연결됨 · 업데이트 확인을 눌러 주세요.') : message(snapshot.error));
     if (reconnect) text('updateStatus','서버 재연결 대기 중 · 위험 작업은 비활성 상태입니다. 실행 상태를 새로고침해 주세요.');
     const busy = pending || snapshot.busy || reconnect || sessionExpired;
@@ -90,7 +102,7 @@
         if (!isCurrent(owner)) return;
         csrf = ''; operationToken = '';
         if (sessionExpired) error('로그인 상태가 변경되었습니다. 다시 로그인해 주세요.');
-        else if (allowed()) { reconnect = true; text('updateStatus','상태 조회 실패 · 위험 작업은 비활성 상태입니다. 실행 상태를 새로고침해 주세요.'); }
+        else if (allowed()) { reconnect = true; text('updateStatus','서버 재연결 대기 중입니다.'); }
       } finally {
         if (isCurrent(owner) && loading === entry) {
           loading = null; render(); schedule();
@@ -110,6 +122,8 @@
     pending = reconnect = sessionExpired = grantPending = false;
     clearTimeout(timer); timer = null;
     dismissAction?.();
+    window.WealthDialogShell.close('updateProgressDialog');
+    progressTarget = null;
     cancelGrant();
     text('updateVersion','확인 중');
     for (const id of ['updateCurrentSha','updateCurrentDigest','updateRollback']) text(id);
@@ -280,6 +294,11 @@
         return;
       }
       postSent = true;
+      if (kind === 'install') {
+        progressTarget = args.digest;
+        text('updateProgressStatus','설치 요청 확인 중…');
+        byId('updateProgressDialog').showModal();
+      }
       const request = api(owner, kind, {...args,confirm:true}, authorization);
       operationToken = ''; // A sent one-use approval must never be reused, even after a disconnect.
       await request;
@@ -376,6 +395,7 @@
       finally { if (isCurrent(owner)) { pending=false; render(); } }
     });
     for (const [id,kind] of [['updateInstall','install'],['updateConfirm','confirm'],['updateCleanup','cleanup']]) byId(id).addEventListener('click',()=>void action(kind));
+    byId('updateProgressClose').addEventListener('click',()=>byId('updateProgressDialog').close());
     byId('updateCleanupPreview').addEventListener('click',async()=>{
       const owner = capture();
       if (!isCurrent(owner) || pending || !active()) return;

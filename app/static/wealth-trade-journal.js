@@ -141,7 +141,7 @@
   }
   // Add exact decimal strings at a common scale within each currency.
   function exactAmounts(values,currency) {
-    if (values.some(v => typeof v !== 'string' || !/^\d{1,20}(?:\.\d{1,18})?$/.test(v))) return null;
+    if (values.some(v => typeof v !== 'string' || !/^\d{1,40}(?:\.\d{1,36})?$/.test(v))) return null;
     const parts = values.map(v => v.split('.'));
     const scale = parts.reduce((n,[,fraction='']) => Math.max(n,fraction.length),0);
     const units = parts.map(([whole,fraction='']) => BigInt(whole + fraction.padEnd(scale,'0')));
@@ -149,22 +149,53 @@
       const digits = value.toString().padStart(scale+1,'0');
       return view.money(scale ? digits.slice(0,-scale) + '.' + digits.slice(-scale) : digits,currency);
     };
-    return {units,total:units.reduce((a,b) => a+b,0n),format};
+    const whole = value => (value + 10n ** BigInt(scale) / 2n) / (10n ** BigInt(scale));
+    return {units,total:units.reduce((a,b) => a+b,0n),format,whole};
   }
 
-  function buyBreakdown(rows) {
+  // Use the same dashboard USD rate as the holdings overview. Keep decimal
+  // multiplication exact until the displayed KRW amount is rounded.
+  function krwAmount(amount,rate) {
+    const decimal = value => {
+      const s = String(value ?? '');
+      if (!/^\d{1,20}(?:\.\d{1,18})?$/.test(s)) return null;
+      const [a,b=''] = s.split('.');
+      return [BigInt(a+b),b.length];
+    };
+    const a = decimal(amount), b = decimal(rate);
+    if (!a || !b || b[0] <= 0n) return null;
+    const scale = a[1]+b[1], digits = (a[0]*b[0]).toString().padStart(scale+1,'0');
+    return scale ? digits.slice(0,-scale)+'.'+digits.slice(-scale) : digits;
+  }
+  function tradeBreakdown(rows) {
     const root = $('tradeDonuts');
     window.WealthDonutChart.dispose(root);
     root.replaceChildren();
     $('tradeBuys').hidden = true;
     // render() already filters the records by the selected date or range,
     // family, account, market, direction and search. Use that same population.
-    const buys = rows.filter(r => r.side === 'buy');
-    if (!buys.length) return;
-    for (const currency of ['KRW','USD']) {
-      const group = buys.filter(r => r.currency === currency);
-      const sum = exactAmounts(group.map(r => r.amount),currency);
+    const trades = rows.filter(r => ['buy','sell'].includes(r.side));
+    if (!trades.length) return;
+    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
+    let missingRate = false;
+    for (const [side,title] of [['buy','매수'],['sell','매도']]) {
+      const sideRows = trades.filter(r => r.side === side);
+      if (!sideRows.length) continue;
+      const converted = sideRows.map(r => r.currency === 'KRW' ? r.amount :
+        r.currency === 'USD' ? krwAmount(r.amount,rate) : null);
+      // Never silently drop an unconvertible trade from a combined chart.
+      if (converted.some(v => !v) || !exactAmounts(converted,'KRW')) {
+        missingRate = true;
+        continue;
+      }
+      const currency = 'KRW', group = sideRows;
+      const sum = exactAmounts(converted,currency);
       if (!sum?.total) continue;
+      const section = document.createElement('section');
+      const heading = document.createElement('h4');
+      heading.textContent = title + ' 비중 · 원화 환산';
+      section.append(heading);
+      root.append(section);
       const stocks = new Map();
       group.forEach((r,i) => {
         const sector = String(r.sector || '').replace(/\s*\((?:보유종목|분류|계획)\)\s*$/, '').trim() || '미확인';
@@ -175,14 +206,25 @@
       });
       const items = [...stocks.values()].filter(r => r.value > 0n).sort((a,b) =>
         a.value === b.value ? a.key.localeCompare(b.key) : a.value > b.value ? -1 : 1);
-      view.buyChart(root,currency,items.map(r => ({...r,amount:sum.format(r.value),
-        percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),sum.format(sum.total),chartGroup);
+      const won = value => view.money(sum.whole(value).toString(),currency);
+      view.buyChart(section,currency,items.map(r => ({...r,amount:won(r.value),
+        percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),won(sum.total),chartGroup,title);
+    }
+    if (missingRate) {
+      const warning = document.createElement('p');
+      warning.textContent = '환율 또는 거래금액을 확인할 수 없어 해당 비중을 표시하지 못했습니다.';
+      root.append(warning);
+    }
+    if (trades.some(r => r.currency === 'USD') && !missingRate) {
+      const note = document.createElement('small');
+      note.textContent = '해외 거래는 현재 대시보드 USD 환율을 적용합니다.';
+      root.append(note);
     }
     $('tradeBuys').hidden = false;
     panel.querySelectorAll('[data-trade-chart-group]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.tradeChartGroup === chartGroup));
     });
-    if (!root.children.length) root.textContent = '매수금액 확인 필요';
+    if (!root.children.length) root.textContent = '거래금액 확인 필요';
   }
 
   function amountSummary(group) {
@@ -223,7 +265,7 @@
     visible = ready ? rows : [];
     const visibleIds = new Set(visible.map(r => r.id));
     for (const id of picked) if (!visibleIds.has(id)) picked.delete(id);
-    buyBreakdown(ready ? rows : []);
+    tradeBreakdown(ready ? rows : []);
     $('tradeAuto').hidden = family() !== '모두';
     $('tradeCount').textContent = ready ? formatRecordCount(rows.length) : '—';
     for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
@@ -751,6 +793,18 @@
   });
   window.addEventListener('wealth:colors', () => {
     if (!$('tradeBuys').hidden) render();
+  });
+  window.addEventListener('wealth:portfolio', () => {
+    if (revision) render();
+  });
+  // Holdings can be edited in another investment tab. Re-read the journal's
+  // current sector projection on return, without rewriting financial records.
+  document.querySelector('.wealth-invest-tabs [data-invest="trades"]')?.addEventListener('click', () => {
+    if (!fixture) void load();
+  });
+  window.addEventListener('focus', () => {
+    if (!fixture && window.WealthInvestTabState?.current() === 'trades' &&
+        !panel.classList.contains('wealth-invest-hidden')) void load();
   });
   function reset() {
     if (fixture) return;
