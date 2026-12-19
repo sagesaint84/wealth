@@ -127,9 +127,8 @@
   }
   function filters() {
     const choices = (id, list, title) => view.options($(id),list,title,$(id).value);
-    choices('tradeAccount',accounts.filter(a => family() === '모두' || a.owner === family())
-      .map(a => [a.id,a.label]),'전체 계좌');
-    choices('tradeMarket',[['kr','국내'],['us','해외']],'국내·해외');
+    window.WealthSelectOptionsView.renderStockScope($('tradeAccount'),$('tradeMarket'),
+      accounts.filter(a => family() === '모두' || a.owner === family()));
     choices('tradeSide',[['buy','매수'],['sell','매도']],'거래 전체');
   }
   function compareNumbers(a,b) {
@@ -261,8 +260,7 @@
     const matches = createTextMatcher($('tradeSearch').value);
     const rows = records.filter(r => (fixture || family() === '모두' || r.owner === family()) &&
       (from && to && r.order_day >= from && r.order_day <= to) &&
-      (!$('tradeAccount').value || r.account_id === $('tradeAccount').value) &&
-      (!$('tradeMarket').value || r.market === $('tradeMarket').value) &&
+      window.WealthDashboardOwnerModel.matchesStockScope(r,{account:$('tradeAccount').value,market:$('tradeMarket').value}) &&
       (!$('tradeSide').value || r.side === $('tradeSide').value) &&
       matches([r.name,r.code,r.memo,r.reason,r.sector,r.account].join(' ')));
     rows.sort((a,b) => {

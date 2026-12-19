@@ -107,11 +107,23 @@
     }
   }
 
-  function prepareHoldingRows(holdings, { search, sortField, sortOrder }) {
+  function stockMarket(row) {
+    if (row?.market === 'kr' || row?.market === 'us') return row.market;
+    if (row?.currency === 'KRW') return 'kr';
+    if (row?.currency === 'USD') return 'us';
+    return '';
+  }
+
+  function matchesStockScope(row, { account = '', market = '' } = {}) {
+    return (!account || row.account_id === account) && (!market || stockMarket(row) === market);
+  }
+
+  function prepareHoldingRows(holdings, { search, sortField, sortOrder, account = '', market = '' }) {
     const matches = window.WealthFormat.createTextMatcher(search);
     const rows = holdings.filter((item) => {
       const assetClass = classifyHolding(item);
-      return matches([item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" "));
+      return matchesStockScope(item,{account,market}) &&
+        matches([item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" "));
     });
 
     const groups = new Map();
@@ -743,7 +755,7 @@
   }
 
   window.WealthDashboardOwnerModel = Object.freeze({
-    selectOwnedAccounts, selectAccountsAndHoldings,
+    selectOwnedAccounts, selectAccountsAndHoldings, stockMarket, matchesStockScope,
     computeFilteredSummary, classifyHolding, prepareHoldingRows, computeFilteredClassifications,
     computeFilteredSectors, computeFilteredCurrencySummary, computeFilteredDayChange,
     calculateDashboardDebt, finiteRealizedPnlNumber, summarizeRealizedPnlRows, buildRealizedPnlDisplaySummary,
