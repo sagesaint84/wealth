@@ -56,6 +56,8 @@
   const safeMessage = error => Object.values(errors).includes(error.message) ? error.message :
     '응답을 확인할 수 없습니다. 다시 조회하세요.';
   let visible = [];
+  let fxController = null;
+  const fxAttempted = new Set();
   const picked = new Set();
   function updatePicks() {
     const blocked = busy || !revision || refreshNeeded;
@@ -91,6 +93,9 @@
   }
   function invalidate() {
     serial++;
+    fxController?.abort();
+    fxController = null;
+    fxAttempted.clear();
     pending?.abort();
     pending = null;
     busy = committing = false;
@@ -123,7 +128,9 @@
       }
       return result;
     }
-    return {request,current,finish() { if (current()) { busy = false; buttons(); } }};
+    return {request,current,finish() {
+      if (current()) { busy = false; buttons(); queueMicrotask(() => void resolveVisibleFx()); }
+    }};
   }
   function filters() {
     const choices = (id, list, title) => view.options($(id),list,title,$(id).value);
@@ -159,8 +166,7 @@
     return {units,total:units.reduce((a,b) => a+b,0n),format,whole,fixed};
   }
 
-  // Use the same dashboard USD rate as the holdings overview. Keep decimal
-  // multiplication exact until the displayed KRW amount is rounded.
+  // Keep decimal multiplication exact until the displayed KRW amount is rounded.
   function krwAmount(amount,rate) {
     const decimal = value => {
       const s = String(value ?? '');
@@ -173,6 +179,10 @@
     const scale = a[1]+b[1], digits = (a[0]*b[0]).toString().padStart(scale+1,'0');
     return scale ? digits.slice(0,-scale)+'.'+digits.slice(-scale) : digits;
   }
+  function tradeKrwAmount(row) {
+    if (row.currency === 'KRW') return row.amount;
+    return row.currency === 'USD' ? krwAmount(row.amount,row.display_fx_rate) : null;
+  }
   function tradeBreakdown(rows) {
     const root = $('tradeDonuts');
     window.WealthDonutChart.dispose(root);
@@ -182,13 +192,11 @@
     // family, account, market, direction and search. Use that same population.
     const trades = rows.filter(r => ['buy','sell'].includes(r.side));
     if (!trades.length) return;
-    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
     let missingRate = false;
     for (const [side,title] of [['buy','매수'],['sell','매도']]) {
       const sideRows = trades.filter(r => r.side === side);
       if (!sideRows.length) continue;
-      const converted = sideRows.map(r => r.currency === 'KRW' ? r.amount :
-        r.currency === 'USD' ? krwAmount(r.amount,rate) : null);
+      const converted = sideRows.map(tradeKrwAmount);
       // Never silently drop an unconvertible trade from a combined chart.
       if (converted.some(v => !v) || !exactAmounts(converted,'KRW')) {
         missingRate = true;
@@ -230,9 +238,7 @@
 
   function amountSummary(group) {
     if (!group.length) return {won:'—',usd:''};
-    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
-    const converted = group.map(r => r.currency === 'KRW' ? r.amount :
-      r.currency === 'USD' ? krwAmount(r.amount,rate) : null);
+    const converted = group.map(tradeKrwAmount);
     const total = converted.every(v => v != null) ? exactAmounts(converted,'KRW') : null;
     const dollars = group.filter(r => r.currency === 'USD').map(r => r.amount);
     const usd = dollars.length ? exactAmounts(dollars,'USD') : null;
@@ -247,6 +253,37 @@
     primary.textContent = summary.won;
     secondary.textContent = summary.usd ? summary.usd + ' · 해외 거래분' : '';
     secondary.hidden = !summary.usd;
+  }
+  async function resolveVisibleFx() {
+    if (fixture || fxController || busy || !revision || panel.classList.contains('wealth-invest-hidden')) return;
+    const session = window.WealthAuthSession.capture();
+    if (!session) return;
+    const controller = fxController = new AbortController(), version = serial;
+    try {
+      while (version === serial && window.WealthAuthSession.isCurrent(session) &&
+             !panel.classList.contains('wealth-invest-hidden')) {
+        const batch = visible.filter(r => r.currency === 'USD' && r.filled_at && !fxAttempted.has(r.id)).slice(0,5);
+        if (!batch.length) break;
+        batch.forEach(r => fxAttempted.add(r.id));
+        const response = await fetch(base + 'fx/resolve',{method:'POST',cache:'no-store',signal:controller.signal,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch.map(r => r.id)})});
+        if (!response.ok || version !== serial || !window.WealthAuthSession.isCurrent(session)) break;
+        const data = await response.json();
+        if (version !== serial || !window.WealthAuthSession.isCurrent(session)) break;
+        let changed = false;
+        for (const row of batch) {
+          const quote = data.quotes?.[row.id];
+          if (quote?.display_fx_source === 'TOSS' && Number(quote.display_fx_rate) > 0) {
+            Object.assign(row,quote); changed = true;
+          }
+        }
+        if (changed) render();
+      }
+    } catch (_) {
+      // The daily cached rate remains available when Toss cannot be reached.
+    } finally {
+      if (fxController === controller) fxController = null;
+    }
   }
   const scrollHint = $('tradeScrollHint');
   function updateScrollHint() {
@@ -287,11 +324,11 @@
       }
     }
     const fxNote = $('tradeFxNote');
-    const rate = typeof dashboard !== 'undefined' ? dashboard?.fx_rates?.USD : null;
     fxNote.hidden = !ready || !rows.some(r => r.currency === 'USD');
-    fxNote.textContent = Number.isFinite(Number(rate)) && Number(rate) > 0 ?
-      '현재 USD 환율 ' + Number(rate).toLocaleString('ko-KR',{maximumFractionDigits:4}) + '원 적용' :
-      'USD 환율 미확인';
+    const usdRows = rows.filter(r => r.currency === 'USD');
+    fxNote.textContent = usdRows.some(r => !tradeKrwAmount(r)) ? '일부 거래의 환율 또는 금액 미확인' :
+      usdRows.every(r => r.display_fx_source === 'TOSS') ? '토스 체결 시각 기준환율 적용' :
+      '토스 기준환율 우선 · 미확인 시 일별 환율 적용';
     $('tradeScope').textContent =
       from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
     tableSize?.disconnect();
@@ -306,6 +343,7 @@
     }
     updateScrollHint();
     buttons();
+    queueMicrotask(() => void resolveVisibleFx());
   }
 
   async function refreshJournal(op) {

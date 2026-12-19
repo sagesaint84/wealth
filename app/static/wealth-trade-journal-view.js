@@ -23,7 +23,11 @@
     ['가족',r.owner || '귀속 미확인'], ['투자 방식',methods[r.method] || '미지정'],
     ['연결 계획',plan ? plan.name + ' · ' + plan.created_at.slice(0,10) : '없음'],
     ['목표가',plan ? money(plan.target_price,plan.currency) : '—'],
-    ['손절가',plan ? money(plan.stop_loss_price,plan.currency) : '—']
+    ['손절가',plan ? money(plan.stop_loss_price,plan.currency) : '—'],
+    ...(r.currency === 'USD' ? [['원화 환산 환율',r.display_fx_rate && r.display_fx_date ?
+      '1 USD = ' + Number(r.display_fx_rate).toLocaleString('ko-KR',{maximumFractionDigits:4}) +
+      '원 · ' + (r.display_fx_source === 'TOSS' ? '토스 기준 ' : 'Yahoo 일별 ') +
+      String(r.display_fx_date).replace('T',' ').replace('+09:00','') : '미확인']] : [])
   ];
   function cardDetailText(fields) {
     const [order,fill,settlement,price,fee,tax,status,owner,method,plan,target,stop] = fields;
@@ -31,7 +35,8 @@
       plan.join(' ') + ' · 목표 ' + target[1] + ' · 손절 ' + stop[1];
     return esc([order[0].replace('(KST)','') + ' ' + order[1] + ' KST',
       ...[fill,settlement,price,fee,tax].map(pair => pair.join(' ')),
-      status[1], owner[1] === '귀속 미확인' ? '가족 귀속 미확인' : owner[1], method.join(' '), linked].join('\n'));
+      status[1], owner[1] === '귀속 미확인' ? '가족 귀속 미확인' : owner[1], method.join(' '), linked,
+      ...fields.slice(11).map(pair => pair.join(' '))].join('\n'));
   }
   function tableRows({cells,fields,id,open,label}) {
     const toggle = '<button type="button" class="button text compact journal-toggle" data-journal-detail ' +
@@ -94,6 +99,8 @@
   }
 
   function render(output, rows, plans, sort, direction) {
+    const oldTable = output.querySelector('.journal-record-table');
+    const scrollLeft = oldTable?.scrollLeft || 0;
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-trade-sort', sort, direction);
     const expanded = new Set(Array.from(output.querySelectorAll('.journal-detail:not([hidden])'), el => el.id));
     const entries = rows.map(r => {
@@ -120,6 +127,8 @@
         '</dd></div></dl><footer>' + c.slice(6).map((cell,i) =>
           '<section><small>' + headings[i+6][1] + '</small><div>' + cell + '</div></section>').join('') + '<details><summary>상세 정보</summary><p>' +
         cardDetailText(fields) + '</p></details></footer></article>').join('') + '</div>';
+    const newTable = output.querySelector('.journal-record-table');
+    if (newTable) newTable.scrollLeft = scrollLeft;
     const values = new Map(rows.map(row => [row.id,row.method]));
     output.querySelectorAll('select[data-method]').forEach(select => {
       if (select.closest('table')) select.dataset.selectVariant = 'compact';

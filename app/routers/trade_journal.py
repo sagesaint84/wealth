@@ -56,6 +56,19 @@ def create_journal_router(runtime):
                     sectors = stock_sector_index(portfolio.get("holdings", []), history)
                     for row in rows:
                         row["sector"] = imports.display_sector(portfolio, row, sectors)
+                if collection == "trades":
+                    from app.services.historical_fx import historical_fx_quotes_for_dates
+                    quotes = historical_fx_quotes_for_dates({row["order_day"] for row in rows
+                                                              if row.get("currency") == "USD"})
+                    for row in rows:
+                        if row.get("currency") != "USD":
+                            continue
+                        day = row.get("order_day")
+                        quote = quotes.get(day)
+                        # Display-only metadata. Journal records and their storage schema stay unchanged.
+                        row["display_fx_rate"] = quote[0] if quote else None
+                        row["display_fx_date"] = quote[1] if quote else None
+                        row["display_fx_source"] = "YAHOO" if quote else None
                 return response({"revision": doc["revision"], "items": rows, "owners": owners,
                                  "accounts": list(accounts.values()),
                                  "editor": imports.sign(runtime, request, "edit", doc["revision"])})
@@ -235,6 +248,55 @@ def create_journal_router(runtime):
     @router.post("/review/confirm")
     async def journal_review_confirm(request: Request):
         return await dispatch(request, "value-confirm")
+
+    @router.post("/fx/resolve")
+    async def journal_fx_resolve(request: Request):
+        from app.services.journal_toss_fx import journal_reference_rate
+        from app.services.update_permissions import active_account
+
+        username, uid = runtime.get_current_username(request), request.state.user_id
+
+        def authorize():
+            active = runtime._get_authenticated_user(request)
+            store.check(active_account(active) and active.get("id") == uid
+                        and active.get("username") == username, "DENIED", 403)
+
+        def permitted(ids):
+            context = store.scope(runtime, username)
+            return {row["id"]: row for row in store.read(username, uid)["trades"]
+                    if row["id"] in ids and row["currency"] == "USD" and store.allowed(row, context)}
+
+        try:
+            authorize()
+            store.check(journal_origin(runtime, request), "ORIGIN_DENIED", 403)
+            payload = await body_of(request)
+            ids = payload.get("ids")
+            store.check(isinstance(ids, list) and 0 < len(ids) <= 5
+                        and all(isinstance(key, str) and len(key) == 32 for key in ids)
+                        and len(set(ids)) == len(ids))
+            rows = permitted(ids)
+            store.check(len(rows) == len(ids), "DENIED", 403)
+            client = runtime.TossOpenAPI(username=username)
+            results = {}
+            if client.configured:
+                for key, row in rows.items():
+                    quote = await journal_reference_rate(client, username, row.get("filled_at"))
+                    if quote:
+                        results[key] = quote
+            authorize()
+            store.check(client.credentials_current(), "ORDER_AUTH_CHANGED", 409)
+            current = permitted(ids)
+            results = {key: value for key, value in results.items() if key in current
+                       and current[key]["filled_at"] == rows[key]["filled_at"]}
+            return response({"quotes": results})
+        except store.JournalError as exc:
+            return response({"code": exc.code}, exc.status)
+        except (ValueError, TypeError):
+            return response({"code": "INVALID_INPUT"}, 400)
+        except (FinancialStorageError, OSError):
+            return response({"code": "STORAGE_UNAVAILABLE"}, 503)
+        except Exception:
+            return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
 
     @router.get("/plans")
     async def journal_plans(request: Request):

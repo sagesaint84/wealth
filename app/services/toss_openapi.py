@@ -217,7 +217,8 @@ class TossOpenAPI:
 
     async def _journal_request(self, client, path, params, headers):
         # Order list pages and individual details consume the same ORDER_HISTORY bucket.
-        group = "ACCOUNT" if path == "/api/v1/accounts" else "ORDER_HISTORY"
+        group = ("MARKET_INFO" if path == "/api/v1/exchange-rate" else
+                 "ACCOUNT" if path == "/api/v1/accounts" else "ORDER_HISTORY")
         with _token_lock:
             pace = self._binding.state.journal_pacing.setdefault(group, _JournalPace())
         # One pacing budget across queue contention and cooldowns, excluding GET I/O.
@@ -272,7 +273,8 @@ class TossOpenAPI:
                     return response
                 deadline += time.monotonic() - now
                 retry = self._journal_retry_available and wait < budget
-                resource = "accounts" if group == "ACCOUNT" else "list" if path == "/api/v1/orders" else "detail"
+                resource = ("exchange-rate" if group == "MARKET_INFO" else "accounts" if group == "ACCOUNT"
+                            else "list" if path == "/api/v1/orders" else "detail")
                 logging.getLogger(__name__).warning(
                     "ORDER_RATE_LIMITED provider=toss resource=%s limit=%s remaining=%s reset=%s retry_after=%s retry=%s",
                     resource, limit, remaining, _limit_header(response, "X-RateLimit-Reset"),
@@ -383,14 +385,21 @@ class TossOpenAPI:
             res[cur] = as_float(value)
         return res
 
-    async def get_exchange_rate(self, base_currency: str, quote_currency: str = "KRW") -> dict[str, Any]:
-        """토스증권의 가장 최근 기준환율을 가져온다."""
+    async def get_exchange_rate(self, base_currency: str, quote_currency: str = "KRW",
+                                *, date_time: str | None = None) -> dict[str, Any]:
+        """토스증권 참고 환율을 조회한다. 시각을 지정하면 해당 시점의 환율을 요청한다."""
         base_currency = base_currency.upper()
         quote_currency = quote_currency.upper()
+        params = {"baseCurrency": base_currency, "quoteCurrency": quote_currency}
+        if date_time:
+            params["dateTime"] = date_time
         result = await self._get(
             "/api/v1/exchange-rate",
-            params={"baseCurrency": base_currency, "quoteCurrency": quote_currency},
+            params=params, journal=bool(date_time),
         )
+        if not isinstance(result, dict) or (date_time and
+                (result.get("baseCurrency"), result.get("quoteCurrency")) != (base_currency, quote_currency)):
+            raise TossResponseFormatError("토스증권 환율 통화 응답을 확인할 수 없습니다.")
         rate = as_float(result.get("rate"))
         if rate <= 0:
             raise TossOpenAPIError(f"토스증권 환율 응답에 유효한 {base_currency}/{quote_currency} 환율이 없습니다.")
