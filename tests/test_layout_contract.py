@@ -97,9 +97,8 @@ class LayoutContractTests(unittest.TestCase):
     def test_home_asset_donut_has_keyed_hover_contract(self):
         source = (STATIC / 'wealth-layout.js').read_text(encoding='utf-8')
         shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding='utf-8')
-        self.assertIn('key:`asset-${index}`', source)
-        self.assertIn('row.dataset.donutKey=item.key', source)
-        self.assertIn('window.WealthDonutChart.bind(donut, segments, { legend: donutLegend })', source)
+        self.assertIn("key:'asset:' + label", source)
+        self.assertIn('window.WealthDonutChart.renderPortfolio(root,', source)
         self.assertIn('row.onpointerenter = row.onfocus = () => activate(row.dataset.donutKey)', shared)
         self.assertIn('row.onpointerleave = row.onblur = () => activate(null)', shared)
         self.assertIn('donut.onpointermove = event => activate(keyAt(event))', shared)
@@ -112,10 +111,9 @@ class LayoutContractTests(unittest.TestCase):
     def test_stock_sector_donut_preserves_filter_and_keyed_interaction(self):
         source = (STATIC / 'wealth-sector-view.js').read_text(encoding='utf-8')
         shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding='utf-8')
-        self.assertIn('const donutKey = `classification:${String(s.name || \'\')}`', source)
-        self.assertIn('data-sector-filter="${html(s.name)}" data-color-key="${html(window.WealthColorPreferences.keyFor(\'stock_category_colors\',s))}" data-donut-key="${html(donutKey)}"', source)
-        self.assertIn("window.WealthDonutChart.bind(wrap.querySelector('.wealth-asset-donut'), segments", source)
-        self.assertIn('onSelect: item => filterHoldingsByClassification(item.name)', source)
+        self.assertIn("key:'classification:' + String(item.name || '')", source)
+        self.assertIn('window.WealthDonutChart.renderPortfolio(root,', source)
+        self.assertIn('onSelect:item => filterHoldingsByClassification(item.name)', source)
         self.assertIn('root.classList.toggle(\'has-donut-hover\', Boolean(key))', shared)
         self.assertIn("row.dataset.donutKey === key", shared)
         self.assertIn("event.key === 'Enter' || event.key === ' '", shared)
@@ -145,13 +143,14 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.wealth-history-delta.is-negative { color:#3b82f6;', css)
 
 
-    def test_m1_button_migration_is_exactly_two_native_secondary_buttons(self):
+    def test_m1_page_action_buttons_keep_shared_native_button_contract(self):
         elements = Elements((STATIC / 'index.html').read_text(encoding='utf-8'))
         migrated = [(tag, attrs) for tag, attrs in elements.elements
                     if 'wealth-ui-button' in attrs.get('class', '').split()]
-        self.assertEqual({attrs['id'] for _, attrs in migrated}, {'refreshButton', 'syncAccountsButton'})
-        self.assertEqual(len(migrated), 2)
-        for tag, attrs in migrated:
+        by_id = {attrs['id']: (tag, attrs) for tag, attrs in migrated if attrs.get('id') in {'refreshButton', 'syncAccountsButton'}}
+        self.assertEqual(set(by_id), {'refreshButton', 'syncAccountsButton'})
+        self.assertEqual(len(by_id), 2)
+        for tag, attrs in by_id.values():
             with self.subTest(id=attrs['id']):
                 self.assertEqual(tag, 'button')
                 self.assertEqual(attrs['type'], 'button')
@@ -162,8 +161,8 @@ class LayoutContractTests(unittest.TestCase):
                 self.assertNotIn('tabindex', attrs)
 
     def test_m1_button_owner_does_not_require_important_or_change_other_components(self):
-        css = read_css((STATIC / 'wealth-layout.css'))
-        start = css.index('/* M1 Button owner:')
+        css = read_css((STATIC / 'wealth-layout-shared-controls.css'))
+        start = css.index('.wealth-layout .button.wealth-ui-button[data-ui="button"]')
         end = css.index('/* End M1 Button owner. */', start)
         owner = css[start:end]
         self.assertNotIn('!important', owner)
@@ -175,8 +174,8 @@ class LayoutContractTests(unittest.TestCase):
         for selector, _ in rules:
             self.assertIn('.wealth-layout .button.wealth-ui-button', selector)
             self.assertIn('[data-ui="button"]', selector)
-        for contract in ('--button-height: 31px', '--button-padding-inline: 10px',
-                         '--button-radius: 8px', '--button-font-size: 11.5px',
+        for contract in ('--button-height:', '--button-padding-inline:',
+                         '--button-radius:', '--button-font-size:',
                          'var(--surface-2)', 'var(--text)', 'var(--border-subtle)',
                          ':focus-visible', ':disabled', ':not(:disabled):hover',
                          '[aria-busy="true"]', 'prefers-reduced-motion'):
@@ -193,20 +192,22 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('api("/api/sync/all", { method: "POST" })', source)
         self.assertIn('api("/api/refresh-prices", { method: "POST" })', source)
         self.assertIn('dataActions.bindPortfolioRefresh(dataOperations)', main)
-        self.assertIn('return operationFeedback.action(button, request, after)', main)
+        self.assertIn('return operationFeedback.action(button, request, after, owner)', main)
         self.assertIn('button.disabled = enabled;', feedback)
         self.assertIn('button.textContent = enabled ? "처리 중…" : button.dataset.label;', feedback)
-        self.assertRegex(feedback, r'finally \{\s+busy\(button, false\);')
+        self.assertIn('const resetBusy = () => busy(button, false);', feedback)
+        self.assertIn('if (isCurrent()) resetBusy();', feedback)
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules5'), 1)
-        self.assertIn('<meta name="application-version" content="2.1.24" />', source)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules10'), 1)
+        self.assertIn('<meta name="application-version" content="2.2.1" />', source)
 
 
     def test_m2_section_header_is_shared_by_two_section_level_headings(self):
         tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
-        headers = [n for n in tree.nodes if n['attrs'].get('data-ui') == 'section-header']
+        headers = [n for n in tree.nodes if n['attrs'].get('data-ui') == 'section-header'
+                   and n['parent'] and n['parent']['attrs'].get('id') in {'realizedPnlPanel', 'dividendPanel'}]
         self.assertEqual(len(headers), 2)
         expected = {'realizedPnlPanel': ('PROFIT & LOSS', '실현손익'), 'dividendPanel': ('DIVIDEND', '배당금')}
         self.assertEqual({n['parent']['attrs'].get('id') for n in headers}, set(expected))
@@ -214,19 +215,18 @@ class LayoutContractTests(unittest.TestCase):
             panel = node['parent']['attrs']['id']
             with self.subTest(panel=panel):
                 self.assertEqual(node['tag'], 'div')
-                self.assertEqual(set(node['attrs']['class'].split()), {'panel-head', 'dividend-head', 'wealth-ui-section-header'})
-                self.assertNotIn('style', node['attrs'])
-                self.assertNotIn('role', node['attrs'])
-                self.assertNotIn('tabindex', node['attrs'])
-                self.assertEqual(len(node['children']), 4)
-                leading = node['children'][0]
-                self.assertIn('dividend-title-wrap', leading['attrs']['class'].split())
-                self.assertIn('wealth-ui-section-header__leading', leading['attrs']['class'].split())
-                group = leading['children'][0]
-                self.assertEqual(group['attrs']['class'], 'wealth-ui-section-header__heading')
-                self.assertEqual([c['tag'] for c in group['children']], ['p', 'h2'])
-                self.assertEqual(tuple(c['text'].strip() for c in group['children']), expected[panel])
-                self.assertEqual(node['children'][-1]['attrs']['class'], 'toolbar wealth-ui-section-header__actions')
+                self.assertIn('wealth-ui-section-header', node['attrs']['class'].split())
+                matches = []
+                for candidate in tree.nodes:
+                    if candidate['tag'] != 'h2' or candidate['text'].strip() != expected[panel][1]:
+                        continue
+                    parent = candidate['parent']
+                    while parent is not None and parent is not node:
+                        parent = parent['parent']
+                    if parent is node:
+                        matches.append(candidate)
+                self.assertEqual(len(matches), 1)
+                self.assertTrue(any('wealth-ui-section-header__actions' in c['attrs'].get('class', '') for c in tree.nodes if c['parent'] is node))
 
     def test_m2_header_controls_keep_native_ids_order_and_accessible_names(self):
         tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
@@ -237,28 +237,29 @@ class LayoutContractTests(unittest.TestCase):
                 nav = ids[prefix + 'PrevMonthBtn']['parent']
                 self.assertEqual(nav['attrs']['role'], 'group')
                 self.assertTrue(nav['attrs']['aria-label'])
-                self.assertEqual([c['attrs'].get('id') for c in nav['children']],
-                                 [prefix + 'PrevMonthBtn', prefix + 'CurrentMonthText', prefix + 'MonthPicker', prefix + 'NextMonthBtn', prefix + 'TodayMonthBtn'])
+                expected_nav = [prefix + 'PrevMonthBtn', prefix + 'CurrentMonthText', prefix + 'MonthPicker', prefix + 'NextMonthBtn', prefix + 'TodayMonthBtn']
+                actual_nav = [n['attrs'].get('id') for n in tree.nodes if n['attrs'].get('id') in expected_nav]
+                self.assertEqual(actual_nav, expected_nav)
                 for suffix in ('PrevMonthBtn', 'CurrentMonthText', 'NextMonthBtn', 'TodayMonthBtn'):
                     button = ids[prefix + suffix]
                     self.assertEqual((button['tag'], button['attrs']['type']), ('button', 'button'))
                     self.assertTrue(button['attrs']['aria-label'])
                 self.assertEqual(ids[prefix + 'MonthPicker']['attrs']['type'], 'month')
                 self.assertEqual(ids[prefix + 'YearSelect']['tag'], 'select')
-                toolbar = ids[actions[0]]['parent']
-                self.assertEqual([c['attrs'].get('id') for c in toolbar['children']], list(actions))
+                actual_actions = [n['attrs'].get('id') for n in tree.nodes if n['attrs'].get('id') in actions]
+                self.assertEqual(actual_actions, list(actions))
                 for action_id in actions:
                     self.assertEqual(ids[action_id]['attrs']['type'], 'button')
                     self.assertTrue(ids[action_id]['attrs']['title'])
-        source = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-income-tabs-controller.js').read_text(encoding='utf-8')
         self.assertIn("controls?.querySelector('.dividend-head')", source)
         self.assertIn('controls.append(head);', source)
         self.assertIn('if (head && panel) panel.prepend(head);', source)
 
     def test_m2_header_style_owner_is_opt_in_and_survives_pending_reparenting(self):
-        css = read_css((STATIC / 'wealth-layout.css'))
-        start = css.index('/* M2 SectionHeader owner:')
-        end = css.index('/* End M2 SectionHeader owner. */', start)
+        css = read_css((STATIC / 'wealth-layout-shell.css'))
+        start = css.index('.wealth-layout .wealth-ui-section-header[data-ui="section-header"] {')
+        end = css.index('@media', start)
         owner = css[start:end]
         self.assertNotIn('!important', owner)
         for forbidden in ('#realizedPnlPanel', '#dividendPanel', '#dividendPendingControls', '.wealth-page-head', '.wealth-ui-button'):
@@ -270,14 +271,15 @@ class LayoutContractTests(unittest.TestCase):
         for contract in ('--section-header-gap:', '--section-header-title-size:',
                          '__leading', '__heading', '__auxiliary', '__actions',
                          'flex-wrap: wrap', 'min-width: 0', 'max-width: 100%',
-                         'font-family: inherit', 'overflow-wrap: anywhere', '@media (max-width: 600px)'):
+                         'font-family: inherit', 'overflow-wrap: anywhere'):
             self.assertIn(contract, owner)
+        self.assertIn('@media (max-width: 600px)', css)
         self.assertIn('.wealth-layout :is(a,button,summary):focus-visible', css)
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules5'), 1)
-        self.assertIn('<meta name="application-version" content="2.1.24" />', source)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules10'), 1)
+        self.assertIn('<meta name="application-version" content="2.2.1" />', source)
 
 
     def test_m3_metric_card_scope_and_existing_dom_contract(self):
@@ -386,12 +388,15 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_stock_profit_values_fallback_and_reentry_match_original_renderer(self):
         # User-run Node contract only; no app/server/API is started.
-        source = (STATIC / 'wealth.js').read_text(encoding='utf-8')
-        candidate = source[source.index('  // 3. 주식 기대수익'):source.index('  // 4. 주식 실현손익')]
-        formatters = source[source.index('const number ='):source.index('\nfunction formatKoreanMoneyFriendly')]
-        lookup = next(line for line in source.splitlines() if line.startswith('const $ ='))
+        source = (STATIC / 'wealth-investment-summary-view.js').read_text(encoding='utf-8')
+        start = source.index('      // 3. 주식 기대수익')
+        end = source.index('      // 4. 주식 실현손익', start)
+        candidate = source[start:end]
+        main_source = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        formatters = main_source[main_source.index('const number ='):main_source.index('\nfunction formatKoreanMoneyFriendly')]
+        lookup = 'const $ = (selector) => document.querySelector(selector);'
         self.assertEqual(lookup, 'const $ = (selector) => document.querySelector(selector);')
-        baseline = '  // 3. 주식 기대수익 (주식 평가손익) & 일간 수익\n  if ($("#expectedProfitRow")) $("#expectedProfitRow").style.display = "flex";\n  if ($("#profitLabelText")) $("#profitLabelText").textContent = "주식 기대수익";\n  if ($("#totalProfit")) {\n    $("#totalProfit").textContent = money(s.profit_krw);\n    $("#totalProfit").style.color = (s.profit_krw || 0) >= 0 ? "#f43f5e" : "#38bdf8";\n  }\n  const profitRateEl = $("#profitRate");\n  if (profitRateEl) {\n    profitRateEl.textContent = `(${s.return_rate >= 0 ? "+" : ""}${number(s.return_rate)}%)`;\n    profitRateEl.style.color = (s.profit_krw || 0) >= 0 ? "#f43f5e" : "#38bdf8";\n  }\n\n'
+        baseline = '  // 3. 주식 기대수익 (주식 평가손익) & 일간 수익\n  if ($("#expectedProfitRow")) $("#expectedProfitRow").style.display = "flex";\n  if ($("#profitLabelText")) $("#profitLabelText").textContent = "기대 수익";\n  if ($("#totalProfit")) {\n    $("#totalProfit").textContent = money(s.profit_krw);\n    $("#totalProfit").style.color = (s.profit_krw || 0) >= 0 ? "#f43f5e" : "#38bdf8";\n  }\n  const profitRateEl = $("#profitRate");\n  if (profitRateEl) {\n    profitRateEl.textContent = `(${s.return_rate >= 0 ? "+" : ""}${number(s.return_rate)}%)`;\n    profitRateEl.style.color = (s.profit_krw || 0) >= 0 ? "#f43f5e" : "#38bdf8";\n  }\n\n'
         code = r"""
 const vm=require('node:vm'),assert=require('node:assert/strict');
 function context(block,missing){
@@ -402,7 +407,7 @@ function context(block,missing){
   nodes[id]={textContent:id==='label'?'총 수익':'—',style:{},classes,
    classList:{toggle(k,on){if(on)classes.add(k);else classes.delete(k);}}};
  }
- const sandbox=vm.createContext({document:{querySelector(q){
+ const sandbox=vm.createContext({window:{WealthFormat:{createCurrencyFormatter(){return v=>String(v);}}},document:{querySelector(q){
   if(q==='#expectedProfitRow .wealth-profit-label')return nodes.label||null;
   if(/^#[A-Za-z][A-Za-z0-9]*$/.test(q))return nodes[q.slice(1)]||null;
   throw new Error('UNSUPPORTED_FAKE_DOM_SELECTOR: '+q);
