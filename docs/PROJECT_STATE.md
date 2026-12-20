@@ -1,5 +1,13 @@
 # Wealth Project State
 
+## 로컬 11~12단계
+
+[11단계](modularization/11.md)에서 과거 환율 조회를 분리하고 [12단계](modularization/12.md)에서 체결 정밀도 경계를 검토했다. 동적 금융 검증은 PENDING이다.
+
+## PR #476 이후 로컬 후보
+
+[PR #476](https://github.com/sagesaint84/wealth/pull/476)은 main `93d9282`에 병합됐다. [11단계](modularization/11.md)는 과거 환율의 날짜 선택을 순수 모듈로 분리한 로컬 후보다. 동적 금융 검증과 운영 확인은 PENDING이다.
+
 ## 로컬 공통 이모티콘 후보
 
 [10단계](modularization/10.md)에서 Pretendard 본문을 유지하고 토스페이스 이모티콘을 공통화했다. PC·모바일 합성 미리보기를 확인했다. Git 통합 및 운영 확인은 PENDING이다.
