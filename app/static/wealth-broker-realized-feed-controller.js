@@ -107,7 +107,7 @@
       // The server may reclassify individual rows at commit time. Use verified
       // per-row positions when present, and totals for older server responses.
       const confirmed = Number(result.imported || 0) + Number(result.already_imported || 0);
-      const allConfirmed = confirmed === snapshot.indices.length;
+      const allConfirmed = result.completed_indices === undefined && confirmed === snapshot.indices.length;
       const submitted = result.completed_indices;
       const positions = Array.isArray(submitted) && submitted.every(i =>
         Number.isInteger(i) && i >= 0 && i < snapshot.indices.length)
@@ -116,8 +116,10 @@
       const verified = positions && positions.size === submitted.length && positions.size === confirmed
         ? positions : null;
       snapshot.indices.forEach((index, position) => {
-        if (verified ? verified.has(position) : allConfirmed) state.importedIndices.add(index);
-        state.selectedIndices.delete(index);
+        if (verified ? verified.has(position) : allConfirmed) {
+          state.importedIndices.add(index);
+          state.selectedIndices.delete(index);
+        }
       });
     }
 

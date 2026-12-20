@@ -21,6 +21,7 @@ ALLOWED = {
     "wealth-overrides-dialogs-themes.css",
     "wealth-overrides-themes.css",
     "wealth-overrides-banking-property.css",
+    "wealth-overrides-asset-account-details.css",
     "wealth-overrides-ledger.css",
     "wealth-overrides-ledger-themes.css",
     "wealth-overrides-tax-stock-property.css",

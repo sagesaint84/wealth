@@ -28,3 +28,9 @@ def test_period_cache_loads_valid_legacy_file(tmp_path):
 
     assert resolve_period_rates(data, path) == {"A": {"1w": 5}}
     assert data["settings"]["period_rates"] == {"A": {"1w": 5}}
+
+
+def test_nested_nonfinite_period_rate_is_rejected(tmp_path):
+    path = tmp_path / "period_rates.json"
+    path.write_text('{"A": {"1w": NaN}}', encoding="utf-8")
+    assert resolve_period_rates({"settings": {}}, path) == {}

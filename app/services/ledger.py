@@ -99,7 +99,7 @@ def get_ledger_path(username: str | None = None) -> Path:
 def default_ledger_data() -> dict[str, Any]:
     return {
         "version": "1.0",
-        "categories": DEFAULT_CATEGORIES,
+        "categories": deepcopy(DEFAULT_CATEGORIES),
         "transactions": [],
         "recurring": [],
         "cards": [],

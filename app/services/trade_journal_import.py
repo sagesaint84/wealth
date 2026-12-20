@@ -48,6 +48,8 @@ from app.services.trade_journal_detail_verification import (
 # account/order pairs. Neither a display key nor list completeness proves identity.
 # A checkpoint size, not a limit on orders. Each checkpoint requires a fresh
 # account check and a durable read-back before advancing the revision.
+from app.services.trade_journal_batch_validation import _identity_hold, verified_batch
+
 DETAIL_BATCH = 50
 
 
@@ -97,24 +99,8 @@ async def fetch_selection(runtime, request, client, start, end, query):
     return result
 
 
-def _identity_hold(selected, details):
-    return any(not ok and status != "excluded" for (_, _, status), ok in zip(selected, details))
 
 
-def verified_batch(selected, details):
-    if not selected or len(selected) != len(details):
-        return False
-    # Exclusions never reach a write, and never count as verified detail.
-    if _identity_hold(selected, details):
-        return False
-    if not any(status in ("new", "update") for _, _, status in selected):
-        return False
-    if any(status not in ("new", "update", "saved", "excluded") for _, _, status in selected):
-        return False
-    if len({(r["account_id"], r["receipt_key"], r["code"], r["side"]) for r, _, _ in selected}) != len(selected):
-        return False
-    return all(len({row[field] for row, _, _ in selected}) == len(selected)
-               for field in ("source", "sequence_key"))
 
 
 def _initial_method(new, prior, user_id, context):

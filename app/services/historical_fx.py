@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import logging
 from threading import RLock
 from pathlib import Path
@@ -29,7 +30,20 @@ def _read_fx_file() -> dict[str, float]:
         return {}
     with FX_CACHE_FILE.open("r", encoding="utf-8") as stream:
         data = json.load(stream)
-    return {key: float(value) for key, value in data.items()}
+    if not isinstance(data, dict):
+        raise ValueError("Invalid historical FX cache")
+    validated = {}
+    for key, value in data.items():
+        if not isinstance(key, str):
+            raise ValueError("Invalid historical FX date")
+        day = datetime.date.fromisoformat(key)
+        if day.isoformat() != key or isinstance(value, bool):
+            raise ValueError("Invalid historical FX quote")
+        rate = float(value)
+        if not math.isfinite(rate) or rate <= 0:
+            raise ValueError("Invalid historical FX amount")
+        validated[key] = rate
+    return validated
 
 
 def load_cached_fx() -> dict[str, float]:

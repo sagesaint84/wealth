@@ -8,6 +8,7 @@
     loadLedger, toast, setupAutoAdvancingDateInput, jsonRequestClient, loadDashboard,
   }) {
     let activePayTargetCard = null;
+    let cardReadGeneration = 0;
 
     async function openLedgerCardsModal() {
       const dialog = document.getElementById("ledgerCardsDialog");
@@ -22,9 +23,12 @@
       const listContainer = document.getElementById("ledgerCardsList");
       if (!listContainer) return;
 
+      const generation = ++cardReadGeneration;
+      const owner = getOwner() || "모두";
+      const snapshot = getData();
       try {
-        const owner = getOwner() || "모두";
         const cards = await globalThis.WealthLedgerData.loadCards(api, owner);
+        if (generation !== cardReadGeneration || owner !== (getOwner() || "모두") || snapshot !== getData()) return;
         const data = getData();
         if (data) data.cards = cards;
         renderLedgerCardsList(cards || []);

@@ -54,12 +54,14 @@
 
   const formatMoney = window.WealthFormat.formatMoney;
 
+  let applicationReadGeneration = 0;
   async function fetchApplications() {
+    const generation = ++applicationReadGeneration;
     try {
       const res = await fetch('/api/ipo/applications');
       if (res.ok) {
         const data = await res.json();
-        if ((data.revision || 0) < currentRevision) return;
+        if (generation !== applicationReadGeneration || (data.revision || 0) < currentRevision) return;
         currentRevision = data.revision || 0;
         userApplications = data.applications || {};
         if (Array.isArray(data.family_members) && data.family_members.length > 0) {

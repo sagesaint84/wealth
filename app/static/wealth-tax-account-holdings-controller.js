@@ -66,7 +66,7 @@
         if (acct.cash_total_krw !== undefined && acct.cash_total_krw !== null) {
           return Number(acct.cash_total_krw) || 0;
         }
-        const krw = Number(acct.cash_krw || acct.cash || 0);
+        const krw = Number(acct.cash_krw ?? acct.cash ?? 0);
         const usd = Number(acct.cash_usd || 0);
         const usdRate = Number(app.dashboard?.fx_rates?.USD || app.dashboard?.summary?.usd_krw_rate || app.rawDashboard?.summary?.usd_krw_rate || 1400);
         return krw + (usd * usdRate);

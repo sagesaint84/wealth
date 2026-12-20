@@ -1,12 +1,13 @@
 /* Ordered stylesheet modules. Keep cascade order when editing. */
-@import url("wealth-overrides-overview-market.css?v=2.2.1-modules7");
-@import url("wealth-overrides-responsive-controls.css?v=2.2.1-modules7");
-@import url("wealth-overrides-investment-accounts-income.css?v=2.2.1-modules7");
-@import url("wealth-overrides-dialogs-themes.css?v=2.2.1-modules7");
-@import url("wealth-overrides-themes.css?v=2.2.1-modules7");
-@import url("wealth-overrides-banking-property.css?v=2.2.1-modules7");
-@import url("wealth-overrides-ledger.css?v=2.2.1-modules7");
-@import url("wealth-overrides-ledger-themes.css?v=2.2.1-modules7");
-@import url("wealth-overrides-tax-stock-property.css?v=2.2.1-modules7");
-@import url("wealth-overrides-dialogs-settings.css?v=2.2.1-modules7");
-@import url("wealth-overrides-inputs.css?v=2.2.1-modules7");
+@import url("wealth-overrides-overview-market.css?v=2.2.1-modules8");
+@import url("wealth-overrides-responsive-controls.css?v=2.2.1-modules8");
+@import url("wealth-overrides-investment-accounts-income.css?v=2.2.1-modules8");
+@import url("wealth-overrides-dialogs-themes.css?v=2.2.1-modules8");
+@import url("wealth-overrides-themes.css?v=2.2.1-modules8");
+@import url("wealth-overrides-banking-property.css?v=2.2.1-modules8");
+@import url("wealth-overrides-asset-account-details.css?v=2.2.1-modules8");
+@import url("wealth-overrides-ledger.css?v=2.2.1-modules8");
+@import url("wealth-overrides-ledger-themes.css?v=2.2.1-modules8");
+@import url("wealth-overrides-tax-stock-property.css?v=2.2.1-modules8");
+@import url("wealth-overrides-dialogs-settings.css?v=2.2.1-modules8");
+@import url("wealth-overrides-inputs.css?v=2.2.1-modules8");

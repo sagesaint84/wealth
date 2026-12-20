@@ -26,6 +26,8 @@ from app.services.web_finance_periods import (
     calculate_period_changes,
 )
 
+from app.services.web_quote_values import _extract_quotes
+
 _signal_series_cache = MarketReadCache(ttl=900)
 
 
@@ -244,14 +246,6 @@ async def fetch_fx_rate_usd_krw(client: httpx.AsyncClient | None = None) -> floa
 # 4. 주요 시장 지수 (시장 스냅샷 및 스파크라인 차트)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _extract_quotes(resp: Any) -> list[float]:
-    if isinstance(resp, Exception) or getattr(resp, "status_code", None) != 200:
-        return []
-    try:
-        raw = resp.json().get("chart", {}).get("result", [{}])[0].get("indicators", {}).get("quote", [{}])[0].get("close", [])
-        return [float(v) for v in raw if v is not None and float(v) > 0]
-    except Exception:
-        return []
 
 
 async def get_web_market_overview() -> dict[str, Any]:

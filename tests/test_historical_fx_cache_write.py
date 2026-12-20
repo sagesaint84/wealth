@@ -51,3 +51,13 @@ def test_legacy_fx_quote_provenance_preserves_legacy_amounts():
     assert legacy_fx_quote(rates, "2026-01-06", 1385.0) == (1300.0, "2026-01-05", "historical_fx_cache")
     assert legacy_fx_quote(rates, "2026-01-04", 1385.0) == (1300.0, "2026-01-05", "future_fallback")
     assert legacy_fx_quote({}, "2026-01-06", 1385.0) == (1385.0, None, "default_fallback")
+
+
+def test_fx_cache_rejects_invalid_quote_on_disk(tmp_path):
+    import pytest
+    path = tmp_path / "historical_fx_cache.json"
+    with patch.object(historical_fx, "FX_CACHE_FILE", path):
+        for text in ('[]', '{"2026-01-01": NaN}', '{"2026-01-01": -1}', '{"invalid": 1400}'):
+            path.write_text(text, encoding="utf-8")
+            with pytest.raises((ValueError, TypeError)):
+                historical_fx._read_fx_file()
