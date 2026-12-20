@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from types import ModuleType
 
+from app.services.broker_holdings_sync import UnverifiedHoldingMarketError
+
 
 def create_broker_portfolio_sync(runtime: ModuleType) -> dict[str, object]:
     # Read app bindings at call time for existing callers and patch targets.
@@ -20,6 +22,8 @@ def create_broker_portfolio_sync(runtime: ModuleType) -> dict[str, object]:
         return text[:300]
 
     def _sync_error_status(error: Exception) -> str:
+        if isinstance(error, UnverifiedHoldingMarketError):
+            return "SCOPE_UNVERIFIED"
         if isinstance(error, (runtime.AccountSyncPersistenceError, runtime.FinancialStorageError)):
             return "PERSISTENCE_ERROR"
         text = str(error.detail if isinstance(error, runtime.HTTPException) else error)
@@ -648,7 +652,8 @@ def create_broker_portfolio_sync(runtime: ModuleType) -> dict[str, object]:
                     diagnostic = runtime.get_failure_diagnostic(exc) or (getattr(exc, "kb_sync_diagnostic", {}) if label == "KB증권" else {})
                     status = diagnostic.get("status") or runtime._sync_error_status(exc)
                     # KB diagnostics are allowlisted categories, never raw provider bodies/credentials.
-                    message = (diagnostic.get("failure_reason", "KB_SYNC_FAILED") if diagnostic or label == "KB증권"
+                    message = (str(exc) if status == "SCOPE_UNVERIFIED" and not diagnostic and isinstance(exc, UnverifiedHoldingMarketError)
+                               else diagnostic.get("failure_reason", "KB_SYNC_FAILED") if diagnostic or label == "KB증권"
                                else "ACCOUNT_SYNC_PERSISTENCE_FAILED" if isinstance(exc, runtime.AccountSyncPersistenceError)
                                else runtime._mask_sync_error(exc, client))
                     broker_results.append({

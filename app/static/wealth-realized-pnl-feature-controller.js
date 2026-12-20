@@ -499,8 +499,8 @@
       if (record && record.fx_rate) {
         if (fxEl) fxEl.value = record.fx_rate;
       } else {
-        const historicalFx = await fetchHistoricalFxRate(targetDate);
-        if (fxEl) fxEl.value = historicalFx;
+        const historicalFx = await fetchHistoricalFxRate(targetDate, fxEl);
+        if (fxEl && dateEl?.value === targetDate) fxEl.value = historicalFx;
       }
 
       // 날짜 변경 시 해당 일자의 과거 환율 자동 조회
@@ -508,7 +508,9 @@
         dateEl.dataset.fxBound = "true";
         dateEl.addEventListener("change", async () => {
           if (form.currency.value === "USD") {
-            const rate = await fetchHistoricalFxRate(dateEl.value);
+            const requestedDate = dateEl.value;
+            const rate = await fetchHistoricalFxRate(requestedDate, form.fx_rate);
+            if (dateEl.value !== requestedDate || form.currency.value !== "USD") return;
             if (form.fx_rate) form.fx_rate.value = rate;
             updatePnlFormFields();
           }

@@ -44,12 +44,14 @@ def _document_duplicate_flags(rows: list[dict], existing: list[dict]) -> list[bo
             return tuple(canonical_text(row.get(key)) for key in ('date', 'type', 'owner')) + (canonical_number(row.get('amount')),)
         except ValueError:
             return None
+    if not rows:
+        return []
+    seen = {core(row) for row in existing}
     flags = []
-    prior = list(existing)
     for row in rows:
-        same = [old for old in prior if core(old) == core(row)]
-        flags.append(bool(same))
-        prior.append(row)
+        key = core(row)
+        flags.append(key in seen)
+        seen.add(key)
     return flags
 
 

@@ -346,62 +346,6 @@
   margin-inline-end: var(--ui-gap-xs);
 }
 .wealth-layout .wealth-ui-icon:last-child { margin-inline-end: 0; }
-.wealth-layout .wealth-ui-icon:is([data-icon="edit"],[data-icon="add"],[data-icon="import"],[data-icon="delete"],
-  [data-icon="portfolio"],[data-icon="map"],[data-icon="calendar-grid"],[data-icon="journal"],[data-icon="target"],[data-icon="receipt"],[data-icon="list"])::before {
-  content: "";
-  width: 100%;
-  height: 100%;
-  background: currentColor;
-  mask: var(--action-icon) center / contain no-repeat;
-}
-.wealth-layout .wealth-ui-icon[data-icon="add"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
-}
-.wealth-layout .wealth-ui-icon[data-icon="import"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 7V5h7l2 3h9v11H3z'/%3E%3C/svg%3E");
-}
-.wealth-layout .wealth-ui-icon[data-icon="delete"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7'/%3E%3C/svg%3E");
-}
-@media (max-width: 600px) {
-  .wealth-layout .wealth-ui-section-header[data-ui="section-header"] {
-    --section-header-title-size: 18px;
-    gap: var(--ui-gap-sm);
-  }
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="portfolio"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020h16M7%2016v-5m5%205V5m5%2011V8%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="map"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%206%206-3%206%203%206-3v15l-6%203-6-3-6%203zM9%203v15m6-12v15%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="calendar-grid"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M7%203v4m10-4v4M3%2010h18m-13%204h2m4%200h2m-8%204h2%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="journal"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2215%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M9%203v18M12%208h5m-5%204h5%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="target"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="receipt"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203h14v18l-3-2-4%202-4-2-3%202zM8%208h8m-8%204h8m-8%204h5%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="list"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%223%22%20width%3D%2216%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%208h2m3%200h4m-9%204h2m3%200h4m-9%204h2m3%200h4%22%2F%3E%3C%2Fsvg%3E");
-}
-
-.wealth-layout .wealth-ui-icon[data-icon="edit"] {
-  --action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%2020%204-1%2012-12-3-3L5%2016zM14%207l3%203%22%2F%3E%3C%2Fsvg%3E");
-}
-
 /* Shared section controls wrap together on narrow screens. */
 @media (max-width: 760px) {
   .wealth-layout .wealth-ui-section-header[data-ui="section-header"] {
@@ -416,4 +360,8 @@
     margin-inline-start: 0;
     max-width: 100%;
   }
+}
+
+@media (max-width: 600px) {
+  .wealth-layout .wealth-ui-section-header[data-ui="section-header"] { --section-header-title-size: 18px; gap: var(--ui-gap-sm); }
 }

@@ -1,0 +1,37 @@
+/* Shared semantic emoji. Text uses Pretendard; emoji use the original Tossface web fonts. */
+:root {
+  --font-ui: "Pretendard Variable", Pretendard, "Wealth Tossface", "Malgun Gothic", Arial, sans-serif;
+  --ui-font-icon: "Wealth Tossface", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+.wealth-layout .wealth-ui-icon::before {
+  content: var(--wealth-emoji, "");
+  display: block;
+  font-family: var(--ui-font-icon);
+  font-size: var(--icon-size, 16px);
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  line-height: 1;
+}
+.wealth-layout .wealth-nav .wealth-ui-icon,
+.wealth-layout .wealth-settings-link .wealth-ui-icon {
+  --icon-size: 22px;
+  margin-inline-end: 0;
+}
+.wealth-ui-icon[data-icon="add"] { --wealth-emoji: "➕"; }
+.wealth-ui-icon[data-icon="import"] { --wealth-emoji: "📂"; }
+.wealth-ui-icon[data-icon="delete"] { --wealth-emoji: "🗑️"; }
+.wealth-ui-icon[data-icon="edit"] { --wealth-emoji: "✏️"; }
+.wealth-ui-icon[data-icon="portfolio"] { --wealth-emoji: "📊"; }
+.wealth-ui-icon[data-icon="map"] { --wealth-emoji: "🗺️"; }
+.wealth-ui-icon[data-icon="calendar-grid"] { --wealth-emoji: "🗓️"; }
+.wealth-ui-icon[data-icon="calendar"] { --wealth-emoji: "📅"; }
+.wealth-ui-icon[data-icon="journal"] { --wealth-emoji: "📒"; }
+.wealth-ui-icon[data-icon="target"] { --wealth-emoji: "🎯"; }
+.wealth-ui-icon[data-icon="receipt"] { --wealth-emoji: "🧾"; }
+.wealth-ui-icon[data-icon="list"] { --wealth-emoji: "📋"; }
+.wealth-ui-icon[data-icon="home"] { --wealth-emoji: "🏠"; }
+.wealth-ui-icon[data-icon="invest"] { --wealth-emoji: "📈"; }
+.wealth-ui-icon[data-icon="assets"] { --wealth-emoji: "💼"; }
+.wealth-ui-icon[data-icon="income"] { --wealth-emoji: "📥"; }
+.wealth-ui-icon[data-icon="settings"] { --wealth-emoji: "⚙️"; }

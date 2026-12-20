@@ -32,13 +32,45 @@
       return false;
     }
 
-    async function fetchHistoricalFxRate(dateStr) {
-      if (!dateStr) return (app.dashboard?.fx_rates?.USD) || 1385.0;
+    function showFxSource(input, source, date, requestedDate) {
+      if (!input || (input.form?.elements.namedItem('date')?.value !== requestedDate)) return;
+      if (!input.dataset.fxSourceBound) {
+        input.dataset.fxSourceBound = 'true';
+        input.addEventListener('input', () => {
+          input.parentElement?.querySelector('[data-fx-source-warning]')?.remove();
+          input.title = '';
+        });
+      }
+      let note = input.parentElement?.querySelector('[data-fx-source-warning]');
+      if (source === 'historical_fx_cache') {
+        note?.remove();
+        input.title = date ? `환율 기준일 ${date}` : '';
+        return;
+      }
+      input.title = '환율 기준일 미확인';
+      if (!note && input.parentElement) {
+        note = document.createElement('small');
+        note.dataset.fxSourceWarning = 'true';
+        note.className = 'wealth-help';
+        note.setAttribute('role', 'status');
+        input.insertAdjacentElement('afterend', note);
+      }
+      if (note) note.textContent = '환율 기준일 미확인 · 입력값을 확인하세요.';
+    }
+
+    async function fetchHistoricalFxRate(dateStr, input) {
+      const fallback = () => {
+        showFxSource(input, 'legacy_fallback', null, dateStr);
+        return (app.dashboard?.fx_rates?.USD) || 1385.0;
+      };
+      if (!dateStr) return fallback();
       try {
         const res = await app.api(`/api/historical-fx?date=${encodeURIComponent(dateStr)}`);
-        return Number(res.rate || (app.dashboard?.fx_rates?.USD) || 1385.0);
+        if (!Number.isFinite(Number(res.rate)) || Number(res.rate) <= 0) return fallback();
+        showFxSource(input, res.rate_source, res.rate_date, dateStr);
+        return Number(res.rate);
       } catch (e) {
-        return (app.dashboard?.fx_rates?.USD) || 1385.0;
+        return fallback();
       }
     }
 

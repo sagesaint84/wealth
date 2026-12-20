@@ -1,5 +1,13 @@
 # Wealth Project State
 
+## 로컬 공통 이모티콘 후보
+
+[10단계](modularization/10.md)에서 Pretendard 본문을 유지하고 토스페이스 이모티콘을 공통화했다. PC·모바일 합성 미리보기를 확인했다. Git 통합 및 운영 확인은 PENDING이다.
+
+## PR #475 이후 로컬 후보
+
+[09단계](modularization/09.md)에서 시장 범위 보호, 문서 중복 색인, 환율 출처 표시를 보완했다. 앱 2.2.1, 정적 리비전 `2.2.1-scope-fx4`이다. 동적 금융 검증과 Git 통합·운영 배포는 PENDING이다.
+
 ## 구현 검토 및 대형 파일 분리 후보
 
 [구현 검토](IMPLEMENTATION_REVIEW.md)에 기존 변경의 이유와 우선 개선 사항을 기록했다. [08단계](modularization/08.md)에서 가계부 문서 검증과 매매일지 체결값 비교를 별도 모듈로 분리했다. 금융 회귀와 운영 확인은 PENDING이다.
