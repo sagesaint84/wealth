@@ -44,3 +44,21 @@
 - 화면 레이아웃 변경은 없으므로 PNG 목업은 추가하지 않았다.
 
 이 검증 상태에서는 main 병합을 진행하지 않는다. 운영 서버 배포도 수행하지 않았다.
+
+## HOTFIX-02-B 기준 비교 (2026-12-20)
+
+동일 Windows 호스트에서 `bdef8b1` 기준 worktree와 `b6bee15` 후보 worktree를 사용했다. Python 3.14.2, Node 24.19.0, `WEALTH_ENV=test`, `PYTHONPATH=.;tests`를 적용했다. 테스트 안전 정책은 외부 네트워크 연결을 차단한다. 업데이터 worktree와 운영 DB에는 접근하지 않았다.
+
+| 검사 | 기준 main | 후보 PR #484 |
+| --- | --- | --- |
+| Python compileall / 앱 import | PASS / PASS | PASS / PASS |
+| pytest 수집 | 5,283 | 5,284 (신규 환율 테스트 1개) |
+| JS 구문 검사 | 173개 PASS | 173개 PASS |
+| 레이아웃 및 v2 화면 계약 | 14 PASS, 12 FAIL, 하위 17 PASS | 26 PASS, 하위 21 PASS |
+| IPO fixture setup 오류 | 15 ERROR 재현 | 전체 실행에서 15 ERROR |
+
+기준 main 전체 pytest는 후보 결과와 같은 명령으로 시작하고 JUnit XML에 중간 결과를 기록했다. 브라우저 구간이 약 6분 동안 630개까지 진행되어 이 실행은 중단했다. 중간 XML에는 18 FAIL, 1 ERROR, 3 SKIP이 기록됐다. 이 값은 전체 결과가 아니므로 후보 전체 결과와 비교하지 않는다. 기준 전체 결과와 동일 node ID의 실패 이유 대조가 아직 없어 신규 회귀 0건을 입증하지 못했다.
+
+원본 56건의 node ID는 과거 기록에서 복원할 수 없다. 현재 확인된 12개 기준 실패는 낡은 화면 계약 검사이며 후보에서 통과했다. IPO의 15개 setup 오류는 양쪽 모두 현재 `refresh_adapter`에 없는 `_targeted_dart_enrichment` patch 대상 때문에 발생한다.
+
+**병합 결정: 보류.** 전체 결과의 동일 환경 비교와 실패 원인 대조가 끝나기 전에는 PR #484를 main에 병합하지 않는다.
