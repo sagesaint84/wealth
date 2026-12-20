@@ -1,5 +1,11 @@
 # Oracle updater reliability — current work
 
+## PR #485 Linux validation evidence
+
+사용자 지침 변경: 이후 CI·이미지 빌드 성공 여부는 사용자가 확인한다. 자동 상태 확인을 중단한다. 현재 Linux 검증 통과 근거는 아래와 같으며 ARM64 결과는 사용자 확인 대기다. PR #485는 Draft/미병합 상태를 유지하고, 사용자 결과 확인 이후 병합을 진행한다. 운영 서버 적용은 수행하지 않았다.
+
+Code commit `954a74f997e9a753e1cc408134440ed48093beab`, Actions run [50658451720](https://github.com/sagesaint84/wealth/actions/runs/50658451720): Linux suite **284 PASS**, including the Unix IPC test that was skipped on Windows. Actual host upgrade script rehearsed under temporary paths/fake systemd: **5 PASS** covering success, backup failure, module-copy failure, service-start failure and active-job rejection. Original host code/REVISION and state/pin/unit preservation are asserted after failures. These are isolated rehearsals, not Oracle production deployment. ARM64 build result remains pending until the run completes; do not merge on Linux tests alone.
+
 Latest operator final run: 235 PASS / 2 FAIL / 46 ERROR / 1 SKIP. Errors traced to pre-HOTFIX-01 baseline `724993d`; fast-forwarded to main `bdef8b1` preserving updater changes, bringing in only the already-merged finance indentation hotfix. Two maintenance failures selected the last cleanup job rather than install ID; corrected explicit identity and verified install state before/after draining cleanup. Added PR Linux test/shell syntax and ARM64 build workflow; local Docker absent and WSL has no listed distro. Linux recovery rehearsal and CI results remain unverified; no merge until evidence passes.
 
 현재 단계별 계획과 완료 조건은 [Oracle 업데이트 안정화 진행계획](ORACLE_UPDATER_PLAN.md)을 따른다. 이 문서의 이전 실행 명령과 상태 설명은 당시 검증 이력이다.
