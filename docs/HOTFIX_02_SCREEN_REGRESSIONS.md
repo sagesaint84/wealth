@@ -62,3 +62,23 @@
 원본 56건의 node ID는 과거 기록에서 복원할 수 없다. 현재 확인된 12개 기준 실패는 낡은 화면 계약 검사이며 후보에서 통과했다. IPO의 15개 setup 오류는 양쪽 모두 현재 `refresh_adapter`에 없는 `_targeted_dart_enrichment` patch 대상 때문에 발생한다.
 
 **병합 결정: 보류.** 전체 결과의 동일 환경 비교와 실패 원인 대조가 끝나기 전에는 PR #484를 main에 병합하지 않는다.
+
+## HOTFIX-02-C 실패 ID 선택 비교 (2026-12-20)
+
+후보 전체 실행 직후 남은 `.pytest_cache/v/cache/lastfailed`에는 359개 ID가 있었다. 하나는 당시 조사용 임시 `test_home_three_tabs_debug.py`로 현재 수집되지 않는다. `--lf --collect-only`로 기준과 후보 모두 **358개 동일 ID**를 수집했다. 이전 후보 전체 실행의 345 FAIL + 15 ERROR = 360개와 2개 차이는 이후 개별 재실행으로 cache가 갱신된 결과다. 원본 전체 JUnit XML은 없어서 두 ID를 복원할 수 없다.
+
+Windows 명령 길이 제한 때문에 선택 ID를 pytest cache에 기록하고 `--lf`로 실행했다. 외부 연결 차단을 포함한 `tests/conftest.py`의 안전 정책과 `WEALTH_ENV=test`, `PYTHONPATH=.;tests`, Python 3.14.2, Node 24.19.0을 양쪽에 적용했다.
+
+358개 일괄 실행은 Chrome 구간에서 약 7분 동안 37개를 실행한 뒤 중단했고 부분 XML을 보존했다. 이후 `_chrome.py` 153개와 `test_startup_performance_p0.py` 43개를 분리하여 나머지 **162개 동일 ID**를 양쪽에서 완료했다. 기준과 후보 모두 147 FAIL, 15 ERROR, 하위 검사 11 PASS였다. 162개 모두 실패/오류 종류가 같고 baseline PASS → candidate FAIL/ERROR는 0개다. 실패 문구의 차이는 worktree 경로·임시 파일명·메모리 주소 및 브라우저 실행 시각을 포함하며, 핵심 원인은 같았다. 예를 들어 service worker 계약은 양쪽 모두 현재 cache 버전과 과거 기대 버전이 달랐고, IPO fixture 15개는 양쪽 모두 존재하지 않는 `_targeted_dart_enrichment` patch 대상에서 setup 오류가 났다.
+
+| 비교 범위 | 결과 |
+| --- | --- |
+| 후보 전체 실패/오류 | 360개 (이전 전체 실행 기록) |
+| cache에서 복원된 현재 수집 ID | 358개 |
+| baseline에서 선택 재실행 완료 | 162개 |
+| 동일 실패/오류 종류와 원인 | 162개 |
+| baseline PASS, candidate FAIL/ERROR | 0개 (검증된 162개 내) |
+| 실패 원인 변경 | 0개 (검증된 162개 내) |
+| 비교 미완료 | 198개: Chrome 153, startup performance 43, cache에서 손실된 2개 |
+
+홈 Chrome 핵심 20개와 환율 모델 직접 회귀는 후보에서 통과했다. **PR #484 병합은 보류한다.** 미검증 198개에 신규 회귀가 없다는 근거가 아직 없기 때문이다. PR 자동 CI는 없고 운영 배포도 하지 않았다.
