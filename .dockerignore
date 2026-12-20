@@ -59,3 +59,10 @@ wealth_*.json
 Thumbs.db
 Desktop.ini
 toss-wts/
+
+# Documentation-only commits do not alter runtime image contents.
+docs/
+**/*.md
+LICENSE*
+tests/
+ops/wealth-updater/

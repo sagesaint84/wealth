@@ -3,6 +3,15 @@ name: Build and Publish Docker Image
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/**'
+      - 'vendor/**'
+      - 'ops/toss-auth/**'
+      - 'requirements.txt'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/docker-publish.yml'
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -80,5 +89,7 @@ jobs:
           context: .
           push: true
           platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=wealth-publish
+          cache-to: type=gha,mode=max,scope=wealth-publish
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

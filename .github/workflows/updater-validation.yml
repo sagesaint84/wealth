@@ -3,7 +3,6 @@ on:
   pull_request:
     paths:
       - 'app/updater/**'
-      - 'tests/test_system_update*'
       - 'ops/wealth-updater/**'
       - '.github/workflows/updater-validation.yml'
   workflow_dispatch:
@@ -36,3 +35,7 @@ jobs:
           context: .
           platforms: linux/arm64
           push: false
+          cache-from: |
+            type=gha,scope=wealth-publish
+            type=gha,scope=wealth-arm64-validation
+          cache-to: type=gha,mode=max,scope=wealth-arm64-validation
