@@ -1,5 +1,34 @@
 # 다음 모듈화 및 개선 계획
 
+## 현재 다음 진행 순서 — v2.2.2
+
+사용자 첫 릴리스 검증: 27 PASS / 1 FAIL / 하위 검사 21 PASS. 실패는 Tossface CSS URL의 `v=37720aa5`가 기존 숫자 버전 형식 계약과 불일치한 것이다. CSS URL만 `2.2.2-tossface-37720aa5`로 변경하여 원본 식별자를 유지했다. 폰트 파일 경로·내용·라이선스와 테스트 조건은 변경하지 않았다. 버전 파일 단독 재검증 대기.
+
+이 절이 아래 과거 계획보다 우선한다. 신규 대규모 모듈화보다 배포된 앱의 정상 화면 확인을 먼저 완료한다.
+
+| 단계 | 작업 | 완료 조건 |
+| --- | --- | --- |
+| 1 | 버전 2.2.2·HTML·정적 캐시·환율 JS URL·테스트 기대값 정리 | 버전·캐시 정합성 및 환율 회귀 통과. 현재 구현 완료, 사용자 검증 대기 |
+| 2 | Commit·Push·PR·Merge 및 main 이미지 게시 | 사용자 CI·병합·게시 결과 확인, 배포 SHA 고정. 현재 미진행 |
+| 3 | Wealth에서 앱 설치 | 앱 버전 2.2.2·실행 Git SHA 확인. Host updater REVISION으로 대신 판정하지 않음 |
+| 4 | 홈·주식 화면 운영 확인 | 자산/도넛/소유자 전환에서 usdKrw ReferenceError 없음. 데이터 표시는 실제 API와 일치 |
+| 5 | 새 앱 설치 후 보존 정책 확인 | 검증 성공, Wealth 이미지 1개, 자동 정리 오류 없음. 강제 실패 운영 실험은 별도 범위 |
+| 6 | 잔여 화면 회귀 정리 | 이전 미검증 17개 Chrome 파일·유실 ID 2개는 해결 완료로 간주하지 않음. 현재 main에서 구조화된 결과를 저장하고 제품/계약/환경 결함 분류 |
+| 7 | 금융 보호·책임 분리 재개 | 예수금 0/결측, 환율 출처, 사용자 격리부터 점검 후 IPO·인증·화면 책임 분리 범위 확정 |
+
+검증은 단계별 전체 반복 대신 변경 관련 최종 묶음으로 안내한다. UI 디자인 변경 시 Pretendard·Tossface 공통 부품을 유지하고 비식별 PNG를 남긴다. OCR 200행 검증과 AI 상담은 보류한다.
+
+버전 변경 검증용 PowerShell:
+
+```powershell
+Set-Location 'C:\Users\USER\Desktop\wealth'
+$env:PYTHONPATH = '.;tests'
+$env:WEALTH_ENV = 'test'
+python -m pytest -q tests/test_release_version.py tests/test_dashboard_owner_fx_conversion.py tests/test_layout_contract.py --tb=short -rs
+```
+
+아래 현재 상태/후속 우선순위는 100~114단계 직후의 계획 이력이다.
+
 ## 현재 상태
 
 [100~114단계 기록](modularization/114.md)에 구현과 검증 결과를 정리했다. [당시 계획](archive/MODULARIZATION_PLAN_100_114.md)은 보관한다. 변경은 작업 트리에 있으며 병합·배포 상태는 확인하지 않았다.
