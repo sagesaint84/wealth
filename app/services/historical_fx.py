@@ -69,7 +69,17 @@ def save_cached_fx(fx_map: dict[str, float]) -> bool:
         try:
             with financial_lock(FX_CACHE_FILE):
                 # Re-read disk within the cross-process lock before merging new quotes.
-                merged = {**_HISTORICAL_FX_MAP, **_read_fx_file(), **fx_map}
+                try:
+                    disk_rates = _read_fx_file()
+                except (ValueError, TypeError, OverflowError):
+                    # Replace malformed cache only after validating the complete replacement.
+                    disk_rates = {}
+                merged = {**_HISTORICAL_FX_MAP, **disk_rates, **fx_map}
+                for day, value in merged.items():
+                    if not isinstance(day, str) or datetime.date.fromisoformat(day).isoformat() != day:
+                        raise ValueError("Invalid historical FX date")
+                    if isinstance(value, bool) or not math.isfinite(float(value)) or float(value) <= 0:
+                        raise ValueError("Invalid historical FX quote")
                 atomic_write_private_json(FX_CACHE_FILE, merged, indent=2)
                 _HISTORICAL_FX_MAP = merged
             return True

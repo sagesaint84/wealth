@@ -135,6 +135,12 @@ def create_actual_dividends_router(
         """Get historical USD/KRW exchange rate for a given date."""
         today = now().strftime("%Y-%m-%d")
         target = date.strip() or today
+        from datetime import date as calendar_date
+        try:
+            if calendar_date.fromisoformat(target).isoformat() != target:
+                raise ValueError()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="날짜는 YYYY-MM-DD 형식으로 입력해 주세요.") from None
         if get_historical_fx_quote is not None:
             rate, reference_date, basis = get_historical_fx_quote(target)
         else:

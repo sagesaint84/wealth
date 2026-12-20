@@ -90,6 +90,7 @@ from app.services.toss_wts_login_paths import (
     _user_config_dir,
 )
 
+from app.services.toss_wts_confirmation_file import read_confirmation
 from app.services.toss_wts_login_clock import _kst_now
 
 KST = timezone(timedelta(hours=9))
@@ -173,23 +174,7 @@ def _confirmation_path(attempt_id: str, username: str) -> Path:
 
 
 def _read_confirmation(attempt_id: str, username: str) -> dict[str, str]:
-    """Called only after owner authorization; never put IPC contents in errors."""
-    try:
-        path = _confirmation_path(attempt_id, username)
-        if path.is_symlink() or path.stat().st_size > 2048:
-            return {}
-        if not _IS_WINDOWS and path.stat().st_mode & 0o077:
-            return {}
-        data = json.loads(path.read_text(encoding="utf-8"))
-        letter, digest = data.get("answer_letter"), data.get("qr_sha256")
-        if not isinstance(letter, str) or not (1 <= len(letter) <= 8) or not letter.isalnum():
-            return {}
-        actual = hashlib.sha256(_qr_path(attempt_id, username).read_bytes()).hexdigest()
-        if digest != actual:
-            return {}
-        return {"answer_letter": letter, "qr_revision": actual}
-    except (OSError, ValueError, AttributeError, UnicodeError):
-        return {}
+    return read_confirmation(_confirmation_path(attempt_id, username), _qr_path(attempt_id, username), is_windows=_IS_WINDOWS)
 
 
 def _terminal_cleanup(attempt_id: str, username: str, meta: dict[str, Any]) -> None:

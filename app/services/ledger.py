@@ -17,6 +17,7 @@ from typing import Any
 
 from app.services.user_manager import get_user_data_dir
 from app.services.ledger_interest import interest_transaction
+from app.services.ledger_card_summary import summarize_cards
 from app.services.financial_json import (FinancialStorageError, financial_rmw, ensure_financial_json,
     read_financial_json, write_financial_json)
 from app.services.file_import_identity import (
@@ -286,25 +287,7 @@ def _commit_ledger_and_portfolio(
 # ---------------------------------------------------------------------------
 
 def get_cards(username: str | None = None, owner: str = "모두") -> list[dict[str, Any]]:
-    data = read_ledger(username=username)
-    cards = data.get("cards", [])
-    if owner and owner != "모두":
-        cards = [c for c in cards if c.get("owner") == owner or c.get("owner") == "모두"]
-
-    txs = data.get("transactions", [])
-    result = []
-    for c in cards:
-        cid = c.get("id")
-        unpaid_txs = [
-            t for t in txs
-            if t.get("card_id") == cid and t.get("type") == "expense" and not t.get("is_settled", False)
-        ]
-        unpaid_amount = sum(float(t.get("amount") or 0.0) for t in unpaid_txs)
-        c_copy = dict(c)
-        c_copy["unpaid_amount"] = unpaid_amount
-        c_copy["unpaid_count"] = len(unpaid_txs)
-        result.append(c_copy)
-    return result
+    return summarize_cards(read_ledger(username=username), owner)
 
 
 @financial_rmw('ledger.json')

@@ -78,6 +78,7 @@
   let calendarReadGeneration = 0;
   async function loadCalendar() {
     const generation = ++calendarReadGeneration;
+    const requestedOwner = currentOwner;
     if (!hasInitializedDefaultDate) {
       hasInitializedDefaultDate = true;
       const todayStr = getKstToday();
@@ -88,7 +89,7 @@
     }
 
     await fetchApplications();
-    if (generation !== calendarReadGeneration) return;
+    if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
     const { fromStr, toStr } = getMonthDateRange(currentYear, currentMonth);
     const label = document.getElementById('calendarCurrentMonthLabel');
     if (label) {
@@ -102,10 +103,10 @@
         throw new Error(`Calendar API returned HTTP ${res.status}`);
       }
       const data = await res.json();
-      if (generation !== calendarReadGeneration) return;
+      if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
       calendarEvents = Array.isArray(data.events) ? data.events : [];
     } catch (err) {
-      if (generation !== calendarReadGeneration) return;
+      if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
       console.error('Failed to load calendar events:', err);
       calendarEvents = [];
     }

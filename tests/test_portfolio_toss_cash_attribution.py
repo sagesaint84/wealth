@@ -16,3 +16,11 @@ def test_toss_cash_uses_provider_key_without_cross_account_fallback():
     assert result["a"]["cash_known_currencies"] == ["KRW"]
     assert result["b"]["cash_known_currencies"] == ["KRW"]
     assert result["c"]["cash_known_currencies"] == []
+
+
+def test_nonfinite_cash_is_unknown_and_cannot_poison_totals():
+    data = {"settings": {"cash_balances": {"a": {"KRW": float("nan"), "USD": 0}}},
+            "accounts": [{"id": "a", "broker": "토스증권"}]}
+    result = build_dashboard_accounts(data, 1400, to_number, lambda: 2026)["a"]
+    assert result["cash_known_currencies"] == ["USD"]
+    assert result["cash_total_krw"] == 0

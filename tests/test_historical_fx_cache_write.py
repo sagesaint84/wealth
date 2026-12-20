@@ -61,3 +61,20 @@ def test_fx_cache_rejects_invalid_quote_on_disk(tmp_path):
             path.write_text(text, encoding="utf-8")
             with pytest.raises((ValueError, TypeError)):
                 historical_fx._read_fx_file()
+
+
+def test_valid_collection_recovers_corrupt_cache(tmp_path):
+    path = tmp_path / "historical_fx_cache.json"
+    path.write_text("invalid", encoding="utf-8")
+    with patch.object(historical_fx, "FX_CACHE_FILE", path), patch.object(historical_fx, "_HISTORICAL_FX_MAP", {"2026-01-01": 1400.0}):
+        assert historical_fx.save_cached_fx({"2026-01-02": 1410.0})
+        assert historical_fx._read_fx_file() == {"2026-01-01": 1400.0, "2026-01-02": 1410.0}
+
+
+def test_invalid_collection_preserves_corrupt_file_and_memory(tmp_path):
+    path = tmp_path / "historical_fx_cache.json"
+    path.write_text("invalid", encoding="utf-8")
+    with patch.object(historical_fx, "FX_CACHE_FILE", path), patch.object(historical_fx, "_HISTORICAL_FX_MAP", {"2026-01-01": 1400.0}):
+        assert not historical_fx.save_cached_fx({"2026-01-02": float("nan")})
+        assert path.read_text(encoding="utf-8") == "invalid"
+        assert historical_fx._HISTORICAL_FX_MAP == {"2026-01-01": 1400.0}
