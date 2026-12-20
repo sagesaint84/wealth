@@ -141,14 +141,26 @@ def resolve_scopes(
     return tuple(resolved) if resolved else None
 
 
-def _is_domestic(holding: dict[str, Any]) -> bool:
+class UnverifiedHoldingMarketError(ValueError):
+    """A broad replacement cannot safely classify an existing holding."""
+
+
+def holding_market_group(holding: dict[str, Any]) -> str | None:
+    """Classify known markets; never infer overseas from an unknown market."""
     market = str(holding.get("market") or "").strip().upper()
     if market in {"KR", "KRX", "KOSPI", "KOSDAQ"}:
-        return True
+        return DOMESTIC_MARKET
+    if market in {"US", "TOSS_US", "NASDAQ", "NYSE", "NAS", "NYS", "AMX", "AMEX",
+                  "NH_US", "NH_JP", "NH_HK", "NH_CN"}:
+        return OVERSEAS_MARKET
     if market:
-        return False
+        return None
     currency = str(holding.get("currency") or "").strip().upper()
-    return currency == "KRW"
+    if currency == "KRW":
+        return DOMESTIC_MARKET
+    if currency in {"USD", "JPY", "HKD", "CNY"}:
+        return OVERSEAS_MARKET
+    return None
 
 
 def holding_matches_scope(holding: dict[str, Any], scope: ResolvedHoldingScope) -> bool:
@@ -158,9 +170,9 @@ def holding_matches_scope(holding: dict[str, Any], scope: ResolvedHoldingScope) 
     if target == ALL_MARKETS:
         return True
     if target == DOMESTIC_MARKET:
-        return _is_domestic(holding)
+        return holding_market_group(holding) == DOMESTIC_MARKET
     if target == OVERSEAS_MARKET:
-        return not _is_domestic(holding)
+        return holding_market_group(holding) == OVERSEAS_MARKET
     return str(holding.get("market") or "").strip().upper() == target
 
 
@@ -187,6 +199,15 @@ def replace_holdings_in_scopes(
     rows = list(holdings)
     scope_list = tuple(scopes)
     validate_holding_replacement(rows, source, scope_list)
+    # An unknown existing market could belong to either broad scope. Preserve
+    # the whole replacement until its scope can be verified.
+    broad_accounts = {scope.account_id for scope in scope_list
+                      if scope.market_scope.upper() in {DOMESTIC_MARKET, OVERSEAS_MARKET}}
+    if any(holding.get("source") == source
+           and str(holding.get("account_id") or "") in broad_accounts
+           and holding_market_group(holding) is None
+           for holding in data.get("holdings", [])):
+        raise UnverifiedHoldingMarketError("기존 보유종목의 시장을 확인할 수 없어 동기화를 보류했습니다.")
     previous_holdings = data.get("holdings", [])
     sector_index = stock_sector_index(previous_holdings)
     account_sectors = {

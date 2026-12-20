@@ -135,7 +135,12 @@ def create_actual_dividends_router(
         today = now().strftime("%Y-%m-%d")
         target = date.strip() or today
         rate = get_historical_fx_rate(target)
-        return {"date": target, "rate": rate, "currency": "USD"}
+        from app.services.historical_fx import lookup_historical_fx_strict
+        cached = lookup_historical_fx_strict(target)
+        cache_match = cached is not None and cached[0] == rate
+        return {"date": target, "rate": rate, "currency": "USD",
+                "rate_date": cached[1] if cache_match else None,
+                "rate_source": "historical_fx_cache" if cache_match else "legacy_fallback"}
 
 
     @router.get("/api/sample/dividends")
