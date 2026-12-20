@@ -111,3 +111,22 @@ Windows 명령 길이 제한 때문에 선택 ID를 pytest cache에 기록하고
 따라서 15개 테마·너비 검사는 일 수익 값과 현재 단일 행 배치를, 5개 정리 검사는 현재·롤백 이미지 표시, 자동 정리 완료 상태, 수동 정리 POST 부재를 확인하도록 갱신했다. 기대 수익·일일 손익 2개는 날짜 보조 문구만 현행 계약으로 바꾸고, 손익 금액·수익률·부분 데이터·소유자별 분리·입력 불변성 검사는 유지했다. 후보 Chrome 검사 27개는 갱신 직후 한 차례 모두 통과했고, 자동 정리 UI 5개도 추가 변경 후 모두 통과했다. 전체 재검증 결과는 별도로 기록한다.
 
 호스트 업데이터 테스트 `tests/test_system_update_host.py`는 기준 main과 후보가 모두 30 PASS, 3 FAIL, 1 SKIP이다. 3건은 설치 뒤 `confirm` 호출이 `UPDATE_LOCKED`로 거절되는 기존 계약 불일치이며 이번 PR이 변경한 호스트 코드가 아니다. 자동 이미지 정리의 호스트 안전성 전체가 통과했다고 주장하지 않는다. 이 호스트 오류와 미검증 브라우저 파일·유실 ID 2개 때문에 PR #484 병합은 계속 보류한다.
+
+## 작업 인계: 사용자 실행 테스트와 다음 목표
+
+사용자는 이후 긴 테스트를 PowerShell 명령으로 안내받아 직접 실행하고, 그 결과를 바탕으로 진행하기로 했다. 이에 따라 기준 main과 PR 후보에서 시작한 잔여 Chrome 17개 파일의 일괄 실행을 중단했다. 중단 실행에는 완료된 JUnit XML이 없으므로 결과를 PASS/FAIL 비교에 포함하지 않는다. 유실된 실패 ID 2개도 아직 복원되지 않았다. PR #484는 병합하지 않는다.
+
+현재 후보 HEAD `890bb19`까지 확인된 결과: `test_v218_ui_chrome.py` 27 PASS, 환율 테스트 1 PASS, 변경 관련 화면 계약 27 PASS/하위 검사 21 PASS. Python compileall·`app.main` import PASS, `PYTHONPATH=.;tests`에서 pytest 5,284개 수집. `PYTHONPATH`를 생략한 첫 수집은 `regression_support`를 못 찾는 환경 오류 7개였으며 같은 설정으로 재실행해 해소했다. Host updater의 기존 실패 3개는 기준 main과 후보에서 동일하다.
+
+사용자 실행용 PowerShell 명령은 저장소 후보 worktree에서 다음과 같다. 운영 서버가 아닌 로컬 테스트 환경에서 실행한다.
+
+```powershell
+Set-Location 'C:\Users\USER\.codex\worktrees\hotfix-screen-regressions'
+$env:PYTHONPATH = '.;tests'
+$env:WEALTH_ENV = 'test'
+python -m pytest -q tests/test_v218_ui_chrome.py tests/test_home_initial_html_chrome.py tests/test_invest_reload_chrome.py tests/test_market_signals_holdings_chrome.py tests/test_v2_ui_cleanup_chrome.py --tb=short --junitxml="$env:TEMP\hotfix02-browser-candidate.xml" 2>&1 | Tee-Object "$env:TEMP\hotfix02-browser-candidate.log"
+```
+
+비교가 필요할 때 같은 명령의 위치를 `C:\Users\USER\.codex\worktrees\hotfix-screen-baseline`으로 바꾸고 XML/로그 이름을 `baseline`으로 저장한다. 이미 재실행한 5개 파일 외 잔여 17개 파일의 명단은 위 HOTFIX-02-D 절에 분류돼 있다. 이 실행 결과를 받아 실패 ID와 원인을 대조한 뒤에만 병합을 재판단한다.
+
+**다음 해결 목표: Oracle 서버의 시스템 업데이트 기능.** 보존 중인 `codex/updater-gzip-cleanup` 작업 트리의 gzip Health Check, 실제 Docker 이미지 탐색·자동 정리, host updater 배포 절차를 검토한다. 특히 574-byte CSS 비압축 응답 허용, gzip 해제 검증, 기존 host updater가 신규 앱 이미지를 거부하는 순환 의존성, 현재·롤백 이미지 보호를 먼저 확인한다. 운영 `/opt/wealth-updater/app/updater/host.py`는 컨테이너 이미지 갱신만으로 바뀌지 않는다. 기존 미커밋 `app/updater/host.py`와 `tests/test_system_update_health_gzip.py`를 보존하고 별도 브랜치에서 진행한다. 운영 서버 적용은 사용자 실행 절차와 결과 확인 후에만 판단한다.
