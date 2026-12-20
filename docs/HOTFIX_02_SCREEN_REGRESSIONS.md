@@ -82,3 +82,24 @@ Windows 명령 길이 제한 때문에 선택 ID를 pytest cache에 기록하고
 | 비교 미완료 | 198개: Chrome 153, startup performance 43, cache에서 손실된 2개 |
 
 홈 Chrome 핵심 20개와 환율 모델 직접 회귀는 후보에서 통과했다. **PR #484 병합은 보류한다.** 미검증 198개에 신규 회귀가 없다는 근거가 아직 없기 때문이다. PR 자동 CI는 없고 운영 배포도 하지 않았다.
+
+## HOTFIX-02-D 영향 경로와 파일별 브라우저 비교
+
+제품 변경 파일은 `wealth-dashboard-owner-model.js` 하나다. `wealth-dashboard-controller.js`가 `buildDashboardSummary`를 호출하고, `wealth.js`가 소유자별 분류·섹터·통화 계산 함수를 연결한다. 따라서 홈 초기 렌더링, 투자 화면 재진입, 자산 요약 브라우저 테스트를 우선 비교했다. 테스트·문서 외 API 및 저장 코드는 이번 PR에서 바꾸지 않았다.
+
+미비교 198건의 분류는 `_chrome.py` 153건(22개 파일), `test_startup_performance_p0.py` 43건, 과거 전체 실행 뒤 cache가 갱신돼 ID를 복구하지 못한 2건이다. 파일별 주요 묶음은 `v218_ui_chrome` 22, `v2_ui_cleanup_chrome` 18, `invest_reload_chrome` 16, `cnn_fear_greed_chrome` 15, `section_expanded_chrome` 15, `dialog_system_chrome` 14, `market_signals_holdings_chrome` 9, `color_preferences_chrome` 8, `system_update_chrome` 5건이다. 나머지는 다른 Chrome 파일에 분산된다.
+
+| 파일 전체 재실행 | 기준 main | 후보 PR #484 | 비교 |
+| --- | --- | --- | --- |
+| `test_home_initial_html_chrome.py` | 9 PASS, 2 FAIL (243초) | 11 PASS (228초) | 초기 요약 실패 2개 해결 |
+| `test_invest_reload_chrome.py` | 2 PASS, 16 FAIL (61초) | 2 PASS, 16 FAIL (64초) | 실패 ID와 메시지 동일 |
+| `test_v218_ui_chrome.py` | 5 PASS, 22 FAIL (396초) | 5 PASS, 22 FAIL (93초) | 실패 ID 동일, 15개 테마·너비 사례의 실패 지점 차이 |
+| `test_v2_ui_cleanup_chrome.py` | 6 PASS, 18 FAIL (144초) | 6 PASS, 18 FAIL (155초) | 실패 ID 동일, 일부 동적 브라우저 상태 차이 |
+| `test_startup_performance_p0.py` | 6 PASS, 43 FAIL (2.60초) | 6 PASS, 43 FAIL (2.62초) | 실패 ID 동일. 예: 양쪽 모두 Node VM의 `WealthSelectOptionsView.replace` 미설정 |
+| `test_market_signals_holdings_chrome.py` | 4 PASS, 19 FAIL (121초) | 14 PASS, 9 FAIL (121초) | 기준 실패 10개 해결, 공통 실패 9개, 신규 실패 0개 |
+
+`v218_ui_chrome.py`는 v2.1.8 때 작성된 화면 계약을 현재 v2.2.1에 계속 적용한다. 파일 전체 27건 중 5건(계좌별 지수 카드 설정)은 양쪽 모두 통과한다. 실패 22건은 테마 3개 × 너비 5개 화면 검사, 업데이트 이미지 정리 미리보기 5개, 기대 수익·일일 손익 2개다. 기준 main의 화면 검사 15건은 기록 차트의 `.wealth-latest-amount` 대기에서 시간 초과했다. 후보에서는 해당 차트 검사를 통과한 뒤 28행의 `dayCaption` 배치 검사에서 `TypeError`가 났다. 현재 정적 화면에는 `dayCaption` 요소가 없고 CSS 참조만 남아 있다. 이미지 정리 미리보기 검사 5건도 양쪽에서 `updateCleanupPreview` 요소가 없어 `TypeError`가 난다. 기대 수익 검사는 기준 main에서 기대값과 다른 `₩0 (0%)`가 나왔고 후보에서는 `dayCaption` 조회까지 진행한 뒤 실패했다. 일일 손익 검사는 양쪽에서 같은 DOM `TypeError`가 났다. 따라서 이름이 v2.1.8이라는 이유만으로 실패를 무시할 수 없고, 각각 구형 테스트 계약인지 현 기능 오류인지 별도 판정해야 한다.
+
+유실된 2개 ID는 전체 실행의 JUnit XML이 남아 있지 않고 이후 개별 재실행이 `lastfailed` cache를 갱신해 복원되지 않았다. 현재 수집 결과와 358개 cache를 다시 대조했지만 ID를 찾지 못했다. 해당 2개를 특정하려면 후보 전체 테스트의 실패 목록을 새로 기록해야 한다. 원본의 56개 화면 실패 ID도 별도로 보존돼 있지 않다.
+
+현재 비교한 파일들에서는 baseline PASS → candidate FAIL이 0개다. `startup performance` 43개 실패도 양쪽에서 같은 ID로 재현됐다. 그러나 `v218_ui_chrome.py`의 실패 지점 차이, 아직 실행하지 않은 브라우저 파일, 유실 ID 2개가 남아 있어 **병합 조건을 충족하지 않는다**. 업데이터 worktree와 운영 서버는 변경하지 않았다.
