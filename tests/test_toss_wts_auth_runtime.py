@@ -167,16 +167,19 @@ class ExistingWealthAuthBoundariesTests(unittest.TestCase):
         source = (ROOT / "app/services/toss_wts_login.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         start = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "start_toss_login")
-        shared = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_start_toss_auth")
+        facade = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_start_toss_auth")
+        self.assertIn("start_auth", ast.unparse(facade))
+        implementation = (ROOT / "app/services/toss_wts_auth_start.py").read_text(encoding="utf-8")
+        shared = next(n for n in ast.parse(implementation).body if isinstance(n, ast.FunctionDef) and n.name == "_start_toss_auth")
         forwarded = next(n.value for n in start.body if isinstance(n, ast.Return))
         self.assertIsInstance(forwarded, ast.Call)
         self.assertEqual(ast.unparse(forwarded.func), "_start_toss_auth")
         self.assertEqual([ast.unparse(n) for n in forwarded.args], ["settings"])
         self.assertEqual({n.arg: ast.unparse(n.value) for n in forwarded.keywords}, {
-            "username":"username", "reauthenticate":"reauthenticate",
-            "now_provider":"now_provider", "_popen":"_popen",
+            "username": "username", "reauthenticate": "reauthenticate",
+            "now_provider": "now_provider", "_popen": "_popen",
         })
-        defaults = dict(zip((n.arg for n in shared.args.kwonlyargs), shared.args.kw_defaults))
+        defaults = dict(zip((n.arg for n in facade.args.kwonlyargs), facade.args.kw_defaults))
         self.assertEqual(ast.literal_eval(defaults["operation"]), "login")
         assignments = [n for n in ast.walk(shared) if isinstance(n, ast.Assign)
                        and any(isinstance(t, ast.Name) and t.id == "argv" for t in n.targets)]
@@ -186,7 +189,7 @@ class ExistingWealthAuthBoundariesTests(unittest.TestCase):
         argv = qr[0].value
         literals = [n.value for n in argv.elts if isinstance(n, ast.Constant)]
         self.assertEqual(literals, ["--config-dir", "auth", "login", "--headless", "--link"])
-        expected = ast.parse('[str(settings["executable"]), "--config-dir", str(user_config_dir), "auth", "login", "--headless", "--link", _AUTH_LOGIN_QR_FLAG, str(qr)]', mode="eval").body
+        expected = ast.parse('[str(settings["executable"]), "--config-dir", str(user_config_dir), "auth", "login", "--headless", "--link", services._AUTH_LOGIN_QR_FLAG, str(qr)]', mode="eval").body
         self.assertEqual(ast.dump(argv), ast.dump(expected))
         self.assertEqual(len(assignments), 2)
         override = next(n for n in ast.walk(shared) if isinstance(n, ast.If)
@@ -201,7 +204,7 @@ class ExistingWealthAuthBoundariesTests(unittest.TestCase):
         keywords = {n.arg: ast.unparse(n.value) for n in spawn.keywords}
         self.assertEqual(keywords["shell"], "False")
         for key in ("stdin", "stdout", "stderr"):
-            self.assertEqual(keywords[key], "subprocess.DEVNULL")
+            self.assertEqual(keywords[key], "services.subprocess.DEVNULL")
         self.assertIn('_AUTH_LOGIN_QR_FLAG: str = "--qr-output"', source)
 
     def test_user_config_session_paths_and_active_valid_are_preserved(self):

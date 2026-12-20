@@ -105,32 +105,18 @@ class IpoOrchestratorTests(unittest.TestCase):
         freeze.assert_not_called(); applications.assert_not_called()
         notifier.check_and_notify_events.assert_not_called()
 
-    def test_enriched_refresh_wrapper_disables_user_side_effects(self):
-        with patch(
-            "app.services.ipo.orchestrator.run_ipo_daily_pipeline",
-            return_value={"status": "ok"},
-        ) as pipeline, patch.object(
-            refresh_adapter,
-            "_run_supplement_and_targeted",
-            return_value=(
-                {"statuses": {}, "total_ipos": 2},
-                {"status": "ok"},
-            ),
-        ):
-            result = refresh_ipo_market_enriched(
-                username="owner",
-                target_date_str="2026-09-18",
-            )
-
+    def test_enriched_refresh_wrapper_uses_locked_schedule_refresh(self):
+        with patch.object(refresh_adapter, "discover_and_merge_primary_sources",
+                          return_value={"status": "ok", "statuses": {"npay": "ok"}, "total_ipos": 2}) as discover, patch.object(
+            refresh_adapter._base, "_refresh_file_lock"
+        ) as lock, patch.object(refresh_adapter._base, "run_ipo_daily_pipeline") as pipeline:
+            result = refresh_ipo_market_enriched(username="owner", target_date_str="2026-09-18")
         self.assertEqual(result["status"], "ok")
-        self.assertEqual(result["targeted_dart"], {"status": "ok"})
-        pipeline.assert_called_once_with(
-            username="owner",
-            target_date_str="2026-09-18",
-            market_only=False,
-            user_side_effects=False,
-            kind_schedule_snapshot={},
-        )
+        self.assertEqual(result["mode"], "npay_only")
+        self.assertEqual(result["total_ipos"], 2)
+        lock.assert_called_once_with()
+        discover.assert_called_once_with(username="owner", target_date_str="2026-09-18")
+        pipeline.assert_not_called()
 
     def test_spac_identity_supports_canonical_and_legacy_records(self):
         self.assertTrue(is_spac_ipo({"listing_track": "spac", "company_name": "무관회사"}))

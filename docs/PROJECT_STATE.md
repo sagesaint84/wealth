@@ -1,8 +1,16 @@
 # Wealth Project State
 
-## 로컬 85~99단계
+## 100~114단계 작업 트리
 
-[단계별 기록](modularization/README.md)과 [99단계 증거 및 남은 작업](modularization/99.md)에 실제 구현 및 동적 시험 결과를 기록했다. 환율 캐시 복구, 비정상 예수금 차단, 카드/부동산 중복 요청·대상 범위, 캘린더 owner 보호 및 책임별 모듈 분리를 진행했다. 앱 v2.2.1, 정적 modules9. 로컬 미커밋이며 전체 금융/화면/운영 및 잔여 계획은 후속이다.
+[단계별 기록](modularization/README.md)에 책임 분리와 검증 결과를 남겼다. 대상 금융 회귀 357건과 신규 보호 테스트 10건 PASS, 플랫폼 5건 SKIP. 추가 화면 검사 56건은 원본 HEAD에서도 실패했다. 운영·전체 화면 검증은 PENDING이다. 아직 커밋·병합·배포하지 않았다.
+
+[후속 계획](NEXT_MODULARIZATION_PLAN.md)을 참고한다.
+
+## PR #482 병합 후 상태
+
+85~99단계 변경은 [PR #482](https://github.com/sagesaint84/wealth/pull/482)로 main 2067c0d에 병합됐다. 구현 커밋 3801d1c의 49개 파일이 병합 트리와 일치하며 작업 브랜치는 로컬·원격에서 정리했다.
+
+앱 v2.2.1, 당시 정적 modules9. [99단계](modularization/99.md)의 대상 회귀 185건 및 하위 29건 PASS. 전체 금융·브라우저·성능·운영 검증은 PENDING이다. [100~114단계 당시 계획](archive/MODULARIZATION_PLAN_100_114.md)과 [85~99단계 당시 계획](archive/MODULARIZATION_PLAN_85_99.md)을 보관했다.
 
 ## PR #481 이후 통합 상태
 

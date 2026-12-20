@@ -172,5 +172,64 @@ function squarify(items, x, y, width, height) {
   return rects;
 }
 
-  window.WealthHeatmapModel = Object.freeze({ PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
+  function groupHoldings(holdings) {
+    const groups = new Map();
+    holdings.forEach((item) => {
+      // Combine the same instrument across accounts and family members,
+      // even when brokers provide different display names.
+      const code = String(item.code || '').trim().toUpperCase();
+      const market = String(item.market || '').trim().toUpperCase();
+      const currency = String(item.currency || '').trim().toUpperCase();
+      const key = JSON.stringify([market, currency, code || null, code ? null : item.name]);
+      const group = groups.get(key) || {
+        code: item.code,
+        name: item.name,
+        sector: item.sector || '기타',
+        currency: item.currency,
+        market: item.market,
+        quantity: 0,
+        market_value_krw: 0,
+        cost_value_krw: 0,
+        profit_krw: 0,
+        day_change_rate: Number(item.day_change_rate || 0),
+        period_changes: item.period_changes || {
+          "1D": Number(item.day_change_rate || 0),
+          "1W": Number(item.day_change_rate || 0),
+          "1M": Number(item.day_change_rate || 0),
+          "YTD": Number(item.day_change_rate || 0),
+          "1Y": Number(item.day_change_rate || 0),
+          "TOTAL": Number(item.return_rate || 0),
+        },
+      };
+      group.quantity += Number(item.quantity || 0);
+      group.market_value_krw += Number(item.market_value_krw || 0);
+      group.cost_value_krw += Number(item.cost_value_krw || 0);
+      group.profit_krw += Number(item.profit_krw || 0);
+      if (group.sector === '기타' && item.sector) group.sector = item.sector;
+      if (item.day_change_rate != null && Number(item.day_change_rate) !== 0) {
+        group.day_change_rate = Number(item.day_change_rate);
+      }
+      if (item.period_changes) {
+        group.period_changes = item.period_changes;
+      }
+      groups.set(key, group);
+    });
+
+    const totalVal = [...groups.values()].reduce((s, it) => s + it.market_value_krw, 0);
+    const items = [...groups.values()]
+      .filter((it) => it.market_value_krw > 0)
+      .map((it) => {
+        const rate = it.cost_value_krw ? (it.profit_krw / it.cost_value_krw) * 100 : 0;
+        return {
+          ...it,
+          value: it.market_value_krw,
+          rate: rate,
+          weight: totalVal > 0 ? (it.market_value_krw / totalVal) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.value - a.value);
+    return items;
+  }
+
+  window.WealthHeatmapModel = Object.freeze({ groupHoldings, PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
 })();

@@ -5,6 +5,20 @@
     return owner === '모두' ? accounts : accounts.filter(account => (account.owner || '모두') === owner);
   }
 
+  function accountCashKrw(account, fxRates = {}) {
+    if (!account) return null;
+    const finite = value => (typeof value === 'number' || typeof value === 'string' && value.trim() !== '') && Number.isFinite(Number(value)) ? Number(value) : null;
+    if (Array.isArray(account.cash_known_currencies) && !account.cash_known_currencies.length) return null;
+    const total = finite(account.cash_total_krw);
+    if (total !== null) return total;
+    const krw = finite(account.cash_krw ?? account.cash);
+    const usd = finite(account.cash_usd);
+    if (krw === null && usd === null) return null;
+    const rate = finite(fxRates.USD);
+    if (usd && !(rate > 0)) return null;
+    return (krw ?? 0) + (usd ?? 0) * (rate || 0);
+  }
+
   function selectAccountsAndHoldings(source, owner) {
     if (owner === '모두') {
       return { accounts: source.accounts || [], holdings: source.holdings || [] };
@@ -45,7 +59,6 @@
 
   // ── 필터링된 데이터로 핵심 요약 재계산 ──────────────────────────────────────
   function computeFilteredSummary(accounts, holdings, fxRates) {
-    const usdKrw = (fxRates || {})['USD'] || 1385;
     let total_stock_value_krw = 0, total_cash_krw = 0, total_cost_krw = 0, profit_krw = 0;
     let cash_krw = 0, cash_usd = 0;
 
@@ -58,7 +71,7 @@
       cash_krw += Number(a.cash_krw || 0);
       cash_usd += Number(a.cash_usd || 0);
     });
-    total_cash_krw = cash_krw + cash_usd * usdKrw;
+    total_cash_krw = accounts.reduce((sum, account) => sum + (accountCashKrw(account, fxRates) ?? 0), 0);
     const total_value_krw = total_stock_value_krw + total_cash_krw;
     const return_rate = total_cost_krw > 0 ? (profit_krw / total_cost_krw) * 100 : 0;
     return {
@@ -172,7 +185,6 @@
   }
 
   function computeFilteredClassifications(holdings, accounts, fxRates, owner = '모두', rawData = null, inputs = {}) {
-    const usdKrw = (fxRates || {})['USD'] || 1385;
     const groups = {};
     let totalValue = 0;
     const src = rawData || inputs.rawDashboard || {};
@@ -284,7 +296,6 @@
   }
 
   function computeFilteredSectors(holdings, accounts, fxRates) {
-    const usdKrw = (fxRates || {})['USD'] || 1385;
     const groups = {};
     let totalValue = 0;
     holdings.forEach(h => {
@@ -318,7 +329,6 @@
   }
 
   function computeFilteredCurrencySummary(holdings, accounts, fxRates) {
-    const usdKrw = (fxRates || {})['USD'] || 1385;
     let krwStock = 0, usdStock = 0;
     let krwCash = 0, usdCash = 0;
     holdings.forEach(h => {
@@ -758,7 +768,7 @@
   }
 
   window.WealthDashboardOwnerModel = Object.freeze({
-    selectOwnedAccounts, selectAccountsAndHoldings, stockMarket, matchesStockScope,
+    selectOwnedAccounts, selectAccountsAndHoldings, stockMarket, matchesStockScope, accountCashKrw,
     computeFilteredSummary, classifyHolding, prepareHoldingRows, computeFilteredClassifications,
     computeFilteredSectors, computeFilteredCurrencySummary, computeFilteredDayChange,
     calculateDashboardDebt, finiteRealizedPnlNumber, summarizeRealizedPnlRows, buildRealizedPnlDisplaySummary,

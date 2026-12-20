@@ -31,7 +31,7 @@ class MoneyLogCalendarFrontendTests(unittest.TestCase):
 
     def _execute_harness(self, test_body: str, today_kst: str = "2026-09-23") -> dict:
         static = CALENDAR_JS.parent
-        assets = [static / "wealth-format.js", static / "wealth-date-helper.js", CALENDAR_JS]
+        assets = [static / "wealth-format.js", static / "wealth-date-helper.js", static / "wealth-calendar-model.js", CALENDAR_JS]
         sources = json.dumps([asset.as_posix() for asset in assets])
         harness_script = f"""
         const fs = require('fs');

@@ -231,15 +231,16 @@ async def fetch_fx_rate_usd_krw(client: httpx.AsyncClient | None = None) -> floa
         if resp.status_code == 200:
             res_json = resp.json()
             meta = res_json.get("chart", {}).get("result", [{}])[0].get("meta", {})
-            rate = float(meta.get("regularMarketPrice") or 0.0)
-            if rate > 500:
+                from app.services.fx_validation import valid_usd_krw_rate
+                rate = valid_usd_krw_rate(meta.get("regularMarketPrice"))
+                if rate is not None and rate > 500:
                 return round(rate, 2)
     except Exception:
         pass
     finally:
         if should_close:
             await client.aclose()
-    return 1385.0
+    return 0.0  # No observed quote; callers must preserve the last stored rate.
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -249,136 +250,8 @@ async def fetch_fx_rate_usd_krw(client: httpx.AsyncClient | None = None) -> floa
 
 
 async def get_web_market_overview() -> dict[str, Any]:
-    """
-    코스피, 코스닥, S&P 500, 나스닥 종합 4개 지수 및 USD/KRW 환율에 대해
-    1D(5분봉), 1W(60분봉), 1M/3M/YTD/1Y(일봉)를 비동기 병렬 조회하여 제공합니다.
-    """
-    from app.services.market_indicators import get_market_indicators, unavailable_market_indicators
-    from app.services.cnn_fear_greed import get_cnn_fear_greed, unavailable as unavailable_cnn
-    if not external_network_allowed():
-        return {"markets": [], "exchange_rate": None, "unavailable": True, **unavailable_market_indicators()}
-
-    indices = [
-        {"symbol": "^KS11", "label": "코스피", "market": "KRX", "currency": "KRW"},
-        {"symbol": "^KQ11", "label": "코스닥", "market": "KRX", "currency": "KRW"},
-        {"symbol": "^GSPC", "label": "S&P", "market": "US", "currency": "USD"},
-        {"symbol": "^IXIC", "label": "나스닥", "market": "US", "currency": "USD"},
-        {"symbol": "^SOX", "label": "반도체", "market": "US", "currency": "USD"},
-    ]
-    symbols = [idx["symbol"] for idx in indices] + ["KRW=X"]
-
-    async with httpx.AsyncClient() as client:
-        tasks = []
-        for sym in symbols:
-            # 1) 당일 5분봉
-            tasks.append(client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=5m&range=1d", headers=HEADERS, timeout=6.0))
-            # 2) 1주 60분봉
-            tasks.append(client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=60m&range=5d", headers=HEADERS, timeout=6.0))
-            # 3) 1년 일봉
-            tasks.append(client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1d&range=1y", headers=HEADERS, timeout=6.0))
-            # 4) 전체 월봉 (3Y, 5Y, 10Y, MAX 장기용)
-            tasks.append(client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1mo&range=max", headers=HEADERS, timeout=6.0))
-        responses = await asyncio.gather(*tasks, get_market_indicators(client), get_cnn_fear_greed(), return_exceptions=True)
-        cnn = responses.pop()
-        indicators = responses.pop()
-        if isinstance(indicators, Exception):
-            indicators = unavailable_market_indicators()
-        indicators['fear_greed'] = unavailable_cnn() if isinstance(cnn, Exception) else cnn
-
-    overview = []
-    for i, idx in enumerate(indices):
-        r_5m = responses[i * 4]
-        r_60m = responses[i * 4 + 1]
-        r_1y = responses[i * 4 + 2]
-        r_max = responses[i * 4 + 3]
-
-        q_5m = _extract_quotes(r_5m)
-        q_60m = _extract_quotes(r_60m)
-        q_max = _extract_quotes(r_max)
-
-        price = 0.0
-        prev_close = 0.0
-        valid_quotes_1y: list[tuple[float, float]] = []
-        if not isinstance(r_1y, Exception) and getattr(r_1y, "status_code", None) == 200:
-            try:
-                res_data = r_1y.json().get("chart", {}).get("result", [{}])[0]
-                meta = res_data.get("meta", {})
-                timestamps = res_data.get("timestamp", [])
-                raw_quotes = res_data.get("indicators", {}).get("quote", [{}])[0].get("close", [])
-                for t, q in zip(timestamps, raw_quotes):
-                    if q is not None and float(q) > 0:
-                        valid_quotes_1y.append((float(t), float(q)))
-                price = float(meta.get("regularMarketPrice") or (valid_quotes_1y[-1][1] if valid_quotes_1y else 0.0))
-                prev_close = float(meta.get("previousClose") or (valid_quotes_1y[-2][1] if len(valid_quotes_1y) >= 2 else price))
-            except Exception:
-                pass
-
-        if not price and q_5m:
-            price = q_5m[-1]
-
-        periods = _calculate_market_periods(valid_quotes_1y, prev_close, price, quotes_5m=q_5m, quotes_60m=q_60m, quotes_monthly=q_max)
-        stat_1d = periods.get("1D", {})
-
-        overview.append({
-            "symbol": idx["symbol"],
-            "label": idx["label"],
-            "name": idx["label"],
-            "market": idx["market"],
-            "currency": idx["currency"],
-            "price": price,
-            "current_price": price,
-            "change": stat_1d.get("change", 0.0),
-            "change_price": stat_1d.get("change", 0.0),
-            "change_rate": stat_1d.get("change_rate", 0.0),
-            "series": stat_1d.get("series", [price, price]),
-            "periods": periods,
-        })
-
-    # USD/KRW 환율 처리 (마지막 심볼)
-    fx_idx = len(indices)
-    fx_5m = responses[fx_idx * 4]
-    fx_60m = responses[fx_idx * 4 + 1]
-    fx_1y = responses[fx_idx * 4 + 2]
-    fx_max = responses[fx_idx * 4 + 3]
-
-    fx_q_5m = _extract_quotes(fx_5m)
-    fx_q_60m = _extract_quotes(fx_60m)
-    fx_q_max = _extract_quotes(fx_max)
-
-    fx_price = 1385.0
-    fx_prev = 1385.0
-    fx_valid_quotes_1y: list[tuple[float, float]] = []
-    if not isinstance(fx_1y, Exception) and getattr(fx_1y, "status_code", None) == 200:
-        try:
-            res_data = fx_1y.json().get("chart", {}).get("result", [{}])[0]
-            meta = res_data.get("meta", {})
-            timestamps = res_data.get("timestamp", [])
-            raw_quotes = res_data.get("indicators", {}).get("quote", [{}])[0].get("close", [])
-            for t, q in zip(timestamps, raw_quotes):
-                if q is not None and float(q) > 0:
-                    fx_valid_quotes_1y.append((float(t), float(q)))
-            fx_price = float(meta.get("regularMarketPrice") or (fx_valid_quotes_1y[-1][1] if fx_valid_quotes_1y else 1385.0))
-            fx_prev = float(meta.get("previousClose") or (fx_valid_quotes_1y[-2][1] if len(fx_valid_quotes_1y) >= 2 else fx_price))
-        except Exception:
-            pass
-
-    if not fx_price and fx_q_5m:
-        fx_price = fx_q_5m[-1]
-
-    fx_periods = _calculate_market_periods(fx_valid_quotes_1y, fx_prev, fx_price, quotes_5m=fx_q_5m, quotes_60m=fx_q_60m, quotes_monthly=fx_q_max)
-    fx_stat_1d = fx_periods.get("1D", {})
-
-    return {
-        **indicators,
-        "markets": overview,
-        "exchange_rate": {
-            "rate": fx_price,
-            "change": fx_stat_1d.get("change", 0.0),
-            "change_rate": fx_stat_1d.get("change_rate", 0.0),
-            "series": fx_stat_1d.get("series", [fx_price, fx_price]),
-            "periods": fx_periods,
-        }
-    }
+    from app.services.web_market_overview import get_web_market_overview as operation
+    return await operation()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -397,7 +270,7 @@ async def refresh_all_holdings_prices(holdings: list[dict[str, Any]]) -> dict[st
     if not external_network_allowed():
         return {"prices": {}, "daily_changes": {}, "period_rates": {}, "session_obs": {}, "fx_rate": None, "unavailable": True}
     if not holdings:
-        return {"prices": {}, "daily_changes": {}, "period_rates": {}, "session_obs": {}, "fx_rate": 1385.0}
+        return {"prices": {}, "daily_changes": {}, "period_rates": {}, "session_obs": {}, "fx_rate": None}
 
     async with httpx.AsyncClient() as client:
         fx_task = fetch_fx_rate_usd_krw(client)
@@ -416,7 +289,8 @@ async def refresh_all_holdings_prices(holdings: list[dict[str, Any]]) -> dict[st
         all_tasks = list(kr_tasks.values()) + list(us_tasks.values()) + [fx_task]
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
 
-        fx_rate = results[-1] if isinstance(results[-1], (int, float)) else 1385.0
+        from app.services.fx_validation import valid_usd_krw_rate
+        fx_rate = valid_usd_krw_rate(results[-1])
         stock_results = results[:-1]
 
         code_to_info: dict[str, dict[str, Any]] = {}

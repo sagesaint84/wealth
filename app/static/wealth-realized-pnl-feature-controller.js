@@ -107,13 +107,7 @@
       syncPnlMonthNavUI();
 
       const allRecords = data.records || [];
-      const records = allRecords.filter(r => {
-        const at = String(r.asset_type || '').toLowerCase();
-        const c = String(r.code || '').toUpperCase();
-        const b = String(r.broker || '').trim();
-        const n = String(r.name || '');
-        return at !== 'real_estate' && c !== 'REAL_ESTATE' && b !== '부동산' && !n.startsWith('[부동산]') && !r.re_id && !r.real_estate_name;
-      });
+      const records = allRecords.filter(window.WealthRealizedPnlView.isStockPnlRecord);
 
       const isAllYears = (selectedPnlYear === "all" || selectedPnlYear === "전체");
       let filteredRecords = records;
@@ -283,13 +277,7 @@
       syncPnlYearSelect(bucketDetail);
 
       const allRecords = bucketDetail?.items || pnlData.records || [];
-      const records = allRecords.filter(r => {
-        const at = String(r.asset_type || '').toLowerCase();
-        const c = String(r.code || '').toUpperCase();
-        const b = String(r.broker || '').trim();
-        const n = String(r.name || '');
-        return at !== 'real_estate' && c !== 'REAL_ESTATE' && b !== '부동산' && !n.startsWith('[부동산]') && !r.re_id && !r.real_estate_name;
-      });
+      const records = allRecords.filter(window.WealthRealizedPnlView.isStockPnlRecord);
       let title = "전체 매도 실현손익 내역";
       let items = [];
 
