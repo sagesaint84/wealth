@@ -172,7 +172,7 @@ def search_naver_finance(query: str) -> list[dict[str, str]]:
                         name = m.group(1).strip()
                 except Exception:
                     pass
-                curr = search_currency(code, name)
+                curr = search_currency(code, name, domestic_item=True)
                 return [{"code": code, "name": name, "currency": curr}]
 
             results = parse_search_results(html)
@@ -217,7 +217,7 @@ async def search_naver_finance_async(query: str) -> list[dict[str, str]]:
                         name = m.group(1).strip()
                 except Exception:
                     pass
-                curr = search_currency(code, name)
+                curr = search_currency(code, name, domestic_item=True)
                 return [{"code": code, "name": name, "currency": curr}]
 
             results = parse_search_results(html)

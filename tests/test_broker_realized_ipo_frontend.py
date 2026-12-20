@@ -23,7 +23,10 @@ SCREEN = (STATIC / "wealth-broker-realized-screen-controller.js").read_text(enco
 PREVIEW_SCREEN = (STATIC / "wealth-broker-import-preview-screen-controller.js").read_text(encoding="utf-8")
 MODEL = (STATIC / "wealth-broker-import-preview-model.js").read_text(encoding="utf-8")
 MAIN = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-BROKER_ROUTES = (ROOT / "app" / "routers" / "broker_realized.py").read_text(encoding="utf-8")
+BROKER_ROUTES = "\n".join(
+    (ROOT / "app" / "routers" / f"broker_realized_{provider}.py").read_text(encoding="utf-8")
+    for provider in ("kis", "nh", "kb", "kiwoom")
+)
 TOSS_WTS_ROUTES = (ROOT / "app" / "routers" / "toss_wts_feed.py").read_text(encoding="utf-8")
 
 

@@ -17,6 +17,7 @@ from app.services.broker_registry import normalize_broker
 from app.services.portfolio_account_dashboard import build_dashboard_accounts
 from app.services.portfolio_holding_dashboard import build_dashboard_holdings
 from app.services.portfolio_daily_metrics import build_daily_metrics
+from app.services.portfolio_period_cache import resolve_period_rates
 from app.services.portfolio_allocations import build_currency_classifications, build_sector_classifications
 from app.services.financial_json import (financial_lock, financial_rmw, ensure_financial_json,
     read_financial_json, write_financial_json)
@@ -346,20 +347,7 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
 
     accounts = build_dashboard_accounts(data, usd_rate, to_number, lambda: datetime.now().year)
 
-    period_cache_file = _get_user_dir(username) / "period_rates.json"
-    period_rates_data: dict[str, dict[str, float]] = data.get("settings", {}).get("period_rates", {})
-    if not period_rates_data and period_cache_file.exists():
-        try:
-            period_rates_data = json.loads(period_cache_file.read_text(encoding="utf-8"))
-            data.setdefault("settings", {})["period_rates"] = period_rates_data
-        except Exception:
-            pass
-    elif period_rates_data and not period_cache_file.exists():
-        try:
-            period_cache_file.parent.mkdir(parents=True, exist_ok=True)
-            period_cache_file.write_text(json.dumps(period_rates_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+    period_rates_data = resolve_period_rates(data, _get_user_dir(username) / "period_rates.json")
 
     enriched, total_stock_value, total_stock_cost = build_dashboard_holdings(
         data, accounts, fx_rates, period_rates_data, to_number,

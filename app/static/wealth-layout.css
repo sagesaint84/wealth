@@ -1,9 +1,9 @@
 /* Ordered stylesheet modules. Keep cascade order when editing. */
-@import url("wealth-layout-shell.css?v=2.2.1-modules6");
-@import url("wealth-layout-shared-controls.css?v=2.2.1-modules6");
-@import url("wealth-layout-broker-realized.css?v=2.2.1-modules6");
-@import url("wealth-layout-calendar.css?v=2.2.1-modules6");
-@import url("wealth-layout-ipo.css?v=2.2.1-modules6");
-@import url("wealth-layout-broker-income.css?v=2.2.1-modules6");
-@import url("wealth-layout-assets-settings.css?v=2.2.1-modules6");
-@import url("wealth-layout-portfolio-dialogs.css?v=2.2.1-modules6");
+@import url("wealth-layout-shell.css?v=2.2.1-modules7");
+@import url("wealth-layout-shared-controls.css?v=2.2.1-modules7");
+@import url("wealth-layout-broker-realized.css?v=2.2.1-modules7");
+@import url("wealth-layout-calendar.css?v=2.2.1-modules7");
+@import url("wealth-layout-ipo.css?v=2.2.1-modules7");
+@import url("wealth-layout-broker-income.css?v=2.2.1-modules7");
+@import url("wealth-layout-assets-settings.css?v=2.2.1-modules7");
+@import url("wealth-layout-portfolio-dialogs.css?v=2.2.1-modules7");

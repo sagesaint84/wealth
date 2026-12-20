@@ -71,13 +71,7 @@
     }
   }
 
-  function getMonthDateRange(year, month) {
-    const startDate = new Date(Date.UTC(year, month - 1, 1));
-    const endDate = new Date(Date.UTC(year, month, 0));
-    const fromStr = startDate.toISOString().slice(0, 10);
-    const toStr = endDate.toISOString().slice(0, 10);
-    return { fromStr, toStr, lastDay: endDate.getUTCDate(), firstDayOfWeek: startDate.getUTCDay() };
-  }
+  const getMonthDateRange = window.WealthDateHelper.getMonthDateRange;
 
   let calendarReadGeneration = 0;
   async function loadCalendar() {

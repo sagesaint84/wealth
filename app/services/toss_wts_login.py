@@ -77,6 +77,7 @@ from app.services.toss_wts_login_state import (
     _boundary_complete,
 )
 
+from app.services.toss_wts_login_metadata import read_attempt_meta, write_attempt_meta
 from app.services.toss_wts_login_paths import (
     TossLoginError,
     TossLoginLockError,
@@ -133,42 +134,11 @@ _SIGKILL_WAIT_SECONDS = 5.0
 # ---------------------------------------------------------------------------
 
 def _write_meta(attempt_id: str, username: str, meta: dict[str, Any]) -> None:
-    path = _meta_path(attempt_id, username)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not _IS_WINDOWS:
-        try:
-            os.chmod(str(path.parent), 0o700)
-        except OSError:
-            pass
-    tmp = path.with_suffix(".tmp")
-    try:
-        tmp.write_text(
-            json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        if not _IS_WINDOWS:
-            try:
-                os.chmod(str(tmp), 0o600)
-            except OSError:
-                pass
-        tmp.replace(path)
-    except Exception:
-        tmp.unlink(missing_ok=True)
-        raise
+    write_attempt_meta(_meta_path(attempt_id, username), meta, is_windows=_IS_WINDOWS)
 
 
 def _read_meta(attempt_id: str, username: str) -> dict[str, Any]:
-    """Read attempt metadata for the given user.
-
-    Raises ``TossLoginNotFoundError`` if not found (including wrong username).
-    The path-namespacing means User B cannot read User A's attempts.
-    """
-    path = _meta_path(attempt_id, username)
-    if not path.exists():
-        raise TossLoginNotFoundError(attempt_id)
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise TossLoginNotFoundError(attempt_id) from exc
+    return read_attempt_meta(_meta_path(attempt_id, username), attempt_id)
 
 
 def _kst_now(provider: Callable[[], datetime] | None = None) -> datetime:

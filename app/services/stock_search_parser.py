@@ -3,7 +3,10 @@
 import re
 
 
-def search_currency(code: str, name: str) -> str:
+def search_currency(code: str, name: str, *, domestic_item: bool = False) -> str:
+    # The domestic Naver item route supports numeric and mixed KRX codes.
+    if domestic_item and re.fullmatch(r"[0-9A-Z]{6}", code.upper()) and any(ch.isdigit() for ch in code):
+        return "KRW"
     return "KRW" if (code.isdigit() and len(code) == 6) or any("가" <= ch <= "힣" for ch in name) else "USD"
 
 
@@ -17,7 +20,7 @@ def parse_search_results(html: str) -> list[dict[str, str]]:
         clean_name = re.sub(r'<[^>]+>', '', raw_name).strip()
         if clean_code not in seen and clean_name:
             seen.add(clean_code)
-            curr = search_currency(clean_code, clean_name)
+            curr = search_currency(clean_code, clean_name, domestic_item=True)
             results.append({"code": clean_code, "name": clean_name, "currency": curr})
             if len(results) >= 10:
                 break

@@ -1,6 +1,7 @@
 """Initial account values for the portfolio dashboard before holdings are aggregated."""
 
 from typing import Any, Callable
+import math
 
 
 def build_dashboard_accounts(
@@ -34,6 +35,16 @@ def build_dashboard_accounts(
                     acc_cash = only_value
                     cash_source = "legacy_single_account"
         acc_cash = acc_cash if isinstance(acc_cash, dict) else {}
+        cash_known_currencies = []
+        for currency in ("KRW", "USD"):
+            raw = acc_cash.get(currency, acc_cash.get(currency.lower()))
+            try:
+                known = raw is not None and not isinstance(raw, bool) and math.isfinite(to_number(raw, float("nan")))
+            except (TypeError, ValueError, OverflowError):
+                known = False
+            if known:
+                cash_known_currencies.append(currency)
+        cash_source = cash_source if cash_known_currencies else "unavailable"
         cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw")))
         cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd")))
         cash_total_krw = cash_krw + (cash_usd * usd_rate)
@@ -70,6 +81,7 @@ def build_dashboard_accounts(
             "stock_value_krw": 0.0,
             "cash_krw": cash_krw,
             "cash_source": cash_source,
+            "cash_known_currencies": cash_known_currencies,
             "cash_usd": cash_usd,
             "cash_total_krw": cash_total_krw,
             "market_value_krw": cash_total_krw,

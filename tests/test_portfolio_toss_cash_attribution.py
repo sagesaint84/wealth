@@ -13,3 +13,6 @@ def test_toss_cash_uses_provider_key_without_cross_account_fallback():
     assert result["b"]["cash_total_krw"] == 200
     assert result["c"]["cash_source"] == "unavailable"
     assert result["c"]["cash_total_krw"] == 0
+    assert result["a"]["cash_known_currencies"] == ["KRW"]
+    assert result["b"]["cash_known_currencies"] == ["KRW"]
+    assert result["c"]["cash_known_currencies"] == []
