@@ -1,5 +1,9 @@
 # Wealth Project State
 
+## 현재 작업 — Host updater 자체 갱신 개발 취소
+
+사용자 요청으로 앱 내 Host updater 교체의 미커밋 코드·새 실행기·systemd unit/path·테스트를 되돌렸다. 앱 코드는 main `f1a5fcc` 기준(버전 2.2.2, 캐시 2.2.2-release1)과 일치한다. 기존 최신 정상 배포본 선택·빌드 캐시·이미지 1개 정책은 유지한다. 서버에 시범 기능을 설치하지 않았으므로 Oracle 복구 명령은 필요 없다. 다음 작업은 [진행 계획](NEXT_MODULARIZATION_PLAN.md)의 현재 실행 계획을 따른다. 이번 작업은 문서만 변경했고 동적 테스트·CI·빌드 결과 조회는 하지 않았다.
+
 ## 빌드 효율화 병합 완료
 
 PR #489, 병합 `5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328`. 문서/테스트-only 이미지 빌드 제외·캐시·최신 정상 게시본 선택을 반영했다. 사용자 테스트 통과, 최종 workflow 설정의 자동 CI·이미지 결과는 사용자 확인 대기이며 조회하지 않았다. Oracle Host updater는 위 SHA로 별도 갱신해야 한다. [변경 결과·호스트 적용 명령](RELEASE_BUILD_EFFICIENCY.md)을 따른다.
