@@ -1,0 +1,126 @@
+
+/* Home uses the existing three panels with native hidden tab state. */
+.wealth-layout .wealth-home-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.wealth-layout .wealth-home-tabs > button { min-width:0; min-height:44px; padding:10px 6px; white-space:nowrap; }
+.wealth-layout .wealth-home-tabs > button:focus-visible { outline:2px solid var(--workspace-accent); outline-offset:-2px; }
+
+/* Scoped record summaries: preserve numeric precision and chart geometry. */
+.wealth-unified-latest { display:grid; gap:4px; padding:8px 0; grid-column:1 / -1; min-width:0; font-variant-numeric:tabular-nums; }
+.wealth-latest-label { font-size:13px; color:var(--muted); }
+.wealth-latest-amount { font-size:clamp(18px,2.2vw,26px); line-height:1.35; overflow-wrap:anywhere; }
+.wealth-latest-date { font-size:12px; color:var(--muted); }
+/* Stock-profit presentation only: keep the label beside one amount/rate group. */
+#expectedProfitRow .wealth-profit-total { display:flex; align-items:baseline; justify-content:flex-end; gap:6px; min-width:0; }
+#expectedProfitRow .wealth-profit-label { flex:0 0 auto; margin:0; font-size:12px; color:var(--muted); }
+#expectedProfitRow .wealth-profit-numbers { display:inline-flex; align-items:baseline; justify-content:flex-end; flex-wrap:wrap; gap:4px; min-width:0; max-width:100%; }
+#expectedProfitRow .wealth-profit-numbers > strong { max-width:100%; overflow-wrap:anywhere; }
+#expectedProfitRow .summary-row-val { min-width:0; }
+
+/* Home and stock portfolio share allocation presentation and card spacing. */
+.wealth-portfolio-allocation {
+  container-type:inline-size; min-width:0; padding:17px;
+  border:1px solid var(--line); border-radius:14px; background:var(--surface-2);
+}
+.wealth-portfolio-chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.wealth-portfolio-chart-head h4 { margin:0 0 3px; font-size:16px; color:var(--text); }
+.wealth-portfolio-chart-head small,.wealth-portfolio-chart-empty { color:var(--muted); font-size:12px; }
+.wealth-portfolio-chart-head > strong { font-size:15px; font-variant-numeric:tabular-nums; text-align:right; }
+.wealth-portfolio-chart-content { display:grid; grid-template-columns:150px minmax(0,1fr); gap:17px; align-items:start; padding-top:16px; }
+.wealth-portfolio-donut { width:150px; }
+.wealth-portfolio-donut strong { font-size:15px; max-width:98px; overflow-wrap:normal; }
+.wealth-portfolio-donut span { font-size:11px; }
+.wealth-portfolio-legend { display:grid; min-width:0; }
+.wealth-portfolio-legend-row { padding:9px 0; border-bottom:1px solid var(--line); min-width:0; }
+.wealth-portfolio-legend-row:last-child { border-bottom:0; }
+.wealth-portfolio-legend-line { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:5px; }
+.wealth-portfolio-name { color:var(--text); font:inherit; font-size:13px; font-weight:700; text-align:left; min-width:0; overflow-wrap:anywhere; }
+button.wealth-portfolio-name { background:none; border:0; padding:0; cursor:pointer; }
+button.wealth-portfolio-name:hover { text-decoration:underline; }
+.wealth-portfolio-percent,.wealth-portfolio-legend-amount,.wealth-portfolio-chart-head { font-variant-numeric:tabular-nums; }
+.wealth-portfolio-percent { font-size:13px; color:var(--text); }
+.wealth-portfolio-legend-amount { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 8px; padding-left:41px; color:var(--muted); font-size:11px; }
+.wealth-portfolio-legend-amount strong { color:var(--text); font-size:12px; }
+.wealth-portfolio-legend-amount .is-positive,.wealth-portfolio-legend-amount .up { color:var(--red,#f43f5e); }
+.wealth-portfolio-legend-amount .is-negative,.wealth-portfolio-legend-amount .down { color:#38bdf8; }
+.wealth-portfolio-bar { height:4px; margin:6px 0 0 41px; background:var(--line); border-radius:8px; overflow:hidden; }
+.wealth-portfolio-bar i { display:block; height:100%; background:var(--portfolio-color); border-radius:8px; }
+.wealth-portfolio-allocation.has-donut-hover .wealth-portfolio-legend-row { opacity:.55; }
+.wealth-portfolio-allocation.has-donut-hover .wealth-portfolio-legend-row.is-donut-active { opacity:1; }
+.wealth-asset-kpi { grid-template-columns:34px minmax(75px,1fr) minmax(0,auto); align-items:center; gap:8px 10px; padding:10px 13px; border-left:3px solid var(--kpi-color); border-radius:9px; background:color-mix(in srgb,var(--kpi-color) 6%,var(--surface-2)); }
+.wealth-asset-kpi-icon { width:31px; height:31px; grid-column:1; grid-row:1; }
+.wealth-asset-kpi > div { display:contents; }
+.wealth-asset-kpi > div > span:first-child { grid-column:2; grid-row:1; color:var(--text); font-size:14px; font-weight:700; margin:0; }
+.wealth-asset-kpi > div > strong { grid-column:3; grid-row:1; font-size:18px; margin:0; text-align:right; }
+.wealth-asset-kpi > div > .wealth-asset-secondary-row { grid-column:2 / 4; margin:0; }
+.overview-panel .summary-row { border-radius:9px; padding:10px 13px; }
+.overview-panel .summary-row.featured { border-left-width:3px; border-left-style:solid; }
+@container (max-width:440px) {
+  .wealth-portfolio-chart-content { grid-template-columns:120px minmax(0,1fr); gap:10px; }
+  .wealth-portfolio-donut { width:120px; }
+  .wealth-portfolio-donut::after { inset:20px; }
+  .wealth-portfolio-donut strong { font-size:13px; max-width:78px; }
+}
+@container (max-width:360px) {
+  .wealth-portfolio-chart-content { grid-template-columns:1fr; gap:8px; }
+  .wealth-portfolio-donut { margin:0 auto; }
+}
+@media (max-width:560px) {
+  .wealth-portfolio-allocation { padding:13px; }
+  .wealth-asset-kpi > div > strong { font-size:15px; }
+}
+
+#marketGrid .market-sentiment { display:flex; flex-direction:column; justify-content:flex-start; gap:8px; min-width:0; }
+#marketGrid .market-sentiment details { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+#marketGrid .market-sentiment strong { white-space:normal; }
+#marketGrid .market-sentiment a { color:var(--workspace-accent); }
+/* Scope fixes to these dialogs: other form inputs keep their existing rules. */
+#marketCardDialog.dialog { width:calc(100vw - 24px) !important; max-width:560px !important; overflow:hidden !important; padding:20px !important; }
+#marketCardDialog form { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; max-height:calc(90dvh - 40px); min-width:0; }
+#marketCardDialog .dialog-head h2 { white-space:normal; color:var(--text); }
+#marketCardDialog .market-card-choices { display:grid; gap:8px; overflow-y:auto; min-height:0; padding:2px; }
+#marketCardDialog .market-card-choices label { display:flex; align-items:center; gap:12px; width:100%; min-width:0; min-height:46px; padding:8px 10px; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; color:var(--text); cursor:pointer; }
+#marketCardDialog .market-card-choices label:has(:checked) { border-color:var(--workspace-accent); }
+#marketCardDialog .market-card-choices span { flex:1; min-width:0; overflow-wrap:anywhere; }
+#marketCardDialog input[type=checkbox], #ipoSharedDetailDialog input[type=checkbox] { width:20px !important; min-width:20px; max-width:20px; height:20px; min-height:20px; flex:0 0 20px; padding:0; accent-color:var(--workspace-accent); }
+#marketCardDialog input:focus-visible, #ipoSharedDetailDialog :is(input,select,button):focus-visible { outline:2px solid var(--workspace-accent); outline-offset:2px; }
+#marketCardDialog .dialog-actions { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
+
+.wealth-bucket-target-edit { grid-column:2 / -1; display:flex; justify-content:space-between; gap:8px; align-items:center; min-height:44px; width:100%; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.wealth-bucket-target-edit:focus-visible { outline:2px solid var(--workspace-accent); }
+#wealthBucketTargetDialog { width:min(400px,calc(100vw - 24px)); }
+#wealthBucketTargetDialog form { min-width:0; }
+
+#ipoSharedDetailDialog.dialog { width:calc(100vw - 24px) !important; max-width:1000px !important; max-height:90dvh !important; overflow-y:auto !important; overscroll-behavior:contain; padding:20px !important; }
+.ipo-shared-detail { min-width:0; overflow-wrap:anywhere; }
+#ipoSharedDetailDialog .dialog-head { gap:8px; flex-wrap:wrap; }
+#ipoSharedDetailDialog .dialog-head h2 { color:var(--text); margin-right:auto; }
+#ipoSharedDetailDialog .ipo-shared-card { display:grid; gap:16px; padding:0; border:0; background:transparent; }
+#ipoSharedDetailDialog .ipo-detail-company h3 { margin:0 0 12px; font-size:20px; }
+#ipoSharedDetailDialog .ipo-detail-dates { display:flex; flex-wrap:wrap; gap:12px 24px; margin:0; }
+#ipoSharedDetailDialog .ipo-detail-dates dt { color:var(--muted); font-size:12px; }
+#ipoSharedDetailDialog .ipo-detail-dates dd { margin:4px 0 0; }
+#ipoSharedDetailDialog .ipo-family-members-row { display:flex; flex-wrap:wrap; gap:8px; }
+#ipoSharedDetailDialog .ipo-member-checkbox-label { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; min-height:44px; border:1px solid var(--line); border-radius:8px; }
+#ipoSharedDetailDialog .ipo-applicant-accounts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+#ipoSharedDetailDialog .ipo-applicant-account { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; min-width:0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+#ipoSharedDetailDialog :is(input,select,button) { max-width:100%; min-width:0; min-height:44px; }
+#ipoSharedDetailDialog :is(select,input:not([type=checkbox])) { width:100%; color:var(--text); background:var(--panel); border-color:var(--line); }
+#ipoSharedDetailDialog :is(.ipo-applicant-account-title,.ipo-applicant-account-status,.ipo-allocation-control) { grid-column:1 / -1; }
+#ipoSharedDetailDialog .ipo-allocation-control { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px; width:100%; }
+#ipoSharedDetailDialog .ipo-allocation-control label { display:grid; gap:6px; min-width:0; }
+#ipoSharedDetailDialog :is(.ipo-allocation-summary,.ipo-sale-candidate,.ipo-sale-links) { grid-column:1 / -1; min-width:0; }
+#ipoSharedDetailDialog .ipo-applicant-account-status:empty { display:none; }
+#accountsPanel #savingsSummaryCards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:12px; }
+#savingsSummaryCards .saving-stat-card { min-width:0; }
+#savingsSummaryCards strong { overflow-wrap:anywhere; font-size:clamp(18px,1.8vw,24px); }
+#savingsSummaryCards .bank-summary-sub { color:var(--muted); font-size:12px; margin-top:6px; }
+@media(max-width:980px) { #accountsPanel #savingsSummaryCards { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
+@media(max-width:620px) { #accountsPanel #savingsSummaryCards { grid-template-columns:minmax(0,1fr) !important; } #ipoSharedDetailDialog .ipo-applicant-accounts { grid-template-columns:minmax(0,1fr); } #ipoSharedDetailDialog.dialog { padding:14px !important; } }
+
+/* M7 Badge structure: exact existing values; semantic colors stay feature-owned. */
+:is(.saving-type-badge, .insurance-type-badge, .sector-badge, .ledger-cat-badge) {
+  padding: 2px 7px; border-radius: 4px;
+}
+:is(.saving-type-badge, .insurance-type-badge, .sector-badge) { font-size: 11px; }
+:is(.saving-type-badge, .insurance-type-badge) { font-weight: 700; }
+:is(.sector-badge, .ledger-cat-badge) { display: inline-block; font-weight: 600; }

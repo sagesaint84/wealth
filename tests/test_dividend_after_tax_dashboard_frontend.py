@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.financial_income_what_if_source import read_what_if_source
+
 import unittest
 from pathlib import Path
 
@@ -11,7 +13,7 @@ JS_PATH = ROOT / "app" / "static" / "wealth-financial-income-what-if.js"
 class DividendAfterTaxDashboardFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS_PATH.read_text(encoding="utf-8")
+        cls.js = read_what_if_source(JS_PATH)
 
     def test_after_tax_inputs_are_explicit_and_optional(self):
         self.assertIn("fiWhatIfAfterTaxAssetType", self.js)

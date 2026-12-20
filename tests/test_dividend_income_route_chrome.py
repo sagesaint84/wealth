@@ -1188,6 +1188,7 @@ class DividendBenefitPreview(StaticPreview):
               <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};</script>
               <script src="/static/wealth-format.js"></script>
               <script src="/static/wealth-dividend-source.js"></script>
+              <script src="/static/wealth-financial-income-what-if-form-view.js"></script>
               <script src="/static/wealth-financial-income-what-if.js"></script></body></html>""").encode(), 'text/html; charset=utf-8')
             return
         if path.startswith('/static/'):

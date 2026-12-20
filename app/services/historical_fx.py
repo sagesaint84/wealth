@@ -3,9 +3,11 @@ from __future__ import annotations
 import datetime
 import json
 import logging
+from threading import RLock
 from pathlib import Path
 from typing import Any
 import httpx
+from app.services.secure_files import atomic_write_private_json
 from app.services.test_safety import assert_write_allowed
 from app.services.network_policy import external_network_allowed
 
@@ -17,35 +19,39 @@ FX_CACHE_FILE = DATA_DIR / "historical_fx_cache.json"
 
 _HISTORICAL_FX_MAP: dict[str, float] = {}
 _LAST_FETCH_TIME: datetime.datetime | None = None
+_FX_CACHE_LOCK = RLock()
 
 
 def load_cached_fx() -> dict[str, float]:
     global _HISTORICAL_FX_MAP
-    if _HISTORICAL_FX_MAP:
-        return _HISTORICAL_FX_MAP
+    with _FX_CACHE_LOCK:
+        if _HISTORICAL_FX_MAP:
+            return dict(_HISTORICAL_FX_MAP)
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    if FX_CACHE_FILE.exists():
-        try:
-            with open(FX_CACHE_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if FX_CACHE_FILE.exists():
+            try:
+                with open(FX_CACHE_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
                 _HISTORICAL_FX_MAP = {k: float(v) for k, v in data.items()}
-                return _HISTORICAL_FX_MAP
-        except Exception as e:
-            logger.warning(f"환율 캐시 파일 로드 실패: {e}")
-    return {}
+                return dict(_HISTORICAL_FX_MAP)
+            except Exception as e:
+                logger.warning(f"환율 캐시 파일 로드 실패: {e}")
+        return {}
 
 
-def save_cached_fx(fx_map: dict[str, float]) -> None:
+def save_cached_fx(fx_map: dict[str, float]) -> bool:
     global _HISTORICAL_FX_MAP
-    _HISTORICAL_FX_MAP = fx_map
     assert_write_allowed(FX_CACHE_FILE)
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    try:
-        with open(FX_CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(fx_map, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.warning(f"환율 캐시 파일 저장 실패: {e}")
+    with _FX_CACHE_LOCK:
+        try:
+            merged = {**load_cached_fx(), **fx_map}
+            atomic_write_private_json(FX_CACHE_FILE, merged, indent=2)
+            _HISTORICAL_FX_MAP = merged
+            return True
+        except Exception as e:
+            logger.warning(f"환율 캐시 파일 저장 실패: {e}")
+            return False
 
 
 def _merge_daily_chart_rates(result: dict, fx_map: dict[str, float]) -> None:
@@ -73,12 +79,12 @@ async def sync_historical_fx() -> dict[str, float]:
             resp = await client.get(url, headers=headers)
             if resp.status_code == 200:
                 res_data = resp.json().get("chart", {}).get("result", [{}])[0]
-                fx_map = load_cached_fx()
+                fx_map: dict[str, float] = {}
                 _merge_daily_chart_rates(res_data, fx_map)
-                save_cached_fx(fx_map)
-                _LAST_FETCH_TIME = datetime.datetime.now()
-                logger.info(f"과거 환율 데이터 동기화 완료: 총 {len(fx_map)}일자 캐싱됨")
-                return fx_map
+                if save_cached_fx(fx_map):
+                    _LAST_FETCH_TIME = datetime.datetime.now()
+                    logger.info(f"과거 환율 데이터 동기화 완료: 총 {len(fx_map)}일자 캐싱됨")
+                return load_cached_fx()
     except Exception as e:
         logger.error(f"과거 환율 데이터 수집 실패: {e}")
 
@@ -98,8 +104,10 @@ def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
             r = httpx.get(url, headers=headers, timeout=5.0)
             if r.status_code == 200:
                 res = r.json().get("chart", {}).get("result", [{}])[0]
-                _merge_daily_chart_rates(res, fx_map)
-                save_cached_fx(fx_map)
+                fetched_rates: dict[str, float] = {}
+                _merge_daily_chart_rates(res, fetched_rates)
+                save_cached_fx(fetched_rates)
+                fx_map = load_cached_fx()
         except Exception:
             pass
 

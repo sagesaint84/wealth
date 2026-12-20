@@ -259,6 +259,10 @@
     function renderBrokerFetchMetadata(metaId, market, rowCount) {
       const meta = document.getElementById(metaId);
       if (!meta) return;
+      if (market == null) {
+        renderFeedMetadata(meta, null);
+        return;
+      }
       meta.textContent = `조회 시장: ${market === 'us' ? '해외주식' : '국내주식'} · ${rowCount}건`;
       meta.style.display = 'flex';
     }

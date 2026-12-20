@@ -1,0 +1,69 @@
+"""Initial account values for the portfolio dashboard before holdings are aggregated."""
+
+from typing import Any, Callable
+
+
+def build_dashboard_accounts(
+    data: dict[str, Any], usd_rate: float, to_number: Callable[..., float],
+    current_year: Callable[[], int],
+) -> dict[str, dict[str, Any]]:
+    cash_balances = data["settings"].get("cash_balances", {})
+    toss_cash = data["settings"].get("toss_cash", {})
+
+    accounts: dict[str, dict[str, Any]] = {}
+    for a in data["accounts"]:
+        acc_id = a["id"]
+        acc_cash = cash_balances.get(acc_id)
+        if not acc_cash and a.get("broker") == "토스증권" and toss_cash:
+            if acc_id in toss_cash:
+                acc_cash = toss_cash[acc_id]
+            elif a.get("source") == "toss_api" or a.get("name") == "토스 일반 계좌":
+                for seq_val in toss_cash.values():
+                    if isinstance(seq_val, dict):
+                        acc_cash = seq_val
+                        break
+        acc_cash = acc_cash or {}
+        cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw")))
+        cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd")))
+        cash_total_krw = cash_krw + (cash_usd * usd_rate)
+
+        # Ensure yearly_contributions consistency for pension & irp accounts
+        acc_type = a.get("account_type")
+        a_name = (a.get("name") or "").lower()
+        if not acc_type:
+            if "isa" in a_name:
+                acc_type = "isa"
+            elif "irp" in a_name:
+                acc_type = "irp"
+            elif "연금" in a_name or "pension" in a_name:
+                acc_type = "pension_savings"
+            else:
+                acc_type = "general"
+
+        ycs = a.get("yearly_contributions")
+        ann_dep = to_number(a.get("annual_deposit"), 0.0)
+        if (acc_type in ("pension_savings", "irp")) and (not ycs or len(ycs) == 0) and ann_dep > 0:
+            cur_year = str(current_year())
+            ycs = [{
+                "year": cur_year,
+                "deposit": ann_dep,
+                "is_deductible": a.get("tax_deductible", True),
+                "income_level": a.get("income_level", "low")
+            }]
+            a["yearly_contributions"] = ycs
+
+        accounts[acc_id] = {
+            **a,
+            "account_type": acc_type,
+            "yearly_contributions": ycs or [],
+            "stock_value_krw": 0.0,
+            "cash_krw": cash_krw,
+            "cash_usd": cash_usd,
+            "cash_total_krw": cash_total_krw,
+            "market_value_krw": cash_total_krw,
+            "cost_value_krw": 0.0,
+            "profit_krw": 0.0,
+            "holding_count": 0,
+        }
+
+    return accounts

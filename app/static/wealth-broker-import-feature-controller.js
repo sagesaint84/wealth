@@ -152,10 +152,13 @@
     let brokerPreviewRefreshTimer = null;
     function scheduleBrokerPreviewRefresh(overlayId) {
       if (brokerPreviewRefreshTimer) clearTimeout(brokerPreviewRefreshTimer);
+      const scheduledState = getBrokerContextByOverlayId(overlayId)?.state;
+      const scheduledRevision = scheduledState?.selectionRevision;
       brokerPreviewRefreshTimer = setTimeout(async () => {
         brokerPreviewRefreshTimer = null;
         const ctx = getBrokerContextByOverlayId(overlayId);
-        if (ctx && ctx.refreshPreview) {
+        const overlay = document.getElementById(overlayId);
+        if (ctx && ctx.refreshPreview && overlay?.style.display === 'flex' && !ctx.state.importing && ctx.state.selectionRevision === scheduledRevision) {
           await ctx.refreshPreview();
         }
       }, 350);
@@ -216,6 +219,7 @@
             async onStockTypeChange(event) {
               const fIdx = Number(event.target.dataset.feedIndex);
               const val = event.target.value;
+              if (state?.importing) return;
               if (state) {
                 const pref = brokerImportPreference(state, fIdx);
                 pref.stock_type = val === 'ipo' ? 'ipo' : 'general';
@@ -227,7 +231,6 @@
                 state.previewTicket = null;
                 if (ctx?.brokerKey === 'toss') {
                   tossWtsState.previewTicket = null;
-                  if (currentPreviewData) currentPreviewData.preview_ticket = null;
                 }
                 if (ctx) {
                   syncBrokerRowImportOptions(state);
@@ -240,13 +243,13 @@
             },
             onFeeInput(event) {
               const fIdx = Number(event.target.dataset.feedIndex);
+              if (state?.importing) return;
               if (state) {
                 const pref = brokerImportPreference(state, fIdx);
                 pref.ipo_subscription_fee_krw = event.target.value;
                 state.previewTicket = null;
                 if (ctx?.brokerKey === 'toss') {
                   tossWtsState.previewTicket = null;
-                  if (currentPreviewData) currentPreviewData.preview_ticket = null;
                 }
                 if (ctx) {
                   syncBrokerRowImportOptions(state);

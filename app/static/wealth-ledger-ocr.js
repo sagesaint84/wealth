@@ -52,9 +52,9 @@
     for (const control of review.querySelectorAll('input,select,button')) control.disabled = locked;
     analyze.disabled = locked || analyzing; fileInput.disabled = locked || analyzing; type.disabled = locked || analyzing;
     add.disabled = locked; byId('ledgerOcrOptions').disabled = locked;
-    check.disabled = locked || !selected().length;
+    check.disabled = locked || analyzing || !selected().length;
     confirmed.disabled = locked;
-    save.disabled = busy || !!pending || !checked || !confirmed.checked || checked.duplicates.some((flag,index)=>flag && !selected()[index]?.duplicate_confirmed);
+    save.disabled = busy || analyzing || !!pending || !checked || !confirmed.checked || checked.duplicates.some((flag,index)=>flag && !selected()[index]?.duplicate_confirmed);
     save.textContent = '확인한 거래 추가';
     check.textContent = pending ? '저장 내역 다시 조회' : '선택 행 중복 검토';
   }
@@ -170,7 +170,7 @@
   panel.addEventListener('toggle',()=>{if(panel.open && byId('ledgerExcelDialog').open && !options)loadOptions();});
   add.addEventListener('click',()=>{drafts.push(newRow());changed();render();});
   check.addEventListener('click',async()=>{
-    if(busy)return;
+    if(busy || analyzing)return;
     if(selected().length>reviewLimit){status.textContent='한 번에 최대 200행을 검토·저장할 수 있습니다. 선택을 나누어 주세요.';return;}
     if(selected().some(row=>problems(row).length)){status.textContent='선택 행의 필수값을 먼저 입력해 주세요.';update();return;}
     const version=draftRevision, rows=selected(), wasUncertain=!!pending;
@@ -196,7 +196,7 @@
   });
   confirmed.addEventListener('change',controls);
   save.addEventListener('click',async()=>{
-    if(busy || pending || !checked || !confirmed.checked || selected().some(row=>problems(row).length))return;
+    if(busy || analyzing || pending || !checked || !confirmed.checked || selected().some(row=>problems(row).length))return;
     const body={rows:selected().map(payload),revision:checked.revision,review_token:checked.review_token,confirmed:true};
     const savedIds=selected().map(row=>row.id);
     busy=true;controls();
@@ -215,6 +215,7 @@
     } finally {busy=false;controls();}
   });
   analyze.addEventListener('click',async()=>{
+    if(busy || analyzing)return;
     const file=fileInput.files[0];
     if(!file){status.textContent='파일을 선택하거나 수동 행을 추가해 주세요.';return;}
     if(file.size>10*1024*1024){status.textContent='10MiB 이하 파일을 선택해 주세요. 수동 입력도 가능합니다.';return;}

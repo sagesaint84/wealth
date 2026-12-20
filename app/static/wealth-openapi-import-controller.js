@@ -32,6 +32,18 @@
       brokerUI.populateBrokerDestinationAccountSelect(select, allowedAccounts, state.mappedDestAccountId, maskAccountDisplayLabel);
     }
 
+    function populateMappedSourceAccounts(select, state, prefix, label, renderRows, closeModal) {
+      const previous = state.sourceAccountKey;
+      state.sourceAccountKey = brokerUI.populateBrokerSourceAccountSelect(select, state.accounts, label);
+      if (previous !== state.sourceAccountKey) {
+        brokerRealizedFeedController.resetBrokerFeed(state);
+        closeModal();
+        brokerUI.renderBrokerFetchMetadata(`${prefix}Meta`, null, 0);
+        renderRows();
+      }
+      state.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(state, state.sourceAccountKey);
+    }
+
     const brokerRealizedScreenDependencies = {
       document, brokerUI, html, brokerRealizedDisplayRow, syncBrokerRowImportOptions,
       previewScreenController: window.WealthBrokerImportPreviewScreenController,
@@ -57,7 +69,7 @@
 
       function closeModal() {
         brokerUI.setModalVisible(overlayId, false);
-        brokerRealizedFeedController.clearImportPreview(state);
+        brokerRealizedFeedController.cancelImportPreview(state);
       }
 
       function destinationAccountId() {
@@ -87,9 +99,14 @@
         if (!accountId) return showMessage('귀속할 Wealth 계좌를 선택하세요.', 'warning');
         if (!items.length) return;
 
+        const payload = importPayload(items, accountId);
+        const signature = JSON.stringify(payload);
+        const revision = state.feedRevision;
         return brokerRealizedFeedController.previewOpenApiImport({
           state,
-          request: () => post(previewUrl, importPayload(items, accountId)),
+          isCurrent: () => state.feedRevision === revision &&
+            JSON.stringify(importPayload(selectedItems(), destinationAccountId())) === signature,
+          request: () => post(previewUrl, payload),
           setLoading, hideMessage, showMessage, renderPreviewModal, updateCommitButton,
           errorText, errorFallback: `${providerName} 미리보기 검증에 실패했습니다.`,
         });
@@ -164,8 +181,7 @@
     }
     function populateNhSourceAccounts() {
       const select = document.getElementById('nhSourceAccount'); if (!select) return;
-      nhRealizedState.sourceAccountKey = brokerUI.populateBrokerSourceAccountSelect(select, nhRealizedState.accounts, '마스킹된 NH 계좌');
-      nhRealizedState.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(nhRealizedState, nhRealizedState.sourceAccountKey);
+      populateMappedSourceAccounts(select, nhRealizedState, 'nh', '마스킹된 NH 계좌', renderNhFeedTable, nhMappedImport.closeModal);
     }
     async function checkNhStatus() {
       return brokerRealizedFeedController.checkOpenApiStatus({
@@ -263,8 +279,7 @@
     }
     function populateKiwoomSourceAccounts() {
       const select = document.getElementById('kiwoomSourceAccount'); if (!select) return;
-      kiwoomRealizedState.sourceAccountKey = brokerUI.populateBrokerSourceAccountSelect(select, kiwoomRealizedState.accounts, '마스킹된 키움 계좌');
-      kiwoomRealizedState.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(kiwoomRealizedState, kiwoomRealizedState.sourceAccountKey);
+      populateMappedSourceAccounts(select, kiwoomRealizedState, 'kiwoom', '마스킹된 키움 계좌', renderKiwoomFeedTable, kiwoomMappedImport.closeModal);
     }
     async function checkKiwoomStatus() {
       return brokerRealizedFeedController.checkOpenApiStatus({
@@ -331,6 +346,8 @@
         confirmButtonId: 'btnKiwoomConfirmCommit', closeButtonId: 'btnKiwoomModalClose', cancelButtonId: 'btnKiwoomModalCancel',
         openPreview: openKiwoomImportPreview, closeModal: closeKiwoomImportModal,
         updateCommitButton: updateKiwoomCommitButton, commit: commitKiwoomImport,
+        resetSourceFeed: () => brokerRealizedFeedController.resetBrokerFeed(kiwoomRealizedState),
+        invalidateDestination: () => brokerRealizedFeedController.invalidateImportSelection(kiwoomRealizedState),
         sourceAccountChanged: key => {
           kiwoomRealizedState.sourceAccountKey = key;
           kiwoomRealizedState.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(kiwoomRealizedState, key);
@@ -379,8 +396,7 @@
     }
     function populateKbSourceAccounts() {
       const select = document.getElementById('kbSourceAccount'); if (!select) return;
-      kbRealizedState.sourceAccountKey = brokerUI.populateBrokerSourceAccountSelect(select, kbRealizedState.accounts, '마스킹된 KB 계좌');
-      kbRealizedState.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(kbRealizedState, kbRealizedState.sourceAccountKey);
+      populateMappedSourceAccounts(select, kbRealizedState, 'kb', '마스킹된 KB 계좌', renderKbFeedTable, kbMappedImport.closeModal);
     }
     async function checkKbStatus() {
       return brokerRealizedFeedController.checkOpenApiStatus({
@@ -450,6 +466,8 @@
         confirmButtonId: 'btnKbConfirmCommit', closeButtonId: 'btnKbModalClose', cancelButtonId: 'btnKbModalCancel',
         openPreview: openKbImportPreview, closeModal: closeKbImportModal,
         updateCommitButton: updateKbCommitButton, commit: commitKbImport,
+        resetSourceFeed: () => brokerRealizedFeedController.resetBrokerFeed(kbRealizedState),
+        invalidateDestination: () => brokerRealizedFeedController.invalidateImportSelection(kbRealizedState),
         sourceAccountChanged: key => {
           kbRealizedState.sourceAccountKey = key;
           kbRealizedState.mappedDestAccountId = brokerRealizedFeedController.mappedDestinationAccountId(kbRealizedState, key);
@@ -470,6 +488,8 @@
         confirmButtonId: 'btnNhConfirmCommit', closeButtonId: 'btnNhModalClose', cancelButtonId: 'btnNhModalCancel',
         openPreview: openNhImportPreview, closeModal: closeNhImportModal,
         updateCommitButton: updateNhCommitButton, commit: commitNhImport,
+        resetSourceFeed: () => brokerRealizedFeedController.resetBrokerFeed(nhRealizedState),
+        invalidateDestination: () => brokerRealizedFeedController.invalidateImportSelection(nhRealizedState),
         sourceAccountChanged: key => {
           const mappedId = brokerRealizedFeedController.mappedDestinationAccountId(nhRealizedState, key);
           nhRealizedState.sourceAccountKey = key;

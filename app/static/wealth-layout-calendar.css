@@ -1,0 +1,350 @@
+
+/* ── MoneyLog Unified Calendar ──────────────────────────────── */
+.calendar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-month-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text, #f8fafc);
+  min-width: 110px;
+  text-align: center;
+}
+.calendar-nav-btn, .calendar-today-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #334155);
+  background: var(--surface-2, #1e293b);
+  color: var(--text, #f8fafc);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.calendar-nav-btn:hover, .calendar-today-btn:hover {
+  background: var(--surface-3, #334155);
+  border-color: var(--workspace-accent, #6366f1);
+}
+.wealth-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--line, #334155);
+  padding: 4px;
+  border-radius: 10px;
+}
+.cal-cell {
+  background: var(--panel, #0f172a);
+  min-height: 85px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+.cal-head-cell {
+  min-height: 32px;
+  justify-content: center;
+  align-items: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+  background: var(--surface-2, #1e293b);
+}
+.cal-empty-cell {
+  background: var(--surface-1, #090d16);
+  opacity: 0.4;
+  cursor: default;
+}
+.cal-day-cell {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cal-day-cell:hover {
+  background: var(--surface-2, #1e293b);
+}
+.cal-day-cell.is-selected {
+  outline: 2px solid var(--workspace-accent, #6366f1);
+  background: color-mix(in srgb, var(--workspace-accent, #6366f1) 15%, var(--panel, #0f172a));
+}
+.cal-day-cell.is-today .cal-day-number {
+  color: #38bdf8;
+  font-weight: 800;
+}
+.cal-day-number {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text, #f8fafc);
+  line-height: 1;
+}
+.cal-head-cell.is-sun, .cal-day-cell.is-sun .cal-day-number {
+  color: #f87171;
+}
+.cal-head-cell.is-sat, .cal-day-cell.is-sat .cal-day-number {
+  color: #60a5fa;
+}
+.cal-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  width: 100%;
+}
+.cal-badge {
+  font-size: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.calendar-legend, .cal-badge { --calendar-profit-bg: rgba(239, 68, 68, 0.15); --calendar-profit-fg: #f87171; --calendar-loss-bg: rgba(68, 138, 255, 0.15); --calendar-loss-fg: #448AFF; --calendar-dividend-bg: rgba(255, 224, 130, 0.15); --calendar-dividend-fg: #FFE082; --calendar-income-bg: rgba(255, 171, 64, 0.15); --calendar-income-fg: #FFAB40; --calendar-expense-bg: rgba(77, 240, 255, 0.14); --calendar-expense-fg: #4DF0FF; --calendar-subscription-bg: rgba(79, 70, 229, 0.20); --calendar-subscription-fg: #A5B4FC; --calendar-listing-bg: rgba(168, 85, 247, 0.20); --calendar-listing-fg: #D8B4FE; }
+.cal-badge.tone-profit { background: var(--calendar-profit-bg); color: var(--calendar-profit-fg); }
+.cal-badge.tone-loss { background: var(--calendar-loss-bg); color: var(--calendar-loss-fg); }
+.cal-badge.tone-dividend { background: var(--calendar-dividend-bg); color: var(--calendar-dividend-fg); }
+.cal-badge.tone-interest {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+}
+.cal-badge.tone-expense { background: var(--calendar-expense-bg); color: var(--calendar-expense-fg); }
+.cal-badge.tone-income { background: var(--calendar-income-bg); color: var(--calendar-income-fg); }
+.cal-badge.tone-neutral { color: var(--muted, #94a3b8); }
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 8px 2px 12px;
+  color: var(--muted, #94a3b8);
+  font-size: 10px;
+}
+.calendar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.calendar-legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .9;
+}
+.calendar-legend-item.tone-ipo-subscription { color: var(--calendar-subscription-fg); }
+.calendar-legend-item.tone-ipo-listing { color: var(--calendar-listing-fg); }
+.calendar-legend-item.tone-profit { color: var(--calendar-profit-fg); }
+.calendar-legend-item.tone-loss { color: var(--calendar-loss-fg); }
+.calendar-legend-item.tone-dividend { color: var(--calendar-dividend-fg); }
+.calendar-legend-item.tone-income { color: var(--calendar-income-fg); }
+.calendar-legend-item.tone-expense { color: var(--calendar-expense-fg); }
+.cal-badge.tone-ipo {
+  background: rgba(249, 115, 22, 0.15);
+  color: #fb923c;
+}
+.cal-badge.tone-ipo-subscription {
+  background: var(--calendar-subscription-bg);
+  color: var(--calendar-subscription-fg);
+}
+.cal-badge.tone-ipo-listing {
+  background: var(--calendar-listing-bg);
+  color: var(--calendar-listing-fg);
+}
+.cal-ipo-name-chip {
+  display: inline-block;
+  max-width: min(12em, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.cal-ipo-name-chip + .cal-ipo-name-chip::before {
+  content: ' · ';
+  opacity: .7;
+}
+.cal-ipo-overflow { margin-left: 3px; }
+
+/* Calendar detail panel */
+.calendar-detail-panel {
+  border: 1px solid var(--line, #334155);
+  background: var(--surface-2, #1e293b);
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.calendar-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line, #334155);
+  padding-bottom: 10px;
+}
+.calendar-detail-head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text, #f8fafc);
+}
+.calendar-detail-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted, #94a3b8);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.calendar-detail-close-btn:hover {
+  color: var(--text, #f8fafc);
+}
+.calendar-event-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.calendar-event-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel, #0f172a);
+  min-width: 0;
+  border: 1px solid var(--line, #334155);
+  border-radius: 8px;
+  padding: 10px 12px;
+  gap: 12px;
+}
+.event-item-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.event-icon {
+  align-self: flex-start;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+.event-body {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.event-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.event-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 13px;
+  color: var(--text, #f8fafc);
+}
+.event-type-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-3, #334155);
+  color: var(--muted, #94a3b8);
+}
+.event-owner-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--workspace-accent, #6366f1) 20%, var(--surface-2, #1e293b));
+  color: var(--workspace-accent, #818cf8);
+}
+.event-meta {
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+}
+.event-amount {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.text-profit { color: #f87171; }
+.text-loss { color: #60a5fa; }
+.text-ipo { color: #fb923c; }
+.text-ipo-subscription { color: #60a5fa; }
+.text-ipo-listing { color: #4ade80; }
+
+.cal-ipo-app-section {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--surface-2, #1e293b);
+  border: 1px solid var(--line, #334155);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cal-ipo-app-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cal-ipo-app-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #94a3b8);
+}
+
+#calendarDetailPanel .ipo-member-checkbox-label { min-height: 30px; padding: 4px 6px; gap: 4px; font-size: 11px; }
+#calendarDetailPanel .ipo-family-members-row { gap: 6px; }
+#calendarDetailPanel :is(.cal-ipo-member-chk, .cal-ipo-all-chk) { margin: 0; accent-color: var(--workspace-accent); }
+
+@media (max-width: 760px) {
+  .cal-cell {
+    min-height: 55px;
+    padding: 3px 2px;
+  }
+  .cal-day-number {
+    font-size: 10px;
+  }
+  .cal-badge {
+    font-size: 8px;
+    padding: 1px 2px;
+  }
+  .calendar-event-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .event-amount {
+    align-self: flex-end;
+  }
+}

@@ -1,3 +1,5 @@
+
+from tests.financial_income_what_if_source import read_what_if_source
 from pathlib import Path
 import unittest
 
@@ -10,7 +12,7 @@ CSS_PATH = ROOT / "app" / "static" / "wealth-financial-income-what-if.css"
 class FinancialIncomeThresholdWhatIfStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.js = JS_PATH.read_text(encoding="utf-8")
+        cls.js = read_what_if_source(JS_PATH)
         cls.css = CSS_PATH.read_text(encoding="utf-8")
 
     def test_quick_dividend_presets_remain_100_500_1000_manwon(self):

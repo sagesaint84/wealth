@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 import unittest
 
@@ -7,7 +9,7 @@ class InvestmentNavigationTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
-        cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+        cls.css = read_css((root / "app/static/wealth-layout.css"))
 
     def test_flat_top_level_tabs_are_in_required_order(self):
         expected = ["overview", "heatmap", "records", "buckets", "tax_accounts", "holdings"]

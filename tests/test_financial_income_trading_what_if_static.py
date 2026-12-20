@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.financial_income_what_if_source import read_what_if_source
+
 import unittest
 from pathlib import Path
 
@@ -11,7 +13,7 @@ JS_PATH = ROOT / "app" / "static" / "wealth-financial-income-what-if.js"
 class FinancialIncomeTradingWhatIfStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = JS_PATH.read_text(encoding="utf-8")
+        cls.source = read_what_if_source(JS_PATH)
 
     def test_quick_trading_inputs_exist(self):
         for marker in (

@@ -169,6 +169,7 @@ const brokerUI = {
 };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('app/static/wealth-broker-realized-feed-controller.js','utf8'), sandbox);
+vm.runInContext(fs.readFileSync('app/static/wealth-toss-wts-income-controller.js','utf8'), sandbox);
 vm.runInContext(fs.readFileSync(process.argv[1],'utf8'), sandbox);
 for (const asset of [
   'wealth-kis-import-controller.js',

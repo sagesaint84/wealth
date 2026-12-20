@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 from pathlib import Path
 
 from tests.test_broker_realized_ipo_frontend import FEATURE, UI, broker_function
@@ -34,7 +36,7 @@ def test_broker_import_compacts_samsung_leverage_name_like_other_long_names() ->
 
 
 def test_securities_tab_uses_shared_workspace_surfaces() -> None:
-    css = LAYOUT_CSS.read_text(encoding="utf-8")
+    css = read_css(LAYOUT_CSS)
     marker = "/* Securities account surfaces: shared workspace theme */"
     assert marker in css
     block = css[css.index(marker):]

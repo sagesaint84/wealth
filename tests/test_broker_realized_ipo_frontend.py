@@ -12,6 +12,7 @@ STATIC = ROOT / "app" / "static"
 APP = (STATIC / "wealth.js").read_text(encoding="utf-8")
 FEATURE = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in (
     "wealth-broker-import-feature-controller.js",
+    "wealth-toss-wts-income-controller.js",
     "wealth-toss-wts-import-controller.js",
     "wealth-kis-import-controller.js",
     "wealth-openapi-import-controller.js",
@@ -72,7 +73,10 @@ def assert_mapped_import(test, provider, title):
     payload = broker_function(factory, "importPayload")
     test.assertIn("if (!accountId)", preview)
     test.assertIn("if (!items.length) return", preview)
-    test.assertIn("post(previewUrl, importPayload(items, accountId))", preview)
+    test.assertIn("const payload = importPayload(items, accountId)", preview)
+    test.assertIn("post(previewUrl, payload)", preview)
+    test.assertIn("isCurrent:", preview)
+    test.assertIn("state.feedRevision === revision", preview)
     test.assertLess(preview.index("if (!accountId)"), preview.index("previewOpenApiImport"))
     test.assertIn("if (state.importing || !state.previewTicket) return", commit)
     test.assertLess(commit.index("state.importing = true"), commit.index("commitOpenApiImport"))
@@ -115,7 +119,7 @@ def assert_mapped_import(test, provider, title):
     test.assertIn("renderBrokerImportCommitButton(commitButtonId, eligible, state.previewTicket, state.importing)", button)
     test.assertIn("eligible === 0 || !previewTicket || importing", broker_function(UI, "renderBrokerImportCommitButton"))
     close = broker_function(factory, "closeModal")
-    test.assertLess(close.index("setModalVisible(overlayId, false)"), close.index("clearImportPreview(state)"))
+    test.assertLess(close.index("setModalVisible(overlayId, false)"), close.index("cancelImportPreview(state)"))
     for field in ("preview", "previewTicket"):
         test.assertIn(f"state.{field} = null", broker_function(FEED, "clearImportPreview"))
 
@@ -220,6 +224,46 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
         self.assertIn("!kisRealizedState.previewTicket", broker_function(FEATURE, "updateKisCommitButton"))
         for provider, title in (("nh", "Nh"), ("kiwoom", "Kiwoom"), ("kb", "Kb")):
             assert_mapped_import(self, provider, title)
+
+    def test_openapi_source_changes_invalidate_old_feed(self) -> None:
+        reset = broker_function(FEED, "resetBrokerFeed")
+        for marker in ("state.feedRevision", "state.rows = []", "state.selectionTokens = []",
+                       "state.selectedIndices.clear()", "clearImportPreview(state)"):
+            self.assertIn(marker, reset)
+        fetch = broker_function(FEED, "fetchOpenApiRealizedFeed")
+        self.assertLess(fetch.index("resetBrokerFeed(state)"), fetch.index("await request()"))
+        self.assertIn("if (state.feedRevision !== revision) return", fetch)
+        preview = broker_function(FEED, "previewOpenApiImport")
+        self.assertIn("if (!guard.isCurrent()) return", preview)
+        for provider in ("nh", "kiwoom", "kb"):
+            self.assertIn(f"resetSourceFeed: () => brokerRealizedFeedController.resetBrokerFeed({provider}RealizedState)", FEATURE)
+        self.assertIn("resetSourceFeed?.()", SCREEN)
+        self.assertIn("closeModal()", SCREEN)
+
+    def test_shared_preview_guard_checks_feed_and_destination_revisions(self) -> None:
+        guard = broker_function(FEED, "beginPreviewRequest")
+        for marker in ("state.feedRevision", "state.selectionRevision", "state.previewRevision", "isCurrent()"):
+            self.assertIn(marker, guard)
+        direct = broker_function(FEED, "previewDirectImport")
+        self.assertIn("beginPreviewRequest(state, isCurrent)", direct)
+        self.assertLess(direct.index("if (!guard.isCurrent()) return"), direct.index("acceptPreview(data)"))
+        self.assertIn("if (guard.ownsRequest()) setLoading(false)", direct)
+
+    def test_direct_broker_fetch_clears_previous_selection(self) -> None:
+        for name in ("fetchKisRealizedFeed", "fetchTossWtsRealizedFeed", "fetchTossWtsIncomeFeed"):
+            fetch = broker_function(FEATURE, name)
+            self.assertLess(fetch.index("resetBrokerFeed("), fetch.index("await fetch("))
+            self.assertIn("feedRevision !== revision", fetch)
+
+    def test_commit_completion_checks_submitted_selection(self) -> None:
+        mark = broker_function(FEED, "markSelectedRowsImported")
+        self.assertIn("state.feedRevision !== snapshot.revision", mark)
+        self.assertIn("state.selectionRevision !== snapshot.selectionRevision", mark)
+        self.assertIn("confirmed === snapshot.indices.length", mark)
+        for name in ("commitDirectImport", "commitOpenApiImport"):
+            commit = broker_function(FEED, name)
+            self.assertLess(commit.index("captureImportSelection(state)"), commit.index("await request("))
+            self.assertIn("markSelectedRowsImported(state, snapshot,", commit)
 
     def test_modal_close_clears_preview_ticket_for_all_brokers(self) -> None:
         for title, state in (("Wts", "tossWtsState"), ("Kis", "kisRealizedState")):

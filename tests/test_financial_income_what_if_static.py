@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.financial_income_what_if_source import read_what_if_source
+
 import unittest
 from pathlib import Path
 from html.parser import HTMLParser
@@ -57,9 +59,7 @@ class FinancialIncomeWhatIfStaticTests(unittest.TestCase):
                         assets.scripts.index(loaded['wealth-financial-income-what-if.js']))
 
     def test_ui_is_stateless_and_only_targets_estimated_dividend_mode(self):
-        js = (ROOT / "app" / "static" / "wealth-financial-income-what-if.js").read_text(
-            encoding="utf-8"
-        )
+        js = read_what_if_source((ROOT / "app" / "static" / "wealth-financial-income-what-if.js"))
         self.assertIn("/api/dividends/financial-income-what-if", js)
         self.assertIn("financialIncomeWhatIfPanel", js)
         self.assertIn("data-div-mode", (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8"))
@@ -68,16 +68,14 @@ class FinancialIncomeWhatIfStaticTests(unittest.TestCase):
         self.assertNotIn("sessionStorage", js)
 
     def test_ui_distinguishes_exact_threshold_from_exceeding_it(self):
-        js = (ROOT / "app" / "static" / "wealth-financial-income-what-if.js").read_text(
-            encoding="utf-8"
-        )
+        js = read_what_if_source((ROOT / "app" / "static" / "wealth-financial-income-what-if.js"))
         self.assertIn("scenarioState.exceeded === true", js)
         self.assertIn("scenarioState.at_or_above === true", js)
         self.assertIn("2천만원 도달 · 초과 아님", js)
         self.assertIn("2천만원 초과", js)
 
     def test_completion_and_observers_have_scoped_ownership(self):
-        js = (ROOT / 'app/static/wealth-financial-income-what-if.js').read_text(encoding='utf-8')
+        js = read_what_if_source((ROOT / 'app/static/wealth-financial-income-what-if.js'))
         self.assertIn('if (revision === simulationRevision && owner === currentOwnerValue()) button.disabled = false;', js)
         self.assertIn('owner !== visibilityOwner', js)
         self.assertNotIn('.observe(document.body', js)
@@ -85,9 +83,7 @@ class FinancialIncomeWhatIfStaticTests(unittest.TestCase):
         self.assertIn("window.addEventListener('wealth:view', syncVisibility)", js)
 
     def test_watch_threshold_state_is_server_driven(self):
-        js = (ROOT / "app" / "static" / "wealth-financial-income-what-if.js").read_text(
-            encoding="utf-8"
-        )
+        js = read_what_if_source((ROOT / "app" / "static" / "wealth-financial-income-what-if.js"))
         self.assertIn("watchState.at_or_above === true", js)
         self.assertNotIn("10_000_000", js)
 

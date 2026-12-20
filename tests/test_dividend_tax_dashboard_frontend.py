@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.financial_income_what_if_source import read_what_if_source
+
 import unittest
 from pathlib import Path
 
@@ -12,7 +14,7 @@ CSS_PATH = ROOT / "app" / "static" / "wealth-financial-income-what-if.css"
 class DividendTaxDashboardFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS_PATH.read_text(encoding="utf-8")
+        cls.js = read_what_if_source(JS_PATH)
         cls.css = CSS_PATH.read_text(encoding="utf-8")
 
     def test_dashboard_is_focused_on_dividend_decisions(self):

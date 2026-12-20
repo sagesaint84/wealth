@@ -1,0 +1,1035 @@
+.market-card{display:flex;justify-content:space-between;gap:10px}.market-copy{position:relative;z-index:1;min-width:0}.spark-wrap{width:112px;align-self:flex-end;margin-bottom:2px}.sparkline{display:block;width:100%;height:48px;overflow:visible}.spark-empty{display:block;text-align:right;color:var(--muted);padding-top:24px}.market-card small{white-space:nowrap}.market-card strong{white-space:nowrap}
+
+/* 상단 2열 통합 레이아웃: 핵심 요약 + 투자자산 분류 단일 패널 */
+.overview-panel .overview-body-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  margin-top: 14px;
+}
+
+.overview-summary-col {
+  min-width: 0;
+}
+
+.overview-alloc-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 960px) {
+  .overview-panel .overview-body-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+/* ── 주요 섹션 카드 패널 간 일관된 여백 (16px) ── */
+.records-panel,
+.heatmap-panel,
+.dividend-panel,
+.pnl-panel,
+.market-panel,
+#accountsPanel,
+.holdings-panel {
+  margin-top: 16px !important;
+}
+
+.summary-item-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1;
+  margin-top: 8px;
+}
+
+/* 핵심 요약 행 줄 맞춤 (5개 행 완벽한 수직 수평 정렬) */
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #1c2742;
+  border-radius: 6px;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.summary-row:last-child {
+  border-bottom: none;
+}
+
+.summary-row.featured {
+  background: linear-gradient(90deg, rgba(124, 101, 220, 0.18), transparent);
+  border-bottom: 1px solid #362973;
+  padding: 10px 12px;
+}
+
+.summary-row-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 140px;
+  flex-shrink: 0;
+}
+
+.summary-row-label strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e4e9f7;
+  white-space: nowrap;
+}
+
+.card-icon.mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 6px;
+  background: #a687ff22;
+  color: #bdaeff;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.summary-row-val {
+  text-align: right;
+  flex: 1;
+  min-width: 0;
+}
+
+.summary-row-val .val-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.summary-row-val .val-line.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.summary-row-val .val-line.stacked .sub-rate {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.summary-row-val strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f3f5ff;
+}
+
+.summary-row.featured strong.value-highlight {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.summary-row-val .sub-rate {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.summary-row-val .cash-badge-inline {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c4b5fd;
+}
+
+.summary-row-val small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+
+.account-group-cash { display: block; font-size: 12px; font-weight: 600; color: #38bdf8; margin-top: 4px; }
+.account-actions { display: flex; gap: 4px; align-items: center; }
+.account-actions .icon-button { font-size: 13px; padding: 2px 4px; border-radius: 4px; transition: background 0.15s; }
+.account-actions .icon-button:hover { background: #1f2c4d; }
+.account-cash-button { color: #38bdf8; }
+
+/* 수치 증가: 붉은색(Red), 수치 감소: 파란색(Blue) */
+.up,
+.gain,
+.pnl-gain-val {
+  color: #f43f5e !important;
+}
+
+.down,
+.loss,
+.pnl-loss-val {
+  color: #38bdf8 !important;
+}
+
+#summaryRealizedPnl.gain,
+#summaryRealizedPnl.up {
+  color: #f43f5e !important;
+}
+
+#summaryRealizedPnl.loss,
+#summaryRealizedPnl.down {
+  color: #38bdf8 !important;
+}
+
+/* =========================================================================
+   히트맵 (Heatmap) 공통 스타일
+   ========================================================================= */
+.heatmap-panel {
+  margin-top: 14px;
+}
+
+.heatmap-head {
+  margin-bottom: 12px;
+}
+
+.heatmap-container {
+  position: relative;
+  width: 100%;
+  min-height: 420px;
+  background: #090e1d;
+  border: 1px solid #1f2b48;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.heatmap-tile {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgba(13, 19, 38, 0.85);
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.1s ease, filter 0.12s ease, z-index 0.1s ease, border-color 0.12s ease;
+  user-select: none;
+}
+
+.heatmap-tile:hover {
+  filter: brightness(1.22);
+  z-index: 20;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.heatmap-tile-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 3px 4px;
+  text-align: center;
+  box-sizing: border-box;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.tile-name {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.tile-name.med {
+  font-size: 11px;
+}
+
+.tile-name.small {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tile-rate {
+  display: block;
+  font-weight: 800;
+  font-size: 12px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.tile-rate.med {
+  font-size: 10.5px;
+}
+
+.tile-rate.small {
+  font-size: 9.5px;
+}
+
+.tile-tiny-dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.heatmap-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-bar {
+  width: 190px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #2076f5 0%, #34415c 50%, #e13044 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.legend-cap {
+  font-size: 11px;
+  font-weight: 700;
+  color: #aebcdb;
+}
+
+.legend-text {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.heatmap-tip-note {
+  font-size: 11px;
+  color: #7b8cae;
+}
+
+/* Floating Tooltip */
+.heatmap-tooltip {
+  position: fixed;
+  z-index: 9999;
+  background: #111a33;
+  border: 1px solid #36486e;
+  border-radius: 9px;
+  padding: 10px 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  font-size: 12px;
+  color: #f0f3fc;
+  min-width: 180px;
+  transform: translate(-50%, -100%);
+  margin-top: -12px;
+}
+
+.heatmap-tooltip-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px solid #233454;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+.heatmap-tooltip-title strong {
+  font-size: 13px;
+  color: #fff;
+}
+
+.heatmap-tooltip-title span {
+  font-size: 11px;
+  color: #8da1c7;
+}
+
+.heatmap-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.55;
+  font-size: 11.5px;
+}
+
+.heatmap-tooltip-row .label {
+  color: var(--muted);
+}
+
+.heatmap-tooltip-row .val {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .heatmap-container {
+    min-height: 360px;
+  }
+}
+
+/* =========================================================================
+   주요 지수 (Toss App 스타일: 좌측 차트 + 우측 수치/변동률)
+   ========================================================================= */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@media (max-width: 1300px) {
+  .market-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .market-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .market-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toss-market-card {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .market-chart-col {
+    width: 68px !important;
+    height: 40px !important;
+  }
+  .market-title {
+    font-size: 13px !important;
+  }
+  .market-price {
+    font-size: 14px !important;
+  }
+  .market-change {
+    font-size: 11px !important;
+  }
+}
+
+/* 주요지수, 자산기록, 히트맵, 종목차트 기간 탭 축소 스타일 */
+.compact-market-tabs,
+.compact-record-tabs,
+.compact-heatmap-tabs,
+.compact-chart-tabs {
+  display: inline-flex !important;
+  gap: 3px !important;
+  padding: 2px 3px !important;
+  background: rgba(14, 22, 45, 0.75) !important;
+  border-radius: 8px !important;
+}
+
+.compact-market-tabs .heatmap-tab,
+.compact-record-tabs .heatmap-tab,
+.compact-heatmap-tabs .heatmap-tab,
+.compact-chart-tabs .heatmap-tab {
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  min-height: 24px !important;
+  border-radius: 6px !important;
+  letter-spacing: -0.2px !important;
+}
+
+.toss-market-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #111a33;
+  border: 1px solid #1f2b48;
+  border-radius: 10px;
+  padding: 8px 10px;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+
+.toss-market-card:hover {
+  transform: translateY(-2px);
+  border-color: #354770;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.market-chart-col {
+  width: 96px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.market-chart-col .sparkline {
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+
+.market-info-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+
+.market-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f0f3fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.market-price {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.market-change-point {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.market-change-rate {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   상단바 (Topbar) 반응형 및 모바일/태블릿 최적화 (글자 끊김/어색한 줄바꿈 방지)
+   ========================================================================= */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid #1c2848;
+  padding-bottom: 18px;
+}
+
+.topbar-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.title {
+  min-width: 0;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.title p {
+  white-space: nowrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.top-actions .button,
+.button {
+  white-space: nowrap;
+  word-break: keep-all;
+  flex-shrink: 0;
+}
+
+/* 태블릿 / 가로형 폰 / 폴더블폰 중간 가로폭 (1080px 이하) 대응 */
+@media (max-width: 1080px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .topbar-brand-wrap {
+    justify-content: flex-start;
+  }
+  .top-actions {
+    margin-left: 0;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-actions .button {
+    flex: 1 1 auto;
+    min-width: 68px;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}
+
+/* 소형 모바일 (540px 이하) 대응 */
+@media (max-width: 540px) {
+  .topbar-brand-wrap {
+    gap: 10px;
+  }
+  .brand {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+  .title h1 {
+    font-size: 17px;
+  }
+  .topbar-actions,
+  .top-actions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    width: 100% !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .topbar-actions::-webkit-scrollbar,
+  .top-actions::-webkit-scrollbar {
+    display: none !important;
+  }
+  .topbar-actions .button,
+  .top-actions .button,
+  .topbar-actions a.button,
+  .top-actions a.button {
+    flex: 0 0 auto !important;
+    min-width: unset !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+  }
+  .user-pill {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* =========================================================================
+   히트맵 기간 선택 (1D, 1W, 1M, YTD, 1Y, TOTAL) & % 색상 테마 스타일
+   ========================================================================= */
+.heatmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.heatmap-controls-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.heatmap-period-tabs {
+  display: inline-flex;
+  background: #111a33;
+  border: 1px solid #27365c;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.heatmap-tab {
+  background: transparent;
+  border: 0;
+  color: #92a2c9;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.heatmap-tab:hover {
+  color: #ffffff;
+  background: #1c294d;
+}
+
+.heatmap-tab.active {
+  background: linear-gradient(135deg, #7c58f0, #5431d1);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(118, 83, 235, 0.4);
+}
+
+
+
+/* 동적 범례 바 스타일 */
+.legend-bar.theme-kr {
+  background: linear-gradient(90deg, #2563eb, #1e2638 50%, #ff3355);
+}
+
+.legend-bar.theme-us {
+  background: linear-gradient(90deg, #ef4444, #1e2638 50%, #10b981);
+}
+
+.legend-bar.theme-neon {
+  background: linear-gradient(90deg, #06b6d4, #1e2638 50%, #a855f7);
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 768px) {
+  .heatmap-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .heatmap-controls-row {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .heatmap-period-tabs {
+    flex: 1 1 auto;
+    overflow-x: auto;
+  }
+  .heatmap-tab {
+    flex: 1 1 auto;
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
+
+.heatmap-selects-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.heatmap-select {
+  background: #111a33;
+  color: #d8e2ff;
+  border: 1px solid #27365c;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.heatmap-select:hover,
+.heatmap-select:focus {
+  border-color: #7957e8;
+}
+
+/* ── 가족 탭 (모두 / 아빠 / 엄마 / 자녀) ──────────────────────────────── */
+.family-tabs {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.family-tab {
+  background: #111a33;
+  color: #98a6c8;
+  border: 1px solid #27365c;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.family-tab:hover {
+  background: #1c2d55;
+  color: #d8e2ff;
+  border-color: #4f6dab;
+}
+
+.family-tab.active {
+  background: #7957e8;
+  color: #fff;
+  border-color: #7957e8;
+}
+
+/* ── 가족 구성원 관리 행 ──────────────────────────────────────────────────── */
+.family-member-row input {
+  background: #111a33;
+  color: #d8e2ff;
+  border: 1px solid #27365c;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.family-member-row input:focus {
+  border-color: #7957e8;
+  outline: none;
+}
+
+/* ── 주요지수 & 핵심요약 가족 탭 / 기간 탭 레이아웃 ──────────────────────── */
+.market-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.market-head #marketPeriodTabs,
+.summary-panel .topbar-family-tabs {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.topbar-family-tabs .family-tab {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+  text-align: center;
+}
+
+/* 모바일 좁은 화면 (600px 이하) 대응 */
+@media (max-width: 600px) {
+  .market-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .market-head #marketPeriodTabs,
+  .summary-panel .topbar-family-tabs {
+    margin-left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: stretch;
+  }
+  .summary-panel .topbar-family-tabs .family-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 4px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .market-head .toolbar {
+    margin-left: 0 !important;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ── 하단 액션 버튼 – secondary + danger 조합 ──────────────────────────────── */
+.button.secondary.danger {
+  color: var(--color-danger, #e53e3e);
+  border-color: var(--color-danger, #e53e3e);
+}
+.button.secondary.danger:hover {
+  background: var(--color-danger, #e53e3e);
+  color: #fff;
+  border-color: var(--color-danger, #e53e3e);
+}
+
+/* ── 컴팩트 액션 버튼 – 글자 크기 축소 및 단정한 패딩 & 크기 통일 (11.5px / 높이 31px) ───────────── */
+.button.compact,
+.toolbar .button,
+.panel-head .button.compact,
+.topbar-actions .button,
+.topbar-actions a.button,
+.top-actions .button.compact,
+.top-actions a.button {
+  font-size: var(--ui-text-compact) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  height: var(--ui-compact-control-height) !important;
+  min-height: var(--ui-compact-control-height) !important;
+  padding: 0 var(--ui-compact-control-padding) !important;
+  border-radius: var(--ui-radius-sm) !important;
+  line-height: 1 !important;
+  display: inline-flex;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--ui-gap-xs) !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+[style*="display:none"],
+[style*="display: none"],
+[hidden] {
+  display: none !important;
+}
+
+.user-pill {
+  height: 31px !important;
+  min-height: 31px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  font-size: 11.5px !important;
+}
+
+/* ── 탭 버튼 규격 표준화 (높이 29px, 글자 11.5px, 둥글기 7px) ───────────── */
+.family-tab,
+.heatmap-tab {
+  height: 29px !important;
+  min-height: 29px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  border-radius: 7px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+/* ── 섹션 헤더 타이틀 통일감 ──────────────────────────── */
+.panel-head h2 {
+  font-size: 20px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+
+/* ── 요약 통계 카드 공통 오버플로우 방지 ───────────────────────────── */
+.saving-stat-card {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* ── 모바일 환경 (좁은 넓이 <= 600px) 헤더 및 여백 최적화 ──────────── */
+@media (max-width: 600px) {
+  .shell {
+    padding: 14px 10px 36px !important;
+  }
+  .panel {
+    padding: 15px 12px !important;
+  }
+  .panel-head {
+    gap: 10px !important;
+  }
+  .panel-head h2 {
+    font-size: 17.5px;
+  }
+  .panel-head .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .panel-head .toolbar {
+    margin-left: 0 !important;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  /* 모바일 최상단 버튼 한 행(Single Row) 정렬 및 크기 축소 */
+  .topbar-actions,
+  .top-actions {
+    margin-left: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    padding-bottom: 2px;
+  }
+  .topbar-actions::-webkit-scrollbar,
+  .top-actions::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .topbar-actions .button,
+  .top-actions .button,
+  .topbar-actions a.button,
+  .top-actions a.button {
+    flex: 0 0 auto !important;
+    min-width: unset !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+  }
+
+  .user-pill {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+}

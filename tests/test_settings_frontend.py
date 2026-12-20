@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 import unittest
 from pathlib import Path
 
@@ -13,7 +15,7 @@ KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="ut
 TOSS_JS = (ROOT / "app/static/wealth-settings-toss-session.js").read_text(encoding="utf-8")
 SYSTEM_JS = (ROOT / "app/static/wealth-settings-system.js").read_text(encoding="utf-8")
 HISTORY_JS = (ROOT / "app/static/wealth-settings-notification-history.js").read_text(encoding="utf-8")
-CSS = (ROOT / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
+CSS = read_css((ROOT / "app/static/wealth-overrides.css"))
 LAYOUT_JS = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
 
 

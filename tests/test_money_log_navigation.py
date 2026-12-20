@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 import unittest
 
@@ -10,7 +12,7 @@ class MoneyLogNavigationTests(unittest.TestCase):
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
         cls.calendar = (root / "app/static/wealth-calendar.js").read_text(encoding="utf-8")
-        cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+        cls.css = read_css((root / "app/static/wealth-layout.css"))
 
     def test_primary_navigation_uses_five_requested_labels(self):
         for definition in (

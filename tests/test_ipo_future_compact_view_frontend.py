@@ -1,4 +1,6 @@
 """Core compact presentation has no async decorator dependency."""
+
+from tests.css_source import read_css
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -8,7 +10,7 @@ def test_core_compact_renderer_and_static_styles():
     controller = (ROOT / 'app/static/wealth-ipo-schedule-controller.js').read_text(encoding='utf-8')
     card_view = (ROOT / 'app/static/wealth-ipo-schedule-card-view.js').read_text(encoding='utf-8')
     loader = (ROOT / 'app/static/wealth-family-financial-income-allocation.js').read_text(encoding='utf-8')
-    css = (ROOT / 'app/static/wealth-layout.css').read_text(encoding='utf-8')
+    css = read_css((ROOT / 'app/static/wealth-layout.css'))
     assert not (ROOT / 'app/static/wealth-ipo-compact-view.js').exists()
     assert 'wealthIpoCompactViewScript' not in loader
     assert 'wealth-ipo-compact-view.js' not in loader

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 from pathlib import Path
 import re
 
@@ -11,7 +13,7 @@ BASE_CSS = ROOT / "app" / "static" / "wealth.css"
 
 def test_workspace_radial_background_is_anchored_to_viewport() -> None:
     base_css = BASE_CSS.read_text(encoding="utf-8")
-    layout_css = LAYOUT_CSS.read_text(encoding="utf-8")
+    layout_css = read_css(LAYOUT_CSS)
 
     # The shared body background is intentionally radial/gradient based.
     assert "body{margin:0;background:radial-gradient" in base_css

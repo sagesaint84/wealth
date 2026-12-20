@@ -145,83 +145,9 @@
     return wholeA.localeCompare(wholeB,'en',{numeric:true}) ||
       partA.padEnd(length,'0').localeCompare(partB.padEnd(length,'0'));
   }
-  const { krwAmount } = window.WealthDecimal;
-  const exactAmounts = (values, currency) => window.WealthDecimal.exactAmounts(values, currency, view.money);
-  function tradeKrwAmount(row) {
-    if (row.currency === 'KRW') return row.amount;
-    return row.currency === 'USD' ? krwAmount(row.amount,row.display_fx_rate) : null;
-  }
-  function tradeBreakdown(rows) {
-    const root = $('tradeDonuts');
-    window.WealthDonutChart.dispose(root);
-    root.replaceChildren();
-    $('tradeBuys').hidden = true;
-    // render() already filters the records by the selected date or range,
-    // family, account, market, direction and search. Use that same population.
-    const trades = rows.filter(r => ['buy','sell'].includes(r.side));
-    if (!trades.length) return;
-    let missingRate = false;
-    for (const [side,title] of [['buy','매수'],['sell','매도']]) {
-      const sideRows = trades.filter(r => r.side === side);
-      if (!sideRows.length) continue;
-      const converted = sideRows.map(tradeKrwAmount);
-      // Never silently drop an unconvertible trade from a combined chart.
-      if (converted.some(v => !v) || !exactAmounts(converted,'KRW')) {
-        missingRate = true;
-        continue;
-      }
-      const currency = 'KRW', group = sideRows;
-      const sum = exactAmounts(converted,currency);
-      if (!sum?.total) continue;
-      const section = document.createElement('section');
-      const heading = document.createElement('h4');
-      heading.textContent = title + ' 비중';
-      section.append(heading);
-      root.append(section);
-      const stocks = new Map();
-      group.forEach((r,i) => {
-        const sector = String(r.sector || '').replace(/\s*\((?:보유종목|분류|계획)\)\s*$/, '').trim() || '미확인';
-        const key = chartGroup === 'sector' ? sector : r.market + ':' + r.code;
-        if (!stocks.has(key)) stocks.set(key,{name:chartGroup === 'sector' ? sector : r.name || (r.market === 'us' ? r.code : '') || '종목명 미확인',
-          code:chartGroup === 'sector' ? '' : r.code,key,value:0n});
-        stocks.get(key).value += sum.units[i];
-      });
-      const items = [...stocks.values()].filter(r => r.value > 0n).sort((a,b) =>
-        a.value === b.value ? a.key.localeCompare(b.key) : a.value > b.value ? -1 : 1);
-      const won = value => view.money(sum.whole(value).toString(),currency);
-      view.buyChart(section,currency,items.map(r => ({...r,amount:won(r.value),
-        percent:Number((r.value * 100000000n + sum.total/2n) / sum.total)/1000000})),won(sum.total),chartGroup,title);
-    }
-    if (missingRate) {
-      const warning = document.createElement('p');
-      warning.textContent = '환율 또는 거래금액을 확인할 수 없어 해당 비중을 표시하지 못했습니다.';
-      root.append(warning);
-    }
-    $('tradeBuys').hidden = false;
-    panel.querySelectorAll('[data-trade-chart-group]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.tradeChartGroup === chartGroup));
-    });
-    if (!root.children.length) root.textContent = '거래금액 확인 필요';
-  }
+  const { tradeKrwAmount, tradeBreakdown, amountSummary, showAmount } =
+    window.WealthTradeJournalSummary.create({ document, panel, $, view });
 
-  function amountSummary(group) {
-    if (!group.length) return {won:'—',usd:''};
-    const converted = group.map(tradeKrwAmount);
-    const total = converted.every(v => v != null) ? exactAmounts(converted,'KRW') : null;
-    const dollars = group.filter(r => r.currency === 'USD').map(r => r.amount);
-    const usd = dollars.length ? exactAmounts(dollars,'USD') : null;
-    const won = total ? new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',
-      maximumFractionDigits:0}).format(total.whole(total.total)) : '원화 환산 미확인';
-    const dollarText = usd ? '$' + usd.fixed(usd.total,2).replace(/\B(?=(\d{3})+(?!\d))/g,',') :
-      dollars.length ? 'USD 금액 미확인' : '';
-    return {won,usd:dollarText};
-  }
-  function showAmount(primary, secondary, group) {
-    const summary = amountSummary(group);
-    primary.textContent = summary.won;
-    secondary.textContent = summary.usd ? summary.usd + ' · 해외 거래분' : '';
-    secondary.hidden = !summary.usd;
-  }
   async function resolveVisibleFx() {
     if (fixture || fxController || busy || !revision || panel.classList.contains('wealth-invest-hidden')) return;
     const session = window.WealthAuthSession.capture();
@@ -279,7 +205,7 @@
     visible = ready ? rows : [];
     const visibleIds = new Set(visible.map(r => r.id));
     for (const id of picked) if (!visibleIds.has(id)) picked.delete(id);
-    tradeBreakdown(ready ? rows : []);
+    tradeBreakdown(ready ? rows : [], chartGroup);
     $('tradeAuto').hidden = family() !== '모두';
     $('tradeCount').textContent = ready ? formatRecordCount(rows.length) : '—';
     for (const [side,id] of [['buy','Buy'],['sell','Sell']]) {
@@ -869,75 +795,9 @@
     records = orders.map((r,i) => ({...r,...demo.rows[i],id:'example-'+i,
         average_price:cents(fixture.fills[i][11],r.currency),status_label:'전량 체결'}));
   }
-  // Read the same authorized journal records for the portfolio summary.
-  const todayAmounts = ['Buy','Sell'].map(side => ({
-    side:side.toLowerCase(), amount:document.getElementById('portfolioToday' + side),
-    count:document.getElementById('portfolioToday' + side + 'Count')
-  }));
-  let todayRequest = 0;
-  let todayRows = null;
-  function portfolioVisible() {
-    return document.documentElement.dataset.wealthInvestTab === 'overview' &&
-      !document.querySelector('[data-wealth-page="invest"]')?.hidden;
-  }
-  function todayStatus(message) {
-    todayAmounts.forEach(({amount,count}) => {
-      if (amount) amount.textContent = message;
-      if (count) count.textContent = '';
-    });
-  }
-  function renderToday(rows) {
-    const today = window.WealthDateHelper.getKstIsoDate();
-    const items = rows.filter(r => r.order_day === today && (family() === '모두' || r.owner === family()));
-    todayAmounts.forEach(({side,amount,count}) => {
-      if (!amount || !count) return;
-      const trades = items.filter(r => r.side === side);
-      const summary = amountSummary(trades);
-      amount.replaceChildren();
-      const won = document.createElement('span');
-      won.textContent = summary.won;
-      amount.append(won);
-      if (summary.usd) {
-        const usd = document.createElement('span');
-        usd.className = 'portfolio-today-usd';
-        usd.textContent = summary.usd + ' · 해외 거래분';
-        amount.append(usd);
-      }
-      count.textContent = trades.length + '건';
-    });
-  }
-  async function loadPortfolioToday() {
-    if (!todayAmounts[0].amount || !portfolioVisible()) return;
-    const id = ++todayRequest, owner = family();
-    if (fixture) { if (demo) { todayRows = records; renderToday(records); } return; }
-    const session = window.WealthAuthSession?.capture();
-    if (!session) return;
-    todayStatus('조회 중…');
-    try {
-      const response = await fetch(base + 'records',{cache:'no-store',signal:session.signal});
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      if (id !== todayRequest || owner !== family() || !window.WealthAuthSession.isCurrent(session)) return;
-      if (!Array.isArray(data.items)) throw new Error();
-      todayRows = data.items;
-      renderToday(todayRows);
-    } catch (_) {
-      if (id === todayRequest && owner === family() && window.WealthAuthSession.isCurrent(session))
-        todayStatus('조회 실패');
-    }
-  }
-  function clearPortfolioToday() {
-    todayRequest++;
-    todayRows = null;
-    todayStatus('—');
-    void loadPortfolioToday();
-  }
-  window.addEventListener('wealth:auth-session', clearPortfolioToday);
-  window.addEventListener('wealth:journal-owner-change', clearPortfolioToday);
-  window.addEventListener('wealth:portfolio', () => {
-    if (todayRows && portfolioVisible()) renderToday(todayRows);
+  const { loadPortfolioToday } = window.WealthTradeJournalPortfolioToday.create({
+    window, document, fixture, demo, getRecords: () => records, family, amountSummary, base,
   });
-  window.addEventListener('wealth:view', ({detail}) => { if (detail === 'invest') void loadPortfolioToday(); });
   filters(); render();
   if (!fixture && !panel.classList.contains('wealth-invest-hidden')) void load();
   void loadPortfolioToday();

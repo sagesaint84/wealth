@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 import re
 import unittest
@@ -10,7 +12,7 @@ class SectionNavigationTests(unittest.TestCase):
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
         cls.layout_js = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
-        cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+        cls.css = read_css((root / "app/static/wealth-layout.css"))
 
     def test_asset_category_tabs_and_existing_panels_remain(self):
         self.assertNotIn('id="assetCategoryTabs"', self.html)

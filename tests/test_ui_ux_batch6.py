@@ -13,6 +13,8 @@ Covers:
    - 100% of financial data points (circles, tooltips, polyline, delta bars) remain plotted.
 """
 
+
+from tests.css_source import read_css
 from pathlib import Path
 import re
 import unittest
@@ -22,8 +24,8 @@ class TestUIUXBatch6(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.root = Path(__file__).resolve().parents[1]
-        cls.layout_css = (cls.root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
-        cls.overrides_css = (cls.root / "app/static/wealth-overrides.css").read_text(encoding="utf-8")
+        cls.layout_css = read_css((cls.root / "app/static/wealth-layout.css"))
+        cls.overrides_css = read_css((cls.root / "app/static/wealth-overrides.css"))
         cls.layout_js = (cls.root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.planning_js = (cls.root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
         cls.planning_js += (cls.root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
