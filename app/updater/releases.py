@@ -62,14 +62,22 @@ class ReleaseVerifier:
     def _latest(self, current_sha=None):
         self.deadline = time.monotonic() + 45
         try:
-            sha = self.api('branches/main')['commit']['sha']
-            if not SHA.fullmatch(sha):
+            main_sha = self.api('branches/main')['commit']['sha']
+            if not SHA.fullmatch(main_sha):
                 raise UpdateError('RELEASE_INVALID')
-            runs = self.api('actions/workflows/docker-publish.yml/runs?event=push&branch=main&head_sha=' + sha + '&per_page=10')['workflow_runs']
-            runs = [r for r in runs if r['head_sha'] == sha and r['head_branch'] == 'main' and r['event'] == 'push' and r['path'] == '.github/workflows/docker-publish.yml' and r['repository']['full_name'] == REPO]
+            runs = self.api('actions/workflows/docker-publish.yml/runs?branch=main&status=success&per_page=100')['workflow_runs']
+            runs = [r for r in runs if SHA.fullmatch(r.get('head_sha', '')) and r['head_branch'] == 'main' and r['event'] in {'push', 'workflow_dispatch'} and r['path'] == '.github/workflows/docker-publish.yml' and r['repository']['full_name'] == REPO and r['status'] == 'completed' and r['conclusion'] == 'success']
             if not runs:
                 raise UpdateError('BUILD_NOT_READY')
-            run = max(runs, key=lambda r: (r['run_number'], r.get('run_attempt', 1)))
+            run = None
+            for candidate in sorted(runs, key=lambda r: (r['run_number'], r.get('run_attempt', 1)), reverse=True)[:10]:
+                candidate_sha = candidate['head_sha']
+                if candidate_sha == main_sha or self.api(f'compare/{candidate_sha}...{main_sha}')['status'] in {'ahead', 'identical'}:
+                    run = candidate
+                    break
+            if run is None:
+                raise UpdateError('MAIN_NOT_DESCENDANT')
+            sha = run['head_sha']
             if run['status'] != 'completed' or run['conclusion'] != 'success':
                 raise UpdateError('BUILD_NOT_SUCCESSFUL')
             jobs = self.api(f"actions/runs/{int(run['id'])}/jobs")['jobs']

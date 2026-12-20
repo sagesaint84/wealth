@@ -29,8 +29,8 @@ def published():
     data={'run':run,'job':job,'objects':objects,'index':index,'redirect':False,'log_digest':index,'manifest_sha':SHA,'platforms':manifests}
     def fetch(url,headers=None,**kwargs):
         calls.append((url,headers))
-        if url.endswith('branches/main'):value={'commit':{'sha':SHA}}
-        elif '/actions/workflows/' in url:value={'workflow_runs':[data['run']]}
+        if url.endswith('branches/main'):value={'commit':{'sha':data.get('main_sha',SHA)}}
+        elif '/actions/workflows/' in url:value={'workflow_runs':data.get('runs',[data['run']])}
         elif url.endswith('/jobs'):value={'jobs':[data['job']]}
         elif url.endswith('/logs'):
             if data['redirect']:return b'',{'Location':data['redirect']},302
@@ -42,7 +42,7 @@ def published():
         elif '/manifests/' in url or '/blobs/' in url:
             digest=url.rsplit('/',1)[-1]
             return data['objects'].get(digest,b'wrong-bytes'),{},200
-        elif '/compare/' in url:value={'status':'ahead','commits':[{'sha':SHA,'commit':{'message':'Synthetic change'}}]}
+        elif '/compare/' in url:value={'status':data.get('compare_status','ahead'),'commits':[{'sha':SHA,'commit':{'message':'Synthetic change'}}]}
         else:raise AssertionError('Unexpected network path '+url)
         return canonical(value),{},200
     return ReleaseVerifier('synthetic-GitHub-read-token',fetch),data,calls
@@ -55,6 +55,32 @@ def test_successful_main_logs_index_architectures_revision_and_changes(published
     assert result['changes'][0]['message']=='Synthetic change'
     assert all(':latest' not in url for url,_ in calls)
     assert all(not headers or 'synthetic-GitHub-read-token' not in str(headers) for url,headers in calls if 'api.github.com' not in url)
+
+
+def test_documentation_only_main_uses_latest_successful_ancestor(published):
+    verifier,data,calls=published
+    data['main_sha']='c'*40
+    assert verifier.latest()['sha']==SHA
+    assert any(f'compare/{SHA}...'+data['main_sha'] in url for url,_ in calls)
+    assert any('status=success' in url and 'head_sha=' not in url for url,_ in calls)
+
+
+def test_failed_new_build_does_not_hide_previous_good_release(published):
+    verifier,data,_=published
+    data['main_sha']='c'*40
+    data['runs']=[{**data['run'],'run_number':2,'head_sha':'c'*40,'conclusion':'failure'},data['run']]
+    assert verifier.latest()['sha']==SHA
+
+
+def test_release_from_rewritten_main_is_rejected(published):
+    verifier,data,_=published
+    data['main_sha']='c'*40;data['compare_status']='diverged'
+    with pytest.raises(UpdateError,match='MAIN_NOT_DESCENDANT'):verifier.latest()
+
+
+def test_successful_manual_main_publish_is_supported(published):
+    verifier,data,_=published;data['run']['event']='workflow_dispatch'
+    assert verifier.latest()['sha']==SHA
 
 
 @pytest.mark.parametrize('field,value',[('head_branch','other'),('event','pull_request'),('path','.github/workflows/evil.yml'),('head_sha','a'*40),('status','in_progress'),('conclusion','failure'),('conclusion','cancelled'),('repository',{'full_name':'other/repo'})])
