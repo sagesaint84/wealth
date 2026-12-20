@@ -3,6 +3,7 @@
   "use strict";
 
   function create(app) {
+    let salePending = false;
     // ── 부동산 매각 및 실현손익 기록 다이얼로그 제어 ─────────────────────────
     function openRealEstateSellDialog(reItem, editPnlItem = null) {
       const dlg = document.getElementById("realEstateSellDialog");
@@ -145,6 +146,7 @@
 
 
     async function submitRealEstateSell() {
+      if (salePending) return;
       const reId = document.getElementById("reSellTargetId")?.value;
       const editPnlId = document.getElementById("reSellEditPnlId")?.value;
 
@@ -163,6 +165,7 @@
         return;
       }
 
+      salePending = true;
       try {
         if (editPnlId) {
           // 1) 기존 매도 기록 수정
@@ -206,6 +209,8 @@
         await app.loadRealizedPnl(app.currentOwner);
       } catch (err) {
         alert(`부동산 매각 처리 오류: ${err.message}`);
+      } finally {
+        salePending = false;
       }
     }
 

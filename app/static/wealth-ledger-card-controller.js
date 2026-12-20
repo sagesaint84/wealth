@@ -8,6 +8,8 @@
     loadLedger, toast, setupAutoAdvancingDateInput, jsonRequestClient, loadDashboard,
   }) {
     let activePayTargetCard = null;
+    let paymentOwner = null;
+    let paymentPending = false;
     let cardReadGeneration = 0;
 
     async function openLedgerCardsModal() {
@@ -116,12 +118,20 @@
 
       setupAutoAdvancingDateInput("#ledgerPaySplitDateWrap");
 
-      activePayTargetCard = card;
+      activePayTargetCard = { ...card };
+      paymentOwner = getOwner() || "모두";
       ledgerScreenController.showCardPaymentDialog(card);
     }
 
     async function executeCardPayment() {
-      if (!activePayTargetCard) return;
+      if (!activePayTargetCard || paymentPending) return;
+      const target = { ...activePayTargetCard };
+      if (paymentOwner !== (getOwner() || "모두") ||
+          !(getData()?.cards || []).some(card => card.id === target.id &&
+            card.linked_account_id === target.linked_account_id)) {
+        alert("조회 범위가 변경되었습니다. 카드를 다시 선택해 주세요.");
+        return;
+      }
       const dateInput = document.getElementById("ledgerPayDateInput");
       const amountInput = document.getElementById("ledgerPayAmountInput");
       const payDate = dateInput?.value || new Date().toISOString().slice(0, 10);
@@ -135,23 +145,26 @@
       const payload = {
         date: payDate,
         amount: payAmount,
-        account_id: activePayTargetCard.linked_account_id || "",
-        account_name: activePayTargetCard.linked_account_name || ""
+        account_id: target.linked_account_id || "",
+        account_name: target.linked_account_name || ""
       };
 
+      paymentPending = true;
       try {
         const res = await window.WealthOperationFeedback.requestJson(
-          jsonRequestClient, `/api/ledger/cards/${activePayTargetCard.id}/pay`, "POST", payload,
+          jsonRequestClient, `/api/ledger/cards/${target.id}/pay`, "POST", payload,
         );
         toast(res.message || "카드대금 결제 및 정산이 완료되었습니다.");
         document.getElementById("ledgerCardPayDialog")?.close();
         await refreshLedgerCardsList();
         await loadLedger();
-        if (activePayTargetCard.linked_account_id) {
+        if (target.linked_account_id) {
           loadDashboard();
         }
       } catch (err) {
         alert(`결제 처리 오류: ${err.message}`);
+      } finally {
+        paymentPending = false;
       }
     }
 

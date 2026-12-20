@@ -18,6 +18,7 @@ ALLOWED = {
     "wealth-overrides-overview-market.css",
     "wealth-overrides-responsive-controls.css",
     "wealth-overrides-investment-accounts-income.css",
+    "wealth-overrides-income-records.css",
     "wealth-overrides-dialogs-themes.css",
     "wealth-overrides-themes.css",
     "wealth-overrides-banking-property.css",

@@ -45,8 +45,8 @@ def build_dashboard_accounts(
             if known:
                 cash_known_currencies.append(currency)
         cash_source = cash_source if cash_known_currencies else "unavailable"
-        cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw")))
-        cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd")))
+        cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw"))) if "KRW" in cash_known_currencies else 0.0
+        cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd"))) if "USD" in cash_known_currencies else 0.0
         cash_total_krw = cash_krw + (cash_usd * usd_rate)
 
         # Ensure yearly_contributions consistency for pension & irp accounts

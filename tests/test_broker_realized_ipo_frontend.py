@@ -22,7 +22,7 @@ FEED = (STATIC / "wealth-broker-realized-feed-controller.js").read_text(encoding
 SCREEN = (STATIC / "wealth-broker-realized-screen-controller.js").read_text(encoding="utf-8")
 PREVIEW_SCREEN = (STATIC / "wealth-broker-import-preview-screen-controller.js").read_text(encoding="utf-8")
 MODEL = (STATIC / "wealth-broker-import-preview-model.js").read_text(encoding="utf-8")
-MAIN = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+MAIN = (ROOT / "app" / "main.py").read_text(encoding="utf-8") + "\n" + (ROOT / "app/services/broker_realized_destination.py").read_text(encoding="utf-8")
 BROKER_ROUTES = "\n".join(
     (ROOT / "app" / "routers" / f"broker_realized_{provider}.py").read_text(encoding="utf-8")
     for provider in ("kis", "nh", "kb", "kiwoom")
@@ -109,7 +109,7 @@ def assert_mapped_import(test, provider, title):
     route = python_route(BROKER_ROUTES, f"{provider}_realized_feed_import")
     test.assertIn('body.get("account_id")', route)
     test.assertIn(f"_{provider}_destination(username,", route)
-    destination = MAIN.split(f"def _{provider}_destination(", 1)[1].split("\ndef ", 1)[0]
+    destination = MAIN.split(f"def _{provider}_destination(", 1)[1].split("\n    def ", 1)[0]
     test.assertIn("_require_realized_destination(", destination)
     required = MAIN.split("def _require_realized_destination(", 1)[1].split("\ndef ", 1)[0]
     test.assertIn("if not isinstance(account_id, str) or not account_id.strip()", required)
@@ -155,7 +155,7 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
     def test_common_controls_default_to_general_and_offer_ipo_fee(self) -> None:
         self.assertIn("stock_type: 'general'", FEATURE)
         self.assertIn("ipo_subscription_fee_krw: 2000", FEATURE)
-        for label in (">일반주식</option>", ">공모주</option>", "공모청약비", 'type="number" min="0" step="1"'):
+        for label in ("label: '일반주식'", "label: '공모주'", "공모청약비", 'type="number" min="0" step="1"'):
             self.assertIn(label, UI)
 
     def test_each_provider_sends_common_metadata_without_rebuilding_row(self) -> None:
@@ -224,7 +224,8 @@ class BrokerRealizedIpoFrontendTests(unittest.TestCase):
 
     def test_commit_button_disabled_when_preview_ticket_null_for_all_brokers(self) -> None:
         self.assertIn("tossWtsState.previewTicket", broker_function(FEATURE, "updateWtsCommitButton"))
-        self.assertIn("!kisRealizedState.previewTicket", broker_function(FEATURE, "updateKisCommitButton"))
+        self.assertIn("kisRealizedState.previewTicket", broker_function(FEATURE, "updateKisCommitButton"))
+        self.assertIn("!previewTicket", broker_function(UI, "renderBrokerImportCommitButton"))
         for provider, title in (("nh", "Nh"), ("kiwoom", "Kiwoom"), ("kb", "Kb")):
             assert_mapped_import(self, provider, title)
 
