@@ -16,10 +16,12 @@ from urllib.parse import parse_qs, urlsplit
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 ALLOWED = {
     "wealth-overrides-overview-market.css",
+    "wealth-overrides-responsive-controls.css",
     "wealth-overrides-investment-accounts-income.css",
     "wealth-overrides-dialogs-themes.css",
     "wealth-overrides-banking-property.css",
     "wealth-overrides-ledger.css",
+    "wealth-overrides-ledger-themes.css",
     "wealth-overrides-tax-stock-property.css",
     "wealth-overrides-dialogs-settings.css",
     "wealth-overrides-inputs.css",
@@ -151,6 +153,7 @@ ALLOWED.update({
     'wealth-account-feature-controller.js',
     'wealth-insurance-pension-feature-controller.js',
     'wealth-real-estate-feature-controller.js',
+    'wealth-real-estate-calculation.js',
     'wealth-family-feature-controller.js',
     'wealth-dialog-shell.js',
     'wealth-market-card-preferences.js',

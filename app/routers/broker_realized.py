@@ -344,12 +344,14 @@ def create_broker_realized_routers(
             possible_duplicate_skipped = 0
             invalid_count = 0
             imported_ids: list[str] = []
+            completed_indices = []
             now_iso = runtime.datetime.now().astimezone().isoformat()
 
             for item in classification["items"]:
                 status = item["status"]
                 if status == "ALREADY_IMPORTED":
                     already_imported_count += 1
+                    completed_indices.append(item["index"])
                     continue
                 if status == "INVALID":
                     invalid_count += 1
@@ -378,6 +380,7 @@ def create_broker_realized_routers(
 
                 created = runtime.create_pnl_record(candidate_payload, username=username)
                 imported_ids.append(created["id"])
+                completed_indices.append(item["index"])
                 imported_count += 1
 
             # Do not silently remap a verified KIS source to another Wealth account.
@@ -394,6 +397,7 @@ def create_broker_realized_routers(
                     "possible_duplicate_skipped": possible_duplicate_skipped,
                     "invalid": invalid_count,
                     "imported_ids": imported_ids,
+                    "completed_indices": completed_indices,
                     "scope_kind": "verified",
                     "scope_verified": True,
                     "source_account_key": source_account_key,
@@ -484,10 +488,12 @@ def create_broker_realized_routers(
                     raise HTTPException(status_code=409,detail={"code":"DESTINATION_MAPPING_CONFLICT","message":"Imported NH records belong to a different destination"})
             now=runtime.datetime.now().astimezone().isoformat(); imported=0; ids=[]
             include_possible=bool(body.get("include_possible_duplicates",False))
+            completed_indices = [item["index"] for item in already_items]
             for item in result["items"]:
                 if item["status"]!="NEW" and not (include_possible and item["status"]=="POSSIBLE_DUPLICATE"): continue
                 candidate=dict(item["candidate"]); candidate.update({"source":"nh","source_fingerprint":item["fingerprint"],"source_account_key":key,"source_account_label":label,"source_account_scope":f"nh:{key}","source_scope_verified":True,"account_id":destination_id,"destination_account_id":destination_id,"imported_by_user_action":True,"imported_at":now,"source_meta":{"market":market,"country":candidate.get("country"),"classification":candidate.get("classification")}})
                 created=runtime.create_pnl_record(candidate,username=username); ids.append(created["id"]); imported+=1
+                completed_indices.append(item["index"])
             repairable=(not mapping_exists and imported==0 and runtime._nh_imported_items_match_destination(result,current,key,destination_id))
             mapping_status="already_present" if mapping_exists else "not_written"
             mapping_warning=None
@@ -500,7 +506,7 @@ def create_broker_realized_routers(
                 except OSError:
                     mapping_status="warning"
                     mapping_warning="MAPPING_PERSISTENCE_FAILED"
-        return JSONResponse({"selected":len(selected),"imported":imported,"already_imported":result["counts"]["already_imported"],"possible_duplicate_skipped":result["counts"]["possible_duplicate"],"invalid":result["counts"]["invalid"],"imported_ids":ids,"destination_account":{"id":destination.get("id")},"mapping_status":mapping_status,"mapping_warning":mapping_warning,"mapping_repaired":mapping_repaired,"partial_success":bool(imported and mapping_warning)},headers={"Cache-Control":"no-store"})
+        return JSONResponse({"selected":len(selected),"imported":imported,"already_imported":result["counts"]["already_imported"],"possible_duplicate_skipped":0 if include_possible else result["counts"]["possible_duplicate"],"invalid":result["counts"]["invalid"],"imported_ids":ids,"completed_indices":completed_indices,"destination_account":{"id":destination.get("id")},"mapping_status":mapping_status,"mapping_warning":mapping_warning,"mapping_repaired":mapping_repaired,"partial_success":bool(imported and mapping_warning)},headers={"Cache-Control":"no-store"})
 
     @kb_router.get("/api/kb/status")
     async def kb_status(request: Request) -> JSONResponse:
@@ -653,6 +659,7 @@ def create_broker_realized_routers(
             now = runtime.datetime.now().astimezone().isoformat()
             imported = 0
             imported_ids: list[str] = []
+            completed_indices = [item["index"] for item in already_items]
             include_possible = bool(body.get("include_possible_duplicates", False))
             for item in result["items"]:
                 if item["status"] != "NEW" and not (include_possible and item["status"] == "POSSIBLE_DUPLICATE"):
@@ -678,6 +685,7 @@ def create_broker_realized_routers(
                 })
                 created = runtime.create_pnl_record(candidate, username=username)
                 imported_ids.append(created["id"])
+                completed_indices.append(item["index"])
                 imported += 1
             repairable = (
                 not mapping_exists
@@ -699,8 +707,9 @@ def create_broker_realized_routers(
             {
                 "selected": len(selected), "imported": imported,
                 "already_imported": result["counts"]["already_imported"],
-                "possible_duplicate_skipped": result["counts"]["possible_duplicate"],
+                "possible_duplicate_skipped": 0 if include_possible else result["counts"]["possible_duplicate"],
                 "invalid": result["counts"]["invalid"], "imported_ids": imported_ids,
+                "completed_indices": completed_indices,
                 "destination_account": {"id": destination.get("id")},
                 "mapping_status": mapping_status, "mapping_warning": mapping_warning,
                 "mapping_repaired": mapping_repaired,
@@ -844,6 +853,7 @@ def create_broker_realized_routers(
             now = runtime.datetime.now().astimezone().isoformat()
             imported = 0
             imported_ids: list[str] = []
+            completed_indices = [item["index"] for item in already_items]
             include_possible = bool(body.get("include_possible_duplicates", False))
             for item in result["items"]:
                 if item["status"] != "NEW" and not (include_possible and item["status"] == "POSSIBLE_DUPLICATE"):
@@ -870,6 +880,7 @@ def create_broker_realized_routers(
                 })
                 created = runtime.create_pnl_record(candidate, username=username)
                 imported_ids.append(created["id"])
+                completed_indices.append(item["index"])
                 imported += 1
             repairable = (
                 not mapping_exists
@@ -891,8 +902,9 @@ def create_broker_realized_routers(
             {
                 "selected": len(selected), "imported": imported,
                 "already_imported": result["counts"]["already_imported"],
-                "possible_duplicate_skipped": result["counts"]["possible_duplicate"],
+                "possible_duplicate_skipped": 0 if include_possible else result["counts"]["possible_duplicate"],
                 "invalid": result["counts"]["invalid"], "imported_ids": imported_ids,
+                "completed_indices": completed_indices,
                 "destination_account": {"id": destination.get("id")},
                 "mapping_status": mapping_status, "mapping_warning": mapping_warning,
                 "mapping_repaired": mapping_repaired,

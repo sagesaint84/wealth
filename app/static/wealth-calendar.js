@@ -59,6 +59,7 @@
       const res = await fetch('/api/ipo/applications');
       if (res.ok) {
         const data = await res.json();
+        if ((data.revision || 0) < currentRevision) return;
         currentRevision = data.revision || 0;
         userApplications = data.applications || {};
         if (Array.isArray(data.family_members) && data.family_members.length > 0) {
@@ -75,7 +76,7 @@
     const endDate = new Date(Date.UTC(year, month, 0));
     const fromStr = startDate.toISOString().slice(0, 10);
     const toStr = endDate.toISOString().slice(0, 10);
-    return { fromStr, toStr, lastDay: endDate.getDate(), firstDayOfWeek: new Date(year, month - 1, 1).getDay() };
+    return { fromStr, toStr, lastDay: endDate.getUTCDate(), firstDayOfWeek: startDate.getUTCDay() };
   }
 
   let calendarReadGeneration = 0;
@@ -91,6 +92,7 @@
     }
 
     await fetchApplications();
+    if (generation !== calendarReadGeneration) return;
     const { fromStr, toStr } = getMonthDateRange(currentYear, currentMonth);
     const label = document.getElementById('calendarCurrentMonthLabel');
     if (label) {

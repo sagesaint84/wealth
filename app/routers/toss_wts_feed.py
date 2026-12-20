@@ -367,12 +367,14 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
             possible_duplicate_skipped = 0
             invalid_count = 0
             imported_ids: list[str] = []
+            completed_indices = []
             now_iso = runtime.datetime.now().astimezone().isoformat()
 
             for item in classification["items"]:
                 status = item["status"]
                 if status == "ALREADY_IMPORTED":
                     already_imported_count += 1
+                    completed_indices.append(item["index"])
                     continue
                 if status == "INVALID":
                     invalid_count += 1
@@ -396,6 +398,7 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
 
                 created = runtime.create_pnl_record(candidate_payload, username=username)
                 imported_ids.append(created["id"])
+                completed_indices.append(item["index"])
                 imported_count += 1
 
             return runtime.JSONResponse(
@@ -407,6 +410,7 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
                     "possible_duplicate_skipped": possible_duplicate_skipped,
                     "invalid": invalid_count,
                     "imported_ids": imported_ids,
+                    "completed_indices": completed_indices,
                     "scope_kind": "unverified",
                     "scope_verified": False,
                     "destination_account": {
@@ -607,12 +611,14 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
                 user_id=str(user_id), current_generation_id=generation_id,
             )
             imported_ids: list[str] = []
+            completed_indices = []
             counts = {"imported": 0, "already_imported": 0, "possible_duplicate_skipped": 0, "invalid": 0}
             now_iso = runtime.datetime.now().astimezone().isoformat()
             for item in classification["items"]:
                 status = item["status"]
                 if status == "ALREADY_IMPORTED":
                     counts["already_imported"] += 1
+                    completed_indices.append(item["index"])
                     continue
                 if status == "INVALID":
                     counts["invalid"] += 1
@@ -630,9 +636,11 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
                 payload["imported_at"] = now_iso
                 created = runtime.create_dividend_record(payload, username=username)
                 imported_ids.append(created["id"])
+                completed_indices.append(item["index"])
                 counts["imported"] += 1
         return runtime.JSONResponse({
             "selected": len(selected_items), **counts, "imported_ids": imported_ids,
+            "completed_indices": completed_indices,
             "scope_kind": "unverified", "scope_verified": False,
             "destination_account": {
                 "id": destination.get("id"), "broker": destination.get("broker"),

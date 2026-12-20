@@ -11,18 +11,29 @@ def build_dashboard_accounts(
     toss_cash = data["settings"].get("toss_cash", {})
 
     accounts: dict[str, dict[str, Any]] = {}
+    toss_accounts = [a for a in data["accounts"] if a.get("broker") == "토스증권"]
+    provider_keys = [str(a.get("account_key") or "") for a in toss_accounts]
     for a in data["accounts"]:
         acc_id = a["id"]
         acc_cash = cash_balances.get(acc_id)
-        if not acc_cash and a.get("broker") == "토스증권" and toss_cash:
-            if acc_id in toss_cash:
+        cash_source = "account_balance" if isinstance(acc_cash, dict) and acc_cash else "unavailable"
+        if cash_source == "unavailable" and a.get("broker") == "토스증권":
+            provider_key = str(a.get("account_key") or "")
+            if isinstance(toss_cash.get(acc_id), dict):
                 acc_cash = toss_cash[acc_id]
-            elif a.get("source") == "toss_api" or a.get("name") == "토스 일반 계좌":
-                for seq_val in toss_cash.values():
-                    if isinstance(seq_val, dict):
-                        acc_cash = seq_val
-                        break
-        acc_cash = acc_cash or {}
+                cash_source = "legacy_account_id"
+            elif provider_key and provider_keys.count(provider_key) == 1 and isinstance(toss_cash.get(provider_key), dict):
+                acc_cash = toss_cash[provider_key]
+                cash_source = "provider_account_key"
+            elif len(toss_accounts) == 1 and not provider_key and (
+                a.get("source") == "toss_api" or a.get("name") == "토스 일반 계좌"
+            ) and len(toss_cash) == 1:
+                # Retain the old single-account fallback only when unambiguous.
+                only_value = next(iter(toss_cash.values()))
+                if isinstance(only_value, dict):
+                    acc_cash = only_value
+                    cash_source = "legacy_single_account"
+        acc_cash = acc_cash if isinstance(acc_cash, dict) else {}
         cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw")))
         cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd")))
         cash_total_krw = cash_krw + (cash_usd * usd_rate)
@@ -58,6 +69,7 @@ def build_dashboard_accounts(
             "yearly_contributions": ycs or [],
             "stock_value_krw": 0.0,
             "cash_krw": cash_krw,
+            "cash_source": cash_source,
             "cash_usd": cash_usd,
             "cash_total_krw": cash_total_krw,
             "market_value_krw": cash_total_krw,
