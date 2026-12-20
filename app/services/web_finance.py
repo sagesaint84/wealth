@@ -20,6 +20,12 @@ from app.services.web_finance_values import (
     HEADERS, _to_float,
 )
 
+from app.services.web_finance_chart import fetch_stock_chart_data as _fetch_stock_chart_data
+from app.services.web_finance_periods import (
+    _get_target_dates,
+    calculate_period_changes,
+)
+
 _signal_series_cache = MarketReadCache(ttl=900)
 
 
@@ -80,91 +86,6 @@ async def fetch_signal_daily_series(code: str, currency: str, market: str) -> di
         return found[0]
     return await _signal_series_cache.get((clean, currency, market), load)
 
-
-
-
-
-
-import calendar
-
-def _get_target_dates() -> tuple[str, str, str, str]:
-    """
-    (target_1w, target_1m, target_1y, target_ytd)를 'YYYYMMDD' 문자열로 반환합니다.
-    """
-    now = datetime.now()
-    # 1W: 정확히 7일 전 날짜
-    d_1w = now - timedelta(days=7)
-    target_1w = d_1w.strftime("%Y%m%d")
-
-    # 1M: 정확히 1개월 전 날짜 (월말 일자 보정)
-    m_year = now.year
-    m_month = now.month - 1
-    if m_month == 0:
-        m_month = 12
-        m_year -= 1
-    max_day_1m = calendar.monthrange(m_year, m_month)[1]
-    day_1m = min(now.day, max_day_1m)
-    target_1m = f"{m_year:04d}{m_month:02d}{day_1m:02d}"
-
-    # 1Y: 정확히 1년 전 날짜 (윤년 2월 29일 보정)
-    y_year = now.year - 1
-    max_day_1y = calendar.monthrange(y_year, now.month)[1]
-    day_1y = min(now.day, max_day_1y)
-    target_1y = f"{y_year:04d}{now.month:02d}{day_1y:02d}"
-
-    # YTD: 작년 12월 31일
-    target_ytd = f"{now.year - 1}1231"
-
-    return target_1w, target_1m, target_1y, target_ytd
-
-
-def calculate_period_changes(candles: list[dict[str, Any]], current_price: float) -> dict[str, float]:
-    """
-    일별 캔들 종가 리스트[{'date': 'YYYY-MM-DD' or 'YYYYMMDD', 'close': float}, ...]를 바탕으로
-    1D(전일 종가), 1W(7일 전 날짜), 1M(1개월 전 날짜), YTD(연초), 1Y(1년 전 날짜) 수익률(%)을
-    실제 캘린더 날짜(휴일이면 직전 최근 거래일 종가) 기준으로 계산합니다.
-    """
-    if not candles or current_price <= 0:
-        return {"1D": 0.0, "1W": 0.0, "1M": 0.0, "YTD": 0.0, "1Y": 0.0}
-
-    target_1w, target_1m, target_1y, target_ytd = _get_target_dates()
-
-    # 1D: 직전 거래일 종가
-    close_1d = float(candles[-2]["close"]) if len(candles) >= 2 else float(candles[-1]["close"])
-
-    def find_close_on_or_before(target_ymd: str) -> float:
-        for c in reversed(candles):
-            c_date = str(c.get("date", "")).replace("-", "")[:8]
-            if c_date <= target_ymd:
-                return float(c["close"])
-        return float(candles[0]["close"])
-
-    close_1w = find_close_on_or_before(target_1w)
-    close_1m = find_close_on_or_before(target_1m)
-    close_ytd = find_close_on_or_before(target_ytd)
-    close_1y = find_close_on_or_before(target_1y)
-
-    def calc_rate(base_price: float) -> float:
-        if base_price > 0:
-            return round(((current_price - base_price) / base_price) * 100, 2)
-        return 0.0
-
-    # Strict candle-series-only 1D change (latest candle close vs previous candle close)
-    if len(candles) >= 2:
-        c_prev = float(candles[-2]["close"])
-        c_latest = float(candles[-1]["close"])
-        candle_1d = round(((c_latest - c_prev) / c_prev) * 100, 2) if c_prev > 0 else 0.0
-    else:
-        candle_1d = 0.0
-
-    return {
-        "1D": calc_rate(close_1d),
-        "1W": calc_rate(close_1w),
-        "1M": calc_rate(close_1m),
-        "YTD": calc_rate(close_ytd),
-        "1Y": calc_rate(close_1y),
-        "candle_1d": candle_1d,
-    }
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -471,186 +392,7 @@ async def get_web_market_overview() -> dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 async def fetch_stock_chart_data(code: str, period: str = "3M") -> dict[str, Any]:
-    """
-    종목 코드와 기간(1D, 1W, 1M, 3M, YTD, 1Y)을 받아
-    1D(5분봉), 1W(60분봉), 1M/3M/YTD/1Y(일봉) 데이터를 정확한 기간 크기로 반환합니다.
-    """
-    clean_code = str(code).strip().upper()
-    if not external_network_allowed():
-        return {"code": clean_code, "period": period, "candles": [], "unavailable": True}
-    is_kr = len(clean_code) == 6 and any(ch.isdigit() for ch in clean_code)
-
-    candles: list[dict[str, Any]] = []
-    stock_name = clean_code
-    currency = "KRW" if is_kr else "USD"
-    current_price = 0.0
-
-    async with httpx.AsyncClient() as client:
-        # 1) 국내 주식 1D(5분봉) 또는 1W(60분봉)
-        if is_kr and period in ("1D", "1W"):
-            interval = "5m" if period == "1D" else "60m"
-            range_param = "1d" if period == "1D" else "5d"
-            tasks = [
-                client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_code}.KS?interval={interval}&range={range_param}", headers=HEADERS, timeout=5.0),
-                client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_code}.KQ?interval={interval}&range={range_param}", headers=HEADERS, timeout=5.0)
-            ]
-            resps = await asyncio.gather(*tasks, return_exceptions=True)
-            for r in resps:
-                if not isinstance(r, Exception) and getattr(r, "status_code", None) == 200:
-                    try:
-                        res = r.json().get("chart", {}).get("result", [{}])[0]
-                        meta = res.get("meta", {})
-                        stock_name = meta.get("shortName") or clean_code
-                        ts_list = res.get("timestamp", [])
-                        q = res.get("indicators", {}).get("quote", [{}])[0]
-                        opens = q.get("open", [])
-                        highs = q.get("high", [])
-                        lows = q.get("low", [])
-                        closes = q.get("close", [])
-                        volumes = q.get("volume", [])
-                        valid = []
-                        for i, ts in enumerate(ts_list):
-                            c_val = closes[i] if i < len(closes) else None
-                            if c_val is not None and float(c_val) > 0:
-                                dt = datetime.fromtimestamp(ts, timezone(timedelta(hours=9)))
-                                d_str = dt.strftime("%H:%M" if period == "1D" else "%m-%d %H:%M")
-                                valid.append({
-                                    "date": d_str,
-                                    "open": float(opens[i]) if i < len(opens) and opens[i] is not None else float(c_val),
-                                    "high": float(highs[i]) if i < len(highs) and highs[i] is not None else float(c_val),
-                                    "low": float(lows[i]) if i < len(lows) and lows[i] is not None else float(c_val),
-                                    "close": round(float(c_val), 2),
-                                    "volume": int(volumes[i]) if i < len(volumes) and volumes[i] is not None else 0,
-                                })
-                        if valid:
-                            candles = valid
-                            current_price = candles[-1]["close"]
-                            break
-                    except Exception:
-                        pass
-
-        # 2) 해외 주식 1D(5분봉) 또는 1W(60분봉)
-        elif not is_kr and period in ("1D", "1W"):
-            interval = "5m" if period == "1D" else "60m"
-            range_param = "1d" if period == "1D" else "5d"
-            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_code}?interval={interval}&range={range_param}"
-            try:
-                r = await client.get(url, headers=HEADERS, timeout=6.0)
-                if r.status_code == 200:
-                    res = r.json().get("chart", {}).get("result", [{}])[0]
-                    meta = res.get("meta", {})
-                    stock_name = meta.get("shortName") or clean_code
-                    ts_list = res.get("timestamp", [])
-                    q = res.get("indicators", {}).get("quote", [{}])[0]
-                    opens = q.get("open", [])
-                    highs = q.get("high", [])
-                    lows = q.get("low", [])
-                    closes = q.get("close", [])
-                    volumes = q.get("volume", [])
-                    for i, ts in enumerate(ts_list):
-                        c_val = closes[i] if i < len(closes) else None
-                        if c_val is not None and float(c_val) > 0:
-                            dt = datetime.fromtimestamp(ts, timezone(timedelta(hours=9)))
-                            d_str = dt.strftime("%H:%M" if period == "1D" else "%m-%d %H:%M")
-                            candles.append({
-                                "date": d_str,
-                                "open": float(opens[i]) if i < len(opens) and opens[i] is not None else float(c_val),
-                                "high": float(highs[i]) if i < len(highs) and highs[i] is not None else float(c_val),
-                                "low": float(lows[i]) if i < len(lows) and lows[i] is not None else float(c_val),
-                                "close": round(float(c_val), 2),
-                                "volume": int(volumes[i]) if i < len(volumes) and volumes[i] is not None else 0,
-                            })
-                    if candles:
-                        current_price = candles[-1]["close"]
-            except Exception:
-                pass
-
-        # 3) 1M, 3M, YTD, 1Y 또는 1D/1W fallback (일봉 데이터)
-        if not candles:
-            if is_kr:
-                url = f"https://fchart.stock.naver.com/sise.nhn?symbol={clean_code}&timeframe=day&count=300&requestType=0"
-                try:
-                    resp = await client.get(url, headers=HEADERS, timeout=6.0)
-                    if resp.status_code == 200:
-                        root = ET.fromstring(resp.text)
-                        items = root.findall(".//item")
-                        for it in items:
-                            raw = it.attrib.get("data", "")
-                            parts = raw.split("|")
-                            if len(parts) >= 6:
-                                d_str = parts[0]
-                                if len(d_str) == 8:
-                                    d_str = f"{d_str[:4]}-{d_str[4:6]}-{d_str[6:]}"
-                                candles.append({
-                                    "date": d_str,
-                                    "open": float(parts[1]),
-                                    "high": float(parts[2]),
-                                    "low": float(parts[3]),
-                                    "close": float(parts[4]),
-                                    "volume": int(parts[5]),
-                                })
-                        if candles:
-                            current_price = candles[-1]["close"]
-                except Exception:
-                    pass
-            else:
-                url = f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_code}?interval=1d&range=1y"
-                try:
-                    resp = await client.get(url, headers=HEADERS, timeout=7.0)
-                    if resp.status_code == 200:
-                        res_json = resp.json()
-                        result = res_json.get("chart", {}).get("result", [{}])[0]
-                        meta = result.get("meta", {})
-                        stock_name = meta.get("shortName") or clean_code
-                        current_price = float(meta.get("regularMarketPrice") or 0.0)
-
-                        timestamps = result.get("timestamp", [])
-                        quote = result.get("indicators", {}).get("quote", [{}])[0]
-                        opens = quote.get("open", [])
-                        highs = quote.get("high", [])
-                        lows = quote.get("low", [])
-                        closes = quote.get("close", [])
-                        volumes = quote.get("volume", [])
-
-                        for i, ts in enumerate(timestamps):
-                            c_val = closes[i] if i < len(closes) else None
-                            if c_val is not None and float(c_val) > 0:
-                                d_str = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
-                                candles.append({
-                                    "date": d_str,
-                                    "open": float(opens[i]) if i < len(opens) and opens[i] is not None else float(c_val),
-                                    "high": float(highs[i]) if i < len(highs) and highs[i] is not None else float(c_val),
-                                    "low": float(lows[i]) if i < len(lows) and lows[i] is not None else float(c_val),
-                                    "close": round(float(c_val), 2),
-                                    "volume": int(volumes[i]) if i < len(volumes) and volumes[i] is not None else 0,
-                                })
-                except Exception:
-                    pass
-
-            # 일봉 캔들인 경우 기간별 슬라이싱
-            if candles and period not in ("1D", "1W"):
-                if period == "1M":
-                    candles = candles[-22:] if len(candles) >= 22 else candles
-                elif period == "3M":
-                    candles = candles[-65:] if len(candles) >= 65 else candles
-                elif period == "YTD":
-                    now_year = datetime.now().year
-                    ytd_str = f"{now_year}-01-01"
-                    ytd_list = [c for c in candles if c.get("date", "") >= ytd_str]
-                    candles = ytd_list if ytd_list else candles[-60:]
-                elif period == "1Y":
-                    candles = candles[-250:] if len(candles) >= 250 else candles
-            elif candles and period in ("1D", "1W"):
-                candles = candles[-5:] if period == "1W" else candles[-2:]
-
-    return {
-        "code": clean_code,
-        "name": stock_name,
-        "currency": currency,
-        "period": period,
-        "current_price": current_price,
-        "candles": candles,
-    }
+    return await _fetch_stock_chart_data(code, period, network_allowed=external_network_allowed)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -741,9 +483,6 @@ async def refresh_all_holdings_prices(holdings: list[dict[str, Any]]) -> dict[st
 # ─────────────────────────────────────────────────────────────────────────────
 # 6. 배당(분배금) 수집 및 1월~12월 캘린더 분석 엔진
 # ─────────────────────────────────────────────────────────────────────────────
-
-
-
 
 
 async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_rate: float = 1385.0) -> dict[str, Any]:
@@ -874,8 +613,6 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
         "monthly_schedule": monthly_list,
         "holding_dividends": sorted(holding_dividends, key=lambda x: x["annual_payout_krw"], reverse=True),
     }
-
-
 
 
 # Phase 10.5A-4.1 official dividend forecast source enrichment

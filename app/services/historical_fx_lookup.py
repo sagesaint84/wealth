@@ -40,3 +40,18 @@ def quotes_on_or_before(
         index = bisect_right(dates, parsed) - 1 if parsed else -1
         result[target] = (eligible[dates[index]], dates[index].isoformat()) if index >= 0 else None
     return result
+
+def legacy_fx_quote(rates: Mapping[str, float], target_date: str, fallback: float) -> tuple[float, str | None, str]:
+    """Describe the legacy lookup without changing its numeric policy."""
+    if not rates:
+        return fallback, None, "default_fallback"
+    clean_target = str(target_date).strip()[:10]
+    if clean_target in rates:
+        return rates[clean_target], clean_target, "historical_fx_cache"
+    sorted_dates = sorted(rates.keys())
+    index = bisect_right(sorted_dates, clean_target)
+    if index:
+        day = sorted_dates[index - 1]
+        return rates[day], day, "historical_fx_cache"
+    day = sorted_dates[0]
+    return rates[day], day, "future_fallback"

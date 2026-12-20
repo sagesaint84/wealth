@@ -77,6 +77,18 @@ from app.services.toss_wts_login_state import (
     _boundary_complete,
 )
 
+from app.services.toss_wts_login_paths import (
+    TossLoginError,
+    TossLoginLockError,
+    TossLoginNotFoundError,
+    TossLoginFlagUnverifiedError,
+    TossSessionAlreadyValidError,
+    TossLoginAccessDeniedError,
+    _meta_path,
+    _qr_path,
+    _user_config_dir,
+)
+
 KST = timezone(timedelta(hours=9))
 
 # ---------------------------------------------------------------------------
@@ -110,50 +122,10 @@ _SIGKILL_WAIT_SECONDS = 5.0
 # Exceptions
 # ---------------------------------------------------------------------------
 
-class TossLoginError(Exception):
-    """Base error for Toss login operations."""
-
-
-class TossLoginLockError(TossLoginError):
-    """Another operation holds the lock, or active-op marker already exists."""
-
-
-class TossLoginNotFoundError(TossLoginError):
-    """attempt_id not found on disk (or does not belong to requesting user)."""
-
-
-class TossLoginFlagUnverifiedError(TossLoginError):
-    """_AUTH_LOGIN_FLAG_VERIFIED is False."""
-
-
-class TossSessionAlreadyValidError(TossLoginError):
-    """Session is already active+valid; must pass reauthenticate=True."""
-
-
-class TossLoginAccessDeniedError(TossLoginError):
-    """Requesting user does not own this attempt."""
-
 
 # ---------------------------------------------------------------------------
 # Path helpers (per-user)
 # ---------------------------------------------------------------------------
-
-def _meta_path(attempt_id: str, username: str) -> Path:
-    """Per-user attempt metadata file."""
-    from app.services.toss_wts_auth_guard import user_login_dir
-    return user_login_dir(username) / f"{attempt_id}.json"
-
-
-def _qr_path(attempt_id: str, username: str) -> Path:
-    """Per-user QR PNG file."""
-    from app.services.toss_wts_auth_guard import user_login_dir
-    return user_login_dir(username) / f"{attempt_id}.qr.png"
-
-
-def _user_config_dir(username: str) -> Path:
-    """Per-user tossctl config directory."""
-    from app.services.toss_wts_auth_guard import _user_toss_root
-    return _user_toss_root(username) / "config"
 
 
 # ---------------------------------------------------------------------------
@@ -197,8 +169,6 @@ def _read_meta(attempt_id: str, username: str) -> dict[str, Any]:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise TossLoginNotFoundError(attempt_id) from exc
-
-
 
 
 def _kst_now(provider: Callable[[], datetime] | None = None) -> datetime:

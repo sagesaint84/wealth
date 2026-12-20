@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from unittest.mock import patch
 
 from app.services import historical_fx
@@ -8,6 +9,8 @@ def test_failed_fx_cache_write_keeps_prior_memory():
     with (
         patch.object(historical_fx, "_HISTORICAL_FX_MAP", previous.copy()),
         patch.object(historical_fx, "assert_write_allowed"),
+        patch.object(historical_fx, "financial_lock", side_effect=lambda _: nullcontext()),
+        patch.object(historical_fx, "_read_fx_file", return_value={}),
         patch.object(historical_fx, "atomic_write_private_json", side_effect=OSError("write failed")),
     ):
         assert historical_fx.save_cached_fx({"2026-01-02": 1410.0}) is False
@@ -19,6 +22,8 @@ def test_fx_cache_write_merges_new_rates_and_returns_independent_snapshot():
     with (
         patch.object(historical_fx, "_HISTORICAL_FX_MAP", previous.copy()),
         patch.object(historical_fx, "assert_write_allowed"),
+        patch.object(historical_fx, "financial_lock", side_effect=lambda _: nullcontext()),
+        patch.object(historical_fx, "_read_fx_file", return_value={}),
         patch.object(historical_fx, "atomic_write_private_json") as writer,
     ):
         assert historical_fx.save_cached_fx({"2026-01-02": 1410.0}) is True
@@ -27,3 +32,22 @@ def test_fx_cache_write_merges_new_rates_and_returns_independent_snapshot():
         snapshot = historical_fx.load_cached_fx()
         snapshot.clear()
         assert historical_fx.load_cached_fx() == expected
+
+def test_fx_cache_merge_preserves_rates_written_by_another_worker():
+    with (
+        patch.object(historical_fx, "_HISTORICAL_FX_MAP", {"2026-01-01": 1400.0}),
+        patch.object(historical_fx, "assert_write_allowed"),
+        patch.object(historical_fx, "financial_lock", side_effect=lambda _: nullcontext()),
+        patch.object(historical_fx, "_read_fx_file", return_value={"2026-01-02": 1410.0}),
+        patch.object(historical_fx, "atomic_write_private_json") as writer,
+    ):
+        assert historical_fx.save_cached_fx({"2026-01-03": 1420.0})
+        assert writer.call_args.args[1] == {"2026-01-01": 1400.0, "2026-01-02": 1410.0, "2026-01-03": 1420.0}
+
+
+def test_legacy_fx_quote_provenance_preserves_legacy_amounts():
+    from app.services.historical_fx_lookup import legacy_fx_quote
+    rates = {"2026-01-05": 1300.0, "2026-01-07": 1310.0}
+    assert legacy_fx_quote(rates, "2026-01-06", 1385.0) == (1300.0, "2026-01-05", "historical_fx_cache")
+    assert legacy_fx_quote(rates, "2026-01-04", 1385.0) == (1300.0, "2026-01-05", "future_fallback")
+    assert legacy_fx_quote({}, "2026-01-06", 1385.0) == (1385.0, None, "default_fallback")

@@ -272,14 +272,9 @@
       renderPnlMonthlyDetail(selectedPnlMonth, window.WealthUnifiedTimeseries?.getDetail('pnl') || null);
     }
 
-    function formatOptionalTossWtsFxDisplay(record, value, formatter) {
-      return record?.source === 'toss_wts' && value == null ? '—' : formatter(value);
-    }
-
-    function formatOptionalRealizedPnlValue(value, formatter) {
-      const parsed = app.finiteRealizedPnlNumber(value);
-      return parsed === null ? '—' : formatter(parsed);
-    }
+    const formatOptionalTossWtsFxDisplay = window.WealthRealizedPnlView.formatOptionalTossWtsFxDisplay;
+    const formatOptionalRealizedPnlValue = (value, formatter) =>
+      window.WealthRealizedPnlView.formatOptionalRealizedPnlValue(value, formatter, app.finiteRealizedPnlNumber);
 
     function renderPnlMonthlyDetail(month = null, bucketDetail = null) {
       if (bucketDetail) month = bucketDetail.key;

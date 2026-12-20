@@ -77,6 +77,7 @@ def build_currency_classifications(enriched, total_cash_krw, total_cash_usd, usd
             else:
                 group = "해외주식"
 
+        item["asset_classification"] = group
         classification = classifications.setdefault(group, {"name": group, "market_value_krw": 0.0, "cost_value_krw": 0.0, "holding_count": 0})
         classification["market_value_krw"] += item["market_value_krw"]
         classification["cost_value_krw"] += item["cost_value_krw"]

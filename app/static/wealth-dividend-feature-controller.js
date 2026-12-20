@@ -123,23 +123,7 @@
       });
     }
 
-    function normalizeMonthlyDividendSchedule(monthlySchedule) {
-      if (Array.isArray(monthlySchedule)) return monthlySchedule;
-      if (!monthlySchedule || typeof monthlySchedule !== "object") return [];
-
-      return Object.entries(monthlySchedule)
-        .map(([key, value]) => {
-          const item = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-          const itemMonth = Number(item.month);
-          const keyMonth = Number(key);
-          return {
-            ...item,
-            month: Number.isFinite(itemMonth) ? itemMonth : (Number.isFinite(keyMonth) ? keyMonth : 0),
-            items: Array.isArray(item.items) ? item.items : [],
-          };
-        })
-        .sort((left, right) => left.month - right.month);
-    }
+    const normalizeMonthlyDividendSchedule = window.WealthDividendSummaryView.normalizeMonthlyDividendSchedule;
 
     async function loadDividends(owner = app.currentOwner, {reuse = false} = {}) {
       if (currentDividendMode !== 'estimated') return;

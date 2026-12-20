@@ -1,6 +1,15 @@
 (() => {
   'use strict';
 
+  function formatOptionalTossWtsFxDisplay(record, value, formatter) {
+    return record?.source === 'toss_wts' && value == null ? '—' : formatter(value);
+  }
+
+  function formatOptionalRealizedPnlValue(value, formatter, finiteRealizedPnlNumber) {
+    const parsed = finiteRealizedPnlNumber(value);
+    return parsed === null ? '—' : formatter(parsed);
+  }
+
   function renderSummary({ $, money, number, totalPnl, recordCount, completenessNote, totalWin, winCount, totalLoss, lossCount, winRate }) {
     const totalEl = $("#pnlTotal");
     if (totalEl) {
@@ -137,5 +146,5 @@
     `;
   }
 
-  window.WealthRealizedPnlView = { renderSummary, renderLegacyChart, renderMonthlyDetail };
+  window.WealthRealizedPnlView = { formatOptionalTossWtsFxDisplay, formatOptionalRealizedPnlValue, renderSummary, renderLegacyChart, renderMonthlyDetail };
 })();

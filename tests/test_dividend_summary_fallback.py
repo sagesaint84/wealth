@@ -10,14 +10,16 @@ class DividendSummaryFallbackTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.source = (Path(__file__).resolve().parents[1] / "app/static/wealth-dividend-feature-controller.js").read_text(encoding="utf-8")
+        static = Path(__file__).resolve().parents[1] / "app/static"
+        cls.source = (static / "wealth-dividend-feature-controller.js").read_text(encoding="utf-8")
+        cls.view = (static / "wealth-dividend-summary-view.js").read_text(encoding="utf-8")
 
     def normalized_schedule(self, value):
         if not shutil.which("node"):
             self.skipTest("node runtime is not available")
-        start = self.source.index("function normalizeMonthlyDividendSchedule(")
-        end = self.source.index("\n    async function loadDividends", start)
-        helper = self.source[start:end]
+        start = self.view.index("function normalizeMonthlyDividendSchedule(")
+        end = self.view.index("\n  function renderTexts", start)
+        helper = self.view[start:end]
         invocation = "normalizeMonthlyDividendSchedule()" if value is self.MISSING else "normalizeMonthlyDividendSchedule(JSON.parse(process.argv[1]))"
         script = f"{helper}\nconst result = {invocation};\nprocess.stdout.write(JSON.stringify(result));"
         command = ["node", "-e", script]
@@ -41,11 +43,11 @@ class DividendSummaryFallbackTests(unittest.TestCase):
         self.assertNotIn("Number(data.total_annual_dividend_krw || scheduleTotal)", self.source)
 
     def test_normalize_monthly_dividend_schedule_static_contract(self):
-        self.assertIn("function normalizeMonthlyDividendSchedule(monthlySchedule) {", self.source)
-        self.assertIn("if (Array.isArray(monthlySchedule)) return monthlySchedule;", self.source)
-        self.assertIn('if (!monthlySchedule || typeof monthlySchedule !== "object") return [];', self.source)
-        self.assertIn("Object.entries(monthlySchedule)", self.source)
-        self.assertIn(".sort((left, right) => left.month - right.month)", self.source)
+        self.assertIn("function normalizeMonthlyDividendSchedule(monthlySchedule) {", self.view)
+        self.assertIn("if (Array.isArray(monthlySchedule)) return monthlySchedule;", self.view)
+        self.assertIn('if (!monthlySchedule || typeof monthlySchedule !== "object") return [];', self.view)
+        self.assertIn("Object.entries(monthlySchedule)", self.view)
+        self.assertIn(".sort((left, right) => left.month - right.month)", self.view)
         self.assertIn("const schedule = normalizeMonthlyDividendSchedule(data.monthly_schedule);", self.source)
         self.assertIn("const schedule = normalizeMonthlyDividendSchedule(dividendData.monthly_schedule);", self.source)
 

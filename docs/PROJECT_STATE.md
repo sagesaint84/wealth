@@ -1,5 +1,17 @@
 # Wealth Project State
 
+## 로컬 40~54단계
+
+[40~54단계 기록](modularization/README.md)과 [누적 검증 및 후속 범위](modularization/54.md)에 변경과 작업 이유를 기록했다. 앱 v2.2.1, 정적 리비전 2.2.1-modules6. 환율 캐시, 예수금 귀속, 증권사 행별 완료, 서비스 및 화면 분리와 CSS 연결 순서를 정리했다. 기본 정적 검증 PASS, 동적 검증과 Git 통합은 PENDING이다.
+
+## PR #478 이후 현재 상태
+
+- 13~39단계는 [PR #478](https://github.com/sagesaint84/wealth/pull/478)로 main `bbc94b1`에 병합됐다.
+- 앱 v2.2.1, 정적 리비전 `2.2.1-modules5`. 현재 브랜치는 main이며 작업 브랜치 정리 완료.
+- Docker [Build #544](https://github.com/sagesaint84/wealth/actions/runs/50573654263)의 마지막 확인 상태는 실행 중이었다. 최종 결과 및 운영 배포 확인은 사용자 담당이다.
+- [다음 모듈화 및 개선 작업 계획](NEXT_MODULARIZATION_PLAN.md)에 현재 main에서 확인한 개선 후보와 40~54단계 우선순위를 정리했다.
+- 아래 로컬 단계 기록은 당시 개발 상태의 이력이다.
+
 ## 13~39단계 통합 범위
 
 13~39단계 누적 변경을 하나의 통합 후보로 관리한다. 해당 변경의 병합 여부와 적용 SHA는 Git main 및 PR 기록에서 확인한다. 앱 버전 2.2.1, 정적 리비전 2.2.1-modules5. 정적 검증 PASS, 실제 금융·화면·Oracle 운영 검증 PENDING. 각 로컬 단계 기록은 해당 작업 시점의 상태를 보존한다.

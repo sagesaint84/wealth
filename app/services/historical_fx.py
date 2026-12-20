@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 import httpx
 from app.services.secure_files import atomic_write_private_json
+from app.services.financial_json import financial_lock
+from app.services.historical_fx_lookup import legacy_fx_quote
 from app.services.test_safety import assert_write_allowed
 from app.services.network_policy import external_network_allowed
 
@@ -22,6 +24,14 @@ _LAST_FETCH_TIME: datetime.datetime | None = None
 _FX_CACHE_LOCK = RLock()
 
 
+def _read_fx_file() -> dict[str, float]:
+    if not FX_CACHE_FILE.exists():
+        return {}
+    with FX_CACHE_FILE.open("r", encoding="utf-8") as stream:
+        data = json.load(stream)
+    return {key: float(value) for key, value in data.items()}
+
+
 def load_cached_fx() -> dict[str, float]:
     global _HISTORICAL_FX_MAP
     with _FX_CACHE_LOCK:
@@ -31,9 +41,7 @@ def load_cached_fx() -> dict[str, float]:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         if FX_CACHE_FILE.exists():
             try:
-                with open(FX_CACHE_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                _HISTORICAL_FX_MAP = {k: float(v) for k, v in data.items()}
+                _HISTORICAL_FX_MAP = _read_fx_file()
                 return dict(_HISTORICAL_FX_MAP)
             except Exception as e:
                 logger.warning(f"환율 캐시 파일 로드 실패: {e}")
@@ -45,9 +53,11 @@ def save_cached_fx(fx_map: dict[str, float]) -> bool:
     assert_write_allowed(FX_CACHE_FILE)
     with _FX_CACHE_LOCK:
         try:
-            merged = {**load_cached_fx(), **fx_map}
-            atomic_write_private_json(FX_CACHE_FILE, merged, indent=2)
-            _HISTORICAL_FX_MAP = merged
+            with financial_lock(FX_CACHE_FILE):
+                # Re-read disk within the cross-process lock before merging new quotes.
+                merged = {**_HISTORICAL_FX_MAP, **_read_fx_file(), **fx_map}
+                atomic_write_private_json(FX_CACHE_FILE, merged, indent=2)
+                _HISTORICAL_FX_MAP = merged
             return True
         except Exception as e:
             logger.warning(f"환율 캐시 파일 저장 실패: {e}")
@@ -91,7 +101,7 @@ async def sync_historical_fx() -> dict[str, float]:
     return load_cached_fx()
 
 
-def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
+def get_historical_fx_quote(target_date: str, fallback: float = 1385.0) -> tuple[float, str | None, str]:
     """
     특정 일자(YYYY-MM-DD)의 종가 환율을 반환합니다.
     휴일/주말인 경우 직전 가장 최근 영업일의 환율을 반환합니다.
@@ -111,22 +121,12 @@ def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
         except Exception:
             pass
 
-    if not fx_map:
-        return fallback
+    return legacy_fx_quote(fx_map, target_date, fallback)
 
-    clean_target = str(target_date).strip()[:10]
-    if clean_target in fx_map:
-        return fx_map[clean_target]
 
-    sorted_dates = sorted(fx_map.keys())
-    past_dates = [d for d in sorted_dates if d <= clean_target]
-    if past_dates:
-        return fx_map[past_dates[-1]]
-
-    if sorted_dates:
-        return fx_map[sorted_dates[0]]
-
-    return fallback
+def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
+    """Compatibility numeric lookup; callers may use the quote result for provenance."""
+    return get_historical_fx_quote(target_date, fallback)[0]
 
 
 def historical_fx_quotes_for_dates(target_dates) -> dict[str, tuple[float, str] | None]:

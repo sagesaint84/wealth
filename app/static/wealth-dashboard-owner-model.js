@@ -78,6 +78,9 @@
   ]);
 
   function classifyHolding(h) {
+    if (['국내주식', '국내ETF', '국내상장해외ETF', '해외주식', '해외ETF'].includes(h.asset_classification)) {
+      return h.asset_classification;
+    }
     const name = h.name || '';
     const nameUpper = name.toUpperCase();
     const codeUpper = (h.code || '').toUpperCase().trim();
