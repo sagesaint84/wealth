@@ -69,6 +69,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 import uuid
+from app.services.toss_wts_login_watcher import (
+    _watcher_registry, _watcher_lock, _start_watcher, _is_process_reaped,
+)
+from app.services.toss_wts_login_state import (
+    _safe_public,
+    _boundary_complete,
+)
 
 KST = timezone(timedelta(hours=9))
 
@@ -98,54 +105,6 @@ _DEFINITE_SPAWN_FAILURE_ERRNOS = frozenset({
 # Termination wait limits (SIGTERM grace + SIGKILL hard)
 _SIGTERM_WAIT_SECONDS = 10.0
 _SIGKILL_WAIT_SECONDS = 5.0
-
-# ---------------------------------------------------------------------------
-# Process watcher registry (prevents zombie processes)
-# ---------------------------------------------------------------------------
-# Maps attempt_id -> {"reaped": bool, "exit_code": int | None}
-# attempt_ids are UUIDs (globally unique) so no username prefix needed.
-_watcher_registry: dict[str, dict[str, Any]] = {}
-_watcher_lock = threading.Lock()
-
-
-def _start_watcher(attempt_id: str, proc: subprocess.Popen) -> None:
-    """Start a daemon thread that reaps the child and records its exit code.
-
-    Prevents zombie processes: once proc.wait() returns the OS reclaims the
-    process table entry so os.kill(pid, 0) correctly raises ProcessLookupError.
-    """
-    with _watcher_lock:
-        _watcher_registry[attempt_id] = {"reaped": False, "exit_code": None}
-
-    def _watch() -> None:
-        try:
-            exit_code = proc.wait()
-        except Exception:
-            # Failed wait is not proof that the process or its children exited.
-            return
-        with _watcher_lock:
-            # Tombstone-safe: only update if entry still exists.
-            # _terminal_cleanup may have already popped it; do NOT re-create it,
-            # as that would permanently leak memory and confuse future state checks.
-            if attempt_id in _watcher_registry:
-                _watcher_registry[attempt_id] = {"reaped": True, "exit_code": exit_code}
-
-    t = threading.Thread(
-        target=_watch,
-        daemon=True,
-        name=f"toss-login-watcher-{attempt_id[:8]}",
-    )
-    t.start()
-
-
-def _is_process_reaped(attempt_id: str) -> bool | None:
-    """Return True=reaped, False=still running, None=unknown (server restart)."""
-    with _watcher_lock:
-        info = _watcher_registry.get(attempt_id)
-    if info is None:
-        return None  # Server restarted; init will adopt and reap orphan zombies
-    return info["reaped"]
-
 
 # ---------------------------------------------------------------------------
 # Exceptions
@@ -240,25 +199,6 @@ def _read_meta(attempt_id: str, username: str) -> dict[str, Any]:
         raise TossLoginNotFoundError(attempt_id) from exc
 
 
-def _safe_public(meta: dict[str, Any]) -> dict[str, Any]:
-    """Return only fields safe for API exposure — no paths, PID, or output."""
-    result = {
-        "attempt_id": meta.get("attempt_id"),
-        "owner": meta.get("owner"),
-        "status": meta.get("status"),
-        "started_at": meta.get("started_at"),
-        "finished_at": meta.get("finished_at"),
-        "error_code": meta.get("error_code"),
-    }
-    if meta.get("operation") == "extend":
-        result.update(operation="extend", action=meta.get("action", "pending"),
-                      server_expires_at=meta.get("server_expires_at"),
-                      previous_expires_at=meta.get("previous_expires_at"),
-                      active=meta.get("active", False), valid=meta.get("valid", False),
-                      hours_remaining=meta.get("hours_remaining"),
-                      extension_attempted=True,
-                      extension_succeeded=meta.get("action") == "extended")
-    return result
 
 
 def _kst_now(provider: Callable[[], datetime] | None = None) -> datetime:
@@ -476,12 +416,6 @@ def _terminate_and_reap(
 # Post-login verification (lazy import avoids circular dependency)
 # ---------------------------------------------------------------------------
 
-def _boundary_complete(meta: dict[str, Any]) -> bool:
-    from app.services.toss_wts_auth_guard import user_login_dir
-    from app.services.toss_wts_auth_process import boundary_complete
-    return boundary_complete(user_login_dir(meta["owner"]), meta["attempt_id"],
-                             meta["owner"], meta.get("_process_boundary"),
-                             meta.get("_pid"), meta.get("_pid_start_time"))
 
 
 def _terminate_attempt(meta: dict[str, Any]) -> bool:

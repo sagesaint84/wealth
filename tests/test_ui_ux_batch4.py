@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 import json
 from pathlib import Path
 import shutil
@@ -26,7 +28,7 @@ class WealthBatch4PolishTests(unittest.TestCase):
         cls.planning_js = WEALTH_PLANNING_JS.read_text(encoding="utf-8")
         cls.planning_js += WEALTH_PLANNING_JS.with_name("wealth-planning-history.js").read_text(encoding="utf-8")
         cls.planning_js += WEALTH_PLANNING_JS.with_name("wealth-planning-buckets.js").read_text(encoding="utf-8")
-        cls.layout_css = WEALTH_LAYOUT_CSS.read_text(encoding="utf-8")
+        cls.layout_css = read_css(WEALTH_LAYOUT_CSS)
 
     # ── 1. Strategy Bucket Preset Names ───────────────────────────────────────
     def test_strategy_bucket_presets_are_exact_eight_names(self) -> None:

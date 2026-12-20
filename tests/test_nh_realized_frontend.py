@@ -62,6 +62,7 @@ sandbox.WealthBrokerRealizedScreenController = {create: () => ({})};
 vm.createContext(sandbox);
 for (const asset of [
   "wealth-broker-realized-feed-controller.js",
+  "wealth-toss-wts-income-controller.js",
   "wealth-toss-wts-import-controller.js",
   "wealth-kis-import-controller.js",
   "wealth-openapi-import-controller.js",

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 from pathlib import Path
 
 from tests.test_broker_realized_ipo_frontend import FEATURE, MODEL, UI, broker_function
@@ -47,7 +49,7 @@ def test_broker_import_preview_formats_currency_and_profit_loss_direction() -> N
 
 
 def test_broker_import_preview_has_compact_name_and_red_blue_pnl_styles() -> None:
-    css = LAYOUT_CSS.read_text(encoding="utf-8")
+    css = read_css(LAYOUT_CSS)
 
     assert ".broker-import-item-name" in css
     assert "font-size: 15px" in css

@@ -1,4 +1,6 @@
 """Static shell contract; interactive checks use the isolated ui_preview server."""
+
+from tests.css_source import read_css
 import unittest
 import tempfile
 import subprocess
@@ -60,7 +62,7 @@ class SectionHeaderElements(HTMLParser):
 
 class LayoutContractTests(unittest.TestCase):
     def test_account_list_uses_page_scroll_and_mobile_bank_cards(self):
-        source = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        source = read_css((STATIC / 'wealth-layout.css'))
         self.assertIn('#accountList.account-list { max-height: none; overflow-y: visible; }', source)
         self.assertIn('.banks-table { display: block; min-width: 0;', source)
 
@@ -126,7 +128,7 @@ class LayoutContractTests(unittest.TestCase):
         source = (STATIC / 'wealth-planning.js').read_text(encoding='utf-8')
         source += (STATIC / 'wealth-planning-history.js').read_text(encoding='utf-8')
         source += (STATIC / 'wealth-planning-buckets.js').read_text(encoding='utf-8')
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         self.assertIn('data-bucket-chart="target"', source)
         self.assertIn('data-bucket-chart="current"', source)
         self.assertIn('data-bucket-key="${esc(item.id)}"', source)
@@ -160,7 +162,7 @@ class LayoutContractTests(unittest.TestCase):
                 self.assertNotIn('tabindex', attrs)
 
     def test_m1_button_owner_does_not_require_important_or_change_other_components(self):
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         start = css.index('/* M1 Button owner:')
         end = css.index('/* End M1 Button owner. */', start)
         owner = css[start:end]
@@ -179,7 +181,7 @@ class LayoutContractTests(unittest.TestCase):
                          ':focus-visible', ':disabled', ':not(:disabled):hover',
                          '[aria-busy="true"]', 'prefers-reduced-motion'):
             self.assertIn(contract, owner)
-        overrides = (STATIC / 'wealth-overrides.css').read_text(encoding='utf-8')
+        overrides = read_css((STATIC / 'wealth-overrides.css'))
         self.assertIn('.button.compact,', overrides)  # Still used outside the pilot.
 
     def test_m1_buttons_keep_existing_action_requests_and_busy_lifecycle(self):
@@ -198,7 +200,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.20-shared-ui1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules5'), 1)
         self.assertIn('<meta name="application-version" content="2.1.24" />', source)
 
 
@@ -254,7 +256,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('if (head && panel) panel.prepend(head);', source)
 
     def test_m2_header_style_owner_is_opt_in_and_survives_pending_reparenting(self):
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         start = css.index('/* M2 SectionHeader owner:')
         end = css.index('/* End M2 SectionHeader owner. */', start)
         owner = css[start:end]
@@ -274,7 +276,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.1.20-shared-ui1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules5'), 1)
         self.assertIn('<meta name="application-version" content="2.1.24" />', source)
 
 
@@ -311,7 +313,7 @@ class LayoutContractTests(unittest.TestCase):
             self.assertNotIn('tabindex', card['attrs'])
 
     def test_m3_shared_frame_has_one_opt_in_owner_and_theme_tokens(self):
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         block = css.split('/* M3 Shared Card owner.', 1)[1].split('/* End M3 Shared Card owner. */', 1)[0]
         owner = '.wealth-layout .wealth-ui-card[data-ui="card"][data-card-variant="metric"]'
         self.assertIn(owner + ' {', block)
@@ -332,7 +334,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertNotIn('wealth-ui-section-header', block)
 
     def test_m3_summary_frames_have_no_legacy_override(self):
-        css = (STATIC / 'wealth-overrides.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-overrides.css'))
         selectors = [line.strip() for line in css.splitlines() if '.div-summary-card' in line]
         self.assertEqual(selectors, ['[data-theme="white"] .div-summary-card small,'])
         # Feature text/semantic colors and the summary grid remain outside Card.
@@ -342,7 +344,7 @@ class LayoutContractTests(unittest.TestCase):
             self.assertIn(selector, css)
 
     def test_m3_pnl_mobile_density_and_renderer_hooks_remain_owned_correctly(self):
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         self.assertIn('.wealth-layout #realizedPnlPanel .wealth-ui-card[data-ui="card"][data-card-variant="metric"]', css)
         self.assertIn('--card-padding: 12px;', css)
         self.assertIn('--card-overflow-wrap: anywhere;', css)
@@ -369,7 +371,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertEqual(label['attrs']['title'], '미실현 평가손익입니다. 실현손익은 포함하지 않습니다.')
         self.assertEqual(amount['tag'], 'strong')
         self.assertEqual(rate['attrs']['class'], 'sub-rate')
-        css = (STATIC / 'wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((STATIC / 'wealth-layout.css'))
         self.assertIn('#expectedProfitRow .wealth-profit-label { flex:0 0 auto; margin:0;', css)
         self.assertIn('#expectedProfitRow .wealth-profit-numbers > strong { max-width:100%; overflow-wrap:anywhere; }', css)
         for selector in ('wealth-profit-total', 'wealth-profit-numbers'):
@@ -378,7 +380,7 @@ class LayoutContractTests(unittest.TestCase):
                     self.assertTrue(line.startswith('#expectedProfitRow '))
         html = (STATIC / 'index.html').read_text(encoding='utf-8')
         self.assertLess(html.index('/static/wealth.css?v='), html.index('/static/wealth-overrides.css?v='))
-        theme = (STATIC / 'wealth-overrides.css').read_text(encoding='utf-8')
+        theme = read_css((STATIC / 'wealth-overrides.css'))
         self.assertIn('.up,\n.gain,\n.pnl-gain-val {\n  color: #f43f5e !important;', theme)
         self.assertIn('.down,\n.loss,\n.pnl-loss-val {\n  color: #38bdf8 !important;', theme)
 

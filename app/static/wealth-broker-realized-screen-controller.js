@@ -71,6 +71,7 @@
     function setLoading(loading) {
       state.loading = loading;
       renderLoading(loading);
+      if (!feedTable) updateSelectionUI();
     }
 
     function bindSelectAll(id, renderRows, updateSelection) {
@@ -89,14 +90,26 @@
 
     function bindImportEvents({
       confirmButtonId, closeButtonId, cancelButtonId, openPreview, closeModal, updateCommitButton, commit,
-      sourceAccountChanged,
+      sourceAccountChanged, resetSourceFeed, invalidateDestination,
     }) {
       document.getElementById(`${prefix}SourceAccount`)?.addEventListener('change', event => {
+        resetSourceFeed?.();
         sourceAccountChanged(event.target.value);
+        if (resetSourceFeed) {
+          closeModal();
+          brokerUI.renderBrokerFetchMetadata(`${prefix}Meta`, null, 0);
+          renderFeedTable();
+        }
         updateSelectionUI();
-        setLoading(false);
+        if (!state.importing) setLoading(false);
       });
-      document.getElementById(`${prefix}DestinationAccount`)?.addEventListener('change', updateSelectionUI);
+      document.getElementById(`${prefix}DestinationAccount`)?.addEventListener('change', () => {
+        if (invalidateDestination) {
+          invalidateDestination();
+          closeModal();
+        }
+        updateSelectionUI();
+      });
       bindSelectAll(prefix + 'SelectAll', renderFeedTable, updateSelectionUI);
       document.getElementById(importButtonId)?.addEventListener('click', openPreview);
       document.getElementById(closeButtonId)?.addEventListener('click', closeModal);

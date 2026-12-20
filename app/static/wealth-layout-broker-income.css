@@ -1,0 +1,88 @@
+
+/* ── Toss WTS dividend / interest importer ─────────────────── */
+.toss-wts-income-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line, #334155);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toss-wts-income-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text, #f8fafc);
+}
+.toss-wts-income-type {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface-3, #334155);
+  color: var(--text, #f8fafc);
+}
+.toss-wts-income-type.income-dividend,
+.toss-wts-income-type.income-distribution {
+  background: rgba(244, 63, 94, 0.12);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.28);
+}
+.toss-wts-income-type.income-account_interest {
+  background: rgba(168, 85, 247, 0.12);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.28);
+}
+@media (max-width: 760px) {
+  .toss-wts-income-section .toss-wts-table {
+    min-width: 760px;
+  }
+}
+
+/* Broker realized import preview readability */
+.broker-import-item-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+}
+.broker-import-item-title {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.broker-import-item-controls {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.broker-import-item-name {
+  min-width: 0;
+  font-size: 15px !important;
+  line-height: 1.35;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.broker-import-item-name.is-long {
+  font-size: 13px !important;
+}
+.broker-import-item-name.is-very-long {
+  font-size: 12px !important;
+}
+.broker-import-pnl {
+  font-variant-numeric: tabular-nums;
+}
+.broker-import-pnl.pnl-positive {
+  color: var(--red, #ff718c) !important;
+}
+.broker-import-pnl.pnl-negative {
+  color: var(--blue, #54a8ff) !important;
+}

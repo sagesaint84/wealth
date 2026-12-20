@@ -114,7 +114,7 @@
     }
 
     async function checkKisStatus() {
-      if (kisRealizedState.loading) return;
+      if (kisRealizedState.loading || kisRealizedState.importing) return;
       setKisLoading(true);
       brokerUI.renderBrokerState('kis', 'checking', '상태 확인 중');
       try {
@@ -129,7 +129,15 @@
         kisRealizedState.configured = !!data.configured;
         kisRealizedState.hasAccount = !!data.has_account;
         kisRealizedState.maskedAccount = data.masked_account || '';
-        kisRealizedState.sourceAccountKey = data.source_account_key || '';
+        const nextSourceKey = data.source_account_key || '';
+        if (kisRealizedState.sourceAccountKey !== nextSourceKey) {
+          brokerRealizedFeedController.resetBrokerFeed(kisRealizedState);
+          kisRealizedState.lastRequested = null;
+          closeKisImportModal();
+          renderKisFeedTable([], 'kr', 'empty');
+          updateKisMetaUI();
+        }
+        kisRealizedState.sourceAccountKey = nextSourceKey;
         kisRealizedState.sourceAccountLabel = data.source_account_label || data.masked_account || '';
         kisRealizedState.mappedDestAccountId = data.auto_selected_account_id || data.mapped_destination_account_id || '';
 
@@ -148,12 +156,12 @@
         showKisMessage('네트워크 오류가 발생했습니다.', 'error');
       } finally {
         setKisLoading(false);
-        populateKisDestinationAccounts();
+        updateKisSelectionUI();
       }
     }
 
     async function fetchKisRealizedFeed() {
-      if (kisRealizedState.loading) return;
+      if (kisRealizedState.loading || kisRealizedState.importing) return;
       hideKisMessage();
 
       const market = document.getElementById('kisMarketSelect')?.value?.trim() || 'kr';
@@ -169,6 +177,13 @@
         return;
       }
 
+      brokerRealizedFeedController.resetBrokerFeed(kisRealizedState);
+      const revision = kisRealizedState.feedRevision;
+      kisRealizedState.lastRequested = null;
+      kisRealizedState.fetchedMarket = null;
+      renderKisFeedTable([], market, 'empty');
+      updateKisMetaUI();
+      updateKisSelectionUI();
       setKisLoading(true);
       try {
         const res = await fetch('/api/kis/realized-feed/fetch', {
@@ -177,6 +192,7 @@
           body: JSON.stringify({ market, from_date: fromDate, to_date: toDate }),
         });
 
+        if (kisRealizedState.feedRevision !== revision) return;
         if (res.status === 400 || res.status === 502) {
           const err = await res.json().catch(() => ({}));
           const msg = err.detail?.message || err.detail?.code || '조회 실패';
@@ -191,6 +207,7 @@
         }
 
         const data = await res.json();
+        if (kisRealizedState.feedRevision !== revision) return;
         brokerRealizedFeedController.applySuccessfulFeed(kisRealizedState, data.rows || [], data.selection_tokens || []);
         kisRealizedState.currentPreviewClassification = null;
         kisRealizedState.lastRequested = data.requested;
@@ -207,9 +224,12 @@
           showKisMessage('해당 기간의 실현손익 내역이 없습니다.', 'info');
         }
       } catch (err) {
-        showKisMessage('조회 중 네트워크 오류가 발생했습니다.', 'error');
+        if (kisRealizedState.feedRevision === revision) showKisMessage('조회 중 네트워크 오류가 발생했습니다.', 'error');
       } finally {
-        setKisLoading(false);
+        if (kisRealizedState.feedRevision === revision) {
+          setKisLoading(false);
+          updateKisSelectionUI();
+        }
       }
     }
 
@@ -226,7 +246,7 @@
       const count = kisRealizedState.selectedIndices.size;
       const hasAccount = !!accountSelect?.value;
       brokerUI.renderSelectionState({ badgeId: 'kisSelectedCountBadge', count,
-        buttonId: 'btnKisImportSelected', disabled: count === 0 || !hasAccount });
+        buttonId: 'btnKisImportSelected', disabled: kisRealizedState.loading || kisRealizedState.importing || count === 0 || !hasAccount });
 
       if (selectAll && kisRealizedState.rows) {
         const unimportedCount = kisRealizedState.rows.filter((_, idx) => !kisRealizedState.importedIndices.has(idx)).length;
@@ -271,8 +291,11 @@
       const selectedItems = kisSelectedItems();
       if (selectedItems.length === 0) return;
 
+      const signature = JSON.stringify(selectedItems);
       return brokerRealizedFeedController.previewDirectImport({
         state: kisRealizedState,
+        isCurrent: () => document.getElementById('kisDestinationAccount')?.value === accountId &&
+          JSON.stringify(kisSelectedItems()) === signature,
         request: () => fetch('/api/kis/realized-feed/import-preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -364,6 +387,7 @@
     }
 
     function closeKisImportModal() {
+      brokerRealizedFeedController.cancelImportPreview(kisRealizedState);
       brokerUI.setModalVisible('kisImportModalOverlay', false);
       kisRealizedState.currentPreviewClassification = null;
       kisRealizedState.previewTicket = null;
@@ -439,6 +463,8 @@
       );
 
       document.getElementById('kisDestinationAccount')?.addEventListener('change', (e) => {
+        brokerRealizedFeedController.invalidateImportSelection(kisRealizedState);
+        closeKisImportModal();
         const key = kisRealizedState.sourceAccountKey;
         const val = e.target.value;
         if (key && val && !e.target.dataset.restoringDefault) {

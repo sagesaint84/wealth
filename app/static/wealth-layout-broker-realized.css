@@ -1,0 +1,427 @@
+
+/* ── 토스 WTS 실현손익 피드 (읽기 전용 UX) ────────────────────────────────── */
+.toss-wts-card {
+  background: var(--surface-1, #0f172a);
+  border: 1px solid var(--line, #334155);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 24px;
+}
+.toss-wts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.toss-wts-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toss-wts-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text, #f8fafc);
+}
+.toss-wts-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--muted, #94a3b8);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+.toss-wts-status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.toss-wts-status-text {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--surface-2, #1e293b);
+  color: var(--muted, #94a3b8);
+  border: 1px solid var(--line, #334155);
+}
+.toss-wts-status-text.ready,
+.toss-wts-status-text.confirmed {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.toss-wts-status-text.error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.toss-wts-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.toss-wts-banner-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.toss-wts-banner-text {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.toss-wts-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--surface-2, #1e293b);
+  border: 1px solid var(--line, #334155);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.toss-wts-control-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.toss-wts-control-item label {
+  font-size: 11px;
+  color: var(--muted, #94a3b8);
+  font-weight: 600;
+}
+.toss-wts-input,
+.toss-wts-select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #334155);
+  background: var(--surface-1, #0f172a);
+  color: var(--text, #f8fafc);
+  font-size: 12px;
+}
+.toss-wts-control-action {
+  margin-left: auto;
+}
+.toss-wts-fetch-btn {
+  height: 34px;
+  padding: 0 16px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.toss-wts-message {
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-text-body);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.toss-wts-message.info {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #60a5fa;
+}
+.toss-wts-message.success {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #4ade80;
+}
+.toss-wts-message.error {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}
+.toss-wts-stale-hint {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  margin-bottom: 12px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  line-height: 1.4;
+}
+.toss-wts-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--surface-2, #1e293b);
+  border: 1px solid var(--line, #334155);
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+  margin-bottom: 12px;
+}
+.toss-wts-meta-item strong {
+  color: var(--text, #f8fafc);
+  font-weight: 600;
+}
+.toss-wts-meta-sep {
+  color: var(--line, #475569);
+}
+.toss-wts-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line, #334155);
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.pnl-panel .broker-feed-switcher {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.toss-wts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 680px;
+}
+.toss-wts-table th {
+  background: var(--surface-2, #1e293b);
+  color: var(--muted, #94a3b8);
+  font-weight: 600;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line, #334155);
+  font-size: 11px;
+}
+.toss-wts-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+  color: var(--text, #f8fafc);
+}
+.toss-wts-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+.toss-wts-table th.center,
+.toss-wts-table td.center {
+  text-align: center;
+}
+.toss-wts-table th.right,
+.toss-wts-table td.right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.toss-wts-market-badge {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.toss-wts-market-badge.kr {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+.toss-wts-market-badge.us {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+.toss-wts-empty,
+.toss-wts-loading {
+  text-align: center;
+  padding: 32px 16px !important;
+}
+.toss-wts-empty,
+.wealth-layout :where([data-ui="empty-state"]) {
+  color: var(--ui-feedback-neutral);
+}
+.toss-wts-loading,
+.wealth-layout :where([data-ui="loading-state"]) {
+  color: var(--ui-feedback-loading);
+}
+.wealth-layout :where([data-ui="alert"]) {
+  color: var(--ui-feedback-error);
+  line-height: var(--ui-leading-copy);
+}
+.wealth-layout :where([data-ui="table"]) td {
+  font-variant-numeric: tabular-nums;
+}
+.toss-wts-notice {
+  font-size: 11px;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .toss-wts-card {
+    padding: 14px;
+  }
+  .toss-wts-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .toss-wts-control-item,
+  .toss-wts-input,
+  .toss-wts-select,
+  .toss-wts-fetch-btn {
+    width: 100%;
+  }
+  .toss-wts-control-action {
+    margin-left: 0;
+  }
+  .toss-wts-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .toss-wts-status-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.toss-wts-import-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2, #1e293b);
+  border: 1px solid var(--line, #334155);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.toss-wts-import-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.toss-wts-selected-count,
+.ledger-tx-count-badge {
+  border-radius: var(--ui-radius-badge);
+}
+.toss-wts-selected-count {
+  font-size: var(--ui-text-body);
+  font-weight: var(--ui-weight-bold);
+  color: var(--workspace-accent, #7c58f0);
+  background: rgba(124, 88, 240, 0.12);
+  padding: 4px 10px;
+  border: 1px solid rgba(124, 88, 240, 0.3);
+}
+.toss-wts-dest-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toss-wts-dest-wrap label {
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+  font-weight: 600;
+}
+.toss-wts-badge-imported {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+.toss-wts-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.toss-wts-modal {
+  background: var(--surface-1, #0f172a);
+  border: 1px solid var(--line, #334155);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.toss-wts-modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line, #334155);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+}
+.toss-wts-modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text, #f8fafc);
+}
+.toss-wts-modal-close {
+  background: none;
+  border: none;
+  color: var(--muted, #94a3b8);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+}
+.toss-wts-modal-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.toss-wts-counts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.toss-wts-count-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, #1e293b);
+  border: 1px solid var(--line, #334155);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.toss-wts-count-card span {
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+}
+.toss-wts-count-card strong {
+  font-size: 16px;
+  color: var(--text, #f8fafc);
+}
+.toss-wts-count-card.new strong { color: #4ade80; }
+.toss-wts-count-card.already strong { color: var(--muted, #94a3b8); }
+.toss-wts-count-card.dup strong { color: #fbbf24; }
+.toss-wts-count-card.invalid strong { color: #f87171; }
+.toss-wts-modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line, #334155);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background: var(--surface-2, #1e293b);
+  flex: 0 0 auto;
+}

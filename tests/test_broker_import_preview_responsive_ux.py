@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 from pathlib import Path
 
 from tests.test_broker_realized_ipo_frontend import FEATURE, MODEL, UI, broker_function
@@ -35,7 +37,7 @@ def test_long_broker_import_names_receive_compact_size_classes() -> None:
 
 
 def test_broker_import_header_keeps_type_controls_on_the_right() -> None:
-    css = LAYOUT_CSS.read_text(encoding="utf-8")
+    css = read_css(LAYOUT_CSS)
     assert ".broker-import-item-header" in css
     assert "grid-template-columns: minmax(0, 1fr) auto" in css
     assert ".broker-import-item-title" in css

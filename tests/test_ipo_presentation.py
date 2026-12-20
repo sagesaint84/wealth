@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 import asyncio
 import json
 import subprocess
@@ -277,14 +279,14 @@ class IpoPresentationTests(unittest.TestCase):
             self.assertIn(tone, calendar)
         self.assertIn("${label} ${sign}${formatMoney(pnlSum)}", calendar)
         self.assertIn("const cue = pnlSum > 0 ? '➕ ' : (pnlSum < 0 ? '➖ ' : '')", calendar)
-        css = (ROOT / "app" / "static" / "wealth-layout.css").read_text(encoding="utf-8")
+        css = read_css((ROOT / "app" / "static" / "wealth-layout.css"))
         for token in ("--calendar-subscription-fg", "--calendar-listing-fg", "--calendar-profit-fg", "--calendar-loss-fg", "--calendar-dividend-fg", "--calendar-income-fg", "--calendar-expense-fg"):
             self.assertIn(token, css)
         self.assertIn(".calendar-legend-item.tone-ipo-subscription", css)
         self.assertIn(".calendar-legend-item.tone-ipo-listing", css)
 
     def test_calendar_semantic_palette_contract(self):
-        css = (ROOT / "app" / "static" / "wealth-layout.css").read_text(encoding="utf-8")
+        css = read_css((ROOT / "app" / "static" / "wealth-layout.css"))
         expected = {
             "--calendar-loss-fg": "#448AFF",
             "--calendar-income-fg": "#FFAB40",

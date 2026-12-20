@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 import json
 from pathlib import Path
 import re
@@ -26,7 +28,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         )
         cls.wealth_ipo_js = WEALTH_IPO_JS.read_text(encoding="utf-8")
         cls.index_html = INDEX_HTML.read_text(encoding="utf-8")
-        cls.css = CSS_OVERRIDES.read_text(encoding="utf-8")
+        cls.css = read_css(CSS_OVERRIDES)
 
     @staticmethod
     def income_vm_setup() -> str:

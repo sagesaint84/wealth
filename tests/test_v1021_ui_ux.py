@@ -1,9 +1,11 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = (ROOT / "app/static/wealth-layout.js").read_text(encoding="utf-8")
-CSS = (ROOT / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+CSS = read_css((ROOT / "app/static/wealth-layout.css"))
 HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
 
 

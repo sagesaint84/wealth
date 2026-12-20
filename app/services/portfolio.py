@@ -14,6 +14,10 @@ from typing import Any, Iterable
 from openpyxl import load_workbook
 from app.services.test_safety import assert_write_allowed
 from app.services.broker_registry import normalize_broker
+from app.services.portfolio_account_dashboard import build_dashboard_accounts
+from app.services.portfolio_holding_dashboard import build_dashboard_holdings
+from app.services.portfolio_daily_metrics import build_daily_metrics
+from app.services.portfolio_allocations import build_currency_classifications, build_sector_classifications
 from app.services.financial_json import (financial_lock, financial_rmw, ensure_financial_json,
     read_financial_json, write_financial_json)
 
@@ -340,64 +344,7 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
     fx_rates.setdefault("KRW", 1.0)
     usd_rate = fx_rates.get("USD", 1.0)
 
-    cash_balances = data["settings"].get("cash_balances", {})
-    toss_cash = data["settings"].get("toss_cash", {})
-
-    accounts: dict[str, dict[str, Any]] = {}
-    for a in data["accounts"]:
-        acc_id = a["id"]
-        acc_cash = cash_balances.get(acc_id)
-        if not acc_cash and a.get("broker") == "토스증권" and toss_cash:
-            if acc_id in toss_cash:
-                acc_cash = toss_cash[acc_id]
-            elif a.get("source") == "toss_api" or a.get("name") == "토스 일반 계좌":
-                for seq_val in toss_cash.values():
-                    if isinstance(seq_val, dict):
-                        acc_cash = seq_val
-                        break
-        acc_cash = acc_cash or {}
-        cash_krw = to_number(acc_cash.get("KRW", acc_cash.get("krw")))
-        cash_usd = to_number(acc_cash.get("USD", acc_cash.get("usd")))
-        cash_total_krw = cash_krw + (cash_usd * usd_rate)
-
-        # Ensure yearly_contributions consistency for pension & irp accounts
-        acc_type = a.get("account_type")
-        a_name = (a.get("name") or "").lower()
-        if not acc_type:
-            if "isa" in a_name:
-                acc_type = "isa"
-            elif "irp" in a_name:
-                acc_type = "irp"
-            elif "연금" in a_name or "pension" in a_name:
-                acc_type = "pension_savings"
-            else:
-                acc_type = "general"
-
-        ycs = a.get("yearly_contributions")
-        ann_dep = to_number(a.get("annual_deposit"), 0.0)
-        if (acc_type in ("pension_savings", "irp")) and (not ycs or len(ycs) == 0) and ann_dep > 0:
-            cur_year = str(datetime.now().year)
-            ycs = [{
-                "year": cur_year,
-                "deposit": ann_dep,
-                "is_deductible": a.get("tax_deductible", True),
-                "income_level": a.get("income_level", "low")
-            }]
-            a["yearly_contributions"] = ycs
-
-        accounts[acc_id] = {
-            **a,
-            "account_type": acc_type,
-            "yearly_contributions": ycs or [],
-            "stock_value_krw": 0.0,
-            "cash_krw": cash_krw,
-            "cash_usd": cash_usd,
-            "cash_total_krw": cash_total_krw,
-            "market_value_krw": cash_total_krw,
-            "cost_value_krw": 0.0,
-            "profit_krw": 0.0,
-            "holding_count": 0,
-        }
+    accounts = build_dashboard_accounts(data, usd_rate, to_number, lambda: datetime.now().year)
 
     period_cache_file = _get_user_dir(username) / "period_rates.json"
     period_rates_data: dict[str, dict[str, float]] = data.get("settings", {}).get("period_rates", {})
@@ -414,71 +361,9 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
         except Exception:
             pass
 
-    price_session_dates: dict[str, str] = data.get("settings", {}).get("price_session_dates", {})
-    price_session_obs: dict[str, dict] = data.get("settings", {}).get("price_session_obs", {})
-
-    enriched: list[dict[str, Any]] = []
-    total_stock_value = total_stock_cost = 0.0
-    for holding in data["holdings"]:
-        item = deepcopy(holding)
-        rate = fx_rates.get(item["currency"], 1.0 if item["currency"] == "KRW" else 0.0)
-        item["fx_rate"] = rate
-        item["market_value_krw"] = item["quantity"] * item["current_price"] * rate
-        item["cost_value_krw"] = item["quantity"] * item["avg_price"] * rate
-        item["profit_krw"] = item["market_value_krw"] - item["cost_value_krw"]
-        item["return_rate"] = item["profit_krw"] / item["cost_value_krw"] * 100 if item["cost_value_krw"] else 0
-        code_sym = str(item.get("code", "")).strip().upper()
-        name_sym = str(item.get("name", "")).strip().upper()
-        daily_map = data.get("settings", {}).get("daily_price_changes", {})
-        p_info = period_rates_data.get(code_sym) or period_rates_data.get(name_sym) or {}
-        obs = price_session_obs.get(code_sym) or price_session_obs.get(name_sym)
-
-        # 1. Dashboard 1D display rate:
-        # Latest available dashboard-compatible rate (from daily_price_changes or period_rates or holding fallback).
-        # It must NOT become stale just because price_session_obs preserved an older paired observation.
-        day_rate = daily_map.get(code_sym)
-        if day_rate is None:
-            day_rate = daily_map.get(name_sym)
-        if day_rate is None and isinstance(obs, dict) and obs.get("rate") is not None:
-            day_rate = obs.get("rate")
-        if day_rate is None and p_info.get("1D") is not None:
-            day_rate = p_info.get("1D")
-        if day_rate is None and item.get("day_change_rate") is not None:
-            day_rate = item.get("day_change_rate")
-
-        final_day_rate = to_number(day_rate, 0.0)
-        item["day_change_rate"] = final_day_rate
-
-        # 2. Persisted Stock-Record paired observation:
-        # Strictly from trustworthy paired price_session_obs.
-        if isinstance(obs, dict) and obs.get("as_of") is not None:
-            item["record_day_change_rate"] = obs.get("rate")
-            item["record_day_change_as_of"] = obs.get("as_of")
-            item["day_change_as_of"] = obs.get("as_of")
-        else:
-            item["record_day_change_rate"] = None
-            item["record_day_change_as_of"] = item.get("day_change_as_of")
-            item["day_change_as_of"] = item.get("day_change_as_of")
-        item["period_changes"] = {
-            "1D": final_day_rate,
-            "1W": to_number(p_info.get("1W"), final_day_rate),
-            "1M": to_number(p_info.get("1M"), final_day_rate),
-            "YTD": to_number(p_info.get("YTD"), final_day_rate),
-            "1Y": to_number(p_info.get("1Y"), final_day_rate),
-            "TOTAL": item["return_rate"],
-        }
-        enriched.append(item)
-        total_stock_value += item["market_value_krw"]
-        total_stock_cost += item["cost_value_krw"]
-        account = accounts.get(item["account_id"])
-        if account:
-            account["stock_value_krw"] += item["market_value_krw"]
-            account["market_value_krw"] += item["market_value_krw"]
-            account["cost_value_krw"] += item["cost_value_krw"]
-            account["profit_krw"] += item["profit_krw"]
-            account["holding_count"] += 1
-
-    enriched.sort(key=lambda h: h["market_value_krw"], reverse=True)
+    enriched, total_stock_value, total_stock_cost = build_dashboard_holdings(
+        data, accounts, fx_rates, period_rates_data, to_number,
+    )
 
     total_cash_krw = sum(a["cash_krw"] for a in accounts.values())
     total_cash_usd = sum(a["cash_usd"] for a in accounts.values())
@@ -501,260 +386,16 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
         rec_data = read_financial_json(rec_file)
         existing_records = rec_data if isinstance(rec_data, list) else rec_data.get("records", [])
 
-    # 2. 보유종목의 표시용 1D 등락 금액 합산 계산. This value has no
-    # prior-session gate and therefore is not canonical dashboard price P/L.
-    holding_day_gain = 0.0
-    for h in enriched:
-        val = h["market_value_krw"]
-        r = h.get("day_change_rate") or 0.0
-        if r != 0 and (100 + r) > 0:
-            holding_day_gain += val * (r / (100 + r))
+    holding_day_gain, daily_metrics_by_owner = build_daily_metrics(
+        data, enriched, existing_records, today_str, fx_rates, to_number,
+    )
 
-    # Reuse the canonical stock-record calculator and its per-instrument
-    # session provenance. Record-to-record valuation change remains separate:
-    # it may include quantity changes, trades, or FX translation.
-    from app.services.asset_records import build_stock_record_from_holdings
-
-    account_owner = {
-        str(account.get("id")): str(account.get("owner") or "모두")
-        for account in data.get("accounts", [])
-        if account.get("id")
-    }
-    target_owners = ["모두"]
-    for account in data.get("accounts", []):
-        owner_name = str(account.get("owner") or "모두").strip()
-        if owner_name and owner_name != "모두" and owner_name not in target_owners:
-            target_owners.append(owner_name)
-    for holding in data.get("holdings", []):
-        owner_name = str(holding.get("owner") or "").strip()
-        if owner_name and owner_name != "모두" and owner_name not in target_owners:
-            target_owners.append(owner_name)
-
-    daily_metrics_by_owner: dict[str, dict[str, Any]] = {}
-    for owner_name in target_owners:
-        owner_holdings = (
-            enriched
-            if owner_name == "모두"
-            else [
-                holding
-                for holding in enriched
-                if str(holding.get("owner") or "").strip() == owner_name
-                or account_owner.get(str(holding.get("account_id"))) == owner_name
-            ]
-        )
-        prior_records = [
-            record
-            for record in existing_records
-            if (record.get("owner") or "모두") == owner_name
-            and record.get("date")
-            and record.get("date") < today_str
-        ]
-        prior_records.sort(key=lambda record: str(record.get("date") or ""))
-        prior_record = prior_records[-1] if prior_records else None
-        prior_sessions = (
-            prior_record.get("holdings_session")
-            if prior_record and isinstance(prior_record.get("holdings_session"), dict)
-            else {}
-        )
-        canonical = build_stock_record_from_holdings(
-            owner_holdings,
-            owner=owner_name,
-            today=today_str,
-            fx_rates=fx_rates,
-            prev_session_map=prior_sessions,
-        )
-
-        provenance_count = 0
-        for holding in owner_holdings:
-            code = str(holding.get("code") or "").strip().upper()
-            currency = str(holding.get("currency") or "KRW").upper()
-            key = f"{currency}:{code}" if code else ""
-            current_session = holding.get("record_day_change_as_of") or holding.get("day_change_as_of")
-            if key and key in prior_sessions and current_session:
-                provenance_count += 1
-        if not owner_holdings or provenance_count == len(owner_holdings):
-            price_profit_status = "complete"
-        elif provenance_count > 0:
-            price_profit_status = "partial"
-        else:
-            price_profit_status = "unavailable"
-
-        current_owner_value = sum(to_number(item.get("market_value_krw")) for item in owner_holdings)
-        previous_owner_value = to_number(prior_record.get("total_value_krw")) if prior_record else 0.0
-        record_change = (
-            current_owner_value - previous_owner_value if previous_owner_value > 0 else None
-        )
-        record_change_rate = (
-            record_change / previous_owner_value * 100
-            if record_change is not None and previous_owner_value > 0
-            else None
-        )
-        owner_holding_day_gain = 0.0
-        for item in owner_holdings:
-            display_rate = to_number(item.get("day_change_rate"))
-            if display_rate != 0 and 100 + display_rate > 0:
-                owner_holding_day_gain += (
-                    to_number(item.get("market_value_krw"))
-                    * display_rate
-                    / (100 + display_rate)
-                )
-        daily_metrics_by_owner[owner_name] = {
-            "date": prior_record.get("date") if prior_record else None,
-            "value_krw": previous_owner_value if previous_owner_value > 0 else None,
-            "day_profit_krw": (
-                canonical.get("day_profit_krw")
-                if price_profit_status != "unavailable"
-                else None
-            ),
-            "price_profit_status": price_profit_status,
-            "record_change_krw": record_change,
-            "record_change_rate": record_change_rate,
-            # Backward-compatible aliases retain record-change semantics.
-            "change_krw": record_change,
-            "change_rate": record_change_rate,
-            "holding_day_gain": owner_holding_day_gain,
-        }
-
-    currency_summary: dict[str, dict[str, float]] = {
-        "KRW": {
-            "market_value": total_cash_krw,
-            "market_value_krw": total_cash_krw,
-            "stock_value_krw": 0.0,
-            "cost_value_krw": 0.0,
-            "cash": total_cash_krw,
-        },
-        "USD": {
-            "market_value": total_cash_usd,
-            "market_value_krw": total_cash_usd * usd_rate,
-            "stock_value": 0.0,
-            "stock_value_krw": 0.0,
-            "cost_value_krw": 0.0,
-            "cash": total_cash_usd,
-        },
-    }
-
-    classifications: dict[str, dict[str, Any]] = {}
-    kr_etf_prefixes = ("KODEX", "TIGER", "ACE", "SOL", "PLUS", "RISE", "HANARO", "KOSEF", "ARIRANG", "KOACT", "WON", "1Q", "KIWOOM", "TIMEFOLIO", "WOORI", "KBSTAR")
-    overseas_keywords = ("미국", "S&P", "나스닥", "NASDAQ", "다우", "DOW", "글로벌", "GLOBAL", "차이나", "중국", "CHINA", "인도", "INDIA", "일본", "JAPAN", "TOPIX", "NIKKEI", "유로", "EURO", "베트남", "VIETNAM", "FANG", "필라델피아", "빅테크", "BIG TECH", "월드", "WORLD", "선진국", "신흥국", "MSCI", "유럽", "대만", "해외")
-    us_etf_tickers = {
-        "QQQ", "QQQM", "SPY", "VOO", "IVV", "TLT", "TQQQ", "QLD", "SOXL", "SOXS",
-        "SQQQ", "SCHD", "JEPI", "JEPQ", "DIA", "IWM", "VNQ", "GLD", "SLV", "SPYG",
-        "QNDX", "SMH", "XLK", "XLE", "XLF", "XLV", "XLY", "XLP", "XLI", "XLU",
-        "XLRE", "XLB", "IEF", "SHY", "BND", "AGG", "VT", "VTI", "VXUS", "ARKK",
-        "BIL", "SHV", "VGK", "EEM", "VWO", "HYG", "LQD", "JNK", "TMF", "UPRO",
-        "SPXU", "LABU", "LABD", "NUGT", "DUST", "FNGU", "BULZ"
-    }
-
-    for item in enriched:
-        currency = item["currency"]
-        bucket = currency_summary.setdefault(currency, {
-            "market_value": 0.0, "market_value_krw": 0.0, "cost_value_krw": 0.0, "stock_value_krw": 0.0, "stock_value": 0.0, "cash": 0.0,
-        })
-        bucket["market_value"] += item["quantity"] * item["current_price"]
-        bucket["market_value_krw"] += item["market_value_krw"]
-        bucket["stock_value_krw"] = bucket.get("stock_value_krw", 0.0) + item["market_value_krw"]
-        if currency == "USD":
-            bucket["stock_value"] = bucket.get("stock_value", 0.0) + (item["quantity"] * item["current_price"])
-        bucket["cost_value_krw"] += item["cost_value_krw"]
-
-        name = item["name"].strip()
-        name_upper = name.upper()
-        code_upper = str(item.get("code", "")).strip().upper()
-
-        if item["currency"] == "KRW":
-            is_kr_etf = any(name_upper.startswith(p) for p in kr_etf_prefixes) or "ETF" in name_upper
-            if is_kr_etf:
-                if any(k.upper() in name_upper for k in overseas_keywords):
-                    group = "국내상장해외ETF"
-                else:
-                    group = "국내ETF"
-            else:
-                group = "국내주식"
-        else:
-            if (
-                code_upper in us_etf_tickers
-                or "ETF" in name_upper
-                or "TRUST" in name_upper
-                or "FUND" in name_upper
-                or "ISHARES" in name_upper
-                or "VANGUARD" in name_upper
-                or "INVESCO" in name_upper
-                or "SPDR" in name_upper
-            ):
-                group = "해외ETF"
-            else:
-                group = "해외주식"
-
-        classification = classifications.setdefault(group, {"name": group, "market_value_krw": 0.0, "cost_value_krw": 0.0, "holding_count": 0})
-        classification["market_value_krw"] += item["market_value_krw"]
-        classification["cost_value_krw"] += item["cost_value_krw"]
-        classification["holding_count"] += 1
-
-    if total_cash_krw_combined > 0:
-        classifications["현금·예수금"] = {
-            "name": "현금·예수금",
-            "market_value_krw": total_cash_krw_combined,
-            "cost_value_krw": total_cash_krw_combined,
-            "profit_krw": 0.0,
-            "return_rate": 0.0,
-            "holding_count": 0,
-            "weight": total_cash_krw_combined / total_value * 100 if total_value else 0.0,
-        }
-
-    classification_list = []
-    for classification in classifications.values():
-        classification.setdefault("profit_krw", classification["market_value_krw"] - classification["cost_value_krw"])
-        classification.setdefault("return_rate", classification["profit_krw"] / classification["cost_value_krw"] * 100 if classification["cost_value_krw"] else 0.0)
-        classification["weight"] = classification["market_value_krw"] / total_value * 100 if total_value else 0.0
-        classification_list.append(classification)
-
-    order_map = {
-        "국내주식": 1,
-        "국내ETF": 2,
-        "국내상장해외ETF": 3,
-        "해외주식": 4,
-        "해외ETF": 5,
-        "현금·예수금": 6,
-    }
-    classification_list.sort(key=lambda item: order_map.get(item["name"], 99))
-
-    # 섹터별 포트폴리오 집계
-    sectors: dict[str, dict[str, Any]] = {}
-    sector_index = stock_sector_index(data.get("holdings", []))
-    for item in enriched:
-        sec = resolve_stock_sector(sector_index, item)
-        item["sector"] = sec
-        s_obj = sectors.setdefault(sec, {
-            "name": sec,
-            "market_value_krw": 0.0,
-            "cost_value_krw": 0.0,
-            "profit_krw": 0.0,
-            "return_rate": 0.0,
-            "holding_count": 0,
-            "weight": 0.0,
-        })
-        s_obj["market_value_krw"] += item["market_value_krw"]
-        s_obj["cost_value_krw"] += item["cost_value_krw"]
-        s_obj["profit_krw"] += item["profit_krw"]
-        s_obj["holding_count"] += 1
-
-    if total_cash_krw_combined > 0:
-        sectors["현금·예수금"] = {
-            "name": "현금·예수금",
-            "market_value_krw": total_cash_krw_combined,
-            "cost_value_krw": total_cash_krw_combined,
-            "profit_krw": 0.0,
-            "return_rate": 0.0,
-            "holding_count": len([a for a in account_list if a.get("cash_total_krw", 0) > 0]),
-            "weight": total_cash_krw_combined / total_value * 100 if total_value else 0.0,
-        }
-
-    sector_list = []
-    for s_obj in sectors.values():
-        s_obj["return_rate"] = s_obj["profit_krw"] / s_obj["cost_value_krw"] * 100 if s_obj["cost_value_krw"] else 0.0
-        s_obj["weight"] = s_obj["market_value_krw"] / total_value * 100 if total_value else 0.0
-        sector_list.append(s_obj)
-    sector_list.sort(key=lambda x: x["market_value_krw"], reverse=True)
+    currency_summary, classification_list = build_currency_classifications(
+        enriched, total_cash_krw, total_cash_usd, usd_rate, total_cash_krw_combined, total_value,
+    )
+    sector_list = build_sector_classifications(
+        data, enriched, account_list, total_cash_krw_combined, total_value,
+    )
 
     return {
         "summary": {

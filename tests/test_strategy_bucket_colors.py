@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 import re
 import unittest
 from pathlib import Path
@@ -33,7 +35,7 @@ class TestStrategyBucketColors(unittest.TestCase):
         cls.planning_js = (ROOT / "app" / "static" / "wealth-planning-buckets.js").read_text(encoding="utf-8")
         cls.layout_js = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
         cls.sector_js = (ROOT / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
-        cls.overrides_css = (ROOT / "app" / "static" / "wealth-overrides.css").read_text(encoding="utf-8")
+        cls.overrides_css = read_css((ROOT / "app" / "static" / "wealth-overrides.css"))
 
     def test_asset_allocation_donut_uses_v123_original_palette(self):
         v123_palette = [
@@ -84,7 +86,7 @@ class TestStrategyBucketColors(unittest.TestCase):
                 self.assertIn(f"'{name}': '{color}'", self.planning_js)
 
     def test_safe_investment_blue_uses_theme_text_for_readable_labels(self):
-        css = (ROOT / 'app/static/wealth-layout.css').read_text(encoding='utf-8')
+        css = read_css((ROOT / 'app/static/wealth-layout.css'))
         self.assertRegex(css, r"\.wealth-bucket-cards h4\s*\{[^}]*color: var\(--text\)")
         self.assertIn('border-left: 4px solid var(--bucket-color', css)
         self.assertIn('.wealth-bucket-card[aria-pressed="true"]', css)

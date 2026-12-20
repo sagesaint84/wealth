@@ -1,0 +1,353 @@
+
+/* 절세계좌 필터 카드 */
+.tax-card {
+  cursor: pointer !important;
+  border: 1px solid #22304f !important;
+  background: #0c1429 !important;
+  border-radius: 10px;
+  padding: 11px 13px !important;
+  transition: all 0.2s ease-in-out !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  margin-bottom: 8px;
+  user-select: none;
+}
+.tax-card:hover {
+  border-color: rgba(167, 139, 250, 0.5) !important;
+  background: #111a36 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.tax-card.active-tax-card {
+  border: 1.5px solid #a78bfa !important;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.22), rgba(99, 102, 241, 0.16)) !important;
+  box-shadow: 0 0 14px rgba(167, 139, 250, 0.25) !important;
+}
+
+/* ── 주식기록 [절세계좌] 탭 전용 레이아웃: 좌측 계좌내역, 우측 보유종목 및 전체변화 카드 제외 ── */
+.records-panel.is-tax-view .records-grid {
+  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.records-panel.is-tax-view .record-side {
+  order: 1;
+}
+
+.records-panel.is-tax-view .record-chart-wrap {
+  order: 2;
+  min-width: 0;
+}
+
+.records-panel.is-tax-view .record-side-summary,
+.records-panel.is-tax-view #recordPeriodTabs,
+.records-panel.is-tax-view #snapshotButton,
+.records-panel.is-tax-view #addRecordButton,
+.records-panel.is-tax-view #recordCount {
+  display: none !important;
+}
+
+.records-panel.is-tax-view .record-list {
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+.records-panel.is-tax-view .tax-table-wrap {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 560px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.records-panel.is-tax-view .tax-holdings-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+.records-panel.is-tax-view .tax-holdings-table thead th {
+  position: sticky;
+  top: 0;
+  background: #0d1424;
+  z-index: 3;
+  padding: 12px 10px;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.records-panel.is-tax-view .tax-holdings-table tbody td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.records-panel.is-tax-view .tax-holdings-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* 화이트 테마 오버라이드: 절세계좌 카드 & 테이블 */
+[data-theme="white"] .tax-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+[data-theme="white"] .tax-card:hover {
+  background: #f8fafc !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.12) !important;
+}
+[data-theme="white"] .tax-card.active-tax-card {
+  background: #eef2ff !important;
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.2) !important;
+}
+[data-theme="white"] .tax-card strong:not(.gain):not(.loss):not(.up):not(.down),
+[data-theme="white"] .tax-card h3,
+[data-theme="white"] .tax-card h4 {
+  color: #0f172a !important;
+}
+[data-theme="white"] .tax-card span[style*="color:#cbd5e1"] {
+  color: #475569 !important;
+}
+[data-theme="white"] .tax-card div[style*="background:rgba(167,139,250"] {
+  background: rgba(167, 139, 250, 0.1) !important;
+  border-color: rgba(167, 139, 250, 0.3) !important;
+}
+[data-theme="white"] .tax-card div[style*="background:rgba(167,139,250"] span {
+  color: #6d28d9 !important;
+}
+[data-theme="white"] .tax-card div[style*="background:rgba(167,139,250"] strong {
+  color: #6d28d9 !important;
+}
+[data-theme="white"] .tax-table-wrap,
+[data-theme="white"] .records-panel.is-tax-view .tax-table-wrap {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+[data-theme="white"] .tax-holdings-table thead th,
+[data-theme="white"] .records-panel.is-tax-view .tax-holdings-table thead th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+[data-theme="white"] .tax-holdings-table tbody td,
+[data-theme="white"] .records-panel.is-tax-view .tax-holdings-table tbody td {
+  border-bottom-color: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+[data-theme="white"] .records-panel.is-tax-view .tax-holdings-table tbody tr:hover td {
+  background: #f8fafc !important;
+}
+[data-theme="white"] .tax-cash-table-row {
+  background: #f0f9ff !important;
+  border-bottom-color: #bae6fd !important;
+}
+[data-theme="white"] .tax-cash-table-row strong {
+  color: #0284c7 !important;
+}
+[data-theme="white"] .tax-cash-table-row small {
+  color: #0369a1 !important;
+}
+[data-theme="white"] .tax-filter-title {
+  color: #6366f1 !important;
+}
+[data-theme="white"] .tax-table-header strong {
+  color: #0f172a !important;
+}
+
+/* OLED 테마 오버라이드: 절세계좌 */
+[data-theme="oled"] .tax-card {
+  background: #070709 !important;
+  border-color: #1a1a24 !important;
+}
+[data-theme="oled"] .tax-card:hover {
+  background: #0d0d12 !important;
+  border-color: #3b82f6 !important;
+}
+[data-theme="oled"] .tax-card.active-tax-card {
+  background: #0e1022 !important;
+  border-color: #6366f1 !important;
+}
+[data-theme="oled"] .tax-table-wrap,
+[data-theme="oled"] .records-panel.is-tax-view .tax-table-wrap {
+  background: #070709 !important;
+  border-color: #1a1a24 !important;
+}
+[data-theme="oled"] .tax-holdings-table thead th,
+[data-theme="oled"] .records-panel.is-tax-view .tax-holdings-table thead th {
+  background: #0d0d12 !important;
+  color: #808b9e !important;
+  border-bottom-color: #1a1a24 !important;
+}
+[data-theme="oled"] .tax-holdings-table tbody td,
+[data-theme="oled"] .records-panel.is-tax-view .tax-holdings-table tbody td {
+  border-bottom-color: #14141c !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="oled"] .records-panel.is-tax-view .tax-holdings-table tbody tr:hover td {
+  background: #12121a !important;
+}
+
+@media (max-width: 1100px) {
+  .records-panel.is-tax-view .records-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── 주식기록 [전체주식] 탭 날짜별 자산추이 모바일 스크롤 보장 ── */
+.record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 440px;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) rgba(15, 23, 42, 0.4);
+}
+
+@media (max-width: 1100px) {
+  .record-list {
+    max-height: 380px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  .records-panel.is-tax-view .record-list {
+    max-height: 420px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .record-list {
+    max-height: 340px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-right: 3px;
+  }
+  .records-panel.is-tax-view .record-list {
+    max-height: 380px !important;
+  }
+}
+
+/* 다크 기본 테마 스크롤바 */
+.record-list::-webkit-scrollbar {
+  width: 6px;
+}
+.record-list::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 4px;
+}
+.record-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+}
+.record-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+/* 화이트 테마 스크롤바 */
+[data-theme="white"] .record-list {
+  scrollbar-color: rgba(0, 0, 0, 0.2) rgba(0, 0, 0, 0.05);
+}
+[data-theme="white"] .record-list::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
+[data-theme="white"] .record-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+}
+[data-theme="white"] .record-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* OLED 테마 스크롤바 */
+[data-theme="oled"] .record-list {
+  scrollbar-color: #333 #000;
+}
+[data-theme="oled"] .record-list::-webkit-scrollbar-track {
+  background: #000;
+}
+[data-theme="oled"] .record-list::-webkit-scrollbar-thumb {
+  background: #333;
+}
+
+/* ── 부동산 실현손익 요약 카드 및 매도 부동산 카드 스타일 ── */
+#cardRealEstateRealized {
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#cardRealEstateRealized:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 11, 0.7) !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15);
+}
+
+.real-estate-subtab[data-subtab="sold"] {
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #f59e0b !important;
+}
+.real-estate-subtab[data-subtab="sold"].active {
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: #f59e0b !important;
+  color: #fbbf24 !important;
+  font-weight: 700;
+}
+
+.saving-card.real-estate-card.badge-sold {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.04), rgba(15, 23, 42, 0.8));
+}
+.saving-card.real-estate-card.badge-sold:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+/* 화이트 테마 */
+[data-theme="white"] #cardRealEstateRealized {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+[data-theme="white"] #cardRealEstateRealized:hover {
+  border-color: #f59e0b !important;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold {
+  background: #fffdfa !important;
+  border-color: #fed7aa !important;
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold:hover {
+  border-color: #f59e0b !important;
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold .saving-product-name {
+  color: #0f172a !important;
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold .saving-detail-row[style*="background"] {
+  background: #fef3c7 !important;
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold .saving-detail-label {
+  color: #64748b !important;
+}
+[data-theme="white"] .saving-card.real-estate-card.badge-sold .d-day-badge {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+/* OLED 테마 */
+[data-theme="oled"] #cardRealEstateRealized {
+  background: #0f0b02 !important;
+  border-color: #3f2a08 !important;
+}
+[data-theme="oled"] .saving-card.real-estate-card.badge-sold {
+  background: #0a0802 !important;
+  border-color: #3f2a08 !important;
+}

@@ -2,16 +2,12 @@
 from collections import Counter
 from datetime import date
 from decimal import Decimal
-import hashlib
 import hmac
-import json
 import logging
 import re
 import secrets
 from urllib.parse import quote
 from uuid import uuid4
-
-from itsdangerous import BadData
 
 from app.services import settings, stock_master, trade_journal_store as store
 from app.services.financial_json import FinancialStorageError
@@ -21,6 +17,9 @@ from app.services.toss_order_history import (
     _mapped_accounts, _project, _read, _selection_fields,
 )
 
+from app.services.trade_journal_tickets import (
+    IMPORT_REQUEST_BYTES, CONFIRM_REQUEST_BYTES, digest, actor, sign, verify,
+)
 from app.services.trade_journal_precision import (
     EXECUTION_VALUES, PRECISION_VALUE_FIELDS, _positive_execution_values,
     _value_only_difference, _precision_equivalent, _precision_values_match, _execution_value_comparison,
@@ -28,37 +27,12 @@ from app.services.trade_journal_precision import (
 
 # Only issue a commit ticket for an explicit set of individually verified
 # account/order pairs. Neither a display key nor list completeness proves identity.
-IMPORT_REQUEST_BYTES = 512 * 1024
-CONFIRM_REQUEST_BYTES = 2 * IMPORT_REQUEST_BYTES
 # A checkpoint size, not a limit on orders. Each checkpoint requires a fresh
 # account check and a durable read-back before advancing the revision.
 DETAIL_BATCH = 50
 RAW = store.TRADE - {"plan_id"}
 EXECUTION_RAW = RAW - {"name", "sector"}
 IMMUTABLE = (*store.PRIVATE, "owner", "account_id", "market", "code", "currency", "side", "order_day", "order_time")
-
-
-def digest(*parts):
-    return hashlib.sha256(json.dumps(parts, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-def actor(runtime, request):
-    return digest(request.state.user_id, runtime.get_current_username(request),
-                  request.cookies.get(runtime.COOKIE_NAME, ""))
-
-
-def sign(runtime, request, kind, data):
-    return runtime._serializer.dumps([actor(runtime, request), data], salt="journal-v1-" + kind)
-
-
-def verify(runtime, request, kind, ticket):
-    store.text(ticket, CONFIRM_REQUEST_BYTES if kind == "confirm-v2" else 16000)
-    try:
-        who, data = runtime._serializer.loads(ticket, salt="journal-v1-" + kind, max_age=runtime.SESSION_MAX_AGE if kind == "edit" else 300)
-    except BadData:
-        raise store.JournalError("TICKET_EXPIRED", 409) from None
-    store.check(who == actor(runtime, request), "DENIED", 403)
-    return data
 
 
 def matching_holding(data, account_id, row):

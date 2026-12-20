@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 import unittest
 
@@ -8,7 +10,7 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
-        cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+        cls.css = read_css((root / "app/static/wealth-layout.css"))
         cls.dashboard = (root / "app/static/wealth-dashboard-controller.js").read_text(encoding="utf-8")
         cls.owner_model = (root / "app/static/wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
         cls.summary_view = (root / "app/static/wealth-investment-summary-view.js").read_text(encoding="utf-8")

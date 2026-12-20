@@ -1,3 +1,5 @@
+
+from tests.financial_income_what_if_source import read_what_if_source
 from pathlib import Path
 import unittest
 
@@ -54,7 +56,7 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
         self.assertIn("cards.parentElement.insertBefore(banner, cards)", self.risk)
 
     def test_dividend_tax_dashboard_is_relocated_and_remains_runnable(self):
-        what_if = (ROOT / 'app/static/wealth-financial-income-what-if.js').read_text(encoding='utf-8')
+        what_if = read_what_if_source((ROOT / 'app/static/wealth-financial-income-what-if.js'))
         self.assertIn("window.WealthFinancialIncomeWhatIf?.syncVisibility()", self.risk)
         self.assertIn("window.WealthFinancialIncomeWhatIf?.runSimulation()", self.risk)
         self.assertNotIn("beginWhatIfEstimatedModeSpoof", self.risk)

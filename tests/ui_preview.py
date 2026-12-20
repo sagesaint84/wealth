@@ -14,10 +14,27 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
-ALLOWED = {"wealth-asset-category-state.js", "wealth-color-picker.js", "wealth-color-picker.css", "index.html", "wealth.js", "wealth-dialog-system.css", "wealth-ui-density.css", "wealth-transaction-defaults.js", "wealth-savings-contributions.js", "wealth-savings-contributions.css", "wealth.css", "wealth-overrides.css",
+ALLOWED = {
+    "wealth-overrides-overview-market.css",
+    "wealth-overrides-investment-accounts-income.css",
+    "wealth-overrides-dialogs-themes.css",
+    "wealth-overrides-banking-property.css",
+    "wealth-overrides-ledger.css",
+    "wealth-overrides-tax-stock-property.css",
+    "wealth-overrides-dialogs-settings.css",
+    "wealth-overrides-inputs.css",
+    "wealth-layout-shell.css",
+    "wealth-layout-shared-controls.css",
+    "wealth-layout-broker-realized.css",
+    "wealth-layout-calendar.css",
+    "wealth-layout-ipo.css",
+    "wealth-layout-broker-income.css",
+    "wealth-layout-assets-settings.css",
+    "wealth-layout-portfolio-dialogs.css",
+"wealth-asset-category-state.js", "wealth-color-picker.js", "wealth-color-picker.css", "index.html", "wealth.js", "wealth-dialog-system.css", "wealth-ui-density.css", "wealth-transaction-defaults.js", "wealth-savings-contributions.js", "wealth-savings-contributions.css", "wealth.css", "wealth-overrides.css",
            "wealth-layout.js", "wealth-layout.css", "wealth-invest-tab-state.js", "wealth-settings-surface.js", "wealth-settings.js", "wealth-automation-status.js", "wealth-planning.js", "wealth-planning-model.js", "icon-192.png", "apple-touch-icon.png"}
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
-ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
+ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal-summary.js', 'wealth-trade-journal-portfolio-today.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
@@ -39,6 +56,7 @@ ALLOWED.update({
     'wealth-family-financial-income-risk.js',
     'wealth-family-view.js',
     'wealth-financial-income-what-if.css',
+    'wealth-financial-income-what-if-form-view.js',
     'wealth-financial-income-what-if.js',
     'wealth-format.js',
     'wealth-heatmap-view.js',
@@ -106,6 +124,7 @@ ALLOWED.update({
     'wealth-date-helper.js',
     'wealth-broker-realized-feed-controller.js',
     'wealth-broker-realized-screen-controller.js',
+    'wealth-toss-wts-income-controller.js',
     'wealth-toss-wts-import-controller.js',
     'wealth-kis-import-controller.js',
     'wealth-openapi-import-controller.js',
@@ -113,6 +132,7 @@ ALLOWED.update({
     'wealth-dividend-feature-controller.js',
     'wealth-realized-pnl-feature-controller.js',
     'wealth-income-feature-controller.js',
+    'wealth-tax-account-holdings-controller.js',
     'wealth-investment-feature-controller.js',
     'wealth-securities-account-dialog-controller.js',
     'wealth-securities-account-list-controller.js',

@@ -48,8 +48,45 @@
       state.selectionTokens = sortedFeed.selectionTokens;
       state.selectedIndices.clear();
       state.importedIndices.clear();
-      state.importPreferences.clear();
+      state.importPreferences?.clear();
       state.previewTicket = null;
+    }
+
+    function resetBrokerFeed(state) {
+      state.feedRevision = (state.feedRevision || 0) + 1;
+      state.rows = [];
+      state.selectionTokens = [];
+      state.selectedIndices.clear();
+      state.importedIndices.clear();
+      state.importPreferences?.clear();
+      clearImportPreview(state);
+      if ('previewData' in state) state.previewData = null;
+      if ('currentPreviewClassification' in state) state.currentPreviewClassification = null;
+    }
+
+    function cancelImportPreview(state) {
+      state.selectionRevision = (state.selectionRevision || 0) + 1;
+      clearImportPreview(state);
+      if ('previewData' in state) state.previewData = null;
+      if ('currentPreviewClassification' in state) state.currentPreviewClassification = null;
+    }
+
+    function invalidateImportSelection(state) {
+      state.importedIndices.clear();
+      cancelImportPreview(state);
+    }
+
+    function beginPreviewRequest(state, isCurrent = () => true) {
+      const feedRevision = state.feedRevision;
+      const selectionRevision = state.selectionRevision;
+      const previewRevision = (state.previewRevision || 0) + 1;
+      state.previewRevision = previewRevision;
+      clearImportPreview(state);
+      const ownsRequest = () => state.feedRevision === feedRevision && state.previewRevision === previewRevision;
+      return {
+        ownsRequest,
+        isCurrent: () => ownsRequest() && state.selectionRevision === selectionRevision && isCurrent(),
+      };
     }
 
     function selectedImportItems(state, buildItem) {
@@ -59,9 +96,20 @@
         .filter(Boolean);
     }
 
-    function markSelectedRowsImported(state) {
-      state.selectedIndices.forEach(index => state.importedIndices.add(index));
-      state.selectedIndices.clear();
+    function captureImportSelection(state) {
+      return { revision: state.feedRevision, selectionRevision: state.selectionRevision, indices: [...state.selectedIndices] };
+    }
+
+    function markSelectedRowsImported(state, snapshot, result) {
+      if (state.feedRevision !== snapshot.revision || state.selectionRevision !== snapshot.selectionRevision) return;
+      // The server may reclassify individual rows at commit time. Only mark the
+      // whole selection when every submitted row is confirmed by the totals.
+      const confirmed = Number(result.imported || 0) + Number(result.already_imported || 0);
+      const allConfirmed = confirmed === snapshot.indices.length;
+      for (const index of snapshot.indices) {
+        if (allConfirmed) state.importedIndices.add(index);
+        state.selectedIndices.delete(index);
+      }
     }
 
     function clearImportPreview(state) {
@@ -74,7 +122,7 @@
       populateSourceAccounts, updateSelectionUI, errorText, errorFallback,
       configurationWarning, noAccountsWarning,
     }) {
-      if (state.loading) return;
+      if (state.loading || state.importing) return;
       setLoading(true);
       hideMessage();
       renderState('checking', '상태 확인 중');
@@ -110,11 +158,18 @@
       state, request, resolveMarket, setLoading, hideMessage, showMessage,
       renderMetadata, renderFeedTable, updateSelectionUI, emptyMessage, errorText, errorFallback,
     }) {
+      if (state.importing) return;
+      resetBrokerFeed(state);
+      const revision = state.feedRevision;
+      renderMetadata(null, 0);
+      renderFeedTable();
+      updateSelectionUI();
       setLoading(true);
       hideMessage();
       try {
         const res = await request();
         const data = await res.json().catch(() => ({}));
+        if (state.feedRevision !== revision) return;
         if (!res.ok) throw data;
         applySuccessfulFeed(state, data.rows || [], data.selection_tokens || []);
         state.preview = null;
@@ -124,10 +179,11 @@
         updateSelectionUI();
         if (!state.rows.length) showMessage(emptyMessage, 'info');
       } catch (error) {
+        if (state.feedRevision !== revision) return;
         showMessage(errorText(error, errorFallback), 'error');
         renderFeedTable();
       } finally {
-        setLoading(false);
+        if (state.feedRevision === revision) setLoading(false);
       }
     }
 
@@ -138,7 +194,7 @@
 
     async function previewDirectImport({
       state, request, setLoading, updateCommitButton, showMessage, acceptPreview,
-      responseError, requestError, invalidateResponseTicket,
+      responseError, requestError, invalidateResponseTicket, isCurrent = () => true,
     }) {
       function invalidatePreview() {
         state.previewTicket = null;
@@ -146,34 +202,42 @@
         updateCommitButton();
       }
 
+      if (state.importing) return;
+      const guard = beginPreviewRequest(state, isCurrent);
       setLoading(true);
       try {
         const response = await request();
+        const data = await response.json().catch(() => ({}));
+        if (!guard.isCurrent()) return;
         if (!response.ok) {
           invalidatePreview();
-          const error = await response.json().catch(() => ({}));
+          const error = data;
           showMessage(responseError(error, response.status), 'error');
           return;
         }
 
-        acceptPreview(await response.json());
+        acceptPreview(data);
       } catch {
+        if (!guard.isCurrent()) return;
         invalidatePreview();
         showMessage(requestError, 'error');
       } finally {
-        setLoading(false);
+        if (guard.ownsRequest()) setLoading(false);
       }
     }
 
     async function previewOpenApiImport({
       state, request, setLoading, hideMessage, showMessage, renderPreviewModal,
-      updateCommitButton, errorText, errorFallback,
+      updateCommitButton, errorText, errorFallback, isCurrent = () => true,
     }) {
+      if (state.importing) return;
+      const guard = beginPreviewRequest(state, isCurrent);
       setLoading(true);
       hideMessage();
       try {
         const res = await request();
         const data = await res.json().catch(() => ({}));
+        if (!guard.isCurrent()) return;
         if (!res.ok) {
           state.previewTicket = null;
           updateCommitButton();
@@ -183,11 +247,12 @@
         state.previewTicket = data.preview_ticket;
         renderPreviewModal(data);
       } catch (error) {
+        if (!guard.isCurrent()) return;
         state.previewTicket = null;
         updateCommitButton();
         showMessage(errorText(error, errorFallback), 'error');
       } finally {
-        setLoading(false);
+        if (guard.ownsRequest()) setLoading(false);
       }
     }
 
@@ -195,6 +260,7 @@
       state, request, closeModal, onCommitted, showMessage, responseError, requestError,
       recoverButton, finish,
     }) {
+      const snapshot = captureImportSelection(state);
       try {
         const response = await request();
         if (!response.ok) {
@@ -205,8 +271,8 @@
         }
 
         const result = await response.json();
+        markSelectedRowsImported(state, snapshot, result);
         closeModal();
-        markSelectedRowsImported(state);
         onCommitted(result);
       } catch {
         showMessage(requestError, 'error');
@@ -220,13 +286,14 @@
       state, destinationAccountId, request, updateCommitButton, updateSelectionUI,
       closeModal, renderFeedTable, showResult, refreshResults, showMessage, errorText, errorFallback,
     }) {
+      const snapshot = captureImportSelection(state);
       updateCommitButton();
       const accountId = destinationAccountId();
       try {
         const res = await request(accountId);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw data;
-        markSelectedRowsImported(state);
+        markSelectedRowsImported(state, snapshot, data);
         state.previewTicket = null;
         closeModal();
         renderFeedTable();
@@ -243,7 +310,7 @@
     }
 
     return Object.freeze({
-      applySuccessfulFeed, selectedImportItems, markSelectedRowsImported, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
+      applySuccessfulFeed, resetBrokerFeed, cancelImportPreview, invalidateImportSelection, beginPreviewRequest, selectedImportItems, captureImportSelection, markSelectedRowsImported, clearImportPreview, checkOpenApiStatus, fetchOpenApiRealizedFeed,
       mappedDestinationAccountId, previewDirectImport, previewOpenApiImport, commitDirectImport, commitOpenApiImport,
     });
   }

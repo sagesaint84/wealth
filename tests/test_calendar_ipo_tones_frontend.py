@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -18,7 +20,7 @@ class CalendarIpoToneFrontendTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.loader_js = LOADER_JS.read_text(encoding="utf-8")
         cls.calendar_js = CALENDAR_JS.read_text(encoding="utf-8")
-        cls.layout_css = LAYOUT_CSS.read_text(encoding="utf-8")
+        cls.layout_css = read_css(LAYOUT_CSS)
         cls.index_html = INDEX_HTML.read_text(encoding="utf-8")
 
     def test_calendar_keeps_distinct_subscription_and_listing_tone_classes(self) -> None:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.css_source import read_css
+
 from pathlib import Path
 from html.parser import HTMLParser
 import unittest
@@ -8,7 +10,7 @@ from tests.test_broker_realized_ipo_frontend import APP, FEATURE as JS, broker_f
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
-CSS = (ROOT / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+CSS = read_css((ROOT / "app/static/wealth-layout.css"))
 APP_SHELL = (ROOT / "app/static/wealth-app-shell-controller.js").read_text(encoding="utf-8")
 
 

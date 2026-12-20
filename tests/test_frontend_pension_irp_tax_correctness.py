@@ -286,6 +286,7 @@ process.stdout.write(JSON.stringify(result));
 
     def test_all_cumulative_display_consumers_use_owner_context(self) -> None:
         feature = WEALTH_JS.with_name("wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+        feature += WEALTH_JS.with_name("wealth-tax-account-holdings-controller.js").read_text(encoding="utf-8")
         self.assertNotIn("taxAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)
         self.assertNotIn("irpAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)
         self.assertNotIn("pensionAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)

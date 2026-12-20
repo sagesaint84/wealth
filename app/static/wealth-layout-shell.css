@@ -1,0 +1,318 @@
+/* Shared typography, density and feedback. Colors follow the active theme. */
+:root {
+  --ui-font-icon: "Wealth Tossface", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  --ui-text-caption: 10px;
+  --ui-text-compact: 11.5px;
+  --ui-text-body: 12px;
+  --ui-text-label: 14px;
+  --ui-text-title: 20px;
+  --ui-weight-semibold: 600;
+  --ui-weight-bold: 700;
+  --ui-weight-title: 800;
+  --ui-leading-control: 1.4;
+  --ui-leading-copy: 1.6;
+  --ui-title-tracking: -.4px;
+  --ui-gap-xs: 4px;
+  --ui-gap-sm: 8px;
+  --ui-gap-md: 12px;
+  --ui-radius-badge: 6px;
+  --ui-radius-sm: 8px;
+  --ui-radius-control: 10px;
+  --ui-radius-surface: 16px;
+  --ui-shadow-surface: 0 2px 10px #0001;
+  --ui-control-disabled-opacity: .42;
+  --ui-focus-width: 2px;
+  --ui-focus-offset: 3px;
+  --ui-compact-control-height: 31px;
+  --ui-compact-control-padding: 10px;
+  --ui-default-control-height: 38px;
+}
+/* Keep neutral, informational, and financial colors distinct. */
+.wealth-layout {
+  --ui-feedback-neutral: var(--muted);
+  --ui-feedback-loading: var(--workspace-accent);
+  --ui-feedback-error: var(--red);
+}
+/* Semantic Icon API: consumers provide the name, never a copied emoji. */
+.wealth-layout {
+  --icon-size: 1em; --icon-gap: .3em;
+}
+.wealth-layout .wealth-ui-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; width: var(--icon-size); height: var(--icon-size);
+  font-family: var(--ui-font-icon);
+  font-size: var(--icon-size); font-weight: 400; font-style: normal; line-height: 1;
+  vertical-align: -.125em; margin-inline-end: var(--icon-gap);
+  color: inherit; pointer-events: none;
+}
+.wealth-layout .wealth-ui-icon:last-child { margin-inline-end: 0; }
+/* Disabled presentation inherits the owning control; do not dim the icon twice. */
+
+/* Workspace shell. Financial panels and theme contracts remain unchanged. */
+.wealth-history { margin: 20px 0; }
+.wealth-refresh-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-shrink: 0; }
+.wealth-history-chart { display: block; width: 100%; max-height: 280px; }
+.wealth-invest-hidden { display: none !important; }
+/* The validated session route applies before layout/planning scripts run. */
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="overview"]) #summaryPanel,
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="heatmap"]) #assetHeatmapPanel,
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #holdingsPanel,
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="records"]):not([data-wealth-invest-tab="tax_accounts"]) #recordsPanel,
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="buckets"]) #bucketPanel { display: none !important; }
+.wealth-periods, .wealth-invest-tabs, .wealth-editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.wealth-periods button, .wealth-invest-tabs button { border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; color: var(--text); background: var(--panel); cursor: pointer; }
+.wealth-periods button[aria-pressed="true"], .wealth-invest-tabs button[aria-pressed="true"] { color: var(--workspace-accent); border-color: var(--workspace-accent); }
+.wealth-sync-status:empty { display: none; }
+.wealth-bucket-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 12px; margin: 20px 0; }
+.wealth-bucket-cards .wealth-bucket-card { border: 1px solid color-mix(in srgb, var(--bucket-color, var(--line)) 30%, var(--line)); border-left: 4px solid var(--bucket-color, var(--line)); border-radius: 12px; padding: 16px; min-width: 0; background: color-mix(in srgb, var(--bucket-color, transparent) 4%, var(--panel)); text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.wealth-bucket-card[aria-pressed="true"], .wealth-bucket-card:focus-visible { outline: 2px solid var(--bucket-color); outline-offset: 2px; }
+.wealth-bucket-contents { border-left: 2px solid color-mix(in srgb, var(--bucket-color) 45%, var(--line)); padding: 12px; min-width: 0; background: var(--panel); }
+.wealth-bucket-contents > h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.wealth-bucket-contents > [role="status"] { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.wealth-bucket-constituent { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.7fr) minmax(100px,auto) auto; gap: 12px; align-items: center; padding: 8px 0; font-size: 12px; line-height: 1.5; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.wealth-bucket-account { color: var(--muted); font-size: 12px; }
+.wealth-bucket-holding { font-size: 13px; font-weight: 600; }
+.wealth-bucket-value { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.wealth-bucket-badge { justify-self: end; font-size: 11px; line-height: 1.5; padding: 2px 6px; border-radius: 5px; color: var(--text); border: 1px solid color-mix(in srgb, var(--bucket-color) 55%, var(--line)); background: color-mix(in srgb, var(--bucket-color) 10%, var(--panel)); }
+.ipo-list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; min-width: 0; }
+.ipo-broker-filter { color: var(--muted); font-size: 12px; font-weight: 650; }
+#ipoBrokerFilter { flex: 0 1 240px; --ui-control-font-size: 13px; }
+.ipo-sort-notice { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.toss-wts-controls .toss-wts-account-control { min-width: 0; flex: 1 1 180px; max-width: 260px; }
+.toss-wts-controls .toss-wts-account-control select { width: 100%; min-width: 0; }
+.toss-wts-controls .toss-wts-import-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.wts-import-type-cell { min-width: 100px; }
+.wts-import-type-cell .broker-ipo-fee-wrap { font-size: 11px; }
+.wts-import-type-cell .broker-ipo-fee-wrap[hidden] { display: none; }
+.wts-import-type-cell input { width: 80px; }
+@media(max-width:640px) {
+  .wealth-bucket-cards { grid-template-columns: minmax(0,1fr); }
+  .wealth-bucket-constituent { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+  .wealth-bucket-account, .wealth-bucket-holding { grid-column: 1 / -1; }
+  .toss-wts-controls .toss-wts-account-control { max-width: 100%; flex: initial; }
+}
+.wealth-bucket-cards h4 { margin: 0 0 10px; color: var(--text); }
+.wealth-bucket-cards p { color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+#wealthBucketEditor > summary { padding: 14px 0; cursor: pointer; }
+.wealth-bucket-edit-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) 42px 80px auto; gap: 10px; align-items: end; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.wealth-bucket-edit-row label { font-size: 12px; display: grid; gap: 6px; min-width: 0; }
+.wealth-bucket-edit-row input, .wealth-assignment select { box-sizing: border-box; width: 100%; padding: 8px; font-size:13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; min-width: 0; }
+.wealth-assignment { display: grid; grid-template-columns: minmax(0,1fr) minmax(120px,220px); gap: 12px; align-items: center; padding: 10px 0; font-size: 12px; overflow-wrap: anywhere; }
+.wealth-bucket-comparison { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: 14px; margin: 16px 0; }
+.wealth-bucket-comparison > section { min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb,var(--surface-2) 55%,var(--surface-1)); }
+.wealth-bucket-comparison h4 { margin:0 0 4px; font-size:13px; }
+.wealth-bucket-comparison section > p { margin:0 0 14px; color:var(--muted); font-size:10px; }
+.wealth-bucket-chart-row { display: grid; grid-template-columns: 140px minmax(0,1fr); gap: 12px; align-items: center; }
+.wealth-bucket-donut { width:140px; aspect-ratio:1; display:grid; place-content:center; position:relative; isolation:isolate; border-radius:50%; text-align:center; }
+.wealth-bucket-donut::after { content:""; position:absolute; inset:25px; z-index:-1; border-radius:50%; background:var(--surface-2); }
+.wealth-bucket-donut span { color:var(--muted); font-size:9px; }
+.wealth-bucket-donut strong { font-size:16px; font-variant-numeric:tabular-nums; }
+.wealth-bucket-legend { display:grid; gap:7px; min-width:0; }
+.wealth-bucket-legend-row { display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:6px; align-items:center; font-size:10px; font-variant-numeric:tabular-nums; }
+.wealth-bucket-legend-row::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--bucket-color); }
+.wealth-bucket-legend-row span { min-width:0; overflow-wrap:anywhere; }
+.wealth-bucket-legend-row strong { text-align:right; }
+.wealth-bucket-legend-row small { grid-column:2 / 4; color:var(--muted); }
+.wealth-bucket-empty { min-height:140px; display:grid; place-content:center; gap:6px; padding:18px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); text-align:center; }
+.wealth-bucket-empty strong { color:var(--text); font-size:12px; }
+.wealth-bucket-empty span { max-width:300px; font-size:10px; line-height:1.6; }
+.wealth-bucket-presets { margin:8px 0 16px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
+.wealth-bucket-presets > strong { font-size:12px; }
+.wealth-bucket-presets .wealth-help { margin:5px 0 10px; }
+.wealth-bucket-preset-buttons { display:flex; flex-wrap:wrap; gap:7px; }
+.wealth-bucket-preset { padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font:inherit; font-size:11px; cursor:pointer; }
+.wealth-bucket-preset:hover, .wealth-bucket-preset.active { border-color:var(--workspace-accent); color:var(--workspace-accent); background:color-mix(in srgb,var(--workspace-accent) 10%,var(--panel)); }
+.wealth-bucket-target-status { min-height:18px; margin:10px 0; color:var(--muted); font-size:11px; }
+.wealth-bucket-target-status.invalid { color:#e7bc71; }
+@media (max-width: 760px) {
+  .wealth-owner-bar { flex-wrap: wrap; }
+  .wealth-refresh-actions { width: 100%; justify-content: flex-end; }
+  .wealth-bucket-edit-row { grid-template-columns: 1fr 1fr; }
+  .wealth-bucket-comparison { grid-template-columns:1fr; }
+  .wealth-bucket-chart-row { grid-template-columns: 120px minmax(0,1fr); }
+  .wealth-bucket-donut { width: 120px; }
+  .wealth-history .wealth-section-heading { gap: 12px; flex-wrap: wrap; }
+}
+.wealth-layout #accountList.account-list { max-height: none; overflow-y: visible; }
+.wealth-layout #accountsPanel > .account-panel-head-row > .panel-head { gap: 10px !important; }
+.wealth-layout #accountsPanel > .account-panel-head-row > .panel-head > div:first-child { order: 3; }
+.wealth-layout #accountsPanel .panel-head .eyebrow { display: none; }
+.wealth-layout #accountsPanel .panel-head h2 { font-size: 0; }
+.wealth-layout .account-category-tabs { margin: 0 0 18px !important; gap: 4px !important; }
+.wealth-layout #accountsPanel .toolbar { width: auto; margin-left: auto !important; }
+.wealth-row-more { display: inline-flex; position: relative; font-size: 12px; }
+.wealth-row-more summary { list-style: none; cursor: pointer; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 18px; line-height: 1; }
+.wealth-row-more summary::-webkit-details-marker { display: none; }
+.wealth-row-more[open] { display: inline-flex; align-items: center; gap: 6px; }
+.wealth-row-more .mini-delete-button { width: auto; min-width: 44px; padding: 6px 9px; min-height: 34px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .wealth-layout #accountsPanel { padding: 16px; }
+  .wealth-layout .account-category-tabs { width: 100%; display: flex !important; overflow-x: auto; gap: 4px !important; }
+  .wealth-layout .account-category-tabs .account-cat-tab { padding: 10px 12px; font-size: 13px; font-weight: 650; line-height: normal; white-space: nowrap; }
+  .wealth-layout #accountsPanel .toolbar { margin-left: 0 !important; }
+  .wealth-layout .income-tabs { width: 100%; }
+  .wealth-layout .income-tabs > button { flex: 1 1 0; }
+  .wealth-layout #accountsPanel .savings-summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 8px; }
+  .wealth-layout #accountsPanel .saving-stat-card { min-width: 0; padding: 12px; }
+  .wealth-layout #accountsPanel .saving-stat-card strong { font-size: 16px; overflow-wrap: anywhere; }
+  .wealth-layout #accountsPanel .empty { padding: 24px 12px; font-size: 12px; line-height: 1.7; }
+  .wealth-layout #banksListWrap { border: 0; background: transparent; overflow: visible; }
+  .wealth-layout .banks-table { display: block; min-width: 0; width: 100%; }
+  .wealth-layout .banks-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .wealth-layout .banks-table tbody { display: grid; gap: 12px; }
+  .wealth-layout .banks-table tr { display: grid; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel); }
+  .wealth-layout .banks-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 12px; text-align: right; }
+  .wealth-layout .banks-table td::before { content: attr(data-label); color: var(--muted); font-family: inherit; font-size: 11px; flex-shrink: 0; }
+  .wealth-layout .banks-table td:empty { display: none; }
+  .wealth-layout .banks-table .account-action-button { min-width: 36px; min-height: 34px; }
+  .wealth-row-more summary { min-width: 36px; min-height: 34px; text-align: center; }
+}
+.wealth-layout { --workspace-accent: #a89aff; }
+.wealth-layout .shell { width: min(1720px,100%); padding: 22px 32px 48px; }
+.wealth-layout .topbar { flex-direction: row !important; align-items: center; margin-bottom: 26px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.wealth-layout .topbar-actions { width: auto !important; margin-left: auto !important; }
+.wealth-layout .topbar .title h1 { display: none; }
+.wealth-layout .topbar .title p { font-size: 21px; color: var(--text); letter-spacing: -.5px; margin: 0; font-weight: 750; }
+.wealth-workspace { display: grid; grid-template-columns: 182px minmax(0,1fr); gap: 36px; }
+.wealth-content { min-width: 0; }
+.wealth-nav { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 150px); max-height: 820px; }
+.wealth-nav-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); padding: 12px 16px 18px; }
+.wealth-nav a { display: flex; align-items: center; gap: 13px; padding: 15px 16px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; border: 1px solid transparent; }
+.wealth-nav a:hover { background: var(--panel); color: var(--text); }
+.wealth-nav a[aria-current] { color: var(--workspace-accent); background: rgba(139,113,241,.13); border-color: rgba(139,113,241,.18); }
+.wealth-nav svg, .wealth-settings-link svg { width: 22px; height: 22px; flex-shrink: 0; }
+.wealth-nav-bottom { margin-top: auto; padding-top: 42px; }
+.wealth-nav-bottom small { display: block; font-size: 11px; color: var(--muted); padding: 20px 16px; }
+.wealth-page-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 12px 0 26px; }
+.wealth-eyebrow { font-size: 10px; letter-spacing: 1.9px; font-weight: 700; color: var(--muted); margin: 0 0 12px; }
+.wealth-page-head h2 { font-size: clamp(24px,2.5vw,32px); letter-spacing: -1.2px; margin: 0 0 10px; line-height: 1.25; }
+.wealth-page-head p:last-child { font-size: 13px; line-height: 1.7; color: var(--muted); margin: 0; }
+.wealth-settings-link { color: var(--muted); padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: flex; }
+.wealth-owner-bar { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 24px; }
+.wealth-owner-bar > span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+#wealthOwnerSlot { overflow-x: auto; }
+.wealth-layout #topbarFamilyTabs { margin: 0; flex-wrap: nowrap; }
+.wealth-owner-bar #refreshButton { margin-left: auto; flex-shrink: 0; }
+.wealth-layout [data-wealth-page] .family-tabs { display: none !important; }
+.wealth-layout [data-wealth-page][hidden] { display: none !important; }
+.wealth-layout [data-wealth-page] > .panel { margin-top: 22px !important; }
+.wealth-layout [data-wealth-page] > .panel:first-child { margin-top: 0 !important; }
+.wealth-composition, .wealth-settings-card { border: 1px solid var(--line); border-radius: 20px; padding: 26px; background: var(--panel); min-width: 0; }
+.wealth-section-heading a { color: var(--workspace-accent); text-decoration: none; font-size: 12px; white-space: nowrap; }
+/* M2 SectionHeader owner: section-level h2 headers only, opt-in and parent-independent.
+   Keep the dividend-head hook: startup temporarily moves the same header node. */
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] {
+  --section-header-gap: var(--ui-gap-sm);
+  --section-header-leading-gap: 10px;
+  --section-header-action-gap: 6px;
+  --section-header-title-size: var(--ui-text-title);
+  --section-header-eyebrow-size: var(--ui-text-caption);
+  --section-header-eyebrow-spacing: 1.5px;
+  --section-header-eyebrow-margin: 4px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--section-header-gap); min-width: 0; font-family: inherit;
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] > .wealth-ui-section-header__leading {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: var(--section-header-leading-gap); min-width: 0; max-width: 100%;
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] .wealth-ui-section-header__heading {
+  min-width: 0; max-width: 100%;
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] .wealth-ui-section-header__heading > h2 {
+  display: block; margin: 0; font-family: inherit;
+  font-size: var(--section-header-title-size); font-weight: var(--ui-weight-title);
+  letter-spacing: var(--ui-title-tracking); overflow-wrap: anywhere;
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] .wealth-ui-section-header__heading > .eyebrow {
+  margin: 0 0 var(--section-header-eyebrow-margin);
+  font-size: var(--section-header-eyebrow-size); letter-spacing: var(--section-header-eyebrow-spacing);
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] > .wealth-ui-section-header__auxiliary,
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] > .wealth-ui-section-header__actions {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: var(--section-header-action-gap); min-width: 0; max-width: 100%;
+}
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] > .wealth-ui-section-header__auxiliary { margin-left: 8px; }
+.wealth-layout .wealth-ui-section-header[data-ui="section-header"] > .wealth-ui-section-header__actions { margin-left: auto; }
+@media (max-width: 600px) {
+  .wealth-layout .wealth-ui-section-header[data-ui="section-header"] {
+    --section-header-gap: 10px;
+    --section-header-title-size: 17.5px;
+    --section-header-eyebrow-size: 9px;
+    --section-header-eyebrow-spacing: 1px;
+    --section-header-eyebrow-margin: 2px;
+  }
+}
+/* End M2 SectionHeader owner. */
+.wealth-home-asset-portfolio { margin: 20px 0; }
+.wealth-section-heading { display: flex; align-items: center; justify-content: space-between; }
+.wealth-content h3 { letter-spacing: -.35px; }
+.wealth-section-heading h3, .wealth-settings-card h3 { font-size: 18px; margin: 0; }
+.wealth-help { font-size: 12px; line-height: 1.7; color: var(--muted); }
+.wealth-mix { display: flex; height: 12px; border-radius: 5px; overflow: hidden; gap: 3px; background: var(--line); margin: 26px 0 22px; }
+.wealth-mix-legend > div { display: grid; grid-template-columns: 1fr auto 50px; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.wealth-mix-legend > div:last-child { border-bottom: 0; }
+.wealth-mix-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--mix-color); margin-right: 9px; }
+.wealth-mix-legend strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.wealth-mix-legend small { color: var(--muted); text-align: right; }
+.wealth-settings-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.wealth-danger-zone { border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 24px; font-size: 13px; }
+.wealth-danger-zone summary { cursor: pointer; color: var(--muted); }
+.wealth-danger-zone p { color: var(--muted); }
+.wealth-skip { position: fixed; top: -100px; left: 20px; z-index: 10000; padding: 14px; background: var(--panel); color: var(--text); }
+.wealth-skip:focus { top: 12px; }
+.wealth-layout :is(a,button,summary):focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 4px; }
+[data-theme="white"] .wealth-layout { --workspace-accent: #6b4bc3; }
+@media (max-width: 1150px) {
+  .wealth-layout .shell { padding: 20px; }
+  .wealth-workspace { grid-template-columns: 150px minmax(0,1fr); gap: 22px; }
+}
+@media (max-width: 760px) {
+  .wealth-layout .shell { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
+  .wealth-layout .topbar { flex-direction: row !important; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; }
+  .wealth-layout .topbar-actions { flex-direction: row !important; width: auto !important; gap: 6px !important; justify-content: flex-end; }
+  .wealth-layout .topbar .title p { font-size: 18px; }
+  .wealth-layout .topbar .brand { width: 34px; height: 34px; font-size: 20px; }
+  .wealth-layout .user-pill { display: none !important; }
+  .wealth-workspace { display: block; }
+  .wealth-nav { position: fixed; z-index: 80; top: auto; bottom: 0; left: 0; right: 0; height: auto; display: grid; grid-template-columns: repeat(5,1fr); gap: 0; border-top: 1px solid var(--line); background: var(--panel); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+  .wealth-nav a { min-width: 0; white-space: nowrap; flex-direction: column; gap: 5px; padding: 8px 0; font-size: 10px; border-radius: 10px; }
+  .wealth-nav-label { display: none; }
+  .wealth-nav-bottom { display: contents; }
+  .wealth-nav-bottom small { display: none; }
+  .wealth-page-head { margin: 16px 0 20px; }
+  .wealth-page-head h2 { font-size: 25px; }
+  .wealth-page-head p:last-child { font-size: 12px; }
+  .wealth-eyebrow { font-size: 9px; }
+  .wealth-owner-bar { gap: 10px; padding-bottom: 16px; margin-bottom: 20px; }
+  .wealth-composition, .wealth-settings-card { padding: 20px; border-radius: 16px; }
+  .wealth-mix-legend > div { grid-template-columns: 1fr auto 42px; gap: 8px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .wealth-layout * { scroll-behavior: auto !important; } }
+
+/* v1.0.19: unify the home dashboard rhythm without affecting other pages. */
+[data-wealth-page="home"] { --home-section-gap: 18px; }
+[data-wealth-page="home"] .wealth-page-head { margin-bottom: 20px; }
+[data-wealth-page="home"] .wealth-home-asset-portfolio { margin: var(--home-section-gap) 0; }
+[data-wealth-page="home"] .wealth-section-heading h3 { font-size: 17px; }
+[data-wealth-page="home"] .wealth-home-asset-portfolio > .wealth-help { margin: 7px 0 0; }
+[data-wealth-page="home"] .wealth-asset-dashboard { margin-top: 16px; gap: 18px; }
+[data-wealth-page="home"] .wealth-asset-kpi { padding: 12px 13px; }
+[data-wealth-page="home"] .wealth-asset-kpi strong,
+[data-wealth-page="home"] .wealth-asset-donut strong { font-variant-numeric: tabular-nums; }
+[data-wealth-page="home"] .wealth-asset-allocation { padding: 15px; }
+[data-wealth-page="home"] #netWorthHistoryPanel { margin-top: var(--home-section-gap) !important; }
+[data-wealth-page="home"] #netWorthHistoryPanel .wealth-section-heading { align-items: flex-start; gap: 14px; }
+[data-wealth-page="home"] #netWorthHistoryPanel .wealth-section-heading + .wealth-help { margin-top: 7px; }
+
+@media (max-width: 760px) {
+  [data-wealth-page="home"] { --home-section-gap: 14px; }
+  [data-wealth-page="home"] .wealth-page-head { margin-bottom: 16px; }
+  [data-wealth-page="home"] .wealth-section-heading { align-items: flex-start; }
+  [data-wealth-page="home"] #netWorthHistoryPanel .wealth-section-heading { flex-direction: column; gap: 9px; }
+}
+
+#wealthHistoryEditForm label { min-width: 0; }
+#wealthHistoryEditForm input, #wealthHistoryRecord { max-width: 100%; box-sizing: border-box; }
+#wealthHistoryEditStatus { overflow-wrap: anywhere; }

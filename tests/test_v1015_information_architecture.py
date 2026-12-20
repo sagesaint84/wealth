@@ -1,3 +1,5 @@
+
+from tests.css_source import read_css
 from pathlib import Path
 import unittest
 
@@ -10,7 +12,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
         cls.planning = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
         cls.planning += (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
-        cls.css = (root / "app/static/wealth-layout.css").read_text(encoding="utf-8")
+        cls.css = read_css((root / "app/static/wealth-layout.css"))
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
 
     def test_stock_page_is_named_stock_status_and_toggle_removed(self):

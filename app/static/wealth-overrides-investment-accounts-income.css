@@ -1,0 +1,727 @@
+
+/* =========================================================================
+   추가 기능 스타일 (테이블 정렬, 섹터 도넛, 자산기록 콤보/월별, 종목 차트)
+   ========================================================================= */
+
+/* 1. 테이블 컬럼 정렬 */
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.sortable-th:hover {
+  color: #c4b5fd !important;
+  background-color: rgba(142, 112, 250, 0.08);
+}
+.sort-icon {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10px;
+  color: #7182a6;
+}
+.sortable-th.sort-asc .sort-icon {
+  color: #8e70fa;
+}
+.sortable-th.sort-asc .sort-icon::after {
+  content: "▲";
+}
+.sortable-th.sort-desc .sort-icon {
+  color: #8e70fa;
+}
+.sortable-th.sort-desc .sort-icon::after {
+  content: "▼";
+}
+
+/* 2. 섹터 뱃지 */
+.sector-badge {
+  background: rgba(142, 112, 250, 0.14);
+  color: #c4b5fd;
+  border: 1px solid rgba(142, 112, 250, 0.28);
+  white-space: nowrap;
+}
+
+/* 3. 종목 상세 차트 버튼 */
+.stock-chart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #192545;
+  color: #8fa0c5;
+  border: 1px solid #2a3c66;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.stock-chart-btn:hover {
+  background: #8e70fa;
+  color: #fff;
+  border-color: #8e70fa;
+  transform: translateY(-1px);
+}
+.holding-name-link {
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.holding-name-link:hover {
+  color: #8e70fa;
+  text-decoration: underline;
+}
+
+/* 4. 섹터 도넛 차트 컨테이너 & 범례 */
+.sector-donut-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 14px;
+  background: #090e1d;
+  border: 1px solid #1a2542;
+  border-radius: 10px;
+}
+.sector-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 150px;
+  max-height: 130px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.sector-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  gap: 8px;
+}
+.sector-legend-color {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* 섹터별/자산군별 상세 세로 목록 및 스크롤바 */
+.overview-alloc-col .classification-list,
+.classification-panel .classification-list.sector-mode,
+.classification-list.sector-mode,
+#classificationList {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1;
+  min-height: 0;
+  max-height: 460px;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-right: 6px;
+  margin-top: 10px;
+  gap: 0;
+}
+.overview-alloc-col .classification-list .classification-row,
+.classification-panel .classification-list.sector-mode .classification-row,
+.classification-list.sector-mode .classification-row,
+#classificationList .classification-row {
+  display: block !important;
+  width: 100% !important;
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.classification-row.clickable-sector-row,
+.sector-legend-item.clickable-sector-item {
+  cursor: pointer !important;
+  transition: all 0.15s ease-in-out;
+  border-radius: 6px;
+}
+.classification-row.clickable-sector-row:hover {
+  background: rgba(142, 112, 250, 0.14) !important;
+  padding-left: 10px !important;
+}
+.sector-legend-item.clickable-sector-item {
+  padding: 2px 4px;
+  border: 1px solid transparent;
+}
+.sector-legend-item.clickable-sector-item:hover {
+  background: rgba(142, 112, 250, 0.14) !important;
+  border-radius: 4px;
+}
+.sector-donut-container.has-donut-hover .sector-legend-item { opacity:.45; }
+.sector-donut-container.has-donut-hover .sector-legend-item.is-donut-active { opacity:1; background:color-mix(in srgb,var(--workspace-accent,#8e70fa) 14%,var(--surface-2,#090e1d)); border-color:color-mix(in srgb,var(--workspace-accent,#8e70fa) 60%,transparent); box-shadow:0 0 0 1px color-mix(in srgb,var(--workspace-accent,#8e70fa) 16%,transparent); }
+
+/* 검색창 하이라이트 펄스 애니메이션 */
+@keyframes searchInputPulse {
+  0% { box-shadow: 0 0 0 0 rgba(142, 112, 250, 0.8); border-color: #a78bfa; }
+  50% { box-shadow: 0 0 0 8px rgba(142, 112, 250, 0.35); border-color: #c084fc; }
+  100% { box-shadow: 0 0 0 0 rgba(142, 112, 250, 0); border-color: #30405f; }
+}
+.search-pulse {
+  animation: searchInputPulse 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.overview-alloc-col .classification-list .classification-row:last-child,
+.classification-list.sector-mode .classification-row:last-child,
+#classificationList .classification-row:last-child {
+  border-bottom: none;
+}
+.overview-alloc-col .classification-list::-webkit-scrollbar,
+.classification-panel .classification-list.sector-mode::-webkit-scrollbar,
+.classification-list.sector-mode::-webkit-scrollbar,
+#classificationList::-webkit-scrollbar,
+.sector-legend-list::-webkit-scrollbar {
+  width: 5px;
+}
+.overview-alloc-col .classification-list::-webkit-scrollbar-thumb,
+.classification-panel .classification-list.sector-mode::-webkit-scrollbar-thumb,
+.classification-list.sector-mode::-webkit-scrollbar-thumb,
+#classificationList::-webkit-scrollbar-thumb,
+.sector-legend-list::-webkit-scrollbar-thumb {
+  background: rgba(142, 112, 250, 0.35);
+  border-radius: 4px;
+}
+.overview-alloc-col .classification-list::-webkit-scrollbar-thumb:hover,
+.classification-panel .classification-list.sector-mode::-webkit-scrollbar-thumb:hover,
+.classification-list.sector-mode::-webkit-scrollbar-thumb:hover,
+#classificationList::-webkit-scrollbar-thumb:hover,
+.sector-legend-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 112, 250, 0.65);
+}
+
+/* 6. 히트맵 카드형 뷰 스타일 (와이드 카드) */
+.heatmap-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  padding: 10px 4px;
+}
+.heatmap-card-item {
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 74px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.heatmap-card-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* 7. 계좌 목록 액션 버튼 (다크 테마 일체화) */
+.account-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-action-button,
+.mini-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  background: #141d33;
+  border: 1px solid #273656;
+  color: #c4d1eb;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.account-action-button:hover {
+  background: #25355e;
+  border-color: #38bdf8;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.mini-delete-button:hover {
+  background: rgba(255, 92, 119, 0.2);
+  border-color: #ff5c77;
+  color: #ff5c77;
+  transform: translateY(-1px);
+}
+
+/* 8. 월별 자산 막대그래프 인터랙션 */
+.monthly-bar-group:hover rect {
+  opacity: 1;
+  filter: brightness(1.25) drop-shadow(0 4px 12px rgba(56, 189, 248, 0.5));
+}
+
+/* 9. 계좌 통합 현황 (스크롤 & 증권사 그룹 간격 & 세부계좌 들여쓰기) */
+#accountList.account-list {
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 6px;
+  margin-top: 14px;
+}
+
+#accountList.account-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+#accountList.account-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+}
+
+#accountList.account-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.65);
+}
+
+#accountList.account-list::-webkit-scrollbar-track {
+  background: rgba(13, 21, 39, 0.5);
+  border-radius: 4px;
+}
+
+.broker-group {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: #0d1527;
+  border: 1px solid #1f2c4d;
+  border-radius: 10px;
+}
+
+.broker-group:last-child {
+  margin-bottom: 0;
+}
+
+.broker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #1e2c4d;
+}
+
+.broker-head strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.broker-head span {
+  font-size: 12px;
+  color: #788bab;
+  background: #162038;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid #233454;
+}
+
+.broker-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 2.5px solid #28375c;
+  margin-left: 6px;
+}
+
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #111a33;
+  border: 1px solid #1f2b48;
+  border-radius: 9px;
+  margin-bottom: 8px;
+  gap: 12px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.account-row:hover {
+  background: #152244;
+  border-color: #384d7a;
+}
+
+.account-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.account-row-info strong,
+.account-name-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f4fb;
+  word-break: keep-all;
+}
+
+.account-row-info span {
+  font-size: 12px;
+  color: #8da0c7;
+}
+
+.account-row-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: 14px;
+  flex-shrink: 0;
+}
+
+.account-row-values {
+  text-align: right;
+  min-width: 110px;
+}
+
+.account-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* 모바일 좁은 화면 (<= 640px) 증권 계좌 카드 반응형: 세로 글자 줄바꿈 원천 차단 및 깔끔한 상하 분할 */
+@media (max-width: 640px) {
+  .broker-accounts {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+    border-left: none !important;
+  }
+  .account-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 10px !important;
+  }
+  .account-row-info {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .account-name-text {
+    font-size: 13.5px !important;
+    white-space: normal !important;
+    word-break: keep-all !important;
+  }
+  .account-row-right {
+    width: 100% !important;
+    margin-left: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  }
+  .account-row-values {
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+  .account-row-values strong {
+    font-size: 14px !important;
+  }
+  .account-row-actions {
+    flex-shrink: 0 !important;
+  }
+}
+
+/* 10. 배당 현황 & 월별 캘린더 (DIVIDEND CALENDAR) */
+.dividend-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dividend-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .dividend-summary-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dividend-summary-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.div-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8da0c7;
+}
+
+.div-card-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f1f4fb;
+}
+
+.div-card-val.gain {
+  color: #a78bfa;
+}
+
+.dividend-chart-section {
+  padding: 16px;
+  background: #0d1527;
+  border: 1px solid #1e2c4d;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dividend-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c4b5fd;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dividend-chart-wrap {
+  width: 100%;
+  height: 250px;
+  overflow: visible;
+}
+
+#pnlBarChartWrap,
+#dividendBarChartWrap {
+  height: auto;
+  min-height: 250px;
+}
+
+.dividend-bar-group {
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.dividend-bar-group:hover rect {
+  opacity: 1;
+  filter: brightness(1.3) drop-shadow(0 4px 12px rgba(167, 139, 250, 0.6));
+}
+
+.dividend-detail-wrap {
+  margin-top: 4px;
+}
+
+.div-detail-header {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f1f4fb;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.div-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.div-item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #111a33;
+  border: 1px solid #1f2b48;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.div-item-card:hover {
+  background: #152244;
+  border-color: #8e70fa;
+  transform: translateY(-1px);
+}
+
+.div-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.div-item-info strong {
+  font-size: 13px;
+  color: #f1f4fb;
+}
+
+.div-item-info span {
+  font-size: 11px;
+  color: #8da0c7;
+}
+
+.div-item-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.div-item-val strong {
+  font-size: 13.5px;
+  color: #f43f5e;
+  font-weight: 700;
+}
+
+.div-item-val small {
+  font-size: 10.5px;
+  color: #788bab;
+}
+
+/* ── 배당금 수익 붉은색 테마 ── */
+.dividend-panel #divTotalAnnual,
+.dividend-panel #divMonthlyAvg,
+.div-gain-val {
+  color: #f43f5e !important;
+}
+
+/* ── 매도 실현손익 전용 스타일 ── */
+.pnl-panel .div-card-val.gain {
+  color: #f43f5e; /* 한국형 상승 레드 */
+}
+
+.pnl-panel .div-card-val.loss {
+  color: #38bdf8; /* 하락 블루 */
+}
+
+.pnl-gain-val {
+  color: #f43f5e !important;
+}
+
+.pnl-loss-val {
+  color: #38bdf8 !important;
+}
+
+.pnl-zero-val {
+  color: #94a3b8 !important;
+}
+
+.pnl-bar-group {
+  cursor: pointer;
+}
+
+.pnl-bar-group:hover rect {
+  opacity: 1;
+  filter: brightness(1.2);
+}
+
+/* ── 배당/실현손익 다열 테이블 스타일 (자산기록과 같은 5~10개 표시 스크롤 형태) ── */
+.detail-table-wrap {
+  width: 100%;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #1f2b48;
+  background: #0d1527;
+  margin-top: 8px;
+  position: relative;
+}
+
+.holdings-panel .table-wrap {
+  max-height: 480px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #1f2b48;
+  margin-top: 14px;
+  position: relative;
+}
+
+.div-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* 세련된 커스텀 스크롤바 */
+.detail-table-wrap::-webkit-scrollbar,
+.holdings-panel .table-wrap::-webkit-scrollbar,
+.div-detail-grid::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.detail-table-wrap::-webkit-scrollbar-thumb,
+.holdings-panel .table-wrap::-webkit-scrollbar-thumb,
+.div-detail-grid::-webkit-scrollbar-thumb {
+  background: rgba(142, 112, 250, 0.35);
+  border-radius: 4px;
+}
+.detail-table-wrap::-webkit-scrollbar-thumb:hover,
+.holdings-panel .table-wrap::-webkit-scrollbar-thumb:hover,
+.div-detail-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 112, 250, 0.65);
+}
+
+.detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.detail-table th {
+  background: #111a33;
+  color: #8da0c7;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-bottom: 1px solid #1f2b48;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.holdings-panel table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #111a33;
+}
+
+.detail-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #15203a;
+  color: #f1f4fb;
+  vertical-align: middle;
+}
+
+.detail-table tr:hover td {
+  background: #152244;
+}
+
+.detail-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.detail-table td.center {
+  text-align: center;
+}

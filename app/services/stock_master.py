@@ -10,232 +10,17 @@ import httpx
 
 from app.services.ipo.identity import is_spac_ipo, normalize_ipo_stock_code, spac_name_key
 from app.services.network_policy import external_network_allowed
+from app.services.stock_search_parser import parse_search_results, search_currency
+from app.services.stock_master_catalog import KR_STOCK_ALIAS_MAP, US_STOCK_NAME_MAP, US_STOCK_CODE_MAP
+from app.services.stock_master_storage import (
+    read_stock_master_cache, write_stock_master_cache, index_legacy_stock_records,
+)
 
 logger = logging.getLogger(__name__)
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 STOCK_MASTER_CACHE_FILE = DATA_DIR / "stock_master_cache.json"
-
-# 대표적인 미국 주식 및 ETF 한글-티커 매핑 사전
-US_STOCK_NAME_MAP: dict[str, str] = {
-    # 대표 미국 ETF
-    "TQQQ": "TQQQ",
-    "QLD": "QLD",
-    "QQQM": "QQQM",
-    "QQQ": "QQQ",
-    "SPY": "SPY",
-    "VOO": "VOO",
-    "IVV": "IVV",
-    "TLT": "TLT",
-    "SOXL": "SOXL",
-    "SOXS": "SOXS",
-    "SQQQ": "SQQQ",
-    "SOXX": "SOXX",
-    "SCHD": "SCHD",
-    "JEPI": "JEPI",
-    "JEPQ": "JEPQ",
-    "DIA": "DIA",
-    "IWM": "IWM",
-    "VNQ": "VNQ",
-    "GLD": "GLD",
-    "SLV": "SLV",
-    "SPYG": "SPYG",
-    "QNDX": "QNDX",
-    "SMH": "SMH",
-    "XLK": "XLK",
-    "XLE": "XLE",
-    "XLF": "XLF",
-    "XLV": "XLV",
-    "XLY": "XLY",
-    "XLP": "XLP",
-    "XLI": "XLI",
-    "XLU": "XLU",
-    "XLRE": "XLRE",
-    "XLB": "XLB",
-    "IEF": "IEF",
-    "SHY": "SHY",
-    "BND": "BND",
-    "AGG": "AGG",
-    "VT": "VT",
-    "VTI": "VTI",
-    "VXUS": "VXUS",
-    "ARKK": "ARKK",
-    "BIL": "BIL",
-    "SHV": "SHV",
-    "VGK": "VGK",
-    "EEM": "EEM",
-    "VWO": "VWO",
-    "EWY": "EWY",
-    "HYG": "HYG",
-    "LQD": "LQD",
-    "TMF": "TMF",
-    "UPRO": "UPRO",
-    "FNGU": "FNGU",
-    "BULZ": "BULZ",
-    # 대표 미국 개별주 (한글명 -> 티커)
-    "엔비디아": "NVDA",
-    "NVIDIA": "NVDA",
-    "애플": "AAPL",
-    "APPLE": "AAPL",
-    "테슬라": "TSLA",
-    "TESLA": "TSLA",
-    "마이크로소프트": "MSFT",
-    "MICROSOFT": "MSFT",
-    "알파벳": "GOOGL",
-    "구글": "GOOGL",
-    "알파벳 A": "GOOGL",
-    "알파벳 C": "GOOG",
-    "아마존": "AMZN",
-    "아마존닷컴": "AMZN",
-    "AMAZON": "AMZN",
-    "메타": "META",
-    "META": "META",
-    "마이크론": "MU",
-    "마이크론 테크놀로지": "MU",
-    "마이크론테크놀로지": "MU",
-    "MICRON": "MU",
-    "어플라이드 머티리얼즈": "AMAT",
-    "어플라이드머티리얼즈": "AMAT",
-    "APPLIED MATERIALS": "AMAT",
-    "램 리서치": "LRCX",
-    "램리서치": "LRCX",
-    "LAM RESEARCH": "LRCX",
-    "브로드컴": "AVGO",
-    "BROADCOM": "AVGO",
-    "ASML": "ASML",
-    "AMD": "AMD",
-    "어드밴스드 마이크로 디바이스": "AMD",
-    "퀄컴": "QCOM",
-    "인텔": "INTC",
-    "TSMC": "TSM",
-    "타이완 반도체": "TSM",
-    "코카콜라": "KO",
-    "펩시코": "PEP",
-    "스타벅스": "SBUX",
-    "나이키": "NKE",
-    "NIKE": "NKE",
-    "머크": "MRK",
-    "MERCK": "MRK",
-    "화이자": "PFE",
-    "존슨 앤 존슨": "JNJ",
-    "존슨앤존슨": "JNJ",
-    "JOHNSON & JOHNSON": "JNJ",
-    "일라이 릴리": "LLY",
-    "일라이릴리": "LLY",
-    "ELI LILLY": "LLY",
-    "버크셔 해서웨이": "BRK.B",
-    "버크셔해서웨이": "BRK.B",
-    "JP모건": "JPM",
-    "JP모건 체이스": "JPM",
-    "비자": "V",
-    "마스터카드": "MA",
-    "월트 디즈니": "DIS",
-    "디즈니": "DIS",
-    "코스트코": "COST",
-    "넷플릭스": "NFLX",
-    "팔란티어": "PLTR",
-    "슈퍼 마이크로 컴퓨터": "SMCI",
-    "암 홀딩스": "ARM",
-    "아이온큐": "IONQ",
-}
-
-# 국내 주요 주식 및 대표 약칭 매핑 사전
-KR_STOCK_ALIAS_MAP: dict[str, str] = {
-    "현대차": "005380",
-    "현차": "005380",
-    "현대자동차": "005380",
-    "삼전": "005930",
-    "삼성전자": "005930",
-    "삼전우": "005935",
-    "삼성전자우": "005935",
-    "하닉": "000660",
-    "하이닉스": "000660",
-    "SK하이닉스": "000660",
-    "네이버": "035420",
-    "NAVER": "035420",
-    "카카오": "035720",
-    "카뱅": "323410",
-    "카카오뱅크": "323410",
-    "카페": "377300",
-    "카카오페이": "377300",
-    "크래프톤": "259960",
-    "포스코홀딩스": "005490",
-    "포스코": "005490",
-    "POSCO홀딩스": "005490",
-    "포홀": "005490",
-    "LG엔솔": "373220",
-    "엔솔": "373220",
-    "엘지에너지솔루션": "373220",
-    "LG에너지솔루션": "373220",
-    "에코프로": "086520",
-    "에코프로비엠": "247540",
-    "에코비엠": "247540",
-    "셀트리온": "068270",
-    "셀트": "068270",
-    "삼성바이오로직스": "207940",
-    "삼바": "207940",
-    "기아": "000270",
-    "기아차": "000270",
-    "현대모비스": "012330",
-    "모비스": "012330",
-    "LG화학": "051910",
-    "엘지화학": "051910",
-    "삼성SDI": "006400",
-    "삼성에스디아이": "006400",
-    "삼성물산": "028260",
-    "한화에어로스페이스": "012450",
-    "한화에어로": "012450",
-    "한화오션": "042660",
-    "대한항공": "003490",
-    "신한지주": "055550",
-    "KB금융": "105560",
-    "하나금융지주": "086790",
-    "우리금융지주": "316140",
-    "기업은행": "024110",
-    "삼성생명": "032830",
-    "삼성화재": "000810",
-    "KT&G": "033780",
-    "케이티앤지": "033780",
-    "KT": "030200",
-    "케이티": "030200",
-    "SK텔레콤": "017670",
-    "SKT": "017670",
-    "LG유플러스": "032640",
-    "LGU+": "032640",
-    "두산에너빌리티": "034020",
-    "두산중공업": "034020",
-    "HD현대중공업": "329180",
-    "현대중공업": "329180",
-    "HD현대일렉트릭": "267260",
-    "현대일렉트릭": "267260",
-    "알테오젠": "196170",
-    "HLB": "028300",
-    "에이치엘비": "028300",
-    # 주요 공모주(IPO) 및 신규 상장주 별칭 매핑
-    "리센스메디컬": "394420",
-    "리센스": "394420",
-    "아이엠바이오로직스": "493280",
-    "아이엠바이오": "493280",
-    "한패스": "408470",
-    "한패": "408470",
-    "시프트업": "462870",
-    "더본코리아": "475560",
-    "더본": "475560",
-    "에이피알": "278470",
-    "HD현대마린솔루션": "443060",
-    "현대마린솔루션": "443060",
-    "마린솔루션": "443060",
-    "두산로보틱스": "454910",
-    "두산로보": "454910",
-    "에코프로머티": "450080",
-    "파두": "440110",
-}
-
-# 티커 -> 한글/공식명칭 역매핑
-US_STOCK_CODE_MAP: dict[str, str] = {
-    v: k for k, v in US_STOCK_NAME_MAP.items() if not k.isupper()
-}
 
 _NAME_TO_CODE_MAP: dict[str, str] = {}
 _CODE_TO_NAME_MAP: dict[str, str] = {}
@@ -253,15 +38,14 @@ def load_stock_master_cache() -> None:
     # 1. 로컬 캐시 파일 로드
     if STOCK_MASTER_CACHE_FILE.exists():
         try:
-            with open(STOCK_MASTER_CACHE_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                name_to_code = data.get("name_to_code", {})
-                code_to_name = data.get("code_to_name", {})
-                for n, c in name_to_code.items():
-                    _NAME_TO_CODE_MAP[n] = c
-                    _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-                for c, n in code_to_name.items():
-                    _CODE_TO_NAME_MAP[c] = n
+            data = read_stock_master_cache(STOCK_MASTER_CACHE_FILE)
+            name_to_code = data.get("name_to_code", {})
+            code_to_name = data.get("code_to_name", {})
+            for n, c in name_to_code.items():
+                _NAME_TO_CODE_MAP[n] = c
+                _NAME_TO_CODE_MAP[_normalize_key(n)] = c
+            for c, n in code_to_name.items():
+                _CODE_TO_NAME_MAP[c] = n
         except Exception as e:
             logger.warning(f"종목 마스터 캐시 파일 로드 실패: {e}")
 
@@ -286,64 +70,13 @@ def load_stock_master_cache() -> None:
 def save_stock_master_cache() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        data = {
-            "name_to_code": _NAME_TO_CODE_MAP,
-            "code_to_name": _CODE_TO_NAME_MAP,
-        }
-        with open(STOCK_MASTER_CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        write_stock_master_cache(STOCK_MASTER_CACHE_FILE, _NAME_TO_CODE_MAP, _CODE_TO_NAME_MAP)
     except Exception as e:
         logger.warning(f"종목 마스터 캐시 저장 실패: {e}")
 
 
 def _index_existing_dashboard_records() -> None:
-    # portfolio.json
-    portfolio_file = DATA_DIR / "portfolio.json"
-    if portfolio_file.exists():
-        try:
-            with open(portfolio_file, "r", encoding="utf-8") as f:
-                p_data = json.load(f)
-                for h in p_data.get("holdings", []):
-                    c = str(h.get("code", "")).strip()
-                    n = str(h.get("name", "")).strip()
-                    if c and n:
-                        _CODE_TO_NAME_MAP[c] = n
-                        _NAME_TO_CODE_MAP[n] = c
-                        _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-        except Exception:
-            pass
-
-    # actual_dividend_records.json
-    div_file = DATA_DIR / "actual_dividend_records.json"
-    if div_file.exists():
-        try:
-            with open(div_file, "r", encoding="utf-8") as f:
-                d_data = json.load(f)
-                for r in d_data.get("records", []):
-                    c = str(r.get("code", "")).strip()
-                    n = str(r.get("name", "")).strip()
-                    if c and n:
-                        _CODE_TO_NAME_MAP[c] = n
-                        _NAME_TO_CODE_MAP[n] = c
-                        _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-        except Exception:
-            pass
-
-    # realized_pnl_records.json
-    pnl_file = DATA_DIR / "realized_pnl_records.json"
-    if pnl_file.exists():
-        try:
-            with open(pnl_file, "r", encoding="utf-8") as f:
-                r_data = json.load(f)
-                for r in r_data.get("records", []):
-                    c = str(r.get("code", "")).strip()
-                    n = str(r.get("name", "")).strip()
-                    if c and n and c != n:
-                        _CODE_TO_NAME_MAP[c] = n
-                        _NAME_TO_CODE_MAP[n] = c
-                        _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-        except Exception:
-            pass
+    index_legacy_stock_records(DATA_DIR, _NAME_TO_CODE_MAP, _CODE_TO_NAME_MAP, _normalize_key)
 
 
 async def sync_stock_master_online() -> None:
@@ -414,7 +147,6 @@ def search_naver_finance(query: str) -> list[dict[str, str]]:
 
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     results: list[dict[str, str]] = []
-    seen: set[str] = set()
 
     try:
         try:
@@ -440,20 +172,10 @@ def search_naver_finance(query: str) -> list[dict[str, str]]:
                         name = m.group(1).strip()
                 except Exception:
                     pass
-                curr = "KRW" if (code.isdigit() and len(code) == 6) or any("가" <= ch <= "힣" for ch in name) else "USD"
+                curr = search_currency(code, name)
                 return [{"code": code, "name": name, "currency": curr}]
 
-            # 2. 검색 결과 테이블 파싱
-            matches = re.findall(r'href="/item/main\.(?:naver|nhn)\?code=([0-9A-Za-z]+)"[^>]*>(.*?)</a>', html)
-            for code, raw_name in matches:
-                clean_code = code.strip()
-                clean_name = re.sub(r'<[^>]+>', '', raw_name).strip()
-                if clean_code not in seen and clean_name:
-                    seen.add(clean_code)
-                    curr = "KRW" if (clean_code.isdigit() and len(clean_code) == 6) or any("가" <= ch <= "힣" for ch in clean_name) else "USD"
-                    results.append({"code": clean_code, "name": clean_name, "currency": curr})
-                    if len(results) >= 10:
-                        break
+            results = parse_search_results(html)
     except Exception as e:
         logger.debug(f"네이버 증권 검색 오류 ({q}): {e}")
 
@@ -470,7 +192,6 @@ async def search_naver_finance_async(query: str) -> list[dict[str, str]]:
 
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     results: list[dict[str, str]] = []
-    seen: set[str] = set()
 
     try:
         try:
@@ -496,20 +217,10 @@ async def search_naver_finance_async(query: str) -> list[dict[str, str]]:
                         name = m.group(1).strip()
                 except Exception:
                     pass
-                curr = "KRW" if (code.isdigit() and len(code) == 6) or any("가" <= ch <= "힣" for ch in name) else "USD"
+                curr = search_currency(code, name)
                 return [{"code": code, "name": name, "currency": curr}]
 
-            # 2. 검색 결과 테이블 파싱
-            matches = re.findall(r'href="/item/main\.(?:naver|nhn)\?code=([0-9A-Za-z]+)"[^>]*>(.*?)</a>', html)
-            for code, raw_name in matches:
-                clean_code = code.strip()
-                clean_name = re.sub(r'<[^>]+>', '', raw_name).strip()
-                if clean_code not in seen and clean_name:
-                    seen.add(clean_code)
-                    curr = "KRW" if (clean_code.isdigit() and len(clean_code) == 6) or any("가" <= ch <= "힣" for ch in clean_name) else "USD"
-                    results.append({"code": clean_code, "name": clean_name, "currency": curr})
-                    if len(results) >= 10:
-                        break
+            results = parse_search_results(html)
     except Exception as e:
         logger.debug(f"네이버 증권 비동기 검색 오류 ({q}): {e}")
 

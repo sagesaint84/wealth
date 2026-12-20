@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.financial_income_what_if_source import read_what_if_source
+
 from pathlib import Path
 import unittest
 
@@ -16,7 +18,7 @@ class HighDividendWhatIfStaticTests(unittest.TestCase):
         self.assertIn("HighDividendSpecialTaxError", source)
 
     def test_ui_separates_official_confirmation_from_filing_assumption(self):
-        source = (ROOT / "app" / "static" / "wealth-financial-income-what-if.js").read_text(encoding="utf-8")
+        source = read_what_if_source((ROOT / "app" / "static" / "wealth-financial-income-what-if.js"))
         self.assertIn("fiWhatIfHighDividendConfirmed", source)
         self.assertIn("fiWhatIfHighDividendRequested", source)
         self.assertIn("공식 공시에서 고배당기업 확인함", source)
@@ -26,7 +28,7 @@ class HighDividendWhatIfStaticTests(unittest.TestCase):
         self.assertNotIn("고배당 특례, 건강보험료", source)
 
     def test_ui_does_not_claim_automatic_eligibility(self):
-        source = (ROOT / "app" / "static" / "wealth-financial-income-what-if.js").read_text(encoding="utf-8")
+        source = read_what_if_source((ROOT / "app" / "static" / "wealth-financial-income-what-if.js"))
         self.assertIn("앱이 배당수익률로 적격 여부를 추정하지 않습니다", source)
         self.assertIn("앱 자동 적격판정 아님", source)
 
