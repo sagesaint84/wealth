@@ -1,5 +1,9 @@
 # Oracle updater reliability — current work
 
+## Integration completed
+
+PR #485 merged at `363d8d5062ed4f1b9f658dc65da9bded97dff369`. User confirmed ARM64 PR build success. Linux evidence: 284 regression tests and 5 upgrade recovery rehearsals passed on code commit `954a74f`; subsequent pre-merge change `38d8128` was documentation only. Main publish success/digest is a separate user verification gate. Oracle deployment has not been performed. Use the pinned merge commit for the host upgrade instructions in `ORACLE_UPDATER_UPGRADE.md`.
+
 ## PR #485 Linux validation evidence
 
 사용자 지침 변경: 이후 CI·이미지 빌드 성공 여부는 사용자가 확인한다. 자동 상태 확인을 중단한다. 현재 Linux 검증 통과 근거는 아래와 같으며 ARM64 결과는 사용자 확인 대기다. PR #485는 Draft/미병합 상태를 유지하고, 사용자 결과 확인 이후 병합을 진행한다. 운영 서버 적용은 수행하지 않았다.

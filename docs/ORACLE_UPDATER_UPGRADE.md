@@ -1,6 +1,38 @@
 # Existing Oracle host updater upgrade
 
-Pending operator validation and release. Do not run from the current uncommitted checkout. After tests/merge/build, use an immutable reviewed commit checkout containing `ops/wealth-updater/upgrade-host.sh`. This procedure upgrades host code before installing the app image; it removes the circular dependency in which the old host rejects the new small CSS.
+## Released source and operator execution
+
+PR #485 merge: `363d8d5062ed4f1b9f658dc65da9bded97dff369`. ARM64 PR build success confirmed by user; main GHCR publication still requires user confirmation. Do not substitute PR build success for published image availability.
+
+Run the following individually in Oracle SSH. First read the job list and stop if active/rollback_failed work exists. No output from `bash -n` indicates syntax success.
+
+```bash
+sudo systemctl status wealth-updater --no-pager
+sudo python3 -c 'import json; s=json.load(open("/var/lib/wealth-updater/state.json")); print([(j["id"],j["kind"],j["stage"]) for j in s["jobs"][-20:]])'
+sudo docker inspect wealth --format '{{.Image}} {{.RestartCount}} {{.State.Status}}'
+```
+
+Create a separate immutable source checkout. If the directory exists already, inspect it instead of overwriting it.
+
+```bash
+git clone --no-checkout https://github.com/sagesaint84/wealth.git /tmp/wealth-updater-363d8d5
+git -C /tmp/wealth-updater-363d8d5 checkout --detach 363d8d5062ed4f1b9f658dc65da9bded97dff369
+cd /tmp/wealth-updater-363d8d5
+bash -n ops/wealth-updater/upgrade-host.sh
+sudo bash ops/wealth-updater/upgrade-host.sh
+```
+
+Record the printed backup path. Then verify service, revision and journal:
+
+```bash
+sudo cat /opt/wealth-updater/REVISION
+sudo systemctl is-active wealth-updater
+sudo journalctl -u wealth-updater -n 40 --no-pager
+```
+
+Expected revision is the pinned merge above and service must be active. When main publication is confirmed, use Settings → System update → Check update → Install. The app image's revision must include PR #485. Complete status and image verification using the postcheck commands below. Do not manually run the first-install script or change pin/state as part of the normal update.
+
+Use the immutable merged commit checkout described above. This procedure upgrades host code before installing the app image; it removes the circular dependency in which the old host rejects the new small CSS. Production behavior still requires operator postchecks.
 
 ## Operator steps (Linux SSH)
 
@@ -71,4 +103,4 @@ First command is a dry run. Stop on any mismatch; do not fabricate state records
 
 ## Remaining gates
 
-Linux shell syntax and Unix IPC, host backup/restore rehearsal, ARM64 build, stale manual pin adoption, cleanup crash/race audit and final combined regression results are required before production use. Windows PASS alone does not establish these gates.
+Linux suite (including Unix IPC) and isolated host upgrade recovery rehearsal passed; ARM64 build success was confirmed by the user. Main GHCR publication and actual Oracle application/postchecks remain operator gates. No production deployment is implied by CI success.
