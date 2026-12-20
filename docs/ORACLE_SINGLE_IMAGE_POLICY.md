@@ -1,5 +1,13 @@
 # 업데이트 후 이미지 1개 보존 정책
 
+## 병합 및 적용 기준
+
+PR #487 병합 SHA: `cd12c6156432eb581376f471d3ad06cc4ca1cae6`. 사용자 확인: linux-tests와 arm64-build 모두 통과. 로컬 검증 105 PASS/1 SKIP과 구분한다. 아직 운영 적용·이미지 삭제·백업 삭제 결과는 사용자 실행 전이다.
+
+CI 범위: 이번 변경은 auto_cleanup의 삭제 보호 집합, 롤백 참조 해제, 실패 후 정리 상태에 영향을 주므로 Linux 회귀 검증이 필요했다. 문서만 바뀌면 코드 회귀 전체를 다시 실행할 필요는 없다. 현재 workflow는 updater 코드·테스트·ops 변경 시 Linux 테스트와 ARM64 빌드를 함께 실행하므로 작은 호스트 코드 변경도 두 job이 실행된다. ARM64 빌드는 Linux 테스트와 별도 검사다. main의 Docker 게시도 별도이며 결과는 사용자가 확인한다.
+
+Host updater 설치 소스는 위 병합 SHA로 고정한다. 이전 문서의 롤백 이미지 존재를 요구하는 정리 예시는 2개 보존 정책용이므로 이번 즉시 정리에는 사용하지 않는다. 현재 이미지를 snapshot/verify한 뒤 새 정책의 auto_cleanup으로 정리한다. 백업 삭제는 갱신·정리 성공 및 service active 확인 후 수행한다. 삭제 명령은 문서의 백업 패턴에만 적용하고 state.json/pin.yml/key/data는 유지한다.
+
 사용자 로컬 회귀 결과: host/maintenance **105 PASS / 1 SKIP**. SKIP은 Windows의 Unix IPC 미지원이며 이번 변경의 Linux CI 결과와 구분한다. 사용자 요청에 따라 Commit·Push·Merge 후 Host updater 갱신을 안내한다. 운영 이미지/백업 삭제는 사용자 명령 실행 전이다.
 
 사용자가 서버 검증 통과 직후 현재 이미지만 보존하도록 요청했다. 이 문서는 이전 현재+롤백 2개 보존 방침을 대체한다.
