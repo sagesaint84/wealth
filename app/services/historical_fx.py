@@ -3,8 +3,6 @@ from __future__ import annotations
 import datetime
 import json
 import logging
-import math
-from bisect import bisect_right
 from pathlib import Path
 from typing import Any
 import httpx
@@ -123,39 +121,13 @@ def get_historical_fx_rate(target_date: str, fallback: float = 1385.0) -> float:
     return fallback
 
 
-def _strict_target_date(target_date: str) -> datetime.date | None:
-    text = str(target_date or "").strip()
-    for date_format in ("%Y-%m-%d", "%Y%m%d"):
-        try:
-            candidate = datetime.datetime.strptime(text, date_format).date()
-        except ValueError:
-            continue
-        if candidate.strftime(date_format) == text:
-            return candidate
-    return None
-
-
 def historical_fx_quotes_for_dates(target_dates) -> dict[str, tuple[float, str] | None]:
     """Resolve cached rates on or before each date without network I/O."""
+    from app.services.historical_fx_lookup import quotes_on_or_before
     target_dates = tuple(target_dates)
     if not target_dates:
         return {}
-    eligible = {}
-    for raw_date, raw_rate in load_cached_fx().items():
-        try:
-            rate_date = datetime.datetime.strptime(str(raw_date), "%Y-%m-%d").date()
-            rate = float(raw_rate)
-        except (TypeError, ValueError):
-            continue
-        if math.isfinite(rate) and rate > 0:
-            eligible[rate_date] = rate
-    dates = sorted(eligible)
-    result = {}
-    for target in target_dates:
-        parsed = _strict_target_date(target)
-        index = bisect_right(dates, parsed) - 1 if parsed else -1
-        result[target] = (eligible[dates[index]], dates[index].isoformat()) if index >= 0 else None
-    return result
+    return quotes_on_or_before(load_cached_fx(), target_dates)
 
 
 def lookup_historical_fx_strict(target_date: str) -> tuple[float, str] | None:
