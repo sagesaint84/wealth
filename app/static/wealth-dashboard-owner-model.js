@@ -19,6 +19,11 @@
     return (krw ?? 0) + (usd ?? 0) * (rate || 0);
   }
 
+  function usdKrwRate(fxRates = {}) {
+    const rate = Number(fxRates?.USD);
+    return Number.isFinite(rate) && rate > 0 ? rate : 1385;
+  }
+
   function selectAccountsAndHoldings(source, owner) {
     if (owner === '모두') {
       return { accounts: source.accounts || [], holdings: source.holdings || [] };
@@ -185,6 +190,7 @@
   }
 
   function computeFilteredClassifications(holdings, accounts, fxRates, owner = '모두', rawData = null, inputs = {}) {
+    const usdKrw = usdKrwRate(fxRates);
     const groups = {};
     let totalValue = 0;
     const src = rawData || inputs.rawDashboard || {};
@@ -296,6 +302,7 @@
   }
 
   function computeFilteredSectors(holdings, accounts, fxRates) {
+    const usdKrw = usdKrwRate(fxRates);
     const groups = {};
     let totalValue = 0;
     holdings.forEach(h => {
@@ -329,6 +336,7 @@
   }
 
   function computeFilteredCurrencySummary(holdings, accounts, fxRates) {
+    const usdKrw = usdKrwRate(fxRates);
     let krwStock = 0, usdStock = 0;
     let krwCash = 0, usdCash = 0;
     holdings.forEach(h => {
@@ -669,7 +677,7 @@
       ? allHoldings
       : allHoldings.filter(h => (h.owner && h.owner === o) || ownedAcctIds.has(h.account_id) || (h.owner || '모두') === o);
 
-    const usdKrwRate = (data.fx_rates || inputs.rawDashboard?.fx_rates || {})['USD'] || 1385;
+    const usdKrwRateValue = usdKrwRate(data.fx_rates || inputs.rawDashboard?.fx_rates || {});
     let krwStockVal = 0, krwStockCost = 0;
     let usdStockValUsd = 0, usdStockValKrw = 0, usdStockCostUsd = 0, usdStockCostKrw = 0;
     const stockSymbols = new Set();
@@ -684,17 +692,17 @@
       }
       const mValKrw = Number(h.market_value_krw || 0);
       const cValKrw = Number(h.cost_value_krw || 0);
-      const mValNative = Number(h.market_value != null ? h.market_value : (mValKrw / usdKrwRate));
-      const cValNative = Number(h.cost_value != null ? h.cost_value : (cValKrw / usdKrwRate));
+      const mValNative = Number(h.market_value != null ? h.market_value : (mValKrw / usdKrwRateValue));
+      const cValNative = Number(h.cost_value != null ? h.cost_value : (cValKrw / usdKrwRateValue));
 
       if (curr === 'KRW') {
         krwStockVal += mValKrw;
         krwStockCost += cValKrw;
       } else {
         usdStockValUsd += mValNative;
-        usdStockValKrw += mValKrw || (mValNative * usdKrwRate);
+        usdStockValKrw += mValKrw || (mValNative * usdKrwRateValue);
         usdStockCostUsd += cValNative;
-        usdStockCostKrw += cValKrw || (cValNative * usdKrwRate);
+        usdStockCostKrw += cValKrw || (cValNative * usdKrwRateValue);
       }
     });
 
@@ -768,7 +776,7 @@
   }
 
   window.WealthDashboardOwnerModel = Object.freeze({
-    selectOwnedAccounts, selectAccountsAndHoldings, stockMarket, matchesStockScope, accountCashKrw,
+    selectOwnedAccounts, selectAccountsAndHoldings, stockMarket, matchesStockScope, accountCashKrw, usdKrwRate,
     computeFilteredSummary, classifyHolding, prepareHoldingRows, computeFilteredClassifications,
     computeFilteredSectors, computeFilteredCurrencySummary, computeFilteredDayChange,
     calculateDashboardDebt, finiteRealizedPnlNumber, summarizeRealizedPnlRows, buildRealizedPnlDisplaySummary,

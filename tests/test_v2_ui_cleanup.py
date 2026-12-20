@@ -163,11 +163,12 @@ assert.match(roi([pension]).description, /연금형/);
     result = subprocess.run(['node', '-e', script, str(ROOT / 'app/static/wealth-layout.js')],
                             capture_output=True, text=True, timeout=15)
     assert result.returncode == 0, result.stderr
-    source = (ROOT / 'app/static/wealth.js').read_text(encoding='utf-8')
-    assert 'insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || insuranceFeature.rawInsuranceAccounts || [], o)' in source
-    assert 'market_value_krw: insuranceTotal' in source
-    assert 'cost_value_krw: insuranceTotal' in source
-    assert 'const totalSafeAssets = totalAllCash + totalTenantDepositVal + insuranceTotal' in source
+    controller = (ROOT / 'app/static/wealth-dashboard-controller.js').read_text(encoding='utf-8')
+    owner_model = (ROOT / 'app/static/wealth-dashboard-owner-model.js').read_text(encoding='utf-8')
+    assert 'insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || app.dashboardInputs.rawInsuranceAccounts || [], owner)' in controller
+    assert 'market_value_krw: insuranceTotal' in owner_model
+    assert 'cost_value_krw: insuranceTotal' in owner_model
+    assert 'const totalSafeAssets = totalAllCash + totalTenantDepositVal + insuranceTotal' in owner_model
 
 
 def test_tax_card_header_roles_keep_filter_and_edit_contracts():
