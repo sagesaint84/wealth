@@ -1,5 +1,7 @@
 # Oracle updater reliability — current work
 
+최종 운영 상태: 사용자가 Host updater `cd12c615` 갱신, 서비스 active, 정리 succeeded, Wealth 이미지 1개·rollback 참조 None을 확인했다. 백업·임시 소스 삭제 명령도 오류 없이 실행했다. [운영 적용 증거](ORACLE_SINGLE_IMAGE_POLICY.md)와 [브랜치 정리 결과](BRANCH_CLEANUP_CURRENT.md)를 현재 상태로 참조한다. 아래 단계별 미완료/미배포 문구는 과거 시점의 기록이다.
+
 최신 정책 변경: [업데이트 후 이미지 1개 보존 및 백업 정리](ORACLE_SINGLE_IMAGE_POLICY.md). 사용자 요청에 따라 기존 2개 보존 정책을 변경하는 코드·테스트 수정 중이다. 운영 적용 전이며 백업 삭제도 사용자 실행 전이다. 평소 앱 업데이트는 Wealth 화면에서 수행하되 Host updater 자체 변경은 별도 갱신한다.
 
 ## Oracle residual-image follow-up

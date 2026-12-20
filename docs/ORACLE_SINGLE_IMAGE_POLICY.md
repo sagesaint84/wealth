@@ -1,14 +1,29 @@
 # 업데이트 후 이미지 1개 보존 정책
 
+## Oracle 운영 적용 완료 — 사용자 실행 증거
+
+- Host updater: `cd12c6156432eb581376f471d3ad06cc4ca1cae6` 설치 및 REVISION 일치.
+- 서비스: 정리 후 `wealth-updater` 재시작, `active` 확인.
+- 서버 검증 후 기존 auto_cleanup 실행: `succeeded`, skipped 없음, error 없음.
+- 현재 보존 이미지 ID: `sha256:3d1e01fe89869e116b3843fe50c46d9513edfa7ec3553d39038cdf9569e35e4d`.
+- 현재 RepoDigest: `sha256:b3c2b277e392583e047f36330903c07874f4f0080e86cd6227c5aa20bd80a4ff`.
+- 이전 롤백 이미지 `sha256:59a963f00244ee99a542da1cc2b23a54c49c4b328c7d1644ad79174258d7bd0a` 삭제, state.rollback은 `None`.
+- `docker image ls --all --digests --no-trunc`에서 Wealth 이미지 1개만 확인. 출력에 다른 저장소 이미지들은 남아 있다.
+- 사용자가 host-backup/adoption/rollback-retire 백업 정리 명령과 임시 설치 소스 3개 삭제 명령을 오류 없이 실행했다. 마지막 삭제 후 별도 목록 재조회는 첨부에 없으므로, 백업 잔존 0개를 독립 재검증했다고 주장하지 않는다.
+- 백업 목록에 있던 host-backup: `20261220T180627Z-689696`, `20261220T183807Z-733033`, `20261220T190350Z-760405`.
+- 실행 코드 `/opt/wealth-updater`, 현재 state/pin/인증키와 금융 데이터는 삭제 명령 대상에서 제외했다.
+
+이 기록은 사용자 제공 터미널 출력에 근거한다. 새 정책으로 실제 앱 업데이트 실패를 재현한 운영 롤백 시험은 수행하지 않았으며 해당 경로는 회귀/CI 근거와 구분한다. 향후 정상 앱 업데이트는 Wealth 화면에서 수행한다. Host updater 코드가 바뀌는 릴리스는 별도 갱신이 필요하다.
+
 ## 병합 및 적용 기준
 
-PR #487 병합 SHA: `cd12c6156432eb581376f471d3ad06cc4ca1cae6`. 사용자 확인: linux-tests와 arm64-build 모두 통과. 로컬 검증 105 PASS/1 SKIP과 구분한다. 아직 운영 적용·이미지 삭제·백업 삭제 결과는 사용자 실행 전이다.
+PR #487 병합 SHA: `cd12c6156432eb581376f471d3ad06cc4ca1cae6`. 사용자 확인: linux-tests와 arm64-build 모두 통과. 로컬 검증 105 PASS/1 SKIP과 구분한다. 운영 결과는 위 적용 완료 기록을 따른다.
 
 CI 범위: 이번 변경은 auto_cleanup의 삭제 보호 집합, 롤백 참조 해제, 실패 후 정리 상태에 영향을 주므로 Linux 회귀 검증이 필요했다. 문서만 바뀌면 코드 회귀 전체를 다시 실행할 필요는 없다. 현재 workflow는 updater 코드·테스트·ops 변경 시 Linux 테스트와 ARM64 빌드를 함께 실행하므로 작은 호스트 코드 변경도 두 job이 실행된다. ARM64 빌드는 Linux 테스트와 별도 검사다. main의 Docker 게시도 별도이며 결과는 사용자가 확인한다.
 
 Host updater 설치 소스는 위 병합 SHA로 고정한다. 이전 문서의 롤백 이미지 존재를 요구하는 정리 예시는 2개 보존 정책용이므로 이번 즉시 정리에는 사용하지 않는다. 현재 이미지를 snapshot/verify한 뒤 새 정책의 auto_cleanup으로 정리한다. 백업 삭제는 갱신·정리 성공 및 service active 확인 후 수행한다. 삭제 명령은 문서의 백업 패턴에만 적용하고 state.json/pin.yml/key/data는 유지한다.
 
-사용자 로컬 회귀 결과: host/maintenance **105 PASS / 1 SKIP**. SKIP은 Windows의 Unix IPC 미지원이며 이번 변경의 Linux CI 결과와 구분한다. 사용자 요청에 따라 Commit·Push·Merge 후 Host updater 갱신을 안내한다. 운영 이미지/백업 삭제는 사용자 명령 실행 전이다.
+사용자 로컬 회귀 결과: host/maintenance **105 PASS / 1 SKIP**. SKIP은 Windows의 Unix IPC 미지원이며 이번 변경의 Linux CI 결과와 구분한다. 이후 병합 및 사용자 Host updater 갱신·정리까지 완료했다.
 
 사용자가 서버 검증 통과 직후 현재 이미지만 보존하도록 요청했다. 이 문서는 이전 현재+롤백 2개 보존 방침을 대체한다.
 
