@@ -144,23 +144,96 @@ class DockerHost:
         return shutil.disk_usage(root).free
 
     def healthy(self):
+        """Check app routing and each static asset according to actual gzip policy."""
+        self.last_health_diagnostic = {'path': '/', 'reason': 'ROOT_RESPONSE_INVALID'}
         opener = urllib.request.build_opener(NoRedirect())
         try:
             opener.open('http://127.0.0.1:4829/', timeout=3).close()
             return False
         except urllib.error.HTTPError as exc:
+            self.last_health_diagnostic['status'] = exc.code
             if exc.code != 307:
                 return False
         except OSError:
+            self.last_health_diagnostic['reason'] = 'ROOT_CONNECTION_ERROR'
             return False
+
         try:
-            for asset in ('wealth.js', 'wealth-layout.css'):
-                request = urllib.request.Request('http://127.0.0.1:4829/static/' + asset, headers={'Accept-Encoding': 'gzip'})
+            import re
+            from urllib.parse import urljoin, urlsplit
+            assets, seen = ['wealth.js', 'wealth-layout.css'], set()
+            for asset in assets:
+                if asset in seen:
+                    continue
+                seen.add(asset)
+                if len(seen) > 128:
+                    self.last_health_diagnostic = {'reason': 'CSS_IMPORT_LIMIT'}
+                    return False
+                self.last_health_diagnostic = {'path': '/static/' + asset, 'reason': 'ASSET_RESPONSE_INVALID'}
+                request = urllib.request.Request(
+                    'http://127.0.0.1:4829/static/' + asset,
+                    headers={'Accept-Encoding': 'gzip'},
+                )
                 with opener.open(request, timeout=3) as response:
-                    if response.status != 200 or response.headers.get('Content-Encoding') != 'gzip':
+                    self.last_health_diagnostic.update(status=response.status,
+                        encoding=response.headers.get('Content-Encoding', '')[:40])
+                    if response.status != 200:
+                        self.last_health_diagnostic['reason'] = 'ASSET_HTTP_ERROR'
                         return False
+                    body = response.read(8_000_001)
+                    self.last_health_diagnostic['wire_bytes'] = len(body)
+                    if len(body) > 8_000_000:
+                        self.last_health_diagnostic['reason'] = 'INVALID_TRANSFER_SIZE'
+                        return False
+                    encoding = response.headers.get('Content-Encoding', '').lower()
+                    if encoding == 'gzip':
+                        import gzip
+                        try:
+                            import io
+                            with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                                body = stream.read(8_000_001)
+                        except (OSError, EOFError):
+                            self.last_health_diagnostic['reason'] = 'INVALID_GZIP'
+                            return False
+                    elif encoding not in ('', 'identity'):
+                        self.last_health_diagnostic['reason'] = 'UNSUPPORTED_ENCODING'
+                        return False
+                    # Starlette GZipMiddleware only compresses responses at or
+                    # above minimum_size. Validate decompressed bytes, not the
+                    # transfer size, and allow a correctly uncompressed small file.
+                    if len(body) == 0 or len(body) > 8_000_000:
+                        self.last_health_diagnostic['reason'] = 'INVALID_DECODED_SIZE'
+                        return False
+                    self.last_health_diagnostic['decoded_bytes'] = len(body)
+                    content_type = response.headers.get('Content-Type', '').split(';')[0].lower()
+                    allowed_types = ('text/css',) if asset.split('?')[0].endswith('.css') else ('text/javascript', 'application/javascript')
+                    if content_type and content_type not in allowed_types:
+                        self.last_health_diagnostic['reason'] = 'ASSET_CONTENT_TYPE_INVALID'
+                        return False
+                    if body.lstrip().lower().startswith((b'<!doctype html', b'<html')):
+                        self.last_health_diagnostic['reason'] = 'ASSET_HTML_RESPONSE'
+                        return False
+                    if len(body) >= 1024 and encoding != 'gzip':
+                        self.last_health_diagnostic['reason'] = 'GZIP_REQUIRED'
+                        return False
+                    if asset.split('?')[0].endswith('.css'):
+                        css = re.sub(r'/\*.*?\*/', '', body.decode('utf-8', errors='replace'), flags=re.S)
+                        for match in re.finditer(r'@import\s+(?:url\(\s*(?:[\"\x27]([^\"\x27]+)[\"\x27]|([^\s)]+))\s*\)|[\"\x27]([^\"\x27]+)[\"\x27])', css, re.I):
+                            reference = next(value for value in match.groups() if value is not None)
+                            target = urlsplit(urljoin('http://127.0.0.1:4829/static/' + asset, reference))
+                            if target.scheme != 'http' or target.netloc != '127.0.0.1:4829' or not target.path.startswith('/static/') or not target.path.endswith('.css'):
+                                self.last_health_diagnostic['reason'] = 'CSS_IMPORT_PATH_INVALID'
+                                return False
+                            dependency = target.path[len('/static/'):] + ('?' + target.query if target.query else '')
+                            if dependency not in assets:
+                                assets.append(dependency)
+            self.last_health_diagnostic = None
             return True
-        except (OSError, urllib.error.HTTPError):
+        except urllib.error.HTTPError as exc:
+            self.last_health_diagnostic.update(status=exc.code, reason='ASSET_HTTP_ERROR')
+            return False
+        except (OSError, urllib.error.URLError):
+            self.last_health_diagnostic['reason'] = 'ASSET_CONNECTION_ERROR'
             return False
 
     def pull(self, digest):
@@ -183,17 +256,25 @@ class DockerHost:
 
     def verify(self, image_id, baseline):
         # Three consecutive checks ensure a restart loop is not accepted.
+        self.last_verify_diagnostic = None
         stable = 0
-        for _ in range(30):
+        for attempt in range(30):
             try:
                 current = self.snapshot()
                 if current['mounts'] != baseline['mounts'] or current['files'] != baseline['files'] or current['others'] != baseline['others']:
                     raise UpdateError('PRESERVATION_FAILED')
+                self.last_health_diagnostic = None
                 okay = current['image_id'] == image_id and current['restarts'] == 0 and self.healthy()
+                if not okay:
+                    self.last_verify_diagnostic = {'attempt': attempt + 1,
+                        'image_matches': current['image_id'] == image_id,
+                        'restarts': current['restarts'],
+                        'health': getattr(self, 'last_health_diagnostic', None)}
                 stable = stable + 1 if okay else 0
                 if stable >= 3:
                     return current
             except UpdateError as exc:
+                self.last_verify_diagnostic = {'attempt': attempt + 1, 'reason': exc.code}
                 if exc.code in {'PRESERVATION_FAILED', 'MOUNT_MISMATCH', 'COMPOSE_MISMATCH'}:
                     raise
                 stable = 0
@@ -209,8 +290,18 @@ class DockerHost:
         return bool(refs) and all(r.startswith(IMAGE + '@sha256:') for r in refs) and all(re.fullmatch(re.escape(IMAGE) + r':(?:[a-f0-9]{7,40}|latest)', t) for t in tags)
 
     def wealth_images(self):
-        rows = self.command(['image', 'ls', '--no-trunc', '--quiet', '--filter', 'reference=' + IMAGE + ':*']).split()
-        return list(dict.fromkeys(i for i in rows if DIGEST.fullmatch(i)))
+        # Digest-pinned pulls may have no tag. Discover IDs without a tag filter;
+        # ownership and container-reference guards still apply before deletion.
+        rows = self.command(['image', 'ls', '--no-trunc', '--quiet']).split()
+        owned = []
+        for image_id in dict.fromkeys(i for i in rows if DIGEST.fullmatch(i)):
+            try:
+                refs = self.inspect_image(image_id).get('RepoDigests') or []
+                if refs and all(ref.startswith(IMAGE + '@sha256:') for ref in refs):
+                    owned.append(image_id)
+            except UpdateError:
+                continue
+        return owned
 
     def remove(self, image_id, protected):
         if not self.removable(image_id, protected):
@@ -244,12 +335,18 @@ class Engine:
             self.save()
 
     def recover(self):
+        self.recovering = True
         for job in self.state['jobs']:
             if job['stage'] in ACTIVE:
-                if job.get('may_have_replaced'):
+                if job['kind'] == 'auto_cleanup':
+                    # Replay only deletion work, never the successful install.
+                    # run() revalidates the current image and protection guards.
+                    self.run(job)
+                elif job.get('may_have_replaced'):
                     self.rollback(job)
                 else:
                     self.stage(job, 'interrupted', error='WORKER_RESTARTED_BEFORE_REPLACEMENT')
+        self.recovering = False
 
     def rollback(self, job):
         self.stage(job, 'rolling_back')
@@ -263,6 +360,21 @@ class Engine:
             self.stage(job, 'rolled_back', rollback_result='verified')
         except Exception:
             self.stage(job, 'rollback_failed', rollback_result='operator_required')
+            return
+        # Cleanup is a separate durable job. Its failure must never downgrade a
+        # verified rollback, and no cleanup is queued after rollback failure.
+        cleanup = {'id': os.urandom(16).hex(), 'kind': 'auto_cleanup', 'stage': 'queued',
+                   'actor': job['actor'], 'created_at': int(time.time()),
+                   'updated_at': int(time.time()), 'current_image_id': restored['image_id'],
+                   'images': [job['image_id']] if job.get('image_id') else []}
+        try:
+            with self.mutex:
+                self.state['jobs'].append(cleanup)
+                self.save()
+            if not getattr(self, 'recovering', False):
+                self.spawn(lambda: self.run(cleanup))
+        except Exception:
+            self.stage(cleanup, 'failed', error='IMAGE_CLEANUP_PARTIAL')
 
     @staticmethod
     def public_job(job):
@@ -291,13 +403,14 @@ class Engine:
             raise UpdateError('USER_CONFIRMATION_REQUIRED')
         protected = self.protected()
         images = []
-        for image_id in dict.fromkeys(self.state['managed']):
+        candidates = list(dict.fromkeys([*self.state['managed'], *self.driver.wealth_images()]))
+        for image_id in candidates:
             try:
-                if self.driver.removable(image_id, protected):
+                if image_id not in protected and self.driver.removable(image_id, protected):
                     images.append(image_id)
             except UpdateError:
-                continue  # absent/ambiguous images are never guessed or forced
-        return {'images': images[:20], 'preserved': sorted(i for i in protected if i)}
+                continue
+        return {'images': images, 'preserved': sorted(i for i in protected if i)}
 
     def dispatch(self, request):
         validate_request(request)
@@ -340,8 +453,10 @@ class Engine:
     def run(self, job):
         try:
             if job['kind'] == 'auto_cleanup':
+                if any(j['stage']=='rollback_failed' for j in self.state['jobs']):
+                    raise UpdateError('UPDATE_LOCKED')
                 self.stage(job, 'cleaning')
-                removed, skipped = [], []
+                removed, skipped = list(job.get('removed', [])), []
                 current = self.driver.snapshot()['image_id']
                 if current != job['current_image_id']:
                     raise UpdateError('CLEANUP_PLAN_CHANGED')
@@ -351,12 +466,17 @@ class Engine:
                         current = self.driver.snapshot()['image_id']
                         if current != job['current_image_id']:
                             raise UpdateError('CLEANUP_PLAN_CHANGED')
-                        self.driver.remove(image_id, {current})
+                        protected = self.protected()
+                        if image_id in protected:
+                            continue
+                        if image_id in removed or not self.driver.image_present(image_id):
+                            with self.mutex:
+                                self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
+                            continue
+                        self.driver.remove(image_id, protected)
                         removed.append(image_id)
                         with self.mutex:
                             self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
-                            if (self.state['rollback'] or {}).get('image_id') == image_id:
-                                self.state['rollback'] = None
                     except UpdateError:
                         skipped.append(image_id)
                     self.stage(job, 'cleaning', removed=removed, skipped=skipped)
@@ -411,18 +531,19 @@ class Engine:
                 cleanup = {'id': os.urandom(16).hex(), 'kind': 'auto_cleanup', 'stage': 'queued',
                            'actor': job['actor'], 'created_at': now, 'updated_at': now,
                            'confirmed': False, 'current_image_id': image_id,
-                           'images': [i for i in self.state['managed'] if i != image_id]}
+                           'images': [i for i in self.state['managed'] if i not in {image_id, baseline['image_id']}]}
                 job.update(stage='succeeded', updated_at=now)
-                if cleanup['images']:
-                    self.state['jobs'].append(cleanup)
+                self.state['jobs'].append(cleanup)
                 self.save()
-            if cleanup['images']:
+            if cleanup:
                 try:
                     self.spawn(lambda: self.run(cleanup))
                 except Exception:
                     self.stage(cleanup, 'failed', error='IMAGE_CLEANUP_PARTIAL')
         except Exception as exc:
-            self.stage(job, job['stage'], error=exc.code if isinstance(exc, UpdateError) else 'UPDATE_INTERNAL_ERROR')
+            self.stage(job, job['stage'], error=exc.code if isinstance(exc, UpdateError) else 'UPDATE_INTERNAL_ERROR',
+                       diagnostic=getattr(self.driver, 'last_verify_diagnostic', None)
+                       or getattr(self.driver, 'last_health_diagnostic', None))
             if job.get('may_have_replaced'):
                 self.rollback(job)
             else:
