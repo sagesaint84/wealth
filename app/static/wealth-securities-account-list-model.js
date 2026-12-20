@@ -18,9 +18,7 @@
         const cashKrw = Number(account.cash_krw || 0);
         const cashUsd = Number(account.cash_usd || 0);
         const usdRate = readUsdRate();
-        const cashTotalKrw = account.cash_total_krw !== undefined && account.cash_total_krw !== null
-          ? Number(account.cash_total_krw)
-          : (cashKrw + cashUsd * usdRate);
+        const cashTotalKrw = window.WealthDashboardOwnerModel.accountCashKrw(account, { USD: usdRate }) ?? 0;
         const totalVal = Number(account.market_value_krw !== undefined ? account.market_value_krw : (stockVal + cashTotalKrw));
         const profitVal = Number(account.profit_krw || 0);
 

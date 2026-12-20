@@ -1,6 +1,15 @@
 (() => {
   'use strict';
 
+  function isStockPnlRecord(record) {
+    const type = String(record.asset_type || '').toLowerCase();
+    const code = String(record.code || '').toUpperCase();
+    const broker = String(record.broker || '').trim();
+    const name = String(record.name || '');
+    return type !== 'real_estate' && code !== 'REAL_ESTATE' && broker !== '부동산' &&
+      !name.startsWith('[부동산]') && !record.re_id && !record.real_estate_name;
+  }
+
   function formatOptionalTossWtsFxDisplay(record, value, formatter) {
     return record?.source === 'toss_wts' && value == null ? '—' : formatter(value);
   }
@@ -146,5 +155,5 @@
     `;
   }
 
-  window.WealthRealizedPnlView = { formatOptionalTossWtsFxDisplay, formatOptionalRealizedPnlValue, renderSummary, renderLegacyChart, renderMonthlyDetail };
+  window.WealthRealizedPnlView = { isStockPnlRecord, formatOptionalTossWtsFxDisplay, formatOptionalRealizedPnlValue, renderSummary, renderLegacyChart, renderMonthlyDetail };
 })();

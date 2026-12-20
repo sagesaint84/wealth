@@ -13,7 +13,7 @@ from app.services.financial_json import (FinancialStorageError, financial_rmw,
 from app.services.income_record_summaries import (
     _dividend_income_type, summarize_dividend_records,
 )
-from app.services.historical_fx import get_historical_fx_rate
+from app.services.historical_fx import get_historical_fx_rate, lookup_historical_fx_strict
 from app.services.stock_master import resolve_stock_info
 from app.services.file_import_excel_reader import read_import_rows
 from app.services.record_input_values import (
@@ -537,15 +537,24 @@ def recalculate_dividend_historical_fx(username: str | None = None) -> int:
     for r in records:
         if r.get("source") == "ledger_interest":
             continue  # Ledger owns the exact KRW amount, including fractional input.
+        if str(r.get("source") or "").strip() not in ("", "manual", "spreadsheet"):
+            continue  # Provider records may contain authoritative KRW amounts.
+        metadata = r.get("source_meta") if isinstance(r.get("source_meta"), dict) else {}
+        if metadata.get("amount_krw_semantics") == "provider":
+            continue
         curr = str(r.get("currency", "KRW")).upper()
         if curr == "USD":
             dt = str(r.get("date", ""))
             amt = float(r.get("amount", 0.0))
-            old_fx = float(r.get("fx_rate", 0.0))
-            new_fx = get_historical_fx_rate(dt, fallback=old_fx or 1385.0)
+            quote = lookup_historical_fx_strict(dt)
+            if quote is None:
+                continue  # Preserve the recorded amount when no prior quote exists.
+            new_fx, fx_date = quote
             
             r["fx_rate"] = new_fx
             r["amount_krw"] = round(amt * new_fx, 0)
+            r["source_meta"] = {**metadata, "amount_krw_semantics": "historical_fx_derived",
+                                "fx_date": fx_date, "fx_rate_source": "historical_fx_cache"}
             r["updated_at"] = now_iso
             updated_count += 1
         else:
