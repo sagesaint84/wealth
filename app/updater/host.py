@@ -467,17 +467,24 @@ class Engine:
                         current = self.driver.snapshot()['image_id']
                         if current != job['current_image_id']:
                             raise UpdateError('CLEANUP_PLAN_CHANGED')
-                        protected = self.protected()
+                        # Auto cleanup is queued only after successful server
+                        # verification or verified rollback. Retain the running
+                        # image; DockerHost additionally protects all references.
+                        protected = {current}
                         if image_id in protected:
                             continue
                         if image_id in removed or not self.driver.image_present(image_id):
                             with self.mutex:
                                 self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
+                                if (self.state.get('rollback') or {}).get('image_id') == image_id:
+                                    self.state['rollback'] = None
                             continue
                         self.driver.remove(image_id, protected)
                         removed.append(image_id)
                         with self.mutex:
                             self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
+                            if (self.state.get('rollback') or {}).get('image_id') == image_id:
+                                self.state['rollback'] = None
                     except UpdateError as exc:
                         skipped.append(image_id)
                         skip_reasons[image_id] = exc.code
@@ -533,7 +540,7 @@ class Engine:
                 cleanup = {'id': os.urandom(16).hex(), 'kind': 'auto_cleanup', 'stage': 'queued',
                            'actor': job['actor'], 'created_at': now, 'updated_at': now,
                            'confirmed': False, 'current_image_id': image_id,
-                           'images': [i for i in self.state['managed'] if i not in {image_id, baseline['image_id']}]}
+                           'images': [i for i in self.state['managed'] if i != image_id]}
                 job.update(stage='succeeded', updated_at=now)
                 self.state['jobs'].append(cleanup)
                 self.save()

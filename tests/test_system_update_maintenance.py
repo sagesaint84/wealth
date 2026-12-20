@@ -210,7 +210,7 @@ def test_future_update_and_automatic_rollback_still_work(offline, fail):
     if fail:
         assert ('replace', NEW_ID) in fresh_driver.calls and fresh_driver.current == NEW_ID
     else:
-        assert resumed.state['rollback'] == {k: baseline[k] for k in ('sha', 'digest', 'image_id')}
+        assert resumed.state['rollback'] is None
 
 
 def cli_args(expected):
