@@ -2,13 +2,31 @@
 
 ## 최종 반영 기록
 
+PR #489 병합 SHA: `5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328`. 구현 커밋 `4f78524`. 작업 브랜치 로컬·원격 정리 완료. CI·빌드 결과는 조회하지 않았으며 사용자 확인 대기다.
+
+Oracle SSH 적용 명령(한 줄씩 실행):
+
+```bash
+git clone --no-checkout https://github.com/sagesaint84/wealth.git /tmp/wealth-updater-5018a60
+git -C /tmp/wealth-updater-5018a60 checkout --detach 5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328
+cd /tmp/wealth-updater-5018a60
+bash -n ops/wealth-updater/upgrade-host.sh
+sudo bash ops/wealth-updater/upgrade-host.sh
+sudo cat /opt/wealth-updater/REVISION
+sudo systemctl is-active wealth-updater
+```
+
+중복 clone 오류는 기존 폴더를 확인한 뒤 처리하며 덮어쓰지 않는다. 구문 검사 무출력, REVISION이 병합 SHA와 일치, active가 정상 기준이다. 설치 스크립트는 state/pin/IPC 키와 이미지 1개 보존 정책을 유지하고 별도 백업을 만든다. 갱신 성공 후 기존 승인된 백업 정리 절차를 적용할 수 있다. 오류가 있으면 다음 단계로 진행하지 않는다.
+
+그다음 Wealth에서 업데이트 확인을 실행한다. 문서 커밋이 앞서 있어도 실제 성공 게시 SHA를 표시해야 한다. 설치 대상이 현재와 같으면 업데이트 없음이다. 실제 앱 변경 배포본이 있으면 앱 업데이트를 진행하고 홈 화면/버전/실행 SHA를 확인한다. 에이전트는 운영에 직접 적용하지 않았다.
+
 사용자가 관련 테스트 전체 통과를 확인했다. 추가 CI 실행·결과 조회 없이 승인된 Commit·Push·Merge를 진행한다. 자동 workflow 성공과 이미지 게시 결과는 사용자 확인 담당이다.
 
 최종 trigger는 paths-ignore 대신 런타임/빌드 입력 허용 목록을 사용한다: app, vendor, ops/toss-auth, requirements, Dockerfile, .dockerignore, docker-publish workflow. 문서·테스트만 바뀌면 이미지 게시를 실행하지 않는다. 이미지 context에서도 tests와 host 설치 스크립트를 제외한다. updater CI도 테스트 파일만 바뀔 때는 자동 실행하지 않고 app/updater·host ops·해당 workflow 변경 시 실행한다. 필요 시 workflow_dispatch로 수동 검증/게시할 수 있다. 앱/의존성/Docker 설정 변경은 사용자 테스트 통과 여부와 무관하게 새 배포 이미지가 필요하다. 이 trigger 정리는 사용자 동적 테스트 이후 설정 변경이므로 CI 결과로 확인해야 하며, 로컬 회귀를 다시 실행했다고 주장하지 않는다.
 
 ## 구현
 
-- docker-publish의 main push는 `docs/**`, Markdown, LICENSE 파일만 변경된 경우 실행하지 않는다. 코드와 문서가 섞인 커밋은 정상 빌드한다. 수동 workflow_dispatch는 지원한다.
+- docker-publish의 main push는 최종 반영 기록의 런타임/빌드 입력 목록이 변경될 때 실행한다. 문서/테스트-only 커밋은 제외하고 코드와 문서가 섞이면 정상 빌드한다. 수동 workflow_dispatch는 지원한다.
 - .dockerignore에서도 같은 문서 범위를 제외해 문서 내용이 런타임 이미지 레이어를 바꾸지 않도록 한다.
 - main 게시 빌드는 GitHub Actions 캐시 `wealth-publish`를 읽고 mode=max로 저장한다. ARM64 PR 검증은 게시 캐시와 자체 캐시를 읽고 `wealth-arm64-validation`에 저장한다. 첫 캐시는 느릴 수 있으며 실제 시간 개선은 사용자 확인 대상이다.
 - updater는 최신 main SHA와 정확히 일치하는 빌드를 요구하지 않는다. 고정된 docker-publish workflow의 main 성공 실행을 조회하고, 현재 main의 조상인 최신 성공 실행을 선택한다.

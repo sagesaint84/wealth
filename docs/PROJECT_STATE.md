@@ -1,5 +1,9 @@
 # Wealth Project State
 
+## 빌드 효율화 병합 완료
+
+PR #489, 병합 `5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328`. 문서/테스트-only 이미지 빌드 제외·캐시·최신 정상 게시본 선택을 반영했다. 사용자 테스트 통과, 최종 workflow 설정의 자동 CI·이미지 결과는 사용자 확인 대기이며 조회하지 않았다. Oracle Host updater는 위 SHA로 별도 갱신해야 한다. [변경 결과·호스트 적용 명령](RELEASE_BUILD_EFFICIENCY.md)을 따른다.
+
 ## 이미지 빌드 효율화 — 구현 후 검증 대기
 
 문서-only push 빌드 제외, GHA 레이어 캐시, main 조상인 최신 성공 배포본 선택을 구현했다. 변경 이유·정책·회귀 명령·호스트 반영 순서는 [빌드 효율화 문서](RELEASE_BUILD_EFFICIENCY.md)를 따른다. 동적 검증·병합·운영 반영은 아직 진행하지 않았고 CI/이미지 결과는 사용자 확인 담당이다.
