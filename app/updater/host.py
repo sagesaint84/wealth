@@ -292,7 +292,7 @@ class DockerHost:
     def wealth_images(self):
         # Digest-pinned pulls may have no tag. Discover IDs without a tag filter;
         # ownership and container-reference guards still apply before deletion.
-        rows = self.command(['image', 'ls', '--no-trunc', '--quiet']).split()
+        rows = self.command(['image', 'ls', '--all', '--no-trunc', '--quiet']).split()
         owned = []
         for image_id in dict.fromkeys(i for i in rows if DIGEST.fullmatch(i)):
             try:
@@ -457,6 +457,7 @@ class Engine:
                     raise UpdateError('UPDATE_LOCKED')
                 self.stage(job, 'cleaning')
                 removed, skipped = list(job.get('removed', [])), []
+                skip_reasons = {}
                 current = self.driver.snapshot()['image_id']
                 if current != job['current_image_id']:
                     raise UpdateError('CLEANUP_PLAN_CHANGED')
@@ -477,9 +478,10 @@ class Engine:
                         removed.append(image_id)
                         with self.mutex:
                             self.state['managed'] = [i for i in self.state['managed'] if i != image_id]
-                    except UpdateError:
+                    except UpdateError as exc:
                         skipped.append(image_id)
-                    self.stage(job, 'cleaning', removed=removed, skipped=skipped)
+                        skip_reasons[image_id] = exc.code
+                    self.stage(job, 'cleaning', removed=removed, skipped=skipped, skip_reasons=skip_reasons)
                 self.stage(job, 'failed' if skipped else 'succeeded',
                            **({'error': 'IMAGE_CLEANUP_PARTIAL'} if skipped else {}))
                 return

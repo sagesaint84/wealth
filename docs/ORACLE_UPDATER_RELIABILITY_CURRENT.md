@@ -1,5 +1,15 @@
 # Oracle updater reliability — current work
 
+## Oracle residual-image follow-up
+
+Operator comparison confirmed the discovery defect: plain `docker image ls --quiet --no-trunc` returned no Wealth IDs; `--all` returned all four Wealth IDs, including residual `3196e4eae9fc` and `cb3d21d74792`. Thus these two images were omitted by discovery, not preserved by the cleanup guards. The `--all` correction is required on the host updater, not only in the app container.
+
+Operator evidence: new image `3d1e01fe8986` and rollback `59a963f00244` are present. Cleanup removed 14 images without errors, but `3196e4eae9fc` and `cb3d21d74792` remain. The supplied `docker ps -a` list shows only Wealth referencing the new image. All remaining Wealth entries are digest-only with no tags. Repository-only image listing was empty, whereas `docker image ls -a --digests --no-trunc` revealed four images.
+
+Discovery used `docker image ls` without `--all`; unlike `image_present`, this did not explicitly enumerate all images. Added `--all` to discovery while retaining exact repository ownership and current/rollback/all-container-reference guards. Added regression checks for the exact discovery command, digest-only images and safe removal. Record per-image UpdateError codes in `skip_reasons` for deletion exceptions. This addresses the observed discovery gap; definitive proof for the two live IDs requires comparing `docker image ls --quiet --no-trunc` against `--all` on the server. Do not call the two images proven protected: the successful cleanup had no skipped entries, consistent with candidates never being discovered.
+
+Changes pending user testing and release. Existing host installation needs the corrected host code before subsequent automatic cleanup includes all images. Do not manually delete the current/rollback images or unrelated repositories.
+
 ## Integration completed
 
 PR #485 merged at `363d8d5062ed4f1b9f658dc65da9bded97dff369`. User confirmed ARM64 PR build success. Linux evidence: 284 regression tests and 5 upgrade recovery rehearsals passed on code commit `954a74f`; subsequent pre-merge change `38d8128` was documentation only. Main publish success/digest is a separate user verification gate. Oracle deployment has not been performed. Use the pinned merge commit for the host upgrade instructions in `ORACLE_UPDATER_UPGRADE.md`.
