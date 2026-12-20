@@ -231,9 +231,9 @@ async def fetch_fx_rate_usd_krw(client: httpx.AsyncClient | None = None) -> floa
         if resp.status_code == 200:
             res_json = resp.json()
             meta = res_json.get("chart", {}).get("result", [{}])[0].get("meta", {})
-                from app.services.fx_validation import valid_usd_krw_rate
-                rate = valid_usd_krw_rate(meta.get("regularMarketPrice"))
-                if rate is not None and rate > 500:
+            from app.services.fx_validation import valid_usd_krw_rate
+            rate = valid_usd_krw_rate(meta.get("regularMarketPrice"))
+            if rate is not None and rate > 500:
                 return round(rate, 2)
     except Exception:
         pass
