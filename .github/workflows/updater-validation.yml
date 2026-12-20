@@ -1,0 +1,37 @@
+name: Updater validation
+on:
+  pull_request:
+    paths:
+      - 'app/updater/**'
+      - 'tests/test_system_update*'
+      - 'ops/wealth-updater/**'
+      - '.github/workflows/updater-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest pytest-subtests
+      - run: bash -n ops/wealth-updater/upgrade-host.sh
+      - run: python -m compileall -q app
+      - run: python -m pytest -q tests/test_system_update_health_gzip.py tests/test_system_update_host.py tests/test_system_update_reconcile.py tests/test_system_update_maintenance.py tests/test_system_update_api.py tests/test_system_update_permissions.py tests/test_system_update_releases.py --tb=short -rs
+        env:
+          PYTHONPATH: '.:tests'
+          WEALTH_ENV: test
+  arm64-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false

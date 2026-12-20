@@ -41,6 +41,7 @@ class FakeDriver:
     def inspect_image(self,ref):
         return {'Id':ref,'Config':{'Labels':{'org.opencontainers.image.revision':NEW_SHA if ref==NEW_ID else OLD_SHA}}}
     def image_present(self,image_id):return image_id not in self.removed
+    def wealth_images(self):return []
     def pull(self,digest):
         self.calls.append(('pull',digest))
         if self.fail=='pull':raise UpdateError('PULL_FAILED')
@@ -74,7 +75,80 @@ def finish(worker):
     engine,driver,verifier,pending=worker
     result=engine.dispatch(request())
     pending.pop(0)()
-    return engine.state['jobs'][-1]
+    install = next(job for job in engine.state['jobs'] if job['id'] == result['id'])
+    assert install['kind'] == 'install'
+    while pending:
+        pending.pop(0)()
+    return install
+
+
+def test_auto_cleanup_keeps_install_identity_and_protects_rollback(worker):
+    engine,driver,_,pending=worker
+    result=engine.dispatch(request())
+    pending.pop(0)()
+    install=next(j for j in engine.state['jobs'] if j['id']==result['id'])
+    cleanup=engine.state['jobs'][-1]
+    assert install['kind']=='install' and install['stage']=='succeeded'
+    assert cleanup['kind']=='auto_cleanup' and cleanup['id']!=install['id']
+    assert cleanup['stage']=='queued' and engine.status()['busy']
+    with pytest.raises(UpdateError,match='UPDATE_LOCKED'):
+        engine.dispatch(request())
+    pending.pop(0)()
+    assert cleanup['stage']=='succeeded' and not engine.status()['busy']
+    assert install['stage']=='succeeded' and not install['confirmed']
+    assert driver.removed==[]
+    assert engine.state['rollback']['image_id']==OLD_ID
+
+
+def test_auto_cleanup_discovers_images_without_managed_history(worker):
+    engine,driver,_,_=worker
+    obsolete='sha256:'+'e'*64
+    driver.wealth_images=lambda:[OLD_ID,NEW_ID,obsolete]
+    job=finish(worker)
+    assert job['stage']=='succeeded'
+    assert driver.removed==[obsolete]
+    assert engine.state['rollback']['image_id']==OLD_ID
+
+
+def test_cleanup_failure_does_not_rollback_successful_install(worker):
+    engine,driver,_,_=worker
+    obsolete='sha256:'+'e'*64
+    driver.wealth_images=lambda:[obsolete]
+    driver.remove=lambda *_:(_ for _ in ()).throw(UpdateError('IMAGE_PROTECTED'))
+    job=finish(worker)
+    assert job['stage']=='succeeded' and driver.current==NEW_ID
+    cleanup=engine.state['jobs'][-1]
+    assert cleanup['kind']=='auto_cleanup' and cleanup['stage']=='failed'
+    assert cleanup['skipped']==[obsolete]
+
+
+def test_restart_resumes_cleanup_without_replacing_successful_install(worker,tmp_path):
+    engine,driver,verifier,pending=worker
+    obsolete='sha256:'+'e'*64
+    driver.wealth_images=lambda:[OLD_ID,NEW_ID,obsolete]
+    result=engine.dispatch(request())
+    pending.pop(0)()
+    cleanup=engine.state['jobs'][-1]
+    cleanup.update(stage='cleaning',removed=[])
+    engine.save()
+    before=list(driver.calls)
+    restored=Engine(driver,verifier,tmp_path,spawn=lambda fn:None)
+    install=next(j for j in restored.state['jobs'] if j['id']==result['id'])
+    assert install['stage']=='succeeded'
+    assert restored.state['jobs'][-1]['stage']=='succeeded'
+    assert driver.removed==[obsolete] and driver.calls==before
+    assert driver.current==NEW_ID and restored.state['rollback']['image_id']==OLD_ID
+
+
+def test_cleanup_reconciles_image_deleted_before_state_write(worker):
+    engine,driver,_,_=worker
+    obsolete='sha256:'+'e'*64
+    engine.state['managed']=[obsolete]
+    driver.removed=[obsolete]
+    job=finish(worker)
+    assert job['stage']=='succeeded'
+    assert obsolete not in engine.state['managed']
+    assert driver.removed==[obsolete]
 
 
 def test_success_pins_digest_preserves_baseline_and_requires_user_confirmation(worker):
@@ -118,6 +192,17 @@ def test_failed_rollback_blocks_following_update(worker):
     engine,driver,_,_=worker;driver.fail='verify';driver.rollback_fail=True
     assert finish(worker)['stage']=='rollback_failed'
     with pytest.raises(UpdateError,match='UPDATE_LOCKED'):engine.dispatch(request())
+    assert not any(j['kind']=='auto_cleanup' for j in engine.state['jobs'])
+
+
+def test_verified_rollback_removes_failed_image_in_separate_job(worker):
+    engine,driver,_,_=worker
+    driver.fail='verify'
+    install=finish(worker)
+    assert install['stage']=='rolled_back' and install['rollback_result']=='verified'
+    cleanup=engine.state['jobs'][-1]
+    assert cleanup['kind']=='auto_cleanup' and cleanup['stage']=='succeeded'
+    assert driver.removed==[NEW_ID] and driver.current==OLD_ID
 
 
 @pytest.mark.parametrize('failure',['space','release_changed','unavailable','current_health'])
@@ -151,7 +236,7 @@ def test_restart_recovers_durable_job_before_serving_requests(worker,tmp_path,st
     if changed:driver.current=NEW_ID
     engine.save()
     restored=Engine(driver,verifier,tmp_path,spawn=lambda fn:None)
-    job=restored.state['jobs'][-1]
+    job=next(j for j in restored.state['jobs'] if j['id']==req['nonce'])
     assert driver.current==OLD_ID
     assert job['stage']==('rolled_back' if changed else 'interrupted')
     assert restored.status()['busy'] is False

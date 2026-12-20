@@ -200,8 +200,13 @@ def test_future_update_and_automatic_rollback_still_work(offline, fail):
     fresh_driver = FutureDriver()
     pending = []
     resumed = Engine(fresh_driver, verifier, engine.directory, spawn=pending.append)
-    resumed.dispatch(request(args={'sha': next_sha, 'digest': next_digest})); pending.pop()()
-    assert resumed.state['jobs'][-1]['stage'] == ('rolled_back' if fail else 'succeeded')
+    result = resumed.dispatch(request(args={'sha': next_sha, 'digest': next_digest})); pending.pop(0)()
+    install = next(j for j in resumed.state['jobs'] if j['id'] == result['id'])
+    assert install['kind'] == 'install'
+    assert install['stage'] == ('rolled_back' if fail else 'succeeded')
+    while pending:
+        pending.pop(0)()
+    assert install['stage'] == ('rolled_back' if fail else 'succeeded')
     if fail:
         assert ('replace', NEW_ID) in fresh_driver.calls and fresh_driver.current == NEW_ID
     else:
