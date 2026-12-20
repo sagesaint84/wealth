@@ -239,7 +239,7 @@
     // 3. 현금·예수금 (증권사 예수금 + 은행 입출금 잔액 + 예적금 잔액)
     let cashKrw = 0, cashUsd = 0;
     (accounts || []).forEach(a => {
-      cashKrw += Number(a.cash_krw || a.cash || 0);
+      cashKrw += Number(a.cash_krw ?? a.cash ?? 0);
       cashUsd += Number(a.cash_usd || 0);
     });
     const stockCashTotal = cashKrw + cashUsd * usdKrw;

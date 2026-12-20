@@ -25,6 +25,8 @@ from app.services.automation.daily_close_summary import (
     _number, _first_number, _won, _journal_summary_lines, build_daily_close_summary,
 )
 
+from app.services.automation.daily_close_notification_payload import _compact_daily_close_kakao, _daily_close_provider_payload
+
 logger = logging.getLogger(__name__)
 
 KST = timezone(timedelta(hours=9))
@@ -97,24 +99,6 @@ def send_daily_close_telegram(
         }
 
 
-
-def _compact_daily_close_kakao(message: str) -> str:
-    """Build a useful <=200 character Kakao summary from the full close message."""
-    lines = [line.strip() for line in message.splitlines() if line.strip()]
-    selected: list[str] = []
-    for line in lines:
-        candidate = "\n".join([*selected, line])
-        if len(candidate) <= 200:
-            selected.append(line)
-            continue
-        break
-    compact = "\n".join(selected).strip()
-    if compact:
-        return compact
-    raw = message.strip()
-    return raw if len(raw) <= 200 else raw[:199].rstrip() + "…"
-
-
 class _InjectedTelegramSender:
     """Telegram sender adapter for the legacy daily-close transport test hook."""
 
@@ -148,22 +132,6 @@ class _InjectedTelegramSender:
                 retryable=True,
                 error_code="TELEGRAM_SEND_FAILED",
             )
-
-
-def _daily_close_provider_payload(
-    *,
-    sent: bool,
-    status: str,
-    retryable: bool = False,
-    error: str | None = None,
-) -> dict[str, Any]:
-    """Compatibility payload used only by skip/fallback paths."""
-    return {
-        "sent": bool(sent),
-        "status": status,
-        "retryable": bool(retryable),
-        "error": error,
-    }
 
 
 class _UnavailableTelegramSender:

@@ -90,6 +90,8 @@ from app.services.toss_wts_login_paths import (
     _user_config_dir,
 )
 
+from app.services.toss_wts_login_clock import _kst_now
+
 KST = timezone(timedelta(hours=9))
 
 # ---------------------------------------------------------------------------
@@ -139,13 +141,6 @@ def _write_meta(attempt_id: str, username: str, meta: dict[str, Any]) -> None:
 
 def _read_meta(attempt_id: str, username: str) -> dict[str, Any]:
     return read_attempt_meta(_meta_path(attempt_id, username), attempt_id)
-
-
-def _kst_now(provider: Callable[[], datetime] | None = None) -> datetime:
-    dt = provider() if provider is not None else datetime.now(KST)
-    if dt.tzinfo is None or dt.utcoffset() is None:
-        raise ValueError("datetime must be timezone-aware")
-    return dt.astimezone(KST)
 
 
 # ---------------------------------------------------------------------------

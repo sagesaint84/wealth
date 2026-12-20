@@ -1,15 +1,22 @@
 # Wealth Project State
 
-## 로컬 55~69단계 진행 상태
+## 로컬 70~84단계 작업
 
-[55~69단계 기록](modularization/README.md) 및 [69단계 검증](modularization/69.md)에 실제 변경 내용과 이유, 미확인 및 후속 범위를 남겼다. 앱 v2.2.1, 정적 리비전 2.2.1-modules7. 환율 출처·예수금 확인 통화, 4개 증권사 라우터, 가계부 파서 및 카드, 매매일지 검증, IPO 액션·NPay·과거 후보, 인증 메타데이터, 기간 캐시·종목 분류, 손익/배당 집계, 부동산 매도 및 CSS·달력 부품을 추가로 분리했다. 기본 정적 검증 PASS. 동적 시험·실제 계좌·화면·Git 통합·운영 반영은 PENDING이다.
+[단계별 기록](modularization/README.md)과 [84단계 확인 및 미완료 범위](modularization/84.md)에 실제 변경과 이유를 정리했다. 금융 캐시 검증·명시적 0원·부분 완료 선택 상태·카드와 청약 응답 순서를 보완하고 계산/검증 부품을 분리했다. 앱 v2.2.1, 정적 modules8. 기본 정적 검사 PASS, 동적 검증 PENDING. 각 단계의 잔여 계획은 84단계에 기록했다. 로컬 미커밋 상태다.
+
+## PR #480 이후 통합 상태
+
+- 55~69단계는 [PR #480](https://github.com/sagesaint84/wealth/pull/480)로 main 96487cd에 병합했다. 후보 커밋 a74396e의 변경 파일 74개와 단계 문서 15개가 포함됐다. 조회 당시 main만 로컬·원격에 존재하며 미커밋 변경은 없었다.
+- 앱 v2.2.1, 정적 리비전 2.2.1-modules7. [69단계 누적 검증](modularization/69.md)의 기본 정적 검증 PASS. 실제 금융·화면·성능 회귀 및 Docker 이미지 빌드/게시, GHCR digest, Oracle 반영은 PENDING이다. 빌드와 운영 적용 확인은 사용자 담당이다.
+- [70~84단계 다음 모듈화 및 개선 계획](NEXT_MODULARIZATION_PLAN.md)을 현재 main에서 확인한 근거, 파일 크기 및 검증 우선순위에 따라 작성했다. 70단계 구현은 아직 시작하지 않았다.
+- [55~69단계 작업 기록](modularization/README.md)과 [이전 계획](archive/MODULARIZATION_PLAN_55_69.md)은 당시 범위 및 후속 후보를 보존한다.
 
 ## PR #479 이후 통합 상태
 
 - 40~54단계는 [PR #479](https://github.com/sagesaint84/wealth/pull/479)로 main 4beaa7b에 병합됐다. 후보 커밋 050fa4a의 전체 62개 변경 파일 및 단계 문서 15개가 포함됐다.
 - 앱 v2.2.1, 정적 자산 리비전 2.2.1-modules6. main만 로컬·원격 브랜치에 남아 있는 것을 확인했다.
 - [40~54단계 기록](modularization/README.md)과 [54단계 누적 검증](modularization/54.md)을 보존한다. Python AST 24개, JavaScript 구문 10개, CSS 순서 및 이동 함수 정적 비교 PASS. 실제 금융, 화면, 성능 회귀, 이미지 빌드 결과, GHCR digest 및 Oracle 반영은 PENDING이다. 빌드 및 배포는 사용자가 확인한다.
-- [55~69단계 다음 모듈화 및 개선 작업 계획](NEXT_MODULARIZATION_PLAN.md)을 작성했다. 계획 작성 당시의 기준과 우선순위를 보존한다.
+- [55~69단계 당시 계획](archive/MODULARIZATION_PLAN_55_69.md)을 작성했다. 계획 작성 당시의 기준과 우선순위를 보존한다.
 
 ## 이전 통합 상태 — PR #478
 

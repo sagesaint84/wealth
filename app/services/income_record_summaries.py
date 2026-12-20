@@ -5,17 +5,7 @@ from datetime import datetime
 from typing import Any
 
 
-def _finite_optional_float(value: Any, field: str) -> float | None:
-    if value is None or value == "":
-        return None
-    try:
-        parsed = float(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field} must be numeric") from exc
-    if not math.isfinite(parsed):
-        raise ValueError(f"{field} must be finite")
-    return parsed
-
+from app.services.income_value_validation import _finite_optional_float
 
 def is_real_estate_pnl_record(r: dict[str, Any]) -> bool:
     """부동산 매각 실현손익 레코드 여부 판별 (주식/공모주와 명확히 분리)"""
