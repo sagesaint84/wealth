@@ -80,6 +80,14 @@
     return null;
   }
 
+  function getMonthDateRange(year, month) {
+    const startDate = new Date(Date.UTC(year, month - 1, 1));
+    const endDate = new Date(Date.UTC(year, month, 0));
+    const fromStr = startDate.toISOString().slice(0, 10);
+    const toStr = endDate.toISOString().slice(0, 10);
+    return { fromStr, toStr, lastDay: endDate.getUTCDate(), firstDayOfWeek: startDate.getUTCDay() };
+  }
+
   // Split inputs use calendar month lengths while keeping their browser-local fallback date.
   function getDaysInMonth(year, month) {
     return new Date(year, month, 0).getDate();
@@ -100,7 +108,7 @@
   }
 
   const api = { getKstDateParts, getKstYearMonth, getKstIsoDate, getKstDateRange, shiftYearMonth, parseYearMonth };
-  window.WealthDateHelper = { ...api, getDaysInMonth, formatKstTimestamp };
+  window.WealthDateHelper = { ...api, getDaysInMonth, getMonthDateRange, formatKstTimestamp };
   // Preserve legacy classic-script globals as references to the same owner.
   Object.assign(window, api);
 })();

@@ -31,7 +31,7 @@ def flow_coordinator_code(unified: str) -> str:
 
 def ledger_feature_source() -> str:
     """Load the actual classic scripts with synthetic app and screen dependencies."""
-    modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-feature-controller.js")
+    modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-card-controller.js", "wealth-ledger-feature-controller.js")
     return "\n".join([
         "window = globalThis;",
         *((STATIC / name).read_text(encoding="utf-8") for name in modules),

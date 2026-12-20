@@ -32,7 +32,7 @@
       return false;
     }
 
-    function showFxSource(input, source, date, requestedDate) {
+    function showFxSource(input, source, date, requestedDate, basis, referenceDate) {
       if (!input || (input.form?.elements.namedItem('date')?.value !== requestedDate)) return;
       if (!input.dataset.fxSourceBound) {
         input.dataset.fxSourceBound = 'true';
@@ -47,7 +47,9 @@
         input.title = date ? `환율 기준일 ${date}` : '';
         return;
       }
-      input.title = '환율 기준일 미확인';
+      input.title = basis === 'future_fallback' && referenceDate
+        ? `거래일 이후 대체 환율 기준일 ${referenceDate}`
+        : basis === 'default_fallback' ? '기본 대체 환율' : '환율 기준일 미확인';
       if (!note && input.parentElement) {
         note = document.createElement('small');
         note.dataset.fxSourceWarning = 'true';
@@ -67,7 +69,7 @@
       try {
         const res = await app.api(`/api/historical-fx?date=${encodeURIComponent(dateStr)}`);
         if (!Number.isFinite(Number(res.rate)) || Number(res.rate) <= 0) return fallback();
-        showFxSource(input, res.rate_source, res.rate_date, dateStr);
+        showFxSource(input, res.rate_source, res.rate_date, dateStr, res.rate_basis, res.reference_rate_date);
         return Number(res.rate);
       } catch (e) {
         return fallback();

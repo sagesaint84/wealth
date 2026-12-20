@@ -10,6 +10,9 @@ from typing import Any
 
 from app.services.financial_json import (FinancialStorageError, financial_rmw,
     ensure_financial_json, read_financial_json, write_financial_json)
+from app.services.income_record_summaries import (
+    _dividend_income_type, summarize_dividend_records,
+)
 from app.services.historical_fx import get_historical_fx_rate
 from app.services.stock_master import resolve_stock_info
 from app.services.file_import_excel_reader import read_import_rows
@@ -390,94 +393,8 @@ def clear_dividend_records(username: str | None = None) -> None:
     write_dividend_records([r for r in read_dividend_records(username) if r.get("source") == "ledger_interest"], username)
 
 
-def _dividend_income_type(record: dict[str, Any]) -> str:
-    explicit = str(record.get("income_type") or "").strip()
-    if explicit in {"dividend", "distribution", "account_interest"}:
-        return explicit
-    code = str(record.get("code") or "").strip().upper()
-    name = str(record.get("name") or "").strip()
-    if code.startswith("INTEREST") or ("이자" in name and "화이자" not in name):
-        return "account_interest"
-    return "dividend"
-
-
 def get_actual_dividend_summary(owner: str = "모두", year: int | str | None = None, username: str | None = None) -> dict[str, Any]:
-    records = read_dividend_records(username)
-
-    scoped: list[dict[str, Any]] = []
-    for record in records:
-        if owner != "모두" and record.get("owner", "모두") != owner:
-            continue
-        record_date = str(record.get("date", ""))
-        if year and str(year) not in {"all", "전체"} and not record_date.startswith(str(year)):
-            continue
-        scoped.append(record)
-
-    dividend_records = [r for r in scoped if _dividend_income_type(r) != "account_interest"]
-    interest_records = [r for r in scoped if _dividend_income_type(r) == "account_interest"]
-
-    available_years = sorted(
-        {str(r.get("date", ""))[:4] for r in dividend_records if len(str(r.get("date", ""))) >= 4},
-        reverse=True,
-    )
-    if not available_years:
-        available_years = [str(datetime.now().year)]
-
-    total_actual_krw = sum(float(r.get("amount_krw", 0.0)) for r in dividend_records)
-    total_interest_krw = sum(float(r.get("amount_krw", 0.0)) for r in interest_records)
-    monthly_schedule = {m: {"month": m, "total_krw": 0.0, "items": []} for m in range(1, 13)}
-
-    unique_codes = set()
-    for record in dividend_records:
-        record_date = str(record.get("date", ""))
-        try:
-            month = int(record_date.split("-")[1])
-        except (IndexError, ValueError):
-            month = 1
-        if 1 <= month <= 12:
-            amount_krw = float(record.get("amount_krw", 0.0))
-            monthly_schedule[month]["total_krw"] += amount_krw
-            monthly_schedule[month]["items"].append(record)
-            if record.get("code"):
-                unique_codes.add(record.get("code"))
-
-    monthly_list = []
-    for month in range(1, 13):
-        item = monthly_schedule[month]
-        item["total_krw"] = round(item["total_krw"], 0)
-        item["items"].sort(key=lambda x: str(x.get("date", "")), reverse=True)
-        monthly_list.append(item)
-
-    yearly_dict: dict[str, dict[str, Any]] = {
-        y: {"year": y, "total_krw": 0.0, "items": []} for y in sorted(available_years)
-    }
-    for record in dividend_records:
-        year_text = str(record.get("date", ""))[:4]
-        if year_text in yearly_dict:
-            yearly_dict[year_text]["total_krw"] += float(record.get("amount_krw", 0.0))
-            yearly_dict[year_text]["items"].append(record)
-
-    yearly_list = []
-    for year_text in sorted(yearly_dict.keys()):
-        item = yearly_dict[year_text]
-        item["total_krw"] = round(item["total_krw"], 0)
-        item["items"].sort(key=lambda x: str(x.get("date", "")), reverse=True)
-        yearly_list.append(item)
-
-    return {
-        "year": str(year) if year else str(datetime.now().year),
-        "available_years": available_years,
-        "total_actual_dividend_krw": round(total_actual_krw, 0),
-        "monthly_avg_dividend_krw": round(total_actual_krw / 12, 0),
-        "record_count": len(dividend_records),
-        "paying_stock_count": len(unique_codes),
-        "monthly_schedule": monthly_list,
-        "yearly_schedule": yearly_list,
-        "records": sorted(dividend_records, key=lambda x: str(x.get("date", "")), reverse=True),
-        "total_actual_interest_krw": round(total_interest_krw, 0),
-        "interest_record_count": len(interest_records),
-        "interest_records": sorted(interest_records, key=lambda x: str(x.get("date", "")), reverse=True),
-    }
+    return summarize_dividend_records(read_dividend_records(username), owner, year, datetime.now().year)
 
 
 def _get_stock_name_to_code_map(username: str | None = None) -> dict[str, tuple[str, str]]:

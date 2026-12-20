@@ -78,7 +78,7 @@ from app.services.pnl_records import (
     PnlRecordLinkedToIpoError, PnlRecordsLinkedToIpoError,
 )
 from app.services.pnl_broker_clear import clear_pnl_records_for_broker
-from app.services.historical_fx import get_historical_fx_rate, sync_historical_fx
+from app.services.historical_fx import get_historical_fx_rate, get_historical_fx_quote, sync_historical_fx
 from app.services.stock_master import sync_stock_master_online
 from app.services.toss_wts_adapter import TossWtsAdapter, TossWtsAdapterError
 from app.services.toss_wts_feed_auth import check_wts_feed_static_authorization

@@ -27,6 +27,7 @@ def create_actual_dividends_router(
     recalculate_dividend_historical_fx: Callable[..., int],
     get_historical_fx_rate: Callable[..., float],
     now: Callable[[], datetime],
+    get_historical_fx_quote: Callable[..., tuple[float, str | None, str]] | None = None,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -134,13 +135,18 @@ def create_actual_dividends_router(
         """Get historical USD/KRW exchange rate for a given date."""
         today = now().strftime("%Y-%m-%d")
         target = date.strip() or today
-        rate = get_historical_fx_rate(target)
-        from app.services.historical_fx import lookup_historical_fx_strict
-        cached = lookup_historical_fx_strict(target)
-        cache_match = cached is not None and cached[0] == rate
+        if get_historical_fx_quote is not None:
+            rate, reference_date, basis = get_historical_fx_quote(target)
+        else:
+            rate = get_historical_fx_rate(target)
+            from app.services.historical_fx import lookup_historical_fx_strict
+            cached = lookup_historical_fx_strict(target)
+            reference_date = cached[1] if cached is not None and cached[0] == rate else None
+            basis = "historical_fx_cache" if reference_date else "legacy_fallback"
         return {"date": target, "rate": rate, "currency": "USD",
-                "rate_date": cached[1] if cache_match else None,
-                "rate_source": "historical_fx_cache" if cache_match else "legacy_fallback"}
+                "rate_date": reference_date if basis == "historical_fx_cache" else None,
+                "rate_source": "historical_fx_cache" if basis == "historical_fx_cache" else "legacy_fallback",
+                "rate_basis": basis, "reference_rate_date": reference_date}
 
 
     @router.get("/api/sample/dividends")

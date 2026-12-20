@@ -190,6 +190,7 @@ def register_application_routes(runtime: ModuleType) -> None:
         sync_historical_fx=lambda *args, **kwargs: runtime.sync_historical_fx(*args, **kwargs),
         recalculate_dividend_historical_fx=lambda *args, **kwargs: runtime.recalculate_dividend_historical_fx(*args, **kwargs),
         get_historical_fx_rate=lambda *args, **kwargs: runtime.get_historical_fx_rate(*args, **kwargs),
+        get_historical_fx_quote=lambda *args, **kwargs: runtime.get_historical_fx_quote(*args, **kwargs),
         now=lambda: runtime.datetime.now(),
     )
     runtime.actual_dividends_router = actual_dividends_router
