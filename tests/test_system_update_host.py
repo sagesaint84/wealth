@@ -332,6 +332,27 @@ def test_docker_commands_fixed_argv_no_shell_and_timeout(tmp_path,monkeypatch):
     run.assert_called_once()
 
 
+def test_discovery_includes_all_digest_only_images_and_filters_other_repositories(tmp_path):
+    driver=DockerHost(tmp_path,tmp_path)
+    other='sha256:'+'e'*64
+    def command(args):
+        assert args==['image','ls','--all','--no-trunc','--quiet']
+        return NEW_ID+'\n'+OLD_ID+'\n'+other+'\n'+NEW_ID
+    driver.command=command
+    driver.inspect_image=lambda image_id:{'RepoDigests':[
+        (IMAGE if image_id!=other else 'unrelated/repository')+'@'+NEW_DIGEST], 'RepoTags':[]}
+    assert driver.wealth_images()==[NEW_ID,OLD_ID]
+
+
+def test_real_driver_removes_unreferenced_digest_only_wealth_image(tmp_path):
+    driver=DockerHost(tmp_path,tmp_path)
+    driver.containers=lambda:[]
+    driver.inspect_image=lambda _:{'RepoDigests':[IMAGE+'@'+NEW_DIGEST],'RepoTags':[]}
+    driver.command=Mock()
+    driver.remove(NEW_ID,{OLD_ID})
+    driver.command.assert_called_once_with(['image','rm',NEW_ID])
+
+
 @pytest.mark.parametrize('change',['other_repo','used','rollback','current','ambiguous_tag'])
 def test_real_driver_cleanup_guards(tmp_path,change):
     driver=DockerHost(tmp_path,tmp_path)
