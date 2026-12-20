@@ -82,7 +82,7 @@ def finish(worker):
     return install
 
 
-def test_auto_cleanup_keeps_install_identity_and_protects_rollback(worker):
+def test_auto_cleanup_keeps_install_identity_and_retains_only_current(worker):
     engine,driver,_,pending=worker
     result=engine.dispatch(request())
     pending.pop(0)()
@@ -96,8 +96,8 @@ def test_auto_cleanup_keeps_install_identity_and_protects_rollback(worker):
     pending.pop(0)()
     assert cleanup['stage']=='succeeded' and not engine.status()['busy']
     assert install['stage']=='succeeded' and not install['confirmed']
-    assert driver.removed==[]
-    assert engine.state['rollback']['image_id']==OLD_ID
+    assert driver.removed==[OLD_ID]
+    assert engine.state['rollback'] is None
 
 
 def test_auto_cleanup_discovers_images_without_managed_history(worker):
@@ -106,8 +106,8 @@ def test_auto_cleanup_discovers_images_without_managed_history(worker):
     driver.wealth_images=lambda:[OLD_ID,NEW_ID,obsolete]
     job=finish(worker)
     assert job['stage']=='succeeded'
-    assert driver.removed==[obsolete]
-    assert engine.state['rollback']['image_id']==OLD_ID
+    assert driver.removed==[OLD_ID,obsolete]
+    assert engine.state['rollback'] is None
 
 
 def test_cleanup_failure_does_not_rollback_successful_install(worker):
@@ -119,7 +119,8 @@ def test_cleanup_failure_does_not_rollback_successful_install(worker):
     assert job['stage']=='succeeded' and driver.current==NEW_ID
     cleanup=engine.state['jobs'][-1]
     assert cleanup['kind']=='auto_cleanup' and cleanup['stage']=='failed'
-    assert cleanup['skipped']==[obsolete]
+    assert cleanup['skipped']==[OLD_ID,obsolete]
+    assert engine.state['rollback']['image_id']==OLD_ID
 
 
 def test_restart_resumes_cleanup_without_replacing_successful_install(worker,tmp_path):
@@ -136,8 +137,8 @@ def test_restart_resumes_cleanup_without_replacing_successful_install(worker,tmp
     install=next(j for j in restored.state['jobs'] if j['id']==result['id'])
     assert install['stage']=='succeeded'
     assert restored.state['jobs'][-1]['stage']=='succeeded'
-    assert driver.removed==[obsolete] and driver.calls==before
-    assert driver.current==NEW_ID and restored.state['rollback']['image_id']==OLD_ID
+    assert driver.removed==[OLD_ID,obsolete] and driver.calls==before
+    assert driver.current==NEW_ID and restored.state['rollback'] is None
 
 
 def test_cleanup_reconciles_image_deleted_before_state_write(worker):
@@ -148,7 +149,7 @@ def test_cleanup_reconciles_image_deleted_before_state_write(worker):
     job=finish(worker)
     assert job['stage']=='succeeded'
     assert obsolete not in engine.state['managed']
-    assert driver.removed==[obsolete]
+    assert driver.removed==[obsolete,OLD_ID]
 
 
 def test_success_pins_digest_preserves_baseline_and_requires_user_confirmation(worker):
@@ -156,17 +157,18 @@ def test_success_pins_digest_preserves_baseline_and_requires_user_confirmation(w
     job=finish(worker)
     assert job['stage']=='succeeded' and not job['confirmed']
     assert driver.calls[:2]==[('pull',NEW_DIGEST),('replace',IMAGE+'@'+NEW_DIGEST)]
-    assert engine.state['rollback']['image_id']==OLD_ID
-    assert set(engine.state['managed'])=={OLD_ID,NEW_ID}
+    assert engine.state['rollback'] is None
+    assert set(engine.state['managed'])=={NEW_ID}
     assert 'baseline' not in engine.status()['jobs'][0]
     with pytest.raises(UpdateError,match='USER_CONFIRMATION_REQUIRED'):engine.dispatch(request('cleanup_preview'))
     engine.dispatch(request('confirm',{'job_id':job['id']}))
     assert job['confirmed']
-    assert engine.preview()['preserved']==sorted([OLD_ID,NEW_ID])
+    assert engine.preview()['preserved']==[NEW_ID]
 
 
 def test_status_hides_missing_rollback_without_changing_state(worker):
     engine,driver,_,_=worker
+    driver.extra=[OLD_ID]  # Another container/reference prevents deletion.
     finish(worker)
     assert engine.status()['rollback_available'] is True
     driver.removed.append(OLD_ID)
@@ -258,7 +260,7 @@ def test_cleanup_only_owned_recorded_unused_images_keep_current_and_rollback(wor
     assert preview['images']==[candidate]
     with pytest.raises(UpdateError,match='CLEANUP_PLAN_CHANGED'):engine.dispatch(request('cleanup',{'images':[candidate,OLD_ID]}))
     engine.dispatch(request('cleanup',{'images':preview['images']}));pending.pop()()
-    assert driver.removed==[candidate] and OLD_ID not in driver.removed and NEW_ID not in driver.removed
+    assert driver.removed==[OLD_ID,candidate] and NEW_ID not in driver.removed
 
 
 def test_cleanup_rechecks_new_container_reference_at_deletion(worker):
@@ -269,7 +271,7 @@ def test_cleanup_rechecks_new_container_reference_at_deletion(worker):
     # Fake daemon rejects a concurrently acquired reference, like Docker image rm.
     driver.remove=lambda image_id,protected:(_ for _ in ()).throw(UpdateError('IMAGE_PROTECTED'))
     pending.pop()()
-    assert driver.removed==[] and engine.state['jobs'][-1]['skipped']==[candidate]
+    assert driver.removed==[OLD_ID] and engine.state['jobs'][-1]['skipped']==[candidate]
 
 
 @pytest.mark.parametrize('patch', [{'method':'shell'},{'method':[]},{'args':{'sha':NEW_SHA,'digest':'latest'}},{'args':{'sha':NEW_SHA,'digest':NEW_DIGEST,'command':'docker system prune'}},{'timestamp':0},{'actor':'../root'},{'nonce':'bad'}])

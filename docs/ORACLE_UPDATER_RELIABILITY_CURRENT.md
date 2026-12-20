@@ -1,5 +1,7 @@
 # Oracle updater reliability — current work
 
+최신 정책 변경: [업데이트 후 이미지 1개 보존 및 백업 정리](ORACLE_SINGLE_IMAGE_POLICY.md). 사용자 요청에 따라 기존 2개 보존 정책을 변경하는 코드·테스트 수정 중이다. 운영 적용 전이며 백업 삭제도 사용자 실행 전이다. 평소 앱 업데이트는 Wealth 화면에서 수행하되 Host updater 자체 변경은 별도 갱신한다.
+
 ## Oracle residual-image follow-up
 
 Operator comparison confirmed the discovery defect: plain `docker image ls --quiet --no-trunc` returned no Wealth IDs; `--all` returned all four Wealth IDs, including residual `3196e4eae9fc` and `cb3d21d74792`. Thus these two images were omitted by discovery, not preserved by the cleanup guards. The `--all` correction is required on the host updater, not only in the app container.
