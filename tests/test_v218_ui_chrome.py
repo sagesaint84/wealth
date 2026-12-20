@@ -25,7 +25,7 @@ def test_cleanup_typography_and_metric_contract(chrome_preview,width,theme):
         evaluate('window.__rateUi=structuredClone(dashboard);__rateUi.summary.total_stock_value_krw=1368081330;__rateUi.day_change={date:"2026-10-27",day_profit_krw:36316081,price_profit_status:"complete"};renderSummary(__rateUi)')
         assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 +₩36,316,081 (+2.65%)'
         assert evaluate('document.getElementById("dayProfitVal").title')=='당일 가격변동 손익 ÷ 총 주식자산'
-        assert evaluate('document.getElementById("dayProfitVal").getBoundingClientRect().bottom<=document.getElementById("dayCaption").getBoundingClientRect().top+1')
+        assert evaluate('document.getElementById("dayProfitSubLine").textContent.trim()===document.getElementById("dayProfitVal").textContent.trim()')
         evaluate('document.querySelector("[data-invest=records]").click();WealthUnifiedTimeseries.renderStock()')
         wait_for(evaluate,'document.querySelector("#assetChart .wealth-latest-amount")?.textContent.includes("1,234,567.89")')
         assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -75,14 +75,14 @@ def test_cleanup_empty_preview_keeps_images_protected(chrome_preview,width):
     from tests.test_system_update_chrome import start
     from tests.test_workflow_ux_chrome import click
     extra=r"""
-__u.current='b';__u.confirmed=true;__u.job={id:'b'.repeat(32),kind:'install',stage:'succeeded',created_at:123,digest:'sha256:'+'b'.repeat(64)};
+__u.current='b';__u.confirmed=true;__u.job={id:'b'.repeat(32),kind:'install',stage:'pulling',created_at:123,digest:'sha256:'+'b'.repeat(64)};
 const originalUpdateFetch=fetch;
 window.fetch=async function(url,options={}){
  const response=await originalUpdateFetch(url,options),path=new URL(String(url),location.href).pathname;
- if(path==='/api/system-update/status'||path==='/api/system-update/cleanup-preview'){
+ if(path==='/api/system-update/status'){
    const data=await response.json();
-   if(path.endsWith('/status')){data.current.image_id='sha256:'+'b'.repeat(64);data.rollback.image_id='sha256:'+'a'.repeat(64);}
-   else data.images=[];
+   data.rollback_available=true;
+   data.jobs.push({id:'c'.repeat(32),kind:'auto_cleanup',stage:'succeeded',created_at:124});
    return {ok:true,json:async()=>data};
  }
  return response;
@@ -90,13 +90,14 @@ window.fetch=async function(url,options={}){
 """
     call,evaluate,_=start(chrome_preview,width,extra)
     click(call,evaluate,'#settingsSystemTab')
-    wait_for(evaluate,'!document.getElementById("updateCleanupPreview").disabled')
-    assert not evaluate('!!document.getElementById("updateJobs")')
-    click(call,evaluate,'#updateCleanupPreview')
-    wait_for(evaluate,'document.getElementById("updateCleanupHint").textContent.includes("정리할 이미지가 없습니다")')
-    assert evaluate('document.getElementById("updateCleanup").disabled')
-    for text in ['현재 사용 이미지','롤백 이미지','보호 중']:
-        assert text in evaluate('document.getElementById("updateCleanupPreserved").textContent')
+    wait_for(evaluate,'document.getElementById("updateRollback").textContent.includes("sha256:")')
+    assert evaluate('document.getElementById("updateCurrentDigest").textContent')=='sha256:'+'b'*64
+    assert evaluate('document.getElementById("updateRollback").textContent')=='sha256:'+'a'*64
+    assert not evaluate('document.getElementById("updateRollbackRow").hidden')
+    wait_for(evaluate,'document.getElementById("updateProgressDialog").open')
+    evaluate("__u.job.stage='succeeded';WealthSystemUpdate.load()")
+    wait_for(evaluate,'document.getElementById("updateProgressStatus").textContent.includes("설치 및 이미지 정리 완료")')
+    assert not evaluate('!!document.getElementById("updateCleanupPreview") || !!document.getElementById("updateCleanup")')
     assert not evaluate('__u.requests.some(r=>r.method==="POST")')
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
@@ -109,7 +110,7 @@ def test_profit_summary_uses_session_money_not_record_delta(chrome_preview):
     assert text == '일 수익 +₩12,345'
     assert '999,999' not in text and '99%' not in text
     assert evaluate('[document.getElementById("totalProfit").textContent,document.getElementById("profitRate").textContent]')==baseline
-    assert evaluate('document.getElementById("dayCaption").textContent')=='2026-10-01 기록 기준'
+    assert evaluate('document.getElementById("dayProfitSubLine").textContent.trim()===document.getElementById("dayProfitVal").textContent.trim()')
     evaluate('__summaryInput.day_change.day_profit_krw=null;renderSummary(__summaryInput)')
     assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 —'
     assert not evaluate('!!document.getElementById("recordChangeVal")')
@@ -143,7 +144,7 @@ def test_daily_profit_rate_current_stock_value_and_owner_scope(chrome_preview):
         if(Number.isFinite(profit))check(text.includes(money(profit)),'price profit preserved');
         check(!text.includes('일부 종목 기준 없음'),'partial warning removed');
         check(JSON.stringify(totals())===JSON.stringify(baseline),'other totals unchanged');
-        check(document.getElementById('dayCaption').textContent==='2026-10-27 기록 기준','date unchanged');
+        check(document.getElementById('dayProfitSubLine').textContent.trim()===text,'no secondary date');
         check(!text.includes('99%'),'record change not reused');
       }
       check(JSON.stringify(data)===before,'input not mutated');
@@ -160,7 +161,7 @@ def test_daily_profit_rate_current_stock_value_and_owner_scope(chrome_preview):
         for(const [who,rate,date] of [['아빠','+1.00%','2026-10-26'],['엄마','-2.00%','2026-10-27'],['모두','-1.00%','2026-10-27']]) {
           currentOwner=who;renderWithOwner(rawDashboard,who);
           check(document.getElementById('dayProfitVal').textContent.includes('('+rate+')'),who+' isolated rate');
-          check(document.getElementById('dayCaption').textContent===date+' 기록 기준',who+' isolated date');
+          check(document.getElementById('dayProfitSubLine').textContent.trim()===document.getElementById('dayProfitVal').textContent.trim(),who+' no secondary date');
         }
       } finally {rawDashboard=saved;currentOwner=owner;renderWithOwner(saved,owner);}
       return true;
