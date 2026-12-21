@@ -46,7 +46,9 @@
       if (!session) return;
       todayStatus('조회 중…');
       try {
-        const response = await fetch(base + 'records',{cache:'no-store',signal:session.signal});
+        const today = window.WealthDateHelper.getKstIsoDate();
+        const query = new URLSearchParams({from_date:today,to_date:today});
+        const response = await fetch(base + 'records?' + query,{cache:'no-store',signal:session.signal});
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (id !== todayRequest || owner !== family() || !window.WealthAuthSession.isCurrent(session)) return;

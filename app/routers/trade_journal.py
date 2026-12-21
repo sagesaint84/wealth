@@ -14,6 +14,17 @@ from app.services.system_settings import get_effective_system_settings
 _HEADERS = {"Cache-Control": "no-store"}
 
 
+def filter_trade_dates(rows, start, end):
+    if start is None and end is None:
+        return rows
+    try:
+        first, last = date.fromisoformat(start or ""), date.fromisoformat(end or "")
+    except ValueError:
+        raise store.JournalError("INVALID_INPUT")
+    store.check(first.isoformat() == start and last.isoformat() == end and first <= last)
+    return [row for row in rows if start <= str(row.get("order_day", "")) <= end]
+
+
 def response(body, status=200):
     return JSONResponse(body, status_code=status, headers=_HEADERS)
 
@@ -49,7 +60,11 @@ def create_journal_router(runtime):
                 context = store.scope(runtime, user)
                 doc = store.read(user, request.state.user_id)
                 owners, accounts, portfolio = context
-                rows = [store.public(r, context) for r in doc.get(collection, []) if store.allowed(r, context)]
+                source = doc.get(collection, [])
+                if collection == "trades":
+                    source = filter_trade_dates(source, request.query_params.get("from_date"),
+                                                request.query_params.get("to_date"))
+                rows = [store.public(r, context) for r in source if store.allowed(r, context)]
                 if collection in ("trades", "plans"):
                     from app.services.portfolio import stock_sector_index
                     history = (r for kind in ("trades", "plans") for r in doc.get(kind, []) if store.allowed(r, context))

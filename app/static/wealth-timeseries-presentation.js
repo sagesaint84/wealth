@@ -9,12 +9,11 @@
       if (!anchor) return null;
       let controls = anchor.querySelector(`.wealth-unified-periods[data-kind="${kind}"]`);
       if (!controls) {
-        controls = document.createElement('div');
-        controls.className = 'wealth-unified-periods heatmap-period-tabs';
+        controls = window.WealthPeriodFilter.createPeriodTabs();
+        controls.classList.add('wealth-unified-periods');
         controls.dataset.kind = kind;
         controls.setAttribute('role', 'group');
         controls.setAttribute('aria-label', '차트 집계 간격');
-        controls.innerHTML = MODE_ORDER.map(value => `<button type="button" class="heatmap-tab" data-unified-period="${value}">${MODE_LABEL[value]}</button>`).join('');
         anchor.appendChild(controls);
       }
       syncPeriodControls(controls, mode, '[data-unified-period]');
@@ -41,6 +40,8 @@
     }
 
     const details = {pnl: null, dividend: null};
+    const preferred = {pnl: MODES.DAY, dividend: MODES.DAY};
+    function preferCurrent(kind, mode) { if (Object.hasOwn(preferred,kind)) preferred[kind] = mode; }
     const supportsDetail = mode => [MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR].includes(mode);
     function bucketContains(date, key, mode) {
       const text = String(date || '').trim();
@@ -66,7 +67,7 @@
       const state = details[kind];
       if (!state || state.context !== detailContext(kind) || !state.key || !supportsDetail(state.aggregated.mode)) return null;
       const bucket = state.aggregated.buckets.find(item => item.key === state.key);
-      if (!bucket) return null;
+      if (!bucket) return {key:state.key, mode:state.aggregated.mode, items:[]};
       return {key: bucket.key, mode: state.aggregated.mode,
         items: bucket.items.filter(item => bucketContains(item.date, bucket.key, state.aggregated.mode))};
     }
@@ -76,8 +77,12 @@
     }
     function updateDetail(kind, aggregated) {
       const previous = details[kind], context = detailContext(kind);
-      const key = previous?.context === context && previous.aggregated.mode === aggregated.mode &&
+      let key = previous?.context === context && previous.aggregated.mode === aggregated.mode &&
         supportsDetail(aggregated.mode) && aggregated.buckets.some(bucket => bucket.key === previous.key) ? previous.key : null;
+      if (preferred[kind] === aggregated.mode && supportsDetail(aggregated.mode)) {
+        key = core.bucketKey(window.WealthDateHelper.getKstIsoDate(),aggregated.mode);
+      }
+      preferred[kind] = null;
       details[kind] = {context, aggregated, key};
       if (key) showDetail(kind);
       else if (previous?.key) drilldown[kind]?.renderLegacy();
@@ -88,6 +93,7 @@
       state.key = bucket.key; showDetail(kind); markSelection(kind);
     }
     function clearDetail(kind, {render = true} = {}) {
+      preferred[kind] = null;
       if (details[kind]) details[kind].key = null;
       markSelection(kind);
       if (render && Object.hasOwn(drilldown, kind)) drilldown[kind].renderLegacy();
@@ -95,13 +101,14 @@
 
     function resetDetail(kind) {
       details[kind] = null;
+      if (Object.hasOwn(preferred,kind)) preferred[kind] = MODES.DAY;
     }
 
     const getSelectedKey = kind => details[kind]?.key;
     return {
       ensureInjectedControls, adoptExistingControls, syncPeriodControls,
       supportsDetail, bucketContains, bucketHeading, getDetailMode, getDetail, getSelectedKey,
-      updateDetail, selectBucket, clearDetail, resetDetail,
+      updateDetail, selectBucket, clearDetail, resetDetail, preferCurrent,
     };
   }
 

@@ -9,12 +9,16 @@
   const ui = window.WealthBrokerUI.create({document, html:window.WealthFormat.escapeHtml});
   const fixture = JSON.parse(document.head.querySelector('#tradePreviewData[type="application/json"]')?.textContent || 'null');
   const date = $('tradeDate'), range = $('tradeRange'), start = $('tradeStart'), end = $('tradeEnd');
-  const defaults = window.WealthDateHelper.getKstDateRange(30);
+  const defaults = window.WealthDateHelper.getKstDateRange(1);
+  const periods = window.WealthPeriodFilter;
+  let chartPeriod = '1D';
+  const periodTabs = periods.createPeriodTabs('tradePeriod');
+  $('tradePeriodTabs').append(periodTabs);
   if (!date.value) date.value = defaults.toDate;
   ui.applyDefaultDateRange(start,end,defaults);
   $('tradeRangeFields').hidden = !range.checked;
   $('tradeDayFields').hidden = range.checked;
-  const bounds = () => range.checked ? [start.value,end.value] : [date.value,date.value];
+  const bounds = () => chartPeriod === 'ALL' ? ['', ''] : range.checked ? [start.value,end.value] : [date.value,date.value];
   const selectedPeriod = () => {
     const [from_date,to_date] = bounds();
     return {from_date,to_date};
@@ -77,9 +81,10 @@
     updatePicks();
     $('tradePlans').disabled = busy || !revision || refreshNeeded;
     $('tradeReload').disabled = busy;
-    panel.querySelectorAll('#tradeDayFields button,#tradeDayFields input,#tradeRangeFields input,#tradeRange').forEach(el => {
-      el.disabled = committing;
+    panel.querySelectorAll('#tradeDayFields button,#tradeDayFields input,#tradeRangeFields input,#tradeRange,[data-trade-period]').forEach(el => {
+      el.disabled = busy || committing;
     });
+    $('tradeSync').disabled = busy || committing || chartPeriod === 'ALL';
     panel.querySelectorAll('[data-method],[data-plan-for],[data-open-plan],[data-link],[data-edit],[data-remove-trade]').forEach(el => {
       el.disabled = busy || refreshNeeded || !revision;
     });
@@ -177,7 +182,7 @@
     const [from,to] = bounds();
     const matches = createTextMatcher($('tradeSearch').value);
     const rows = records.filter(r => (fixture || family() === '모두' || r.owner === family()) &&
-      (from && to && r.order_day >= from && r.order_day <= to) &&
+      (chartPeriod === 'ALL' || (from && to && r.order_day >= from && r.order_day <= to)) &&
       window.WealthDashboardOwnerModel.matchesStockScope(r,{account:$('tradeAccount').value,market:$('tradeMarket').value}) &&
       (!$('tradeSide').value || r.side === $('tradeSide').value) &&
       matches([r.name,r.code,r.memo,r.reason,r.sector,r.account].join(' ')));
@@ -211,7 +216,11 @@
       usdRows.every(r => r.display_fx_source === 'TOSS') ? '토스 체결 시각 기준환율 적용' :
       '토스 기준환율 우선 · 미확인 시 일별 환율 적용';
     $('tradeScope').textContent =
-      from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
+      chartPeriod === 'ALL' ? '주문일(KST) 전체 기간' : from && to && from <= to ? '주문일(KST) ' + from + (to === from ? '' : ' ~ ' + to) : '조회 날짜를 확인하세요.';
+    periodTabs.querySelectorAll('[data-trade-period]').forEach(button => {
+      const active = button.dataset.tradePeriod === chartPeriod;
+      button.classList.toggle('active',active); button.setAttribute('aria-pressed',String(active));
+    });
     tableSize?.disconnect();
     const out = $('tradeResults');
     if (!ready || !rows.length) feedback.renderEmpty(out,ready ? '현재 조건에 표시할 거래가 없습니다.' : '저장 목록을 확인해 주세요.');
@@ -228,7 +237,10 @@
   }
 
   async function refreshJournal(op) {
-    const [p,r] = await Promise.all(['plans','records'].map(k => op.request(base+k)));
+    const [from,to] = bounds();
+    const query = from && to && from <= to ? '?' + new URLSearchParams({from_date:from,to_date:to}) : '';
+    if (chartPeriod !== 'ALL' && !query) throw new Error(label('INVALID_REQUEST'));
+    const [p,r] = await Promise.all([op.request(base+'plans'),op.request(base+'records'+query)]);
     if (!op.current()) throw new Error(label('DENIED'));
     if (p.revision !== r.revision || JSON.stringify(p.accounts) !== JSON.stringify(r.accounts) || JSON.stringify(p.owners) !== JSON.stringify(r.owners)) throw new Error(label('CONFLICT'));
     picked.clear();
@@ -450,10 +462,33 @@
       $('tradeRangeFields').hidden = !range.checked;
       $('tradeDayFields').hidden = range.checked;
     }
+    if ([date,range,start,end].includes(el)) {
+      chartPeriod = range.checked ? null : '1D';
+      records = []; revision = null;
+      picked.clear(); render();
+      if (!fixture) void load();
+      return;
+    }
     picked.clear();
     render();
   }
   panel.addEventListener('change',filterChanged);
+  periodTabs.addEventListener('click',event => {
+    const button = event.target.closest('[data-trade-period]');
+    if (!button || busy || committing) return;
+    const mode = button.dataset.tradePeriod;
+    const anchor = (chartPeriod === null && range.checked ? end.value : date.value) || defaults.toDate;
+    const selected = periods.dateRangeForMode(anchor,mode);
+    if (!selected) return;
+    chartPeriod = mode;
+    date.value = anchor;
+    range.checked = mode !== '1D' && mode !== 'ALL';
+    if (range.checked) { start.value = selected.from; end.value = selected.to; }
+    $('tradeRangeFields').hidden = !range.checked;
+    $('tradeDayFields').hidden = range.checked || mode === 'ALL';
+    records = []; revision = null; picked.clear(); render();
+    if (!fixture) void load();
+  });
   $('tradeSearch').addEventListener('input',filterChanged);
   panel.querySelectorAll('[data-trade-chart-group]').forEach(button => button.onclick = () => {
     if (chartGroup === button.dataset.tradeChartGroup) return;

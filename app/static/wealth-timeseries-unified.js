@@ -47,9 +47,9 @@
   const modes = {
     stock: MODES.DAY,
     networth: MODES.DAY,
-    pnl: MODES.MONTH,
-    dividend: MODES.MONTH,
-    ledger: MODES.MONTH,
+    pnl: MODES.DAY,
+    dividend: MODES.DAY,
+    ledger: MODES.DAY,
   };
 
   const sources = window.WealthTimeseriesSources.create({
@@ -85,7 +85,7 @@
   const {
     ensureInjectedControls, adoptExistingControls, syncPeriodControls,
     supportsDetail, bucketContains, bucketHeading, getDetailMode, getDetail, getSelectedKey,
-    updateDetail, selectBucket, clearDetail, resetDetail,
+    updateDetail, selectBucket, clearDetail, resetDetail, preferCurrent,
   } = window.WealthTimeseriesPresentation.create({
     core, MODE_ORDER, MODE_LABEL, modes,
     getOwner: currentOwnerValue,
@@ -472,6 +472,7 @@
   }
 
   let ledgerExtension = null;
+  let ledgerHistoryRequested = false;
   async function extendLedgerHistory() {
     if (ledgerExtension) return false;
     const ticket = sources.capture();
@@ -514,8 +515,9 @@
     try {
       let rows;
       if (modes.ledger === MODES.DAY || modes.ledger === MODES.WEEK) {
-        if (!await sources.ensureLedgerTransactionMonths(6)) return;
-        rows = sources.ledgerTransactionRows()
+        if (ledgerHistoryRequested && !await sources.ensureLedgerTransactionMonths(6)) return;
+        const transactions = ledgerHistoryRequested ? sources.ledgerTransactionRows() : (data?.transactions || []);
+        rows = transactions
           .filter(record => record?.type === 'income' || record?.type === 'expense')
           .map(record => ({
             date: String(record.date || ''),
@@ -587,7 +589,8 @@
     isActualDividend: () => dividendMode() === 'actual',
     onPeriod(kind, mode, controls) {
       modes[kind] = mode;
-      if (kind === 'pnl' || kind === 'dividend') clearDetail(kind);
+      if (kind === 'pnl' || kind === 'dividend') { clearDetail(kind); preferCurrent(kind,mode); }
+      if (kind === 'ledger') { ledgerHistoryRequested = true; window.WealthLedgerFeature?.renderSelectedPeriod?.(mode); }
       syncPeriodControls(controls, mode);
     },
     onBrokerChange: kind => clearDetail(kind, {render:false}),
@@ -617,8 +620,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
   else install();
 
+  function setNavigationMode(kind, mode) {
+    if (!['pnl','dividend'].includes(kind) || !MODE_ORDER.includes(mode)) return;
+    modes[kind] = mode;
+    clearDetail(kind,{render:false});
+    const controls = document.querySelector(`.wealth-unified-periods[data-kind="${kind}"]`);
+    if (controls) syncPeriodControls(controls,mode);
+    void (kind === 'pnl' ? renderPnl() : renderDividend());
+  }
+
   window.WealthUnifiedTimeseries = {
-    modes,
+    modes, setNavigationMode,
     installAmountTooltip,
     getDetail, getDetailMode, clearDetail, bucketContains, bucketHeading,
     renderStock,
