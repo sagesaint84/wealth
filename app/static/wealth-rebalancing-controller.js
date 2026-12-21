@@ -37,11 +37,11 @@
       if (!snapshot || !session.capture()) { view.message('계좌를 다시 불러오세요.');return; }
       if (!save && !view.form.reportValidity()) return;
       const owner=session.capture(), version=++generation, account=selected();
-      const payload={account_id:account,targets:view.targetValues()};
+      const payload={account_id:account,targets:view.targetValues(),cash_weight:view.cashWeight()};
       if (save) payload.revision=snapshot.config.revision;
       else {
         payload.snapshot_token=snapshot.snapshot_token;
-        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit','available_cash','minimum_cash','buy_cost_percent','sell_cost_percent']));
+        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit','buy_cost_percent','sell_cost_percent']));
       }
       invalidate();setBusy(true);view.message(save?'목표 저장 중…':'계산 중…');
       try {
@@ -78,7 +78,7 @@
     }).observe(holdingAccount,{childList:true,subtree:true});
     view.form.addEventListener('input',event=>{
       invalidate();view.updateTotal();
-      if (event.target.matches('[data-weight]')) dirty=true;
+      if (event.target.matches('[data-weight],[data-cash-weight]')) dirty=true;
     });
     function reset() {
       ++generation;snapshot=null;dirty=false;fingerprint='';setBusy(false);invalidate();
@@ -88,7 +88,7 @@
     }
     function onPortfolio() {
       const portfolio=getPortfolio();
-      const next=JSON.stringify({owner:portfolio?.owner,accounts:(portfolio?.accounts || []).map(a=>[a.id,a.cash_krw,a.cash_usd]),holdings:(portfolio?.holdings || []).map(h=>[h.id,h.account_id,h.quantity,h.current_price,h.price_updated_at])});
+      const next=JSON.stringify({owner:portfolio?.owner,fx:portfolio?.fx_rates?.USD,accounts:(portfolio?.accounts || []).map(a=>[a.id,a.cash_krw,a.cash_usd]),holdings:(portfolio?.holdings || []).map(h=>[h.id,h.account_id,h.quantity,h.current_price,h.currency,h.price_updated_at])});
       if (next===fingerprint) return;
       fingerprint=next;++generation;snapshot=null;dirty=false;invalidate();view.clearSnapshot();setBusy(false);
       accountOptions();

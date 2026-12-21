@@ -26,6 +26,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-comparison > div { display:grid; grid-template-columns:50px minmax(0,1fr); align-items:center; gap:8px; margin:8px 0; color:var(--muted); font-size:var(--ui-text-compact); }
 .wealth-rb-stack { display:flex; height:7px; border-radius:5px; overflow:hidden; background:var(--line); }
 .wealth-rb-segment { display:block; height:100%; background:var(--purple,#a78bfa); }
+.wealth-rb-cash-segment { display:block; height:100%; background:var(--muted,#91a4c1); }
 .wealth-rb-segment:nth-child(6n+2) { background:var(--green,#2dd4bf); }
 .wealth-rb-segment:nth-child(6n+3) { background:var(--blue,#54a8ff); }
 .wealth-rb-segment:nth-child(6n+4) { background:#eab308; }
@@ -41,3 +42,6 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 @media(max-width:600px) { .wealth-rb-result-row { grid-template-columns:35px minmax(0,1fr) 50px; gap:8px; } .wealth-rb-result-row > strong:last-child { grid-column:2/-1; } }
 
 .wealth-rebalancing .wealth-rb-table input.wealth-ui-input[data-ui="input"] { width:84px; max-width:84px; text-align:right; }
+.wealth-rb-summary { margin:16px 0; align-items:stretch; }
+.wealth-rb-summary label { display:block; color:var(--muted); font-size:var(--ui-text-body); margin-bottom:5px; }
+.wealth-rb-summary input { max-width:100%; }

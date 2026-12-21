@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리밸런싱과 매매일지 배치 목업</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(120deg,#102342,#0c111b 48%,#191831);color:#e7edff;font:15px 'Malgun Gothic',sans-serif;padding:24px}
+main{max-width:1180px;margin:auto}header{color:#a4b8d9;padding:10px 0 20px;border-bottom:1px solid #30415f}h1{font-size:26px;margin:22px 0}h2{font-size:20px;margin:0 0 18px}h3{font-size:16px;margin:0 0 12px}
+section{background:#101827;border:1px solid #30415f;border-radius:15px;padding:20px;margin:16px 0}
+.cards,.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{background:#152137;border:1px solid #304465;border-radius:9px;padding:12px}
+small{display:block;color:#96aed2;font-size:12px;margin-bottom:6px}b{font-size:17px}.input{border:1px solid #6557a1;border-radius:7px;padding:7px 10px;color:#d3c5ff;background:#23243e;width:100%;font:inherit}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border-bottom:1px solid #293956;text-align:right;padding:12px 6px}th{color:#96aed2}th:first-child,td:first-child{text-align:left}
+.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{display:flex;gap:12px}.donut{width:95px;height:95px;border-radius:50%;background:conic-gradient(#a289ff 0 60%,#30cbb3 60%);display:grid;place-items:center;flex:none}.hole{width:58px;height:58px;border-radius:50%;background:#152137;display:grid;place-items:center;font-size:11px}
+.legend{flex:1;min-width:0}.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid #30415f;text-align:right;align-items:center}.dot,.fill{background:var(--c)}.dot{width:10px;height:10px;border-radius:50%}.track{grid-column:2 / -1;height:4px;background:#293956;border-radius:5px;overflow:hidden}.fill{height:100%;width:var(--w)}.muted{color:#96aed2;font-size:12px;margin:12px 0}
+@media(max-width:600px){body{padding:10px}section{padding:12px}.cards,.charts{grid-template-columns:1fr}.table{overflow:auto}table{min-width:570px}.chart{gap:8px}.donut{width:72px;height:72px}.hole{width:44px;height:44px}}
+.row > b{text-align:left}
+</style>
+<main><header>Wealth · 화면 배치 목업 · 예시 데이터</header><h1>주식 투자</h1>
+<section><h2>계좌 리밸런싱</h2><div class="cards">
+<div class="card"><small>현재 금액</small><b>1,000,000원</b></div>
+<div class="card"><small>납입예정금액 (원)</small><input class="input" value="200000" aria-label="납입예정금액"></div>
+<div class="card"><small>총 금액</small><b>1,200,000원</b></div></div>
+<p class="muted">적용 환율 1 USD = 1,400원</p>
+<div class="table"><table><thead><tr><th>종목</th><th>보유수량</th><th>기준가격</th><th>평가금액</th><th>현재 비중</th><th>목표 비중 (%)</th></tr></thead><tbody>
+<tr><td>예시 국내 ETF</td><td>60주</td><td>10,000원</td><td>600,000원</td><td>60%</td><td>60</td></tr>
+<tr><td>예시 미국 주식</td><td>20주</td><td>$10 · 14,000원</td><td>280,000원</td><td>28%</td><td>30</td></tr>
+<tr><td>현금</td><td>—</td><td>—</td><td>120,000원</td><td>12%</td><td>10</td></tr>
+</tbody></table></div></section>
+<section><h2>매매일지</h2><div class="charts">
+<div class="card"><h3>매수 비중</h3><div class="chart"><div class="donut"><div class="hole">KRW</div></div><div class="legend">
+<div class="row" style="--c:#a289ff;--w:60%"><i class="dot"></i><b>미국 대표지수</b><strong>60%</strong><div class="track"><div class="fill"></div></div></div>
+<div class="row" style="--c:#30cbb3;--w:40%"><i class="dot"></i><b>금융</b><strong>40%</strong><div class="track"><div class="fill"></div></div></div></div></div></div>
+<div class="card"><h3>매도 비중</h3><div class="chart"><div class="donut" style="background:#a289ff"><div class="hole">KRW</div></div><div class="legend"><div class="row" style="--c:#a289ff;--w:100%"><i class="dot"></i><b>미국 대표지수</b><strong>100%</strong><div class="track"><div class="fill"></div></div></div></div></div></div>
+</div></section></main></html>

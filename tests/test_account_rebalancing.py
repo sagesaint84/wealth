@@ -81,6 +81,41 @@ def test_stale_snapshot_requires_reload():
     with pytest.raises(service.RebalancingConflict):service.simulate(source,request)
 
 
+def test_usd_prices_cash_and_target_are_converted_and_fx_changes_invalidate():
+    source=data()
+    source['fx_rates']={'USD':1400}
+    source['holdings'][1].update(currency='USD',current_price=10,quantity=20)
+    source['accounts'][0]['cash_usd']=10
+    snap=service.snapshot(source,{'revision':0,'targets':[]},'account-a')
+    assert Decimal(snap['holdings'][1]['price_krw'])==14000
+    assert Decimal(snap['cash_krw'])==14000
+    request={'account_id':'account-a','snapshot_token':snap['snapshot_token'],
+             'targets':[{'holding_id':'one','weight':60},{'holding_id':'two','weight':30}],
+             'cash_weight':10,'deposit':0}
+    result=service.simulate(source,request)
+    assert Decimal(result['before_total'])==994000
+    assert Decimal(result['cash_target_weight'])==10
+    assert sum(Decimal(r['after_value']) for r in result['rows'])+Decimal(result['remaining_cash'])==Decimal(result['after_total'])
+    source['fx_rates']['USD']=1401
+    with pytest.raises(service.RebalancingConflict):service.simulate(source,request)
+
+
+def test_missing_usd_rate_is_not_assumed():
+    source=data()
+    source['holdings'][1]['currency']='USD'
+    with pytest.raises(ValueError,match='환율'):
+        service.snapshot(source,{'revision':0,'targets':[]},'account-a')
+
+
+def test_cash_target_is_saved_and_included_in_validation(storage):
+    request={'account_id':'account-a','revision':0,'cash_weight':10,
+             'targets':[{'holding_id':'one','weight':60},{'holding_id':'two','weight':30}]}
+    assert Decimal(service.save_targets('alpha',request)['cash_weight'])==10
+    request['revision']=1
+    request['cash_weight']=0
+    with pytest.raises(ValueError,match='100%'):service.save_targets('alpha',request)
+
+
 @pytest.mark.parametrize('deposit,mode',[(0,'sell_buy'),(100000,'sell_buy'),(200000,'buy_only')])
 def test_simulation_needs_no_manual_confirmation_checkboxes(deposit,mode):
     source=data();request=payload(source);request['deposit']=deposit

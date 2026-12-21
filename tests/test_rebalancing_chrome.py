@@ -10,8 +10,8 @@ from tests.test_home_three_tabs_chrome import BOOT, wait_for
 REBALANCE_BOOT = r'''
 window.__rb={requests:[],stale:false};
 window.__rbAccount={id:'rb-a',name:'연금저축 A',broker:'예시',owner:'아빠',cash_krw:0,cash_usd:0};
-window.__rbRows=[{id:'one',account_id:'rb-a',name:'1번',quantity:70,current_price:10000,market_value_krw:700000,currency:'KRW'},
- {id:'two',account_id:'rb-a',name:'2번',quantity:30,current_price:10000,market_value_krw:300000,currency:'KRW'}];
+window.__rbRows=[{id:'one',account_id:'rb-a',name:'1번',quantity:70,current_price:10000,price_krw:10000,market_value_krw:700000,currency:'KRW'},
+ {id:'two',account_id:'rb-a',name:'2번',quantity:30,current_price:10000,price_krw:10000,market_value_krw:300000,currency:'KRW'}];
 const previousRbFetch=window.fetch;
 window.fetch=async function(url,options={}){
  const path=new URL(String(url),location.href).pathname;

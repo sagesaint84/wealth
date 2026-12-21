@@ -214,6 +214,14 @@ html:has(#journalEditor:modal) { overflow: hidden; }
   }
 }
 
+/* Keep journal labels aligned with their values at every viewport width. */
+#tradeDonuts .wealth-bucket-legend-row.has-color-control > [data-donut-select] {
+  text-align:left; justify-content:flex-start;
+}
+#tradeDonuts .wealth-bucket-legend-row.has-color-control .journal-share-track {
+  grid-column:2 / -1;
+}
+
 #tradeReviewLinks { flex-wrap:wrap; }
 #tradeReviewLinks:empty { display:none; }
 #journalReview .journal-remove-list ul { margin-block:var(--ui-gap-xs); padding-inline-start:1.2em; }
