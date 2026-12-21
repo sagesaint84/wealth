@@ -1,5 +1,7 @@
 """Bootstrap request ordering with synthetic responses and no user data."""
 
+from tests.static_asset_source import read_static_bundle
+
 import subprocess
 from pathlib import Path
 
@@ -9,6 +11,7 @@ from tests.test_startup_performance_p0 import dashboard_controller_source
 STATIC = Path(__file__).resolve().parents[1] / "app/static"
 ACCESS = (STATIC / "wealth-user-access-feature-controller.js").read_text(encoding="utf-8")
 ACCESS_SETUP = """
+globalThis.document ||= {getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];}};
 window.WealthAdminUsersView = {create: () => ({})};
 Object.assign(globalThis, window.WealthUserAccessFeatureController.create({
   window, document: globalThis.document, api, html: String, toast, loadFamilyMembers,
@@ -34,10 +37,12 @@ const context = {
   currentOwner: '모두', selectedDividendYear: 'all', selectedPnlYear: 'all',
   currentPnlTradeType: 'all', rawDashboard: null, dashboard: null,
   allAssetRecords: [], window: {dispatchEvent() {}}, CustomEvent: class {},
+  document:{getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];},},
   html: String,
   toast(error) { throw Error(error); },
   api(path) {
     requests.push(path);
+    if (path === '/api/auth/me') return Promise.resolve({username:'synthetic',role:'user'});
     if (path === '/api/dashboard?record_snapshots=true') return Promise.resolve({summary: {}});
     if (path === '/api/asset-records') return recordsPending;
     return Promise.resolve({});
@@ -49,11 +54,11 @@ const context = {
   updateOverviewCardsAllTime: async () => {},
   finishStartupIncomeReads() {},
 };
-vm.createContext(context);
+vm.createContext(Object.assign(context,{AbortController,AbortSignal}, (()=>{const w=context.window||context;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));
 vm.runInContext(source, context);
 (async () => {
-  const loading = context.loadAssetDataForUser();
-  await Promise.resolve();
+  const loading = context.initAuthSession();
+  for(let i=0;i<8&&!requests.includes('/api/refresh-prices');i++)await Promise.resolve();
   assert(requests.includes('/api/refresh-prices'), 'refresh must start before family response');
   for (let i = 0; i < 8; i++) await Promise.resolve();
   assert(rendered, 'dashboard must render before asset records respond');
@@ -77,10 +82,10 @@ vm.runInContext(source, context);
 
 
 def test_hidden_invest_heatmap_does_not_render_during_home_bootstrap():
-    source = (STATIC / "wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+    source = read_static_bundle(STATIC / "wealth-investment-feature-controller.js")
     heatmap_source = source[source.index("    const heatmapView = "):source.index("    function openHeatmapHolding")]
     modules = [
-        (STATIC / name).read_text(encoding="utf-8")
+        read_static_bundle(STATIC / name)
         for name in ("wealth-operation-feedback.js", "wealth-heatmap-view.js")
     ]
     script = r"""
@@ -97,7 +102,7 @@ const container = {
   replaceChildren(...nodes) { writes++; children = nodes; },
 };
 const context = {window: {}, document, $() { return container; }};
-vm.createContext(context);
+vm.createContext(Object.assign(context,{AbortController,AbortSignal}, (()=>{const w=context.window||context;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));
 vm.runInContext(process.argv[1], context);
 context.renderHeatmaps({holdings: []});
 assert.equal(writes, 0);
@@ -120,11 +125,11 @@ def test_price_refresh_success_and_failure_preserve_snapshot_order():
 const assert=require('node:assert/strict'),vm=require('node:vm');
 (async()=>{for(const fail of [false,true]){
  const events=[];const c={currentOwner:'모두',currentDividendMode:'actual',selectedDividendYear:'all',selectedPnlYear:'all',currentPnlTradeType:'all',
-  api:async p=>{events.push(p);if(fail&&p==='/api/refresh-prices')throw Error('synthetic refresh failure');return{};},
+  api:async p=>{events.push(p);if(p==='/api/auth/me')return {username:'synthetic',role:'user'};if(fail&&p==='/api/refresh-prices')throw Error('synthetic refresh failure');return{};},
   loadFamilyMembers:async()=>{events.push('family');},loadDashboard:async flag=>{events.push(flag?'dashboard-with-snapshot':'dashboard-without-snapshot');},
   toast:()=>events.push('warning'),window:{dispatchEvent:event=>events.push(event.type==='wealth:planning-refresh'?'planning-refresh':event.type)},CustomEvent:class{constructor(type){this.type=type;}},
   loadMarkets:async()=>events.push('markets'),loadActualDividends:async()=>events.push('dividends'),loadRealizedPnl:async()=>events.push('pnl'),updateOverviewCardsAllTime:async()=>events.push('overview'),finishStartupIncomeReads:()=>events.push('finished')};
- vm.createContext(c);vm.runInContext(process.argv[1],c);await c.loadAssetDataForUser();await c.loadAssetDataForUser.supplementary;
+ vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);await c.initAuthSession();await c.loadAssetDataForUser.supplementary;
  const snaps=events.filter(x=>x==='/api/planning/snapshot-all');assert.equal(snaps.length,fail?0:1);
  assert(events.indexOf('/api/refresh-prices')<events.indexOf(fail?'dashboard-without-snapshot':'dashboard-with-snapshot'));
  if(!fail)assert(events.indexOf('dashboard-with-snapshot')<events.indexOf('/api/planning/snapshot-all'));

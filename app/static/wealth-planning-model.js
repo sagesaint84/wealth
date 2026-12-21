@@ -119,7 +119,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.1.25-chart-style1';
+      script.src = '/static/wealth-timeseries-unified.js?v=2.2.2-modules11';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });

@@ -1,4 +1,6 @@
 """Synthetic canonical summaries and the actual stock summary renderer."""
+
+from tests.static_asset_source import read_static_bundle
 import json
 from html.parser import HTMLParser
 from pathlib import Path
@@ -27,7 +29,7 @@ def canonical(rows, owner='모두', year=None):
 def render(rows, *, owner='모두', at='2026-09-30T15:30:00Z', intl_failure=False):
     code = r'''
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const source=fs.readFileSync(process.argv[1],'utf8'), input=JSON.parse(process.argv[2]);
+const source=require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1],'utf8'), input=JSON.parse(process.argv[2]);
 const staticDir=path.dirname(process.argv[1]);
 const elements={}, RealDate=Date;
 class Clock extends RealDate { constructor(...a){super(...(a.length?a:[input.at]));} }
@@ -55,7 +57,7 @@ const sandbox={Date:Clock,Intl:input.intlFailure?{...Intl,DateTimeFormat:()=>{th
  window:{dispatchEvent:e=>{sandbox.summary=e.detail;}}};
 vm.createContext(sandbox);
 for (const asset of ['wealth-date-helper.js', 'wealth-format.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js', 'wealth-dashboard-controller.js']) {
-  vm.runInContext(fs.readFileSync(path.join(staticDir, asset), 'utf8'), sandbox);
+  vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir, asset), 'utf8'), sandbox);
 }
 sandbox.getKstYearMonth=sandbox.window.WealthDateHelper.getKstYearMonth;
 vm.runInContext(source.slice(source.indexOf('const number ='),source.indexOf('function formatKoreanMoneyFriendly')),sandbox);
@@ -125,8 +127,8 @@ def test_kst_boundary_and_existing_helper_fallback_use_october():
 
 
 def test_legacy_summary_producers_and_fixed_dates_physically_absent():
-    html = (STATIC/'index.html').read_text(encoding='utf-8')
-    source = "\n".join((STATIC / name).read_text(encoding='utf-8') for name in (
+    html = (STATIC/'index.html').read_text(encoding="utf-8")
+    source = "\n".join(read_static_bundle(STATIC / name) for name in (
         'wealth.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js',
     ))
     for identifier in ('netWorthRow','safeAssetRow','subAssetBreakdown','pnlSubBreakdown',
@@ -163,7 +165,7 @@ def test_legacy_summary_producers_and_fixed_dates_physically_absent():
     for label in ('주식 자산','국내 주식','해외 주식','기대 수익','실현 손익','배당 이자'):
         assert label in titles.titles
     for metric in ('wealthAssetNetWorth','wealthAssetInvest','wealthAssetExpected','wealthAssetRealized','wealthAssetSafe'):
-        assert metric in (STATIC/'wealth-layout.js').read_text(encoding='utf-8')
+        assert metric in (STATIC/'wealth-layout.js').read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize('stored,expected', [(None,'overview'), ('','overview'), ('unknown','overview'),
@@ -172,7 +174,7 @@ def test_session_allowlist_before_parsing(stored, expected):
     script = r'''
 const fs=require('fs'),vm=require('vm'),root={dataset:{}},saved=[];
 const sandbox={document:{documentElement:root},window:{},sessionStorage:{getItem:()=>JSON.parse(process.argv[2]),setItem:(k,v)=>saved.push([k,v])}};
-vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),sandbox);
+vm.runInNewContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1],'utf8'),sandbox);
 const initial=root.dataset.wealthInvestTab;
 sandbox.window.WealthInvestTabState.select('unexpected');
 process.stdout.write(JSON.stringify({initial,fallback:root.dataset.wealthInvestTab,saved}));

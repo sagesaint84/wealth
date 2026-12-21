@@ -1,4 +1,6 @@
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.financial_income_what_if_source import read_what_if_source
 from pathlib import Path
 import unittest
@@ -12,8 +14,8 @@ ALLOCATION_JS = ROOT / "app" / "static" / "wealth-family-financial-income-alloca
 class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.risk = RISK_JS.read_text(encoding="utf-8")
-        cls.allocation = ALLOCATION_JS.read_text(encoding="utf-8")
+        cls.risk = read_static_bundle(RISK_JS)
+        cls.allocation = read_static_bundle(ALLOCATION_JS)
 
     def test_asset_tax_tab_and_panel_are_created(self):
         self.assertIn("taxTab.dataset.cat = 'tax'", self.risk)
@@ -25,8 +27,8 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
 
     def test_product_information_renderer_preserves_tax_workspace(self):
         static = ROOT / 'app/static'
-        controller = (static / 'wealth-insurance-pension-feature-controller.js').read_text(encoding='utf-8')
-        core = (static / 'wealth.js').read_text(encoding='utf-8')
+        controller = (static / 'wealth-insurance-pension-feature-controller.js').read_text(encoding="utf-8")
+        core = (static / 'wealth.js').read_text(encoding="utf-8")
         renderer = controller[controller.index('function renderAssetTaxInformation() {'):
                               controller.index('function nationalPensionHistoryMarkup(')]
         self.assertIn('if (category === \'tax\') renderAssetTaxInformation();', core)

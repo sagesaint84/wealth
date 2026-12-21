@@ -1,4 +1,6 @@
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.financial_income_what_if_source import read_what_if_source
 from pathlib import Path
 import unittest
@@ -13,7 +15,7 @@ class FinancialIncomeThresholdWhatIfStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.js = read_what_if_source(JS_PATH)
-        cls.css = CSS_PATH.read_text(encoding="utf-8")
+        cls.css = read_static_bundle(CSS_PATH)
 
     def test_quick_dividend_presets_remain_100_500_1000_manwon(self):
         self.assertIn("const DIVIDEND_PRESETS = [1e6, 5e6, 10e6];", self.js)

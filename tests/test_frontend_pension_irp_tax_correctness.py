@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 import json
 from pathlib import Path
 
@@ -21,14 +23,14 @@ class FrontendPensionIrpTaxCorrectnessTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         if not shutil.which("node"):
             raise unittest.SkipTest("node runtime is not available")
-        cls.source = WEALTH_JS.read_text(encoding="utf-8")
-        cls.tax_view = WEALTH_JS.with_name("wealth-tax-accounts-view.js").read_text(encoding="utf-8")
+        cls.source = read_static_bundle(WEALTH_JS)
+        cls.tax_view = (WEALTH_JS.with_name("wealth-tax-accounts-view.js")).read_text(encoding="utf-8")
 
     def run_frontend(self, accounts: list[dict], selected_id: str | None = None) -> dict:
         script = r"""
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
+const source = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8');
 const sandbox = {window: {}};
 vm.runInNewContext(source, sandbox);
 const model = sandbox.window.WealthPensionTaxModel;
@@ -282,11 +284,12 @@ process.stdout.write(JSON.stringify(result));
         self.assertIn("function renderKbFeedTable()", FEATURE)
         self.assertIn("function initKbRealizedUI()", FEATURE)
         self.assertIn("initKbRealizedUI();", broker_function(FEATURE, "bindEvents"))
-        self.assertIn("brokerImports.bindEvents();", self.source)
+        self.assertIn("brokerImports,", self.source)
+        self.assertIn("brokerImports.bindEvents();", (ROOT / "app/static/wealth-app-shell-controller.js").read_text(encoding="utf-8"))
 
     def test_all_cumulative_display_consumers_use_owner_context(self) -> None:
-        feature = WEALTH_JS.with_name("wealth-investment-feature-controller.js").read_text(encoding="utf-8")
-        feature += WEALTH_JS.with_name("wealth-tax-account-holdings-controller.js").read_text(encoding="utf-8")
+        feature = read_static_bundle(WEALTH_JS.with_name("wealth-investment-feature-controller.js"))
+        feature += (WEALTH_JS.with_name("wealth-tax-account-holdings-controller.js")).read_text(encoding="utf-8")
         self.assertNotIn("taxAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)
         self.assertNotIn("irpAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)
         self.assertNotIn("pensionAccounts.reduce((sum, a) => sum + calcAccountCumulativeTaxSaved", feature.replace("app.calcAccountCumulativeTaxSaved", "calcAccountCumulativeTaxSaved") + self.source)

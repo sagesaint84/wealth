@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko" data-wealth-invest-tab="rebalancing"><head><meta charset="utf-8"><script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get("theme")||"purple";</script><meta name="viewport" content="width=device-width, initial-scale=1"><title>리밸런싱 개선 목업</title><link rel="stylesheet" href="../../../app/static/wealth-ledger-ocr.css?v=2.0.2-review1" />
+<link rel="stylesheet" href="../../../app/static/fonts/pretendard/1.3.9/pretendardvariable.css?v=1.3.9" />
+<link rel="stylesheet" href="../../../app/static/wealth.css?v=2.1.21-ui1" />
+<link rel="stylesheet" href="../../../app/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
+<link rel="stylesheet" href="../../../app/static/wealth-account-reorder.css?v=1.3.0" />
+<link rel="stylesheet" href="../../../app/static/wealth-overrides.css?v=2.2.1-modules10" />
+<link rel="stylesheet" href="../../../app/static/wealth-layout.css?v=2.2.1-modules10" />
+<link rel="stylesheet" href="../../../app/static/wealth-trade-journal.css?v=2.2.1-stock-scope1" />
+<link rel="stylesheet" href="../../../app/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
+<link rel="stylesheet" href="../../../app/static/wealth-color-picker.css?v=10.9r2" />
+<link rel="stylesheet" href="../../../app/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
+<link rel="stylesheet" href="../../../app/static/wealth-family-financial-income-risk.css?v=1.3.0" />
+<link rel="stylesheet" href="../../../app/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
+<link rel="stylesheet" href="../../../app/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
+<link rel="stylesheet" href="../../../app/static/wealth-rebalancing.css?v=2.2.2-rebalancing1" />
+<link rel="stylesheet" href="../../../app/static/wealth-ui-density.css?v=2.2.1-tossface1" />
+<link rel="stylesheet" href="../../../app/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
+<link rel="stylesheet" href="../../../app/static/wealth-emoji.css?v=2.2.1-tossface1" />
+<link rel="stylesheet" href="../../../app/static/wealth-national-pension.css?v=2.0.2-r2" />
+<link rel="stylesheet" href="../../../app/static/wealth-dialog-system.css?v=2.1.9-ui-foundation1" /></head><body class="wealth-layout"><main style="max-width:1240px;margin:28px auto;padding:0 16px"><h1>주식 현황</h1><div class="wealth-invest-tabs" style="margin:24px 0"><button type="button" data-invest="overview" aria-pressed="false"><span class="wealth-ui-icon" data-icon="portfolio" aria-hidden="true"></span>포트폴리오</button><button type="button" data-invest="rebalancing" aria-pressed="true"><span class="wealth-ui-icon" data-icon="target" aria-hidden="true"></span>리밸런싱</button><button type="button" data-invest="heatmap" aria-pressed="false"><span class="wealth-ui-icon" data-icon="map" aria-hidden="true"></span>히트맵</button><button type="button" data-invest="records" aria-pressed="false"><span class="wealth-ui-icon" data-icon="calendar-grid" aria-hidden="true"></span>주식기록</button><button type="button" data-invest="trades" aria-pressed="false"><span class="wealth-ui-icon" data-icon="journal" aria-hidden="true"></span>매매일지</button><button type="button" data-invest="buckets" aria-pressed="false"><span class="wealth-ui-icon" data-icon="target" aria-hidden="true"></span>전략 버킷</button><button type="button" data-invest="tax_accounts" aria-pressed="false"><span class="wealth-ui-icon" data-icon="receipt" aria-hidden="true"></span>절세계좌</button><button type="button" data-invest="holdings" aria-pressed="false"><span class="wealth-ui-icon" data-icon="list" aria-hidden="true"></span>보유종목</button></div><div id="rbMount"></div></main><script src="../../../app/static/wealth-format.js"></script><script src="../../../app/static/wealth-operation-feedback.js"></script><script src="../../../app/static/wealth-select-options-view.js"></script><script src="../../../app/static/wealth-rebalancing-result-view.js"></script><script src="../../../app/static/wealth-rebalancing-view.js"></script><script>const amount=Number(new URLSearchParams(location.search).get('deposit')||0);
+const view=WealthRebalancingView.create(document.getElementById('rbMount'));
+view.panel.classList.remove('wealth-invest-hidden');
+WealthSelectOptionsView.replace(view.node('account'),[{value:'a',label:'아빠 · 연금저축계좌 A'}]);
+const after=amount===200000?[72,48]:amount===100000?[66,44]:[60,40];
+const before=[70,30];const total=1000000+amount;
+const holdings=before.map((q,i)=>({id:String(i),name:(i+1)+'번 종목',code:'국내 ETF',quantity:q,current_price:10000,currency:'KRW',price_updated_at:'예시 09:00'}));
+view.targets({cash_krw:'0',config:{targets:[{holding_id:'0',weight:60},{holding_id:'1',weight:40}]},holdings,snapshot_at:'2026-12-21T00:00:00Z'});
+view.form.elements.deposit.value=String(amount);view.updateTotal();
+
+view.result({mode:after[0]<before[0]?'sell_buy':'buy_only',target_reached:true,selection_reason:after[0]<before[0]?'목표 비중을 맞추기 위해 매도·매수를 함께 계산했습니다.':'매수만으로 목표 비중을 맞출 수 있어 매도를 생략했습니다.',rows:holdings.map((h,i)=>({name:h.name,before_quantity:before[i],after_quantity:after[i],sell_quantity:Math.max(0,before[i]-after[i]),buy_quantity:Math.max(0,after[i]-before[i]),trade_amount:Math.abs(after[i]-before[i])*10000,before_weight:before[i],after_weight:after[i]*10000/total*100,target_weight:i===0?60:40})),sell_amount:Math.max(0,before[0]-after[0])*10000,buy_amount:(Math.max(0,after[0]-before[0])+Math.max(0,after[1]-before[1]))*10000,estimated_cost:0,remaining_cash:0,before_total:1000000,after_total:total,warnings:['수수료·세금 미반영 예시입니다.']});
+</script></body></html>

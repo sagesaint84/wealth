@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 import json
 from pathlib import Path
 import shutil
@@ -24,7 +26,7 @@ class ForeignRealizedPnlFrontendTests(unittest.TestCase):
         script = r"""
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
+const source = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8');
 const sandbox = {window: {}};
 vm.runInNewContext(source, sandbox);
 const {buildRealizedPnlDisplaySummary} = sandbox.window.WealthDashboardOwnerModel;
@@ -89,12 +91,12 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         self.assertEqual(view["completenessNote"], "")
 
     def test_renderers_use_backend_summary_and_do_not_zero_fill_raw_pnl(self) -> None:
-        dashboard = WEALTH_JS.with_name("wealth-dashboard-controller.js").read_text(encoding="utf-8")
+        dashboard = (WEALTH_JS.with_name("wealth-dashboard-controller.js")).read_text(encoding="utf-8")
         render_start = dashboard.index("function renderSummary")
         render_end = dashboard.index("\n    function render(data)", render_start)
         render_body = dashboard[render_start:render_end]
-        model = OWNER_MODEL.read_text(encoding="utf-8")
-        view = WEALTH_JS.with_name("wealth-investment-summary-view.js").read_text(encoding="utf-8")
+        model = read_static_bundle(OWNER_MODEL)
+        view = (WEALTH_JS.with_name("wealth-investment-summary-view.js")).read_text(encoding="utf-8")
         summary_body = model[model.index("function buildDashboardSummary"):model.index("window.WealthDashboardOwnerModel")]
         overview_start = dashboard.index("async function updateOverviewCardsAllTime")
         overview_end = dashboard.index("\n    function renderWithOwner", overview_start)
@@ -105,12 +107,12 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         self.assertIn("buildRealizedPnlDisplaySummary(pnlRes, [], true)", overview_body)
         self.assertIn("investmentSummaryView.renderRealizedPnlCaption(pnlView)", overview_body)
         self.assertIn("realizedView.completenessNote", view)
-        feature = WEALTH_JS.with_name("wealth-realized-pnl-feature-controller.js").read_text(encoding="utf-8")
+        feature = read_static_bundle(WEALTH_JS.with_name("wealth-realized-pnl-feature-controller.js"))
         monthly_start = feature.index("function renderPnlMonthlyDetail")
-        monthly_end = feature.index("\n    function calcPnlReProfit", monthly_start)
+        monthly_end = feature.index("\n    async function openPnlRecordDialog", monthly_start)
         monthly_body = feature[monthly_start:monthly_end]
         self.assertIn("WealthRealizedPnlView.renderMonthlyDetail", monthly_body)
-        monthly_body += WEALTH_JS.with_name("wealth-realized-pnl-view.js").read_text(encoding="utf-8")
+        monthly_body += (WEALTH_JS.with_name("wealth-realized-pnl-view.js")).read_text(encoding="utf-8")
         self.assertNotIn("Number(cur.pnl_krw || 0)", monthly_body)
         self.assertNotIn("money(item.pnl_krw)", monthly_body)
         self.assertIn("formatOptionalRealizedPnlValue(item.pnl_krw", monthly_body)
@@ -119,7 +121,7 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         script = r"""
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
+const source = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8');
 const start = source.indexOf('const dashboardOwnerModel =');
 const end = source.indexOf('\nconst dashboardController =', start);
 if (start < 0 || end < 0) throw new Error('renderWithOwner not found');
@@ -138,8 +140,8 @@ const sandbox = {
   render: data => { sandbox.result = data; },
 };
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(process.argv[3], 'utf8'), sandbox);
+vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[2], 'utf8'), sandbox);
+vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[3], 'utf8'), sandbox);
 vm.runInContext(source.slice(start, end) + `
   this.run = window.WealthDashboardController.create({
     dashboardOwnerModel, dashboardInputs, rawDashboard, dashboard, currentOwner,
@@ -171,7 +173,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("function renderKbFeedTable()", FEATURE)
         self.assertIn("function initKbRealizedUI()", FEATURE)
         self.assertIn("initKbRealizedUI();", broker_function(FEATURE, "bindEvents"))
-        shell = WEALTH_JS.with_name("wealth-app-shell-controller.js").read_text(encoding="utf-8")
+        shell = (WEALTH_JS.with_name("wealth-app-shell-controller.js")).read_text(encoding="utf-8")
         self.assertIn("brokerImports.bindEvents();", shell)
 
 

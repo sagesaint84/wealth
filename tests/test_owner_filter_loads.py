@@ -1,5 +1,7 @@
 """Owner filter request counts and stale-response behavior with synthetic data."""
 
+from tests.static_asset_source import read_static_bundle
+
 import subprocess
 from pathlib import Path
 
@@ -11,13 +13,13 @@ SOURCE = STATIC / "wealth.js"
 
 
 def _run_owner_script(mode: str) -> None:
-    source = SOURCE.read_text(encoding="utf-8")
+    source = read_static_bundle(SOURCE)
     inputs = source.split("const dashboardOwnerModel =", 1)[1].split("\nconst dashboardController =", 1)[0]
-    owner_model = (STATIC / "wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
+    owner_model = read_static_bundle(STATIC / "wealth-dashboard-owner-model.js")
     code = ledger_feature_source() + "\n" + owner_model + "\nconst dashboardOwnerModel =" + inputs
     code += "\nObject.assign(globalThis, {dashboardOwnerModel, dashboardInputs});\n"
     code += dashboard_controller_source("selectOwner", "renderWithOwner", "loadDashboard")
-    feature = (STATIC / "wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+    feature = read_static_bundle(STATIC / "wealth-investment-feature-controller.js")
     loader = "async function loadAssetRecords(owner) {"
     code += "\nconst app = globalThis;\n" + loader + feature.split(loader, 1)[1].split("\n    function openImport", 1)[0]
     script = r"""
@@ -55,7 +57,7 @@ const context = {
     return Promise.resolve({owner: 'B'});
   },
 };
-vm.createContext(context);
+context.window=context.window||context;vm.createContext(context);vm.runInContext(require('node:fs').readFileSync(require('node:path').resolve('app/static/wealth-income-tabs-controller.js'),'utf8'),context);
 vm.runInContext(process.argv[1], context);
 (async () => {
   if (mode === 'counts') {
@@ -95,7 +97,7 @@ def test_rapid_owner_changes_do_not_render_stale_asset_or_ledger_responses():
 
 
 def test_income_tab_change_only_loads_ledger_when_selected():
-    source = SOURCE.read_text(encoding="utf-8")
+    source = read_static_bundle(SOURCE)
     tab_function = "function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {" + source.split(
         "function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {", 1
     )[1].split("\nwindow.setIncomeTab = setIncomeTab;", 1)[0]
@@ -109,7 +111,7 @@ const context = {
   history: {replaceState() {}}, window: {},
   loadLedger() { requests.push('/api/ledger'); },
 };
-vm.createContext(context);
+context.window=context.window||context;vm.createContext(context);vm.runInContext(require('node:fs').readFileSync(require('node:path').resolve('app/static/wealth-income-tabs-controller.js'),'utf8'),context);
 vm.runInContext(process.argv[1], context);
 context.setIncomeTab('pnl');
 assert.deepEqual(requests, []);

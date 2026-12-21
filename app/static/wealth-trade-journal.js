@@ -111,23 +111,10 @@
     const current = () => id === serial && family() === owner && window.WealthAuthSession.isCurrent(session);
     busy = true;
     buttons();
-    async function request(url, payload, method = 'POST') {
-      const response = await fetch(url,{signal,cache:'no-store',method:payload ? method : 'GET',
-        headers:payload ? {'Content-Type':'application/json'} : {},body:payload ? JSON.stringify(payload) : undefined});
-      const result = await response.json().catch(() => null);
-      if (response.ok && !result) throw new Error(label('JOURNAL_UNAVAILABLE'));
-      if (!current()) throw new Error('화면 변경');
-      if (!response.ok) {
-        const code = response.status === 429 && result?.code !== 'ORDER_RATE_LIMITED' ?
-          'REQUEST_LIMITED' : result?.code;
-        if (response.status === 401 || (response.status === 403 && code !== 'ORIGIN_DENIED') || ['ACCOUNT_SCOPE_CHANGED','ORDER_AUTH_CHANGED','OPENAPI_REQUIRED'].includes(code)) {
-          if ([401,403].includes(response.status)) { records = []; plans = []; accounts = []; owners = []; revision = null; }
-          filters(); render();
-        }
-        throw new Error(label(code));
-      }
-      return result;
-    }
+    const request=window.WealthTradeJournalReadTransport.create({signal,current,label,onDenied(status) {
+      if ([401,403].includes(status)) { records=[];plans=[];accounts=[];owners=[];revision=null; }
+      filters();render();
+    }});
     return {request,current,finish() {
       if (current()) { busy = false; buttons(); queueMicrotask(() => void resolveVisibleFx()); }
     }};
@@ -249,145 +236,56 @@
     plans = p.items; records = r.items; accounts = p.accounts; owners = p.owners;
   }
 
-  function showSchedule(state) {
-    autoState = state;
-    const {enabled,kr,us,pre_sync=true} = state?.schedule || {enabled:true,kr:'20:50',us:'10:00'};
-    $('tradeAutoEnabled').checked = enabled;
-    $('tradeKrTime').textContent = '국내 · ' + kr + (pre_sync ? ' 계좌 동기화 완료 후' : ' 거래 조회');
-    $('tradeUsTime').value = us;
-    $('tradeSync').hidden = false;
-    const summary = [state || fixture ? enabled ? '자동 기록 켜짐' : '자동 기록 꺼짐' : '자동 기록 설정'];
-    const warnings = [];
-    const reviewCounts = [];
-    for (const [market,title] of [['kr','국내'],['us','해외']]) {
-      const automatic = state?.markets?.[market];
-      if (automatic?.last_success) summary.push(title + ' ' + automatic.last_success.slice(0,16).replace('T',' '));
-      for (const run of [automatic,state?.manual_markets?.[market]]) {
-        if (!run) continue;
-        const requested = run.range;
-        const heading = title + (requested ? ' ' + periodText(requested) : '');
-        if (run.status === 'FAILED') {
-          const saved = (run.counts?.new || 0) + (run.counts?.update || 0);
-          warnings.push(heading + ' ' + (saved ? saved + '건 반영 후 중단 · ' : '') +
-            label(run.error || 'JOURNAL_REVIEW_REQUIRED'));
-          if (run.counts?.review) reviewCounts.push([market,heading,run.counts.review,requested]);
-        }
-        if (run.status === 'RUNNING') warnings.push(heading + ' 동기화 중');
-      }
-    }
-    if (summary.length > 1) summary.splice(1,0,'마지막 성공(KST)');
-    $('tradeAutoStatus').textContent = summary.join(' · ');
-    $('tradeAutoResult').textContent = warnings.join(' ');
-    const links = $('tradeReviewLinks');
-    links.replaceChildren();
-    for (const [market,title,count,requested] of reviewCounts) {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'button text compact wealth-ui-button';
-      button.dataset.reviewMarket = market; button.textContent = title + ' 확인 필요 ' + count + '건';
-      button.onclick = () => openReview(market,title,requested);
-      links.append(button);
-    }
-    $('tradeRebind').hidden = !state?.rebind_required;
-    $('tradeRebindHint').textContent = enabled ? '자동 기록을 끄고 설정을 저장한 뒤 진행하세요.' : '계좌와 가족 귀속이 정확한지 확인한 뒤 진행하세요.';
-  }
+  const {showSchedule,fetchSchedule,syncJournal,afterAccounts}=window.WealthTradeJournalSyncController.create({
+    get busy(){return busy;},
+    get fixture(){return fixture;},
+    get autoState(){return autoState;},
+    set autoState(value){autoState=value;},
+    get editorTicket(){return editorTicket;},
+    get refreshNeeded(){return refreshNeeded;},
+    set refreshNeeded(value){refreshNeeded=value;},
+    get family(){return family;},
+    get $(){return $;},
+    get notice(){return notice;},
+    get periodText(){return periodText;},
+    get begin(){return begin;},
+    get committing(){return committing;},
+    set committing(value){committing=value;},
+    get buttons(){return buttons;},
+    get base(){return base;},
+    get safeMessage(){return safeMessage;},
+    get refreshJournal(){return refreshJournal;},
+    get filters(){return filters;},
+    get render(){return render;},
+    get openReview(){return openReview;},
+    get label(){return label;},
+    get scopeVersion(){return scopeVersion;}
+  });
+  const {openReview}=window.WealthTradeJournalReviewController.create({
+    get busy(){return busy;},
+    get family(){return family;},
+    get fixture(){return fixture;},
+    get editorTicket(){return editorTicket;},
+    get refreshNeeded(){return refreshNeeded;},
+    set refreshNeeded(value){refreshNeeded=value;},
+    get view(){return view;},
+    get begin(){return begin;},
+    get demo(){return demo;},
+    get base(){return base;},
+    get committing(){return committing;},
+    set committing(value){committing=value;},
+    get buttons(){return buttons;},
+    get records(){return records;},
+    get filters(){return filters;},
+    get render(){return render;},
+    get notice(){return notice;},
+    get label(){return label;},
+    get safeMessage(){return safeMessage;},
+    get refreshJournal(){return refreshJournal;},
+    get syncJournal(){return syncJournal;}
+  });
 
-  function openReview(market,title,requested) {
-    if (busy || family() !== '모두' || (!fixture && (!editorTicket || refreshNeeded))) return;
-    view.reviewDialog(title,{preview:!!fixture, async load() {
-      if (fixture) return demo.review[market];
-      const op = begin();
-      if (!op) return;
-      try {
-        return await op.request(base+'review',{editor:editorTicket,market,...requested});
-      } catch (error) {
-        if (op.current()) throw new Error(safeMessage(error));
-      } finally { op.finish(); }
-    }, async saveValues(tickets) {
-      if (fixture || busy || family() !== '모두' || refreshNeeded) return false;
-      const op = begin();
-      if (!op) return false;
-      committing = true;
-      buttons();
-      try {
-        const result = await op.request(base+'review/confirm',{tickets});
-        if (!op.current()) return false;
-        if (!result.persisted || result.ids?.length !== tickets.length) throw new Error(label('WRITE_UNVERIFIED'));
-        refreshNeeded = true;
-        await refreshJournal(op);
-        if (!op.current()) return false;
-        if (!result.ids.every(id => records.some(row => row.id === id))) throw new Error(label('WRITE_UNVERIFIED'));
-        filters(); render();
-        notice('확인한 거래 ' + result.ids.length + '건 저장 완료 · 확인 필요 건수는 다음 동기화 후 갱신됩니다.');
-        return true;
-      } catch (error) {
-        if (op.current()) {
-          // A write may have succeeded before the response was interrupted.
-          try { await refreshJournal(op); filters(); render(); }
-          catch { refreshNeeded = true; }
-          if (op.current()) throw new Error(safeMessage(error));
-        }
-        return false;
-      } finally {
-        if (op.current()) committing = false;
-        op.finish();
-      }
-    }, retry:() => syncJournal(false,requested)});
-  }
 
-  async function fetchSchedule(op) {
-    try {
-      const result = await op.request(base+'sync');
-      if (op.current()) showSchedule(result);
-    } catch {
-      if (op.current()) {
-        showSchedule(null);
-        $('tradeAutoResult').textContent = '자동 기록 설정을 불러오지 못했습니다.';
-      }
-    }
-  }
-
-  async function syncJournal(configure,requested) {
-    if (fixture || busy || !autoState || !editorTicket || refreshNeeded || family() !== '모두') return;
-    const enabled = $('tradeAutoEnabled').checked;
-    const us = $('tradeUsTime').value;
-    if (configure && !us) return notice('해외 실행 시각을 입력하세요.');
-    if (requested && (!requested.from_date || !requested.to_date || requested.from_date > requested.to_date ||
-        requested.to_date > window.WealthDateHelper.getKstIsoDate())) return notice('조회 기간은 오늘까지의 주문일로 선택하세요.');
-    if (configure && enabled && !autoState.schedule.enabled &&
-        !window.confirm('예약 실행과 계좌 동기화 시 모든 연결 가족의 최근 7일과 저장된 기준일로 확인되는 미동기화 기간의 토스 주문을 자동으로 저장할까요? 매매일지에서 삭제한 주문은 제외를 해제하기 전까지 다시 가져오지 않습니다.')) return;
-    const op = begin();
-    if (!op) return;
-    committing = true;
-    buttons();
-    let outcome = '';
-    notice(configure ? '설정 저장 중…' : (requested ? periodText(requested) + ' · ' : '') + '국내·해외 주문 확인 중…');
-    try {
-      const result = await op.request(base+'sync',configure ? {editor:editorTicket,enabled,us} :
-        {editor:editorTicket,...requested},configure ? 'PATCH' : 'POST');
-      if (!op.current()) return;
-      showSchedule(result);
-      $('tradeAuto').querySelector('details').open = false;
-      outcome = configure ? '자동 기록 설정 저장 완료' : (requested ? periodText(requested) + ' · ' : '') + ['kr','us'].map((market,i) => {
-        const run = result.sync_result?.[market] || (requested ? result.manual_markets?.[market] : result.markets?.[market]);
-        return (i ? '해외 ' : '국내 ') + (run?.status === 'SUCCESS' ?
-          '신규 ' + run.counts.new + '건 · 갱신 ' + run.counts.update + '건 · 기존 ' + (run.counts.saved || 0) + '건 · 제외 ' + (run.counts.excluded || 0) + '건' : '확인 필요');
-      }).join(' / ');
-      notice(outcome);
-    } catch (e) {
-      if (op.current()) {
-        outcome = safeMessage(e); notice(outcome);
-        await fetchSchedule(op);
-      }
-    } finally {
-      if (!configure && op.current()) {
-        try { await refreshJournal(op); filters(); render(); }
-        catch { if (op.current()) { refreshNeeded = true; outcome = '동기화 후 목록 재조회 실패 · 다시 조회하세요.'; notice(outcome); } }
-      }
-      if (op.current()) committing = false;
-      op.finish();
-    }
-    return op.current() ? outcome : '';
-  }
   $('tradeRebindButton').onclick = async () => {
     if (fixture || busy || !autoState?.rebind_required || autoState.schedule.enabled || !editorTicket || family() !== '모두') return;
     if (!window.confirm('현재 토스 계좌와 가족 귀속을 확인했습니까? 새 범위는 최근 7일부터 시작하며, 이전 범위의 미수집 거래는 별도 확인이 필요합니다.')) return;
@@ -431,241 +329,61 @@
     } finally { op.finish(); }
   }
   $('tradeReload').onclick = () => { notice(''); void load(); };
-  async function manageRemoval(manage, rows) {
-    if (busy || !revision || refreshNeeded || (fixture && !demo)) return;
-    const expected = revision, owner = family(), ticket = editorTicket;
-    if (manage && fixture) {
-      rows = records.slice(0,2).map(r => ({...r,code:'EXAMPLE',excluded_at:'2026-12-17T01:00:00Z'}));
-    } else if (manage) {
-      const op = begin();
-      if (!op) return;
-      notice('제외 거래 조회 중…');
-      try {
-        const data = await op.request(base+'exclusions');
-        if (!op.current()) return;
-        if (data.revision !== expected) throw new Error(label('CONFLICT'));
-        rows = data.items.filter(r => (owner === '모두' || owner === r.owner) &&
-          (!$('tradeAccount').value || $('tradeAccount').value === r.account_id));
-        notice('');
-      } catch (error) {
-        if (op.current()) notice(safeMessage(error));
-        return;
-      } finally { op.finish(); }
-    }
-    if (!manage && !rows.length) return;
-    view.removalDialog(rows,manage,async items => {
-      if (fixture || busy) return;
-      const shown = new Set(visible);
-      if (expected !== revision || owner !== family() || ticket !== editorTicket || refreshNeeded ||
-          (!manage && items.some(r => !shown.has(r)))) return notice(label('CONFLICT'));
-      const op = begin();
-      if (!op) return;
-      const ids = items.map(r => r.id);
-      const payload = {editor:ticket,journal_revision:expected};
-      committing = true;
-      notice(manage ? '제외 해제 중…' : '삭제 및 제외 등록 중…');
-      try {
-        const result = ids.length === 1 ?
-          await op.request(base+(manage ? 'exclusions/' : 'records/')+encodeURIComponent(ids[0]),payload,'DELETE') :
-          await op.request(base+'records/batch-delete',{...payload,ids});
-        if (!op.current()) return;
-        if (!result.persisted || result.revision !== expected+1 || JSON.stringify(result.ids) !== JSON.stringify(ids))
-          throw new Error(label('WRITE_UNVERIFIED'));
-        await refreshJournal(op);
-        if (!op.current()) return;
-        filters(); render();
-        if (revision !== result.revision || (!manage && records.some(r => ids.includes(r.id))))
-          throw new Error(label('CONFLICT'));
-        notice(manage ? '제외를 해제했습니다. 다음 동기화부터 다시 가져올 수 있습니다.' :
-          ids.length + '건을 삭제하고 가져오기에서 제외했습니다.');
-      } catch (error) {
-        if (op.current()) {
-          refreshNeeded = true;
-          notice(safeMessage(error) + ' 새로고침으로 저장 결과를 확인하세요.');
-        }
-      } finally {
-        if (op.current()) committing = false;
-        op.finish();
-      }
-    },!!fixture);
-  }
+  const {manageRemoval,changeMethod,edit,managePlans}=window.WealthTradeJournalEditController.create({
+    get busy(){return busy;},
+    get revision(){return revision;},
+    set revision(value){revision=value;},
+    get refreshNeeded(){return refreshNeeded;},
+    set refreshNeeded(value){refreshNeeded=value;},
+    get fixture(){return fixture;},
+    get demo(){return demo;},
+    get family(){return family;},
+    get editorTicket(){return editorTicket;},
+    set editorTicket(value){editorTicket=value;},
+    get records(){return records;},
+    get plans(){return plans;},
+    get accounts(){return accounts;},
+    get owners(){return owners;},
+    get view(){return view;},
+    get begin(){return begin;},
+    get base(){return base;},
+    get committing(){return committing;},
+    set committing(value){committing=value;},
+    get notice(){return notice;},
+    get label(){return label;},
+    get safeMessage(){return safeMessage;},
+    get refreshJournal(){return refreshJournal;},
+    get filters(){return filters;},
+    get render(){return render;},
+    get panel(){return panel;},
+    get buttons(){return buttons;},
+    get scopeVersion(){return scopeVersion;},
+    get load(){return load;},
+    get holdingTargets(){return holdingTargets;},
+    get visible(){return visible;},
+    get saveRecord(){return saveRecord;},
+    get $(){return $;}
+  });
   $('tradeDelete').onclick = () => manageRemoval(false,visible.filter(r => picked.has(r.id)));
   $('tradeExcluded').onclick = () => manageRemoval(true);
 
-  async function saveRecord(op, row, changes) {
-    const data = {method:row.method,memo:row.memo,plan_id:row.plan_id,...changes};
-    const result = await op.request(base+'records/'+row.id,{
-      ...data,editor:editorTicket,revision:row.revision,journal_revision:revision
-    },'PATCH');
-    if (!op.current()) return;
-    if (result.persisted !== true || result.ids?.length !== 1 || result.ids[0] !== row.id)
-      throw new Error(label('WRITE_UNVERIFIED'));
-    await refreshJournal(op);
-    if (!op.current()) return;
-    const saved = records.find(r => r.id === row.id);
-    if (!saved || saved.revision !== row.revision + 1 || Object.keys(data).some(k => saved[k] !== data[k]))
-      throw new Error(label('WRITE_UNVERIFIED'));
-    filters(); render();
-  }
+  const {saveRecord}=window.WealthTradeJournalRecordMutations.create({
+    get base(){return base;},
+    get editorTicket(){return editorTicket;},
+    get revision(){return revision;},
+    get label(){return label;},
+    get refreshJournal(){return refreshJournal;},
+    get records(){return records;},
+    get filters(){return filters;},
+    get render(){return render;}
+  });
 
-  async function changeMethod(select) {
-    const row = records.find(r => r.id === select.dataset.method);
-    if (!row) return;
-    const method = select.value;
-    select.value = row.method;
-    if (busy || refreshNeeded || !revision || method === row.method) return;
-    if (fixture) return notice('합성 예시 · 투자 방식 변경은 저장되지 않습니다.');
-    const op = begin();
-    if (!op) return;
-    committing = true;
-    buttons();
-    notice('투자 방식을 저장하고 있습니다.');
-    try {
-      await saveRecord(op,row,{method});
-      if (op.current()) notice('투자 방식 저장 및 재조회 완료');
-    } catch (e) {
-      if (op.current()) {
-        refreshNeeded = true;
-        notice(safeMessage(e) + ' 새로고침을 눌러 저장 상태를 확인하세요.');
-        render();
-      }
-    } finally {
-      if (op.current()) {
-        committing = false;
-        op.finish();
-        const active = Array.from(panel.querySelectorAll('[data-method]')).find(el =>
-          el.dataset.method === row.id && el.getClientRects().length);
-        active?.focus({preventScroll:true});
-      }
-    }
-  }
 
-  function edit(row = {}, {target, linkOnly, chosen, holding, plan = !row.id} = {}) {
-    if ((fixture && !demo) || busy || !revision) return;
-    if (holding && !view.compatible(row,holding)) return;
-    if (holding && row.id && row.account_id === null) {
-      if (window.confirm('이 계획을 선택한 계좌에 연결할까요? 다음 화면에서 저장하면 적용됩니다. 취소하면 기존 계획을 엽니다.'))
-        row = {...row,account_id:holding.account_id};
-      else holding = null;
-    }
-    if (!plan && row.plan_id && !plans.some(p => p.id === row.plan_id && view.compatible(p,row)))
-      return notice('연결된 계획을 확인할 수 없습니다. 목록을 다시 조회하세요.');
-    const expected = revision, editor = editorTicket;
-    const permitted = owners.filter(v => family() === '모두' || family() === v);
-    const preselected = family() !== '모두' ? family() : (permitted.length === 1 ? permitted[0] : '');
-    view.editor({plan,row,linkOnly,chosen,linked:target ? 'trade' : holding ? 'holding' : null,accounts,owners:permitted,preselected,plans,previewOnly:!!fixture,async save(data) {
-      if (busy || revision !== expected || editorTicket !== editor) throw new Error(label('CONFLICT'));
-      const op = begin();
-      if (!op) return false;
-      try {
-        if (!plan) {
-          await saveRecord(op,row,data);
-          if (!op.current()) return false;
-          notice('거래 수정 및 재조회 완료');
-          return true;
-        }
-        const result = await op.request(base + 'plans' + (row.id ? '/' + row.id : ''),
-          {...data,editor,revision:row.revision || 0,journal_revision:expected},row.id ? 'PATCH' : 'POST');
-        if (!op.current()) return false;
-        if (result.persisted !== true || result.ids?.length !== 1) throw new Error(label('WRITE_UNVERIFIED'));
-        if (target) {
-          // POST has committed. Never return to the create form if linking fails.
-          const id = result.ids[0];
-          try {
-            await refreshJournal(op);
-            if (!op.current()) return false;
-            const current = records.find(r => r.id === target.id);
-            const created = plans.find(p => p.id === id);
-            if (revision !== result.revision || !current || current.revision !== target.revision ||
-                current.plan_id || !created || created.account_id !== current.account_id || !view.compatible(created,current))
-              throw new Error(label('CONFLICT'));
-            await saveRecord(op,current,{plan_id:id});
-            if (!op.current()) return false;
-            notice('투자계획 저장 및 거래 연결 확인 완료');
-          } catch (e) {
-            if (!op.current()) return false;
-            revision = editorTicket = null;
-            filters(); render();
-            notice('투자계획 저장 완료 (' + id.slice(0,6) + '). 연결을 확인하지 못했습니다. ' +
-              safeMessage(e) + ' 새로고침을 눌러 확인하고, 미연결이면 기존 계획 연결에서 선택하세요.');
-          }
-          return true;
-        }
-        try {
-          await refreshJournal(op);
-          if (!op.current()) return false;
-          if (revision !== result.revision || !plans.some(p => p.id === result.ids[0])) throw new Error(label('CONFLICT'));
-          filters(); render();
-          notice('투자계획 저장 및 재조회 완료');
-        } catch {
-          if (op.current()) {
-            refreshNeeded = true;
-            notice('계획은 저장됐지만 재조회하지 못했습니다. 다시 작성하지 말고 새로고침하세요.');
-          }
-        }
-        return true;
-      } finally { op.finish(); }
-    }});
-  }
-  function holdingTargets(items) {
-    const choices = new Map();
-    for (const h of items) {
-      const account = accounts.find(a => a.id === h.account_id);
-      if (!account || (family() !== '모두' && account.owner !== family()) ||
-          (h.owner && h.owner !== account.owner)) continue;
-      const market = ['KRX','KR'].includes(h.market) && h.currency === 'KRW' ? 'kr' :
-        ['US','TOSS_US','NAS','NYS','AMX'].includes(h.market) && h.currency === 'USD' ? 'us' : null;
-      if (!market || !(market === 'kr' ? /^[0-9A-Z]{6}$/ : /^[A-Z][A-Z0-9.-]{0,19}$/).test(h.code || '')) continue;
-      choices.set(account.id,{owner:account.owner,account:account.label,account_id:account.id,
-        market,currency:h.currency,code:h.code,name:h.name,sector:h.sector || '',method:'unknown',status:'보유'});
-    }
-    return [...choices.values()];
-  }
+  const holdingTargets=items=>window.WealthTradeJournalPlanModel.holdingTargets(items,accounts,family());
 
-  async function managePlans(items, report = notice) {
-    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) return;
-    const version = scopeVersion;
-    if (!(await load()) || !revision) {
-      if (scopeVersion === version) report('투자계획을 불러오지 못했습니다.');
-      return;
-    }
-    if (version !== scopeVersion) return;
-    const targets = items ? holdingTargets(items) : null;
-    if (targets && !targets.length) return report('가족·계좌·종목 정보를 확인할 수 없습니다.');
-    const allowed = row => family() === '모두' || row.owner === family();
-    view.planPicker(targets,plans.filter(allowed),records.filter(allowed),(holding,p,r) => {
-      if (version !== scopeVersion || (holding && p && !view.compatible(p,holding))) return;
-      if (r) {
-        if (p && view.compatible(p,r) && (!holding || r.account_id === holding.account_id))
-          edit(r,{linkOnly:true,chosen:p.id});
-        return;
-      }
-      edit(p || holding || {},{plan:true,holding});
-    });
-  }
   $('tradePlans').onclick = () => managePlans();
 
-  async function afterAccounts(brokers, version) {
-    if (fixture || scopeVersion !== version || family() !== '모두') return '전체 가족 범위에서 동기화하세요.';
-    if (busy || document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) return '작업 중이라 건너뛰었습니다.';
-    const toss = brokers?.filter(b => b.broker === '토스증권') || [];
-    const op = begin();
-    if (!op) return '';
-    try {
-      const state = await op.request(base+'sync');
-      if (!op.current()) return '';
-      showSchedule(state);
-      if (!state.schedule.enabled) return '자동 기록 꺼짐';
-      const t = toss[0];
-      if (toss.length !== 1 || !['SUCCESS','CONFIRMED_EMPTY'].includes(t.status) ||
-          t.holdings_valid !== true || t.cash_valid !== true || t.data_preserved !== false ||
-          t.failure_reason) return '토스 계좌 동기화 미확인 · 자동 기록 보류';
-      await refreshJournal(op);
-      if (!op.current()) return '';
-    } finally { op.finish(); }
-    if (!op.current() || scopeVersion !== version) return '';
-    return syncJournal(false);
-  }
+
   window.WealthTradeJournal = Object.freeze({managePlans,afterAccounts,scope:() => scopeVersion});
 
   panel.addEventListener('click', event => {

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 import re
 import unittest
 from pathlib import Path
@@ -11,7 +13,7 @@ class TestStockRecordDialog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
-        cls.investment_js = (ROOT / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+        cls.investment_js = read_static_bundle(ROOT / "app/static/wealth-investment-feature-controller.js")
         cls.record_screen = (ROOT / "app/static/wealth-asset-records-screen-controller.js").read_text(encoding="utf-8")
         cls.layout_js = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
         cls.planning_js = (ROOT / "app" / "static" / "wealth-planning-history.js").read_text(encoding="utf-8")
@@ -121,7 +123,7 @@ class TestStockRecordDialog(unittest.TestCase):
         if node_path:
             node_script = """
             const fs = require('fs');
-            const js = fs.readFileSync('app/static/wealth-investment-feature-controller.js', 'utf8');
+            const js = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync('app/static/wealth-investment-feature-controller.js', 'utf8');
             const match = js.match(/(const isPresent = [\\s\\S]*?payload\\.owner = payload\\.owner[\\s\\S]*?;)/);
             if (!match) {
                 console.error("Snippet not found");

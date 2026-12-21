@@ -17,7 +17,7 @@ def test_shared_financial_view_models():
     const fs = require('fs'), vm = require('vm'), assert = require('assert');
     const window = {};
     const context = vm.createContext({window});
-    for (const file of FILES) vm.runInContext(fs.readFileSync(file, 'utf8'), context);
+    for (const file of FILES) vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(file, 'utf8'), context);
     const cash = window.WealthDashboardOwnerModel.accountCashKrw;
     assert.strictEqual(cash({cash_total_krw: 0, cash_known_currencies: []}), null);
     assert.strictEqual(cash({cash_total_krw: 0, cash_known_currencies: ['KRW']}), 0);

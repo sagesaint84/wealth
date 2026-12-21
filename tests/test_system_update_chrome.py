@@ -185,6 +185,12 @@ def test_actual_admin_console_reaches_single_update_panel_and_grants_by_id(chrom
     assert evaluate("(()=>{const ids=[...document.querySelectorAll('[id]')].map(n=>n.id);return new Set(ids).size===ids.length})()")
     no_overflow(evaluate,width)
     call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Home'})
+    # A modal must keep focus inside itself. Close it before checking the
+    # console tablist; focusing background controls while open is invalid.
+    assert evaluate("document.getElementById('updateProgressDialog').open")
+    assert evaluate("document.getElementById('updateProgressDialog').contains(document.activeElement)")
+    click(call,evaluate,'#updateProgressClose')
+    wait_for(evaluate,"!document.getElementById('updateProgressDialog').open")
     # Focus the actual console tab before testing tablist keyboard navigation.
     evaluate("document.getElementById('adminSystemTab').focus()")
     call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Home'})

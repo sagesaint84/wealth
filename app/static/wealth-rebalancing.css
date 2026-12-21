@@ -1,10 +1,14 @@
 html[data-wealth-invest-tab]:not([data-wealth-invest-tab="rebalancing"]) #rebalancingPanel { display:none!important; }
-.wealth-rebalancing { min-width:0; max-width:100%; }
+.wealth-rebalancing { min-width:0; max-width:100%; font-family:inherit; font-size:var(--ui-text-body); }
+.wealth-rebalancing [hidden] { display:none!important; }
+.wealth-rebalancing h3 { font-size:var(--ui-text-label); margin:0; }
+.wealth-rebalancing .wealth-help { color:var(--muted); font-size:var(--ui-text-body); }
+.wealth-rebalancing .wealth-editor-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--ui-gap-sm); margin:12px 0; }
 .wealth-rebalancing .wealth-ui-section-header { flex-wrap:wrap; gap:10px; }
 .wealth-rebalancing fieldset { border:0; padding:0; margin:0; min-width:0; }
 .wealth-rebalancing h2 { margin:0; }
 .wealth-rb-fields { display:grid; grid-template-columns:1.5fr repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0; }
-.wealth-rb-fields label { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.wealth-rb-fields label { display:flex; flex-direction:column; gap:7px; min-width:0; color:var(--muted); font-size:var(--ui-text-body,.875rem); font-weight:var(--ui-weight-semibold,600); }
 .wealth-rebalancing :is(input[type="number"],select) { width:100%; min-width:0; }
 .wealth-rb-table { overflow:auto; margin:16px 0; }
 .wealth-rb-table table { width:100%; min-width:640px; border-collapse:collapse; table-layout:auto; }
@@ -12,10 +16,21 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="rebalancing"]) #rebala
 .wealth-rb-table :is(th,td):first-child { text-align:left; }
 .wealth-rb-table small { display:block; font-size:11px; color:var(--muted,#91a4c1); margin-top:5px; }
 .wealth-rb-table input { max-width:100px; text-align:right; }
-.wealth-rb-check { display:flex; align-items:center; gap:8px; margin:12px 0; }
-.wealth-rb-check[hidden] { display:none; }
 .wealth-rb-totals { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; }
 .wealth-rb-totals strong { margin-left:6px; }
+.wealth-rb-result-badge { font-size:var(--ui-text-compact); color:var(--workspace-accent); }
+.wealth-rb-result-row { display:grid; grid-template-columns:45px minmax(0,1fr) 65px 110px; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
+.wealth-rb-result-row > strong { text-align:right; }
+.wealth-rb-result-row small { display:block; color:var(--muted); margin-top:5px; font-size:var(--ui-text-compact); }
+.wealth-rb-comparison { margin:18px 0; }
+.wealth-rb-comparison > div { display:grid; grid-template-columns:50px minmax(0,1fr); align-items:center; gap:8px; margin:8px 0; color:var(--muted); font-size:var(--ui-text-compact); }
+.wealth-rb-stack { display:flex; height:7px; border-radius:5px; overflow:hidden; background:var(--line); }
+.wealth-rb-segment { display:block; height:100%; background:var(--purple,#a78bfa); }
+.wealth-rb-segment:nth-child(6n+2) { background:var(--green,#2dd4bf); }
+.wealth-rb-segment:nth-child(6n+3) { background:var(--blue,#54a8ff); }
+.wealth-rb-segment:nth-child(6n+4) { background:#eab308; }
+.wealth-rb-segment:nth-child(6n+5) { background:var(--red,#ff718c); }
+.wealth-rb-segment:nth-child(6n) { background:var(--muted); }
 .wealth-rb-buy { color:var(--up,#f43f5e); }
 .wealth-rb-sell { color:var(--down,#38bdf8); }
 .wealth-rb-bar { height:5px; margin-top:7px; border-radius:5px; overflow:hidden; background:var(--line,#26344a); }
@@ -23,3 +38,6 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="rebalancing"]) #rebala
 .wealth-rebalancing [data-rb="result"] { margin-top:20px; padding:18px; border:1px solid var(--line,#29394f); border-radius:12px; }
 @media(max-width:750px) { .wealth-rb-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .wealth-rb-fields label:first-child { grid-column:1/-1; } }
 @media(max-width:420px) { .wealth-rb-fields { grid-template-columns:minmax(0,1fr); } .wealth-rb-fields label:first-child { grid-column:auto; } .wealth-rb-totals { flex-direction:column; gap:8px; } }
+@media(max-width:600px) { .wealth-rb-result-row { grid-template-columns:35px minmax(0,1fr) 50px; gap:8px; } .wealth-rb-result-row > strong:last-child { grid-column:2/-1; } }
+
+.wealth-rebalancing .wealth-rb-table input.wealth-ui-input[data-ui="input"] { width:84px; max-width:84px; text-align:right; }

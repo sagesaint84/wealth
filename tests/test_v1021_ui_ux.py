@@ -1,4 +1,6 @@
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.css_source import read_css
 from pathlib import Path
 
@@ -36,8 +38,8 @@ def test_home_kpi_secondary_rows_simplified():
 def test_history_actions_have_short_labels_and_row_actions():
     assert '>기록</button>' in HTML
     assert '>추가</button>' in HTML
-    assert 'data-record-edit' in (ROOT / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
-    assert 'data-record-delete' in (ROOT / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+    assert 'data-record-edit' in read_static_bundle(ROOT / "app/static/wealth-investment-feature-controller.js")
+    assert 'data-record-delete' in read_static_bundle(ROOT / "app/static/wealth-investment-feature-controller.js")
 
 
 def test_mobile_bottom_navigation_contract():

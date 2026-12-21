@@ -290,6 +290,7 @@ class V211StatePreview(DividendPreview):
               <script src="/static/wealth-income-tabs-controller.js"></script>
               <script src="/static/wealth-timeseries-presentation.js"></script>
               <script src="/static/wealth-timeseries-flow-coordinator.js"></script>
+              <script src="/static/wealth-timeseries-legacy-reader.js"></script>
               <script src="/static/wealth-timeseries-unified.js"></script>
               </body></html>'''.encode(), 'text/html; charset=utf-8')
             return
@@ -1188,6 +1189,7 @@ class DividendBenefitPreview(StaticPreview):
               <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};</script>
               <script src="/static/wealth-format.js"></script>
               <script src="/static/wealth-dividend-source.js"></script>
+              <script src="/static/wealth-form-values.js"></script>
               <script src="/static/wealth-financial-income-what-if-form-view.js"></script>
               <script src="/static/wealth-financial-income-what-if.js"></script></body></html>""").encode(), 'text/html; charset=utf-8')
             return

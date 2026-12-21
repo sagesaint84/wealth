@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.financial_income_what_if_source import read_what_if_source
 
 import unittest
@@ -15,7 +17,7 @@ class DividendTaxDashboardFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.js = read_what_if_source(JS_PATH)
-        cls.css = CSS_PATH.read_text(encoding="utf-8")
+        cls.css = read_static_bundle(CSS_PATH)
 
     def test_dashboard_is_focused_on_dividend_decisions(self):
         self.assertIn("DIVIDEND TAX DASHBOARD", self.js)

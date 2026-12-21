@@ -1,0 +1,506 @@
+{
+  "user_result": {
+    "passed": 307,
+    "failed": 62,
+    "subtests_passed": 144
+  },
+  "failures": [
+    {
+      "test": "tests.test_financial_income_threshold::test_registered_summary_rendering_escapes_identity_and_keeps_family_reference_only",
+      "reason": "subprocess.CalledProcessError: Command '['node', '-e', '\\nconst assert = require(\\'node:assert/strict\\');\\nglobal.window = {addEventListener(){}};\\nglobal.document = {readyState:\\'loading\\', addEventListener(){}};\\neval(require(\\'node:fs\\').readFileS",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "이번 분리 관련 fixture 회귀",
+      "correction": "FormValues 의존성을 포함하는 실제 소스 bundle로 로드",
+      "evidence": "후보 what-if가 FormValues를 참조하나 단독 fixture는 원본만 로드"
+    },
+    {
+      "test": "tests.test_foreign_realized_pnl_frontend.ForeignRealizedPnlFrontendTests::test_renderers_use_backend_summary_and_do_not_zero_fill_raw_pnl",
+      "reason": "ValueError: substring not found",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "이번 분리 관련 소스 검사 회귀",
+      "correction": "월별 함수 경계를 현재 openPnlRecordDialog로 지정",
+      "evidence": "calcPnlReProfit가 새 asset-form 파일로 이동"
+    },
+    {
+      "test": "tests.test_frontend_pension_irp_tax_correctness.FrontendPensionIrpTaxCorrectnessTests::test_preexisting_kb_ui_hunks_remain_present",
+      "reason": "AssertionError: 'brokerImports.bindEvents();' not found in '// Dates are current before any API request; initial HTML contains neutral labels.\\nfunction initializeSummaryPeriodLabels() {\\n  return window.WealthAppShellController.initializeSummaryPeri",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_home_dashboard_batch2.HomeDashboardBatch2Tests::test_expected_return_uses_existing_property_and_stock_domain_values",
+      "reason": "AssertionError: '$(\"#profitLabelText\").textContent = \"주식 기대수익\"' not found in '(() => {\\n  \"use strict\";\\n\\n  function create({ $, money, number }) {\\n    function renderCurrency({ currency, marketValue, stockValue, cash }) {\\n      const prefix = cur",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_home_dashboard_batch2.HomeDashboardBatch2Tests::test_real_estate_allocation_wording_and_return_are_distinct",
+      "reason": "AssertionError: '부동산 평가액 · 비중' not found in '/* Navigation and presentation only. Existing panels, handlers and owner rules are retained. */\\n(() => {\\n  \\'use strict\\';\\n  window.WealthApplyPeriodButtonSelection = (buttons, period) => {\\n    window.",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_initial_asset_load::test_initial_dashboard_renders_without_waiting_for_asset_records",
+      "reason": "AssertionError: evalmachine.<anonymous>:157",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_initial_asset_load::test_price_refresh_success_and_failure_preserve_snapshot_order",
+      "reason": "AssertionError: evalmachine.<anonymous>:8",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_layout_contract.LayoutContractTests::test_m1_changed_layout_asset_has_its_own_revision",
+      "reason": "AssertionError: 0 != 1",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "이번 변경 관련 캐시 계약 갱신",
+      "correction": "2.2.2-modules11 자산 리비전 검사",
+      "evidence": "이번 수정에서 layout CSS URL을 갱신"
+    },
+    {
+      "test": "tests.test_layout_contract.LayoutContractTests::test_m2_header_layout_revision_is_independent_of_app_version",
+      "reason": "AssertionError: 0 != 1",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "이번 변경 관련 캐시 계약 갱신",
+      "correction": "2.2.2-modules11 자산 리비전 검사",
+      "evidence": "이번 수정에서 layout CSS URL을 갱신"
+    },
+    {
+      "test": "tests.test_modularization_115_129::test_journal_late_response_cannot_mutate_denied_state",
+      "reason": "AssertionError: None",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "신규 테스트 환경 회귀",
+      "correction": "Node stdin 입출력을 UTF-8로 명시",
+      "evidence": "새 테스트 subprocess가 Windows cp949 기본 인코딩을 사용; 사용자 UnicodeDecodeError 확인"
+    },
+    {
+      "test": "tests.test_modularization_115_129::test_review_uses_live_busy_state_before_confirming",
+      "reason": "AssertionError: TypeError: Cannot read properties of undefined (reading 'saveValues')",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "신규 테스트 환경 회귀",
+      "correction": "Node stdin 입출력을 UTF-8로 명시",
+      "evidence": "새 테스트 subprocess가 Windows cp949 기본 인코딩을 사용; 사용자 UnicodeDecodeError 확인"
+    },
+    {
+      "test": "tests.test_money_log_month_navigation_frontend.MoneyLogMonthNavigationFrontendTests::test_ipo_past_month_picker_in_ipo_js",
+      "reason": "AssertionError: 'id=\"ipoPrevMonthBtn\"' not found in '/* Wealth IPO Subsystem Frontend Module */\\n(() => {\\n  \\'use strict\\';\\n\\n  const { currentKstYearMonth, shiftIpoMonth, todayKst } = window.WealthIpoDate;\\n  const { classifySchedule } = window.We",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_money_log_month_navigation_frontend.MoneyLogMonthNavigationFrontendTests::test_month_selectors_are_semantic_buttons",
+      "reason": "AssertionError: '<button type=\"button\" class=\"ipo-month-text money-month-text\" id=\"ipoCurrentMonthText\"' not found in '/* Wealth IPO Subsystem Frontend Module */\\n(() => {\\n  \\'use strict\\';\\n\\n  const { currentKstYearMonth, shiftIpoMonth, todayKst }",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_money_log_month_navigation_frontend.MoneyLogMonthNavigationFrontendTests::test_overview_cards_all_time_untouched",
+      "reason": "AssertionError: 'api(`/api/realized-pnl?owner=${encodeURIComponent(owner)}&year=all&trade_type=all`)' not found in '// Dates are current before any API request; initial HTML contains neutral labels.\\nfunction initializeSummaryPeriodLabels() {\\n  retu",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_owner_filter_loads::test_income_tab_change_only_loads_ledger_when_selected",
+      "reason": "AssertionError: evalmachine.<anonymous>:8",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture 의존성 불일치 정적 근거",
+      "correction": "실제 IncomeTabsController 로드",
+      "evidence": "추출된 setIncomeTab가 ui.clearPending 사용"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_income_filter_install_is_lazy_and_active_reads_remain_scoped[False]",
+      "reason": "AssertionError: evalmachine.<anonymous>:839",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture 의존성 불일치 정적 근거",
+      "correction": "실제 SelectOptionsView와 options/ownerDocument/fragment/replaceChildren DOM fixture를 연결",
+      "evidence": "필터가 기존 공통 SelectOptionsView를 참조; 단독 VM 로더와 DOM stub 누락"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_income_filter_install_is_lazy_and_active_reads_remain_scoped[True]",
+      "reason": "AssertionError: evalmachine.<anonymous>:839",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture 의존성 불일치 정적 근거",
+      "correction": "실제 SelectOptionsView와 options/ownerDocument/fragment/replaceChildren DOM fixture를 연결",
+      "evidence": "필터가 기존 공통 SelectOptionsView를 참조; 단독 VM 로더와 DOM stub 누락"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[ok]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[prices-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[snapshot-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[family-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_privileged_or_forced_password_sessions_do_not_start_asset_work[admin]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_privileged_or_forced_password_sessions_do_not_start_asset_work[forced]",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_real_latency",
+      "reason": "AssertionError: evalmachine.<anonymous>:353",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture/계약 불일치 정적 근거",
+      "correction": "VM에 브라우저 AbortController/AbortSignal 제공; 홈 기대 문구는 현재 계약 적용",
+      "evidence": "HEAD 사용자/시작 controller는 AbortController를 사용하지만 VM 전역은 제공하지 않음; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_ledger_and_pnl_discard_old_owner_period_and_detached_tab_responses",
+      "reason": "AssertionError: evalmachine.<anonymous>:1438",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 fixture 의존성 불일치 정적 근거",
+      "correction": "배당 controller의 실제 DividendSummaryView 의존성 로드",
+      "evidence": "HEAD controller가 normalizeMonthlyDividendSchedule을 SummaryView에서 읽음"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-320]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-390]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-1280]",
+      "reason": "IndexError: list index out of range",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 테스트 계약 불일치 정적 근거",
+      "correction": "wealth:view 이벤트를 실제 app-shell lifecycle 소유자에서 추출하고 실제 IncomeTabsController를 fixture에 로드",
+      "evidence": "HEAD wealth.js에는 해당 이벤트 직접 등록이 없고 app-shell-controller에 존재"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_home_allocation_keeps_legacy_asset_details",
+      "reason": "AssertionError: '은행 예수금 포함' not found in '/* Navigation and presentation only. Existing panels, handlers and owner rules are retained. */\\n(() => {\\n  \\'use strict\\';\\n  window.WealthApplyPeriodButtonSelection = (buttons, period) => {\\n    window.Wea",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_home_asset_portfolio_is_page_local_and_rich",
+      "reason": "AssertionError: \"(home.querySelector('#wealthMarketSlot') || home).before(historyPanel)\" not found in '/* User-confirmed history and investment purpose classification. No trading calls. */\\n(() => {\\n  \\'use strict\\';\\n  const home = document.querySe",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_home_detail_projection_does_not_change_stock_mode",
+      "reason": "AssertionError: 'renderAllocationDonut(sectors,' not found in '/* Sector/classification View. Shared donut geometry remains owned by WealthDonutChart. */\\n(() => {\\n  \\'use strict\\';\\n\\n  function create({ $, html, money, number, signClass, getDashbo",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_summary_event_reuses_existing_metrics",
+      "reason": "AssertionError: 'invest: totalInvestAssets' not found in '// Dates are current before any API request; initial HTML contains neutral labels.\\nfunction initializeSummaryPeriodLabels() {\\n  return window.WealthAppShellController.initializeSummaryPeriod",
+      "status": "수정 반영 · 사용자 재검증 대기",
+      "classification": "기존 소스/문구 검사 불일치 정적 근거",
+      "correction": "실제 bootstrap/IPO schedule/dashboard/현재 홈 문구와 순자산 슬롯 참조",
+      "evidence": "현재 HEAD의 책임 소유자/문구를 읽어 검사; baseline 동적 미실행"
+    }
+  ],
+  "baseline_comparison": "기준 fde6d3ba26ff2101156fed7e449d2794f864e4a2의 git show 정적 비교. baseline 동적 검사는 실행하지 않았으며 기존 실패 재현 또는 신규 회귀 0건을 확정하지 않음."
+}

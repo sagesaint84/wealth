@@ -180,7 +180,7 @@ def test_registered_summary_rendering_escapes_identity_and_keeps_family_referenc
 const assert = require('node:assert/strict');
 global.window = {addEventListener(){}};
 global.document = {readyState:'loading', addEventListener(){}};
-eval(require('node:fs').readFileSync(process.argv[1], 'utf8'));
+eval(require('./tests/static-asset-source.cjs').readFileSync(process.argv[1], 'utf8'));
 const render = window.WealthFinancialIncomeWhatIf.registeredThresholdHtml;
 const summary = {total_gross_krw:35000000,capital_excluded_krw:8000000,
  high_dividend_excluded_krw:10000000,included_krw:17000000,remaining_krw:3000000,
@@ -197,9 +197,9 @@ assert(!family.includes('class="fi-result-card safe"'));
 """
     subprocess.run(['node', '-e', script, str(root/'app/static/wealth-financial-income-what-if.js')],
         check=True, capture_output=True, text=True, encoding='utf-8')
-    html = (root/'app/static/index.html').read_text(encoding='utf-8')
+    html = (root/'app/static/index.html').read_text(encoding="utf-8")
     assert '<option value="HIGH_DIVIDEND">고배당 분리과세 적용</option>' in html
-    js = (root/'app/static/wealth.js').read_text(encoding='utf-8')
+    js = (root/'app/static/wealth-dividend-record-fields.js').read_text(encoding="utf-8")
     assert "selected === 'HIGH_DIVIDEND' ? 'MANUAL_OFF' : selected" in js
     assert "high_dividend_mode: selected === 'HIGH_DIVIDEND' ? 'MANUAL_ON' : 'MANUAL_OFF'" in js
 

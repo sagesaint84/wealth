@@ -1,4 +1,6 @@
 """Synthetic startup scheduling/telemetry regressions. No real app or data imports."""
+
+from tests.static_asset_source import read_static_bundle
 from pathlib import Path
 import json
 import subprocess
@@ -13,7 +15,7 @@ BASE = 'bdb03220674943ea833b746add12b85cba8bf5b0'
 
 def timeseries_sources_code() -> str:
     """Bind the actual data owner to the existing synthetic test dependencies."""
-    return (STATIC / 'wealth-timeseries-sources.js').read_text(encoding='utf-8') + r"""
+    return (STATIC / 'wealth-timeseries-sources.js').read_text(encoding="utf-8") + r"""
 const sources = window.WealthTimeseriesSources.create({
   api: (...args) => api(...args), getSession: () => globalThis.WealthAuthSession,
   currentOwnerValue, activePnlTradeType: () => 'all', activeBroker,
@@ -25,7 +27,7 @@ const sources = window.WealthTimeseriesSources.create({
 
 
 def flow_coordinator_code(unified: str) -> str:
-    owner = (STATIC / 'wealth-timeseries-flow-coordinator.js').read_text(encoding='utf-8')
+    owner = (STATIC / 'wealth-timeseries-flow-coordinator.js').read_text(encoding="utf-8")
     return owner + fragment(unified, '  const flow = window.WealthTimeseriesFlowCoordinator.create(', '  function injectStyles()')
 
 
@@ -34,7 +36,7 @@ def ledger_feature_source() -> str:
     modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-card-controller.js", "wealth-ledger-feature-controller.js")
     return "\n".join([
         "window = globalThis;",
-        *((STATIC / name).read_text(encoding="utf-8") for name in modules),
+        *(read_static_bundle(STATIC / name) for name in modules),
         r"""
 window.addEventListener = () => {};
 window.WealthLedgerScreenController = {create: () => ({render: data => renderLedger(data)})};
@@ -58,7 +60,7 @@ def fragment(source, start, end):
 
 
 def api_client_code(source):
-    client = (STATIC / 'wealth-api-client.js').read_text(encoding='utf-8')
+    client = (STATIC / 'wealth-api-client.js').read_text(encoding="utf-8")
     wiring = fragment(source, 'const apiClient = globalThis.WealthApiClient.create(', 'globalThis.WealthStartup = globalThis.WealthStartupReadController.create(')
     return client + '\n' + wiring
 
@@ -66,13 +68,13 @@ def api_client_code(source):
 def startup_transport_code(source, *, modern=True):
     if not modern:
         return fragment(source, 'const startupReadPending = new Map();', 'const fetchJson = api;')
-    controller = (STATIC / 'wealth-startup-read-controller.js').read_text(encoding='utf-8')
+    controller = (STATIC / 'wealth-startup-read-controller.js').read_text(encoding="utf-8")
     wiring = fragment(source, 'globalThis.WealthStartup = globalThis.WealthStartupReadController.create(', 'const fetchJson = api;')
     return api_client_code(source) + controller + '\n' + wiring
 
 
 def dashboard_controller_source(*exports):
-    controller = (STATIC / 'wealth-dashboard-controller.js').read_text(encoding='utf-8')
+    controller = (STATIC / 'wealth-dashboard-controller.js').read_text(encoding="utf-8")
     bindings = ", ".join(f"{name}: dashboardController.{name}" for name in exports)
     return controller + f"""
 const dashboardController = window.WealthDashboardController.create(globalThis);
@@ -85,7 +87,7 @@ def startup_code(source, *, modern=True):
     if not modern:
         auth = fragment(source, 'async function initAuthSession() {', '\nasync function handleForcePasswordSubmit')
     else:
-        auth = (STATIC / 'wealth-user-access-feature-controller.js').read_text(encoding='utf-8') + r"""
+        auth = (STATIC / 'wealth-user-access-feature-controller.js').read_text(encoding="utf-8") + r"""
 window.WealthAdminUsersView = {create: () => ({
   getTables: () => [], renderStatus() {}, renderCounts() {}, renderUsers() {},
 })};
@@ -139,7 +141,7 @@ async function scenario(code, modern, mode='ok', role='user') {
      ? {username:role==='admin'?'admin':'synthetic',must_change_password:role==='forced'}
      : url.startsWith('/api/dashboard')?{summary:{total_value_krw:12345}}:{}};
  };
- vm.createContext(c);vm.runInContext(code,c);
+ vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(code,c);
  const auth=c.initAuthSession(); await flush();
  if(role!=='user') {
    assert.equal(await auth,true === (role==='admin'));
@@ -214,12 +216,12 @@ def run(script, *args):
 
 @pytest.mark.parametrize('late_install', [False, True])
 def test_income_filter_install_is_lazy_and_active_reads_remain_scoped(late_install):
-    source = SOURCE.read_text(encoding='utf-8')
+    source = read_static_bundle(SOURCE)
     shared_api = api_client_code(source)
-    core = "\n".join((ROOT/'app/static'/asset).read_text(encoding='utf-8') for asset in (
+    core = "\n".join(read_static_bundle(ROOT/'app/static'/asset) for asset in (
         'wealth-format.js', 'wealth-period-filter-core.js',
     ))
-    filters = "\n".join((ROOT/'app/static'/asset).read_text(encoding='utf-8') for asset in (
+    filters = "\n".join(read_static_bundle(ROOT/'app/static'/asset) for asset in (
         'wealth-dividend-period-broker-filter.js',
         'wealth-realized-pnl-broker-filter.js',
         'wealth-income-period-broker-filter.js',
@@ -232,6 +234,9 @@ const incomePage={hidden:false};
 function element(id=''){
  const classes=new Set();
  return {id,style:{},value:'',innerHTML:'',listeners:{},hidden:false,
+  get ownerDocument(){return c.document;}, get options(){return this._options||[];},
+  get attributes(){return [{name:'value'}];},hasAttribute(name){return name==='value';},
+  replaceChildren(fragment){this._options=fragment.children;for(const item of this._options)item.parentNode=this;this.innerHTML=this._options.map(item=>'<option value="'+item.value+'">'+item.textContent+'</option>').join('');if(!this._options.some(item=>item.value===this.value))this.value=this._options[0]?.value||'';},
   classList:{contains:name=>classes.has(name),toggle:(name,on)=>on?classes.add(name):classes.delete(name)},
   setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn;},
   appendChild(child){nodes[child.id]=child;child.parentElement=this;},
@@ -248,7 +253,7 @@ const c={URL,location:{origin:'http://synthetic.invalid',hash:late?'#dividend':'
  actualDividendData:null,pnlData:null,console:{error(...args){errors.push(args);}},
  document:{readyState:'complete',body:{},getElementById:id=>nodes[id]||null,
   querySelector:selector=>selector==='.wealth-workspace'?workspace:selector==='[data-wealth-page=income]'?incomePage:null,
-  createElement:()=>element(),addEventListener(){}},
+  createElement:()=>element(),createDocumentFragment:()=>({children:[],append(child){this.children.push(child);}}),addEventListener(){}},
  MutationObserver:class {observe(){}},loadActualDividends(){},
  WealthStartup:{visible(id){
   const visible=!!nodes[id]?.getClientRects().length;
@@ -270,7 +275,7 @@ function setDividendVisible(visible){
  nodes.dividendPanel.classList.toggle('wealth-income-hidden',!visible);
 }
 setDividendVisible(late);
-c.window=c;vm.createContext(c);
+c.window=c;vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));
 vm.runInContext(process.argv[1]+process.argv[2]+process.argv[3],c);
 const rows=(name,amount=100)=>({records:[
  {date:'2026-04-08',code:'316140',broker:name,amount_krw:amount},
@@ -338,13 +343,13 @@ process.on('beforeExit',()=>{
 scenario(process.argv[1],true,process.argv[2]).then(()=>{completed=true;})
  .catch(e=>{console.error(e);process.exitCode=1;});
 """,
-        startup_code(SOURCE.read_text(encoding='utf-8')),mode)
+        startup_code(read_static_bundle(SOURCE)),mode)
 
 
 @pytest.mark.parametrize('role',['admin','forced'])
 def test_privileged_or_forced_password_sessions_do_not_start_asset_work(role):
     run(HARNESS + "scenario(process.argv[1],true,'ok',process.argv[2]).catch(e=>{console.error(e);process.exitCode=1;});",
-        startup_code(SOURCE.read_text(encoding='utf-8')),role)
+        startup_code(read_static_bundle(SOURCE)),role)
 
 
 def test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_real_latency():
@@ -358,11 +363,11 @@ def test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_r
  // after includes one deliberately opened ledger tab, still fewer requests overall.
  assert(after.length<before.length);
 })().catch(e=>{console.error(e);process.exitCode=1;});
-""",startup_code(baseline,modern=False),startup_code(SOURCE.read_text(encoding='utf-8')))
+""",startup_code(baseline,modern=False),startup_code(read_static_bundle(SOURCE)))
 
 
 def test_ledger_and_pnl_discard_old_owner_period_and_detached_tab_responses():
-    income_code = '\n'.join((STATIC / name).read_text(encoding='utf-8') for name in (
+    income_code = '\n'.join(read_static_bundle(STATIC / name) for name in (
         'wealth-operation-feedback.js',
         'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
         'wealth-income-feature-controller.js',
@@ -380,7 +385,7 @@ const c={currentOwner:'A',currentUserProfile:{username:'synthetic'},selectedPnlY
  WealthStartup:{visible:()=>shown,count(){}},console,
  api:url=>new Promise(resolve=>pending.push({url,resolve})),
  renderLedger:r=>rendered.push(r.tag),renderRealizedPnl:r=>rendered.push(r.tag),updatePnlYearOptions(){}};
-vm.createContext(c);vm.runInContext(process.argv[1],c);
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);
 (async()=>{
  const a=c.loadLedger();c.currentOwner='B';const b=c.loadLedger();c.currentOwner='A';const newest=c.loadLedger();
  pending[2].resolve({tag:'new A'});await newest;pending[0].resolve({tag:'old A'});pending[1].resolve({tag:'old B'});await Promise.all([a,b]);
@@ -399,12 +404,12 @@ vm.createContext(c);vm.runInContext(process.argv[1],c);
 
 
 def test_hidden_chart_work_stops_before_reading_sources_or_scheduling_frames():
-    source=(ROOT/'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
+    source=read_static_bundle(ROOT/'app/static/wealth-timeseries-unified.js')
     code=fragment(source,'  async function renderPnl() {','  function dividendMode() {')+fragment(
         source,'  async function renderDividend() {','  let ledgerExtension = null;')
     code+=fragment(source,'  function dividendMode() {','  const dividendPreparations = new Map();')
     code+=fragment(source,'  function syncDividendPeriodControls(','  function commitDividend(')
-    interaction=(STATIC/'wealth-timeseries-interaction.js').read_text(encoding='utf-8')
+    interaction=(STATIC/'wealth-timeseries-interaction.js').read_text(encoding="utf-8")
     code+=fragment(interaction,'  const chartHosts = {','  const visibleCharts')
     code+=fragment(interaction,'    function queue(kind) {','    function queueAfterClick(')
     code+=flow_coordinator_code(source)
@@ -425,7 +430,7 @@ const c={WealthStartup:{visible:()=>false},frames:new Map(),
  updateDetail:()=>forbidden('chartDOM'),currentOwnerValue:()=>forbidden('reads'),MODE_LABEL:{},
  requestAnimationFrame:()=>forbidden('frames'),setTimeout:()=>forbidden('frames')};
 c.window=c;
-vm.createContext(c);vm.runInContext(process.argv[1],c);
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);
 (async()=>{
  await c.renderPnl();
  for(const value of ['actual','estimated','actual']){
@@ -441,18 +446,18 @@ vm.createContext(c);vm.runInContext(process.argv[1],c);
 
 
 def test_hidden_history_does_not_rebuild_the_legacy_chart_source():
-    source=(ROOT/'app/static/wealth-planning-history.js').read_text(encoding='utf-8')
+    source=(ROOT/'app/static/wealth-planning-history.js').read_text(encoding="utf-8")
     code=fragment(source,'    function renderHistory() {','    function renderHistoryDetails(')
     run(r"""
 const vm=require('node:vm');
 const c={home:{hidden:true},data:{state:{history:[]},summary:{owner:'synthetic'}},
  document:{getElementById(){throw Error('hidden history DOM read');}}};
-vm.createContext(c);vm.runInContext(process.argv[1],c);c.renderHistory();
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);c.renderHistory();
 """,code)
 
 
 def test_opt_in_metrics_count_shared_get_and_cache_invalidation_without_payloads():
-    code=startup_transport_code(SOURCE.read_text(encoding='utf-8'))
+    code=startup_transport_code(read_static_bundle(SOURCE))
     run(r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 const calls=[];
@@ -460,7 +465,7 @@ const c={URL,location:{origin:'http://synthetic.invalid'},window:{location:{}},
  __WEALTH_SYNTHETIC_PERF__:true,currentUserProfile:{username:'PRIVATE_USER'},
  document:{getElementById:()=>({getClientRects:()=>[{}]})},
  fetch:(url,options)=>new Promise(resolve=>calls.push({url,options,resolve}))};
-vm.createContext(c);vm.runInContext(process.argv[1],c);c.WealthStartup.ready();
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);c.WealthStartup.ready();
 const response={ok:true,status:200,json:async()=>({records:[],private:'PRIVATE_FINANCIAL_VALUE'})};
 (async()=>{
  const a=c.api('/api/actual-dividends?owner=PRIVATE_OWNER&year=all');
@@ -474,7 +479,7 @@ const response={ok:true,status:200,json:async()=>({records:[],private:'PRIVATE_F
  assert.equal(trace.counters['merged_get'],1);assert.equal(trace.counters['cache_hit'],1);
  assert.equal(trace.counters.request,3);assert(!JSON.stringify(trace).includes('PRIVATE_'));
  const disabled={URL,location:c.location,window:{},performance:{now(){throw Error('disabled measurement');}}};
- vm.createContext(disabled);vm.runInContext(process.argv[1],disabled);
+ vm.createContext(Object.assign(disabled,{AbortController,AbortSignal}, (()=>{const w=disabled.window||disabled;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],disabled);
  disabled.WealthStartup.count('render');assert.equal(disabled.WealthStartup.snapshot().events.length,0);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """,code)
@@ -483,21 +488,25 @@ const response={ok:true,status:200,json:async()=>({records:[],private:'PRIVATE_F
 @pytest.mark.parametrize('width',[320,390,1280])
 @pytest.mark.parametrize('case',['slow','roundtrip','leave','mode','owner','year','empty','error','hash','hash-error','hash-leave'])
 def test_dividend_entry_prepares_once_and_commits_at_visible_width(width, case):
-    source=SOURCE.read_text(encoding='utf-8')
-    chart=(ROOT/'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
-    code=fragment(source,'function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {',
+    source=read_static_bundle(SOURCE)
+    chart=read_static_bundle(ROOT/'app/static/wealth-timeseries-unified.js')
+    code=(STATIC/'wealth-income-tabs-controller.js').read_text(encoding='utf-8')+'\n'+fragment(source,'function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {',
         '\nwindow.setIncomeTab = setIncomeTab;')
     code+=timeseries_sources_code()
     code+=flow_coordinator_code(chart)
     code+=fragment(chart,'  const dividendPreparations = new Map();','  let ledgerExtension = null;')
     # PR #161 owns route resolution in the initial HTML. Exercise that same
     # contract rather than restoring the older layout-local route table.
-    html=(ROOT/'app/static/index.html').read_text(encoding='utf-8')
+    html=(ROOT/'app/static/index.html').read_text(encoding="utf-8")
     code+='\n(() => {\n'+fragment(html,'  const views = {','\n    </script>')
-    code+='\nconst routeState = window.WealthWorkspaceRoute;\n'
-    layout=(ROOT/'app/static/wealth-layout.js').read_text(encoding='utf-8')
+    code+='\nconst routeState = window.WealthWorkspaceRoute;\nconst apiClient={getReadEpoch:()=>typeof startupReadEpoch===\"undefined\"?0:startupReadEpoch};\n'
+    layout=(ROOT/'app/static/wealth-layout.js').read_text(encoding="utf-8")
+    code+='\nconst page=()=>document.getElementById(\"incomePage\"),incomeTabs={querySelector:()=>null};\n'
+    code+=fragment(layout,'  const revealIncomeTab = () => {',"  incomeTabs.addEventListener('focusin'")
     code+=fragment(layout,'  function navigate(focus = false) {',"  window.addEventListener('hashchange'")
-    code+=fragment(source,"window.addEventListener('wealth:view', ({ detail }) => {",
+    lifecycle=(ROOT/'app/static/wealth-app-shell-controller.js').read_text(encoding='utf-8')
+    code+="\nconst getDashboard=()=>rawDashboard,getUserProfile=()=>currentUserProfile,cancelPendingIncome=()=>setIncomeTab.cancelPending?.();\n"
+    code+=fragment(lifecycle,"window.addEventListener('wealth:view', ({ detail }) => {",
         "window.addEventListener('wealth:role'")
     initial=next(line for line in source.splitlines() if line.startswith("setIncomeTab(document.querySelector('.wealth-workspace')"))
     code+='\nthis.restoreInitialIncomeTab=()=>'+initial
@@ -569,7 +578,7 @@ c.addEventListener=(name,fn)=>{if(!listeners.has(name))listeners.set(name,new Se
 c.removeEventListener=(name,fn)=>listeners.get(name)?.delete(fn);
 c.emit=(name,detail)=>[...(listeners.get(name)||[])].forEach(fn=>fn({detail}));
 c.dispatchEvent=event=>c.emit(event.type,event.detail);
-vm.createContext(c);vm.runInContext(process.argv[1],c);
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);
 c.WealthUnifiedTimeseries={...c.renderer,refreshVisiblePanZoom(){}};
 (async()=>{
  const enter=(opts)=>c.setIncomeTab('dividend',opts);
@@ -660,8 +669,8 @@ c.WealthUnifiedTimeseries={...c.renderer,refreshVisiblePanZoom(){}};
 
 
 def test_dividend_prepared_data_rejects_stale_write_epoch():
-    source = SOURCE.read_text(encoding='utf-8')
-    chart = (ROOT / 'app/static/wealth-timeseries-unified.js').read_text(encoding='utf-8')
+    source = read_static_bundle(SOURCE)
+    chart = read_static_bundle(ROOT / 'app/static/wealth-timeseries-unified.js')
     code = api_client_code(source)
     code += timeseries_sources_code()
     code += flow_coordinator_code(chart)
@@ -692,7 +701,7 @@ const c = {URL, location:{origin:'http://127.0.0.1'}, console,
   },
 };
 c.window=c;
-vm.createContext(c); vm.runInContext(process.argv[1],c);
+vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})())); vm.runInContext(process.argv[1],c);
 const write = ()=>c.api('/api/actual-dividends',{method:'POST'});
 (async()=>{
   const old = c.prepareDividend();
@@ -763,7 +772,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm');
   const c={currentOwner:'synthetic',currentUserProfile:{username:'synthetic'},ledgerEpoch:0,
     WealthStartup:{visible:()=>active,count(){}},
     api:url=>new Promise(resolve=>reads.push({url,resolve})),renderLedger:()=>renders++,console};
-  vm.createContext(c);vm.runInContext(process.argv[1],c);
+  vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);
   await c.ledger.loadLedger();assert.equal(reads.length,0,'hidden ledger must not fetch');
   active=true;const pending=c.ledger.loadLedger();assert.equal(reads.length,1);
   let replacement;
@@ -798,7 +807,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm');
       if(params.get('year')==='2025')return new Promise(resolve=>{resolveReplacement=resolve;});
       return Promise.resolve({month:Number(params.get('month'))});
     }};
-  vm.createContext(c);vm.runInContext(process.argv[1],c);
+  vm.createContext(Object.assign(c,{AbortController,AbortSignal}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);return {window:w};})()));vm.runInContext(process.argv[1],c);
   const pending=c.ledger.selectAnnualYear(2026);assert.equal(reads.length,1);
   let replacement;
   if(change==='hidden')active=false;

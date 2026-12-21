@@ -1,0 +1,227 @@
+{
+  "passed": 325,
+  "failed": 44,
+  "subtests_passed": 144,
+  "failures": [
+    {
+      "test": "tests.test_financial_income_threshold::test_registered_summary_rendering_escapes_identity_and_keeps_family_reference_only",
+      "reason": "subprocess.CalledProcessError: Command '['node', '-e', '\\nconst assert = require(\\'node:assert/strict\\');\\nglobal.window = {addEventListener(){}};\\nglobal.document = {readyState:\\'loading\\', addEventL",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_home_dashboard_batch2.HomeDashboardBatch2Tests::test_expected_return_uses_existing_property_and_stock_domain_values",
+      "reason": "AssertionError: 'number(s.return_rate)' not found in '(() => {\\n  \"use strict\";\\n\\n  function create({ $, money, number }) {\\n    function renderCurrency({ currency, marketValue, stockValue, cash }) {",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_home_dashboard_batch2.HomeDashboardBatch2Tests::test_real_estate_allocation_wording_and_return_are_distinct",
+      "reason": "AssertionError: 'rate: s.propertyExpectedRate, profit: s.propertyExpected, cost: s.propertyPurchaseValue' not found in '/* Navigation and presentation only. Existing panels, handlers and owner rules a",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_initial_asset_load::test_initial_dashboard_renders_without_waiting_for_asset_records",
+      "reason": "AssertionError: evalmachine.<anonymous>:183",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_initial_asset_load::test_price_refresh_success_and_failure_preserve_snapshot_order",
+      "reason": "AssertionError: evalmachine.<anonymous>:34",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_owner_filter_loads::test_owner_change_fetches_each_required_store_once_without_dashboard_refetch",
+      "reason": "AssertionError: evalmachine.<anonymous>:83",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_owner_filter_loads::test_rapid_owner_changes_do_not_render_stale_asset_or_ledger_responses",
+      "reason": "AssertionError: evalmachine.<anonymous>:83",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[ok]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[prices-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[snapshot-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[family-fail]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_privileged_or_forced_password_sessions_do_not_start_asset_work[admin]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_privileged_or_forced_password_sessions_do_not_start_asset_work[forced]",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_real_latency",
+      "reason": "AssertionError: evalmachine.<anonymous>:379",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_ledger_and_pnl_discard_old_owner_period_and_detached_tab_responses",
+      "reason": "AssertionError: evalmachine.<anonymous>:2495",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-320]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-390]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-1280]",
+      "reason": "AssertionError: ReferenceError: apiClient is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-320]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-390]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-1280]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-320]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-390]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-1280]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-320]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-390]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_startup_performance_p0::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-1280]",
+      "reason": "AssertionError: ReferenceError: revealIncomeTab is not defined",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_home_allocation_keeps_legacy_asset_details",
+      "reason": "AssertionError: \"metric.dataset.metric = 'return-rate'\" not found in '/* Navigation and presentation only. Existing panels, handlers and owner rules are retained. */\\n(() => {\\n  \\'use strict\\';\\n  wi",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    },
+    {
+      "test": "tests.test_v1015_information_architecture.WealthV1015InformationArchitectureTests::test_home_asset_portfolio_is_page_local_and_rich",
+      "reason": "AssertionError: 'id=\"homeAssetAllocationDonut\"' not found in '<!doctype html>\\n<html lang=\"ko\">\\n  <head>\\n    <meta charset=\"UTF-8\" />\\n    <meta name=\"viewport\" content=\"width=device-width, initial-",
+      "status": "원인 보완 · 사용자 재검증 대기"
+    }
+  ]
+}

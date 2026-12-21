@@ -10,7 +10,7 @@ def test_dashboard_owner_models_convert_usd_with_supplied_fx_rate():
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = {};
-eval(fs.readFileSync(process.argv[1], 'utf8'));
+eval(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8'));
 const model = window.WealthDashboardOwnerModel;
 const holdings = [{
   name: 'QQQM', code: 'QQQM', currency: 'USD', sector: '미국 대표지수',

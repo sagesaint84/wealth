@@ -82,8 +82,6 @@ def simulate(data, payload):
     account, rows = account_rows(data, payload.get('account_id'))
     if payload.get('snapshot_token') != snapshot_token(account,rows):
         raise RebalancingConflict('잔고·가격이 변경됐습니다. 다시 불러온 뒤 계산하세요.')
-    if payload.get('cash_confirmed') is not True:
-        raise ValueError('예수금·시세·주문 가능 수량을 확인한 뒤 체크하세요.')
     deposit = number(payload.get('deposit', 0), '추가 납입금')
     if account.get('cash_krw') is None:
         raise ValueError('계좌 예수금이 미확인 상태입니다. 계좌 동기화 후 다시 계산하세요.')
@@ -92,8 +90,6 @@ def simulate(data, payload):
                        minimum_cash=payload.get('minimum_cash', 0),
                        buy_cost_percent=payload.get('buy_cost_percent', 0),
                        sell_cost_percent=payload.get('sell_cost_percent', 0))
-    if number(result['sell_amount'], '예상 매도금액') > 0 and payload.get('sale_proceeds_confirmed') is not True:
-        raise ValueError('이 조정에는 매도가 필요합니다. 매도 가능 수량과 매도대금 사용 가능 여부를 확인한 뒤 다시 계산하세요.')
     result.update(account_id=str(account['id']), snapshot_at=datetime.now(timezone.utc).isoformat(),
                   price_times={str(h['id']): h.get('price_updated_at') for h in rows})
     result['warnings'].append('미체결 주문·계좌별 상품 제한은 별도 확인이 필요합니다. 실제 주문은 실행하지 않습니다.')

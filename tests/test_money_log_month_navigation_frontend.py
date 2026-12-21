@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.css_source import read_css
 
 import json
@@ -21,13 +23,13 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
     def setUpClass(cls):
         if not shutil.which("node"):
             raise unittest.SkipTest("node runtime is not available")
-        cls.wealth_js = WEALTH_JS.read_text(encoding="utf-8")
+        cls.wealth_js = read_static_bundle(WEALTH_JS) + read_static_bundle(WEALTH_JS.with_name("wealth-dashboard-controller.js"))
         cls.income_js = "\n".join(
-            WEALTH_JS.with_name(name).read_text(encoding="utf-8")
+            read_static_bundle(WEALTH_JS.with_name(name))
             for name in ("wealth-dividend-feature-controller.js", "wealth-realized-pnl-feature-controller.js")
         )
-        cls.wealth_ipo_js = WEALTH_IPO_JS.read_text(encoding="utf-8")
-        cls.index_html = INDEX_HTML.read_text(encoding="utf-8")
+        cls.wealth_ipo_js = read_static_bundle(WEALTH_IPO_JS) + read_static_bundle(WEALTH_IPO_JS.with_name("wealth-ipo-schedule-controller.js"))
+        cls.index_html = read_static_bundle(INDEX_HTML)
         cls.css = read_css(CSS_OVERRIDES)
 
     @staticmethod
@@ -41,10 +43,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
           'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
           'wealth-income-feature-controller.js'
         ]) {
-          vm.runInContext(fs.readFileSync(require('path').join(staticDir, name), 'utf8'), sandbox);
+          vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(require('path').join(staticDir, name), 'utf8'), sandbox);
         }
         Object.assign(sandbox, window.WealthDateHelper);
-        const source = fs.readFileSync(wealthPath, 'utf8');
+        const source = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(wealthPath, 'utf8');
         function extract(start, end) {
           const a = source.indexOf(start);
           const b = source.indexOf(end, a);
@@ -83,7 +85,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         script = f"""
         const fs = require('fs');
         const vm = require('vm');
-        const code = fs.readFileSync('{(ROOT / 'app/static/wealth-date-helper.js').as_posix()}', 'utf8');
+        const code = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync('{(ROOT / 'app/static/wealth-date-helper.js').as_posix()}', 'utf8');
         const sandbox = {{
           window: {{}},
           document: {{ querySelector: () => null, querySelectorAll: () => [] }},

@@ -1,5 +1,7 @@
 """Static shell contract; interactive checks use the isolated ui_preview server."""
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.css_source import read_css
 import unittest
 import tempfile
@@ -67,13 +69,13 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.banks-table { display: block; min-width: 0;', source)
 
     def test_destructive_action_disclosure_preserves_existing_buttons(self):
-        source = (STATIC / 'wealth-layout.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-layout.js').read_text(encoding="utf-8")
         self.assertIn('more.append(summary, button)', source)
         self.assertIn("button.closest('.wealth-row-more')", source)
         self.assertIn('childList: true, subtree: true', source)
 
     def test_existing_panel_and_action_ids_remain_unique(self):
-        elements = Elements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        elements = Elements((STATIC / 'index.html').read_text(encoding="utf-8"))
         self.assertFalse([key for key, count in Counter(elements.ids).items() if count > 1])
         for key in ('marketPanel', 'summaryPanel', 'accountsPanel', 'holdingsPanel',
                     'recordsPanel', 'assetHeatmapPanel', 'realizedPnlPanel', 'dividendPanel',
@@ -83,20 +85,20 @@ class LayoutContractTests(unittest.TestCase):
                 self.assertIn(key, elements.ids)
 
     def test_layout_listener_is_installed_before_financial_renderer(self):
-        elements = Elements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        elements = Elements((STATIC / 'index.html').read_text(encoding="utf-8"))
         for dependency in ('wealth-layout.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js'):
             self.assertLess(elements.scripts.index(f'/static/{dependency}'),
                             elements.scripts.index('/static/wealth.js'))
 
     def test_presentation_layer_has_no_api_or_persistence(self):
-        source = (STATIC / 'wealth-layout.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-layout.js').read_text(encoding="utf-8")
         for forbidden in ('fetch(', 'localStorage.setItem', '/api/', 'applied_delta', 'eval('):
             self.assertNotIn(forbidden, source)
         self.assertIn("addEventListener('wealth:summary'", source)
 
     def test_home_asset_donut_has_keyed_hover_contract(self):
-        source = (STATIC / 'wealth-layout.js').read_text(encoding='utf-8')
-        shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-layout.js').read_text(encoding="utf-8")
+        shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding="utf-8")
         self.assertIn("key:'asset:' + label", source)
         self.assertIn('window.WealthDonutChart.renderPortfolio(root,', source)
         self.assertIn('row.onpointerenter = row.onfocus = () => activate(row.dataset.donutKey)', shared)
@@ -104,13 +106,13 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('donut.onpointermove = event => activate(keyAt(event))', shared)
         self.assertIn('donut.onpointerleave = () => activate(null)', shared)
         self.assertIn('conicGradient(items, { activeKey: key', shared)
-        scripts = Elements((STATIC / 'index.html').read_text(encoding='utf-8')).scripts
+        scripts = Elements((STATIC / 'index.html').read_text(encoding="utf-8")).scripts
         self.assertEqual(scripts.count('/static/wealth-donut-chart.js'), 1)
         self.assertLess(scripts.index('/static/wealth-donut-chart.js'), scripts.index('/static/wealth-layout.js'))
 
     def test_stock_sector_donut_preserves_filter_and_keyed_interaction(self):
-        source = (STATIC / 'wealth-sector-view.js').read_text(encoding='utf-8')
-        shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-sector-view.js').read_text(encoding="utf-8")
+        shared = (STATIC / 'wealth-donut-chart.js').read_text(encoding="utf-8")
         self.assertIn("key:'classification:' + String(item.name || '')", source)
         self.assertIn('window.WealthDonutChart.renderPortfolio(root,', source)
         self.assertIn('onSelect:item => filterHoldingsByClassification(item.name)', source)
@@ -118,14 +120,14 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn("row.dataset.donutKey === key", shared)
         self.assertIn("event.key === 'Enter' || event.key === ' '", shared)
         self.assertIn('event.preventDefault(); select(row.dataset.donutKey)', shared)
-        scripts = Elements((STATIC / 'index.html').read_text(encoding='utf-8')).scripts
+        scripts = Elements((STATIC / 'index.html').read_text(encoding="utf-8")).scripts
         self.assertLess(scripts.index('/static/wealth-donut-chart.js'), scripts.index('/static/wealth-sector-view.js'))
         self.assertLess(scripts.index('/static/wealth-sector-view.js'), scripts.index('/static/wealth.js'))
 
     def test_strategy_and_history_interaction_contracts_are_scoped(self):
-        source = (STATIC / 'wealth-planning.js').read_text(encoding='utf-8')
-        source += (STATIC / 'wealth-planning-history.js').read_text(encoding='utf-8')
-        source += (STATIC / 'wealth-planning-buckets.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-planning.js').read_text(encoding="utf-8")
+        source += (STATIC / 'wealth-planning-history.js').read_text(encoding="utf-8")
+        source += (STATIC / 'wealth-planning-buckets.js').read_text(encoding="utf-8")
         css = read_css((STATIC / 'wealth-layout.css'))
         self.assertIn('data-bucket-chart="target"', source)
         self.assertIn('data-bucket-chart="current"', source)
@@ -144,7 +146,7 @@ class LayoutContractTests(unittest.TestCase):
 
 
     def test_m1_page_action_buttons_keep_shared_native_button_contract(self):
-        elements = Elements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        elements = Elements((STATIC / 'index.html').read_text(encoding="utf-8"))
         migrated = [(tag, attrs) for tag, attrs in elements.elements
                     if 'wealth-ui-button' in attrs.get('class', '').split()]
         by_id = {attrs['id']: (tag, attrs) for tag, attrs in migrated if attrs.get('id') in {'refreshButton', 'syncAccountsButton'}}
@@ -184,9 +186,9 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.button.compact,', overrides)  # Still used outside the pilot.
 
     def test_m1_buttons_keep_existing_action_requests_and_busy_lifecycle(self):
-        source = (STATIC / 'wealth-global-action-controller.js').read_text(encoding='utf-8')
-        feedback = (STATIC / 'wealth-operation-feedback.js').read_text(encoding='utf-8')
-        main = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-global-action-controller.js').read_text(encoding="utf-8")
+        feedback = (STATIC / 'wealth-operation-feedback.js').read_text(encoding="utf-8")
+        main = (STATIC / 'wealth.js').read_text(encoding="utf-8")
         for button in ('refreshButton', 'refreshMarketButton', 'syncAccountsButton'):
             self.assertEqual(source.count(f'$("#{button}")?.addEventListener("click"'), 1)
         self.assertIn('api("/api/sync/all", { method: "POST" })', source)
@@ -199,13 +201,13 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('if (isCurrent()) resetBusy();', feedback)
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
-        source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules10'), 1)
+        source = (STATIC / 'index.html').read_text(encoding="utf-8")
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-modules11'), 1)
         self.assertIn('<meta name="application-version" content="2.2.2" />', source)
 
 
     def test_m2_section_header_is_shared_by_two_section_level_headings(self):
-        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding="utf-8"))
         headers = [n for n in tree.nodes if n['attrs'].get('data-ui') == 'section-header'
                    and n['parent'] and n['parent']['attrs'].get('id') in {'realizedPnlPanel', 'dividendPanel'}]
         self.assertEqual(len(headers), 2)
@@ -229,7 +231,7 @@ class LayoutContractTests(unittest.TestCase):
                 self.assertTrue(any('wealth-ui-section-header__actions' in c['attrs'].get('class', '') for c in tree.nodes if c['parent'] is node))
 
     def test_m2_header_controls_keep_native_ids_order_and_accessible_names(self):
-        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding="utf-8"))
         ids = {n['attrs']['id']: n for n in tree.nodes if 'id' in n['attrs']}
         for prefix, actions in (('pnl', ('addPnlBtn', 'importPnlBtn', 'clearAllPnlBtn')),
                                 ('dividend', ('refreshDividendBtn', 'addDividendBtn', 'importDividendBtn', 'clearAllDividendBtn'))):
@@ -251,7 +253,7 @@ class LayoutContractTests(unittest.TestCase):
                 for action_id in actions:
                     self.assertEqual(ids[action_id]['attrs']['type'], 'button')
                     self.assertTrue(ids[action_id]['attrs']['title'])
-        source = (STATIC / 'wealth-income-tabs-controller.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-income-tabs-controller.js').read_text(encoding="utf-8")
         self.assertIn("controls?.querySelector('.dividend-head')", source)
         self.assertIn('controls.append(head);', source)
         self.assertIn('if (head && panel) panel.prepend(head);', source)
@@ -277,13 +279,13 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.wealth-layout :is(a,button,summary):focus-visible', css)
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
-        source = (STATIC / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.1-modules10'), 1)
+        source = (STATIC / 'index.html').read_text(encoding="utf-8")
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-modules11'), 1)
         self.assertIn('<meta name="application-version" content="2.2.2" />', source)
 
 
     def test_m3_metric_card_scope_and_existing_dom_contract(self):
-        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding="utf-8"))
         cards = [n for n in tree.nodes if n['attrs'].get('data-ui') == 'card']
         metrics = [n for n in tree.nodes if 'div-summary-card' in n['attrs'].get('class', '').split()]
         expected = {
@@ -350,17 +352,17 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('.wealth-layout #realizedPnlPanel .wealth-ui-card[data-ui="card"][data-card-variant="metric"]', css)
         self.assertIn('--card-padding: 12px;', css)
         self.assertIn('--card-overflow-wrap: anywhere;', css)
-        density = (STATIC / 'wealth-ui-density.css').read_text(encoding='utf-8')
+        density = (STATIC / 'wealth-ui-density.css').read_text(encoding="utf-8")
         self.assertIn('#realizedPnlPanel .div-summary-card {', density)
-        pnl_view = (STATIC / 'wealth-realized-pnl-view.js').read_text(encoding='utf-8')
-        income = (STATIC / 'wealth-dividend-feature-controller.js').read_text(encoding='utf-8')
-        main = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        pnl_view = (STATIC / 'wealth-realized-pnl-view.js').read_text(encoding="utf-8")
+        income = read_static_bundle(STATIC / 'wealth-dividend-feature-controller.js')
+        main = (STATIC / 'wealth.js').read_text(encoding="utf-8")
         self.assertIn('const totalEl = $("#pnlTotal");', pnl_view)
         self.assertIn('app.$("#divTotalAnnual").textContent = app.money(totalAnnual)', income)
         self.assertNotIn('wealth-ui-card', main + income + pnl_view)
 
     def test_stock_profit_alignment_preserves_ids_and_scopes_the_frame(self):
-        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding='utf-8'))
+        tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding="utf-8"))
         nodes = {n['attrs']['id']: n for n in tree.nodes if 'id' in n['attrs']}
         amount, rate = nodes['totalProfit'], nodes['profitRate']
         self.assertIs(amount['parent'], rate['parent'])
@@ -380,7 +382,7 @@ class LayoutContractTests(unittest.TestCase):
             for line in css.splitlines():
                 if '.' + selector in line:
                     self.assertTrue(line.startswith('#expectedProfitRow '))
-        html = (STATIC / 'index.html').read_text(encoding='utf-8')
+        html = (STATIC / 'index.html').read_text(encoding="utf-8")
         self.assertLess(html.index('/static/wealth.css?v='), html.index('/static/wealth-overrides.css?v='))
         theme = read_css((STATIC / 'wealth-overrides.css'))
         self.assertIn('.up,\n.gain,\n.pnl-gain-val {\n  color: #f43f5e !important;', theme)
@@ -388,11 +390,11 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_stock_profit_values_fallback_and_reentry_match_original_renderer(self):
         # User-run Node contract only; no app/server/API is started.
-        source = (STATIC / 'wealth-investment-summary-view.js').read_text(encoding='utf-8')
+        source = (STATIC / 'wealth-investment-summary-view.js').read_text(encoding="utf-8")
         start = source.index('      // 3. 주식 기대수익')
         end = source.index('      // 4. 주식 실현손익', start)
         candidate = source[start:end]
-        main_source = (STATIC / 'wealth.js').read_text(encoding='utf-8')
+        main_source = (STATIC / 'wealth.js').read_text(encoding="utf-8")
         formatters = main_source[main_source.index('const number ='):main_source.index('\nfunction formatKoreanMoneyFriendly')]
         lookup = 'const $ = (selector) => document.querySelector(selector);'
         self.assertEqual(lookup, 'const $ = (selector) => document.querySelector(selector);')

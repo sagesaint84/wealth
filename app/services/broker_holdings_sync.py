@@ -245,3 +245,11 @@ def replace_holdings_in_scopes(
         )
     ]
     return upsert_holdings(data, rows)
+
+
+def legacy_provider_float(value: Any) -> float:
+    """Compatibility display coercion; never use for required/authoritative fields."""
+    try:
+        return float(str(value).replace(",", ""))
+    except (TypeError, ValueError):
+        return 0.0

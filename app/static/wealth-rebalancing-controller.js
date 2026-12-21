@@ -17,7 +17,7 @@
     function invalidate() { view.clearResult(); }
     async function load() {
       const owner=session.capture(), account=selected(), version=++generation;
-      snapshot=null;invalidate();
+      snapshot=null;invalidate();view.clearSnapshot();
       if (!owner || !account || !active) return;
       setBusy(true);view.message('계좌와 목표를 불러오는 중…');
       try {
@@ -44,8 +44,7 @@
       if (save) payload.revision=snapshot.config.revision;
       else {
         payload.snapshot_token=snapshot.snapshot_token;
-        for (const key of ['deposit','available_cash','minimum_cash','buy_cost_percent','sell_cost_percent']) payload[key]=view.form.elements[key].value;
-        for (const key of ['cash_confirmed','sale_proceeds_confirmed']) payload[key]=view.form.elements[key].checked;
+        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit','available_cash','minimum_cash','buy_cost_percent','sell_cost_percent']));
       }
       invalidate();setBusy(true);view.message(save?'목표 저장 중…':'계산 중…');
       try {
@@ -54,7 +53,7 @@
         if (save) { snapshot.config=data;dirty=false;view.message('목표 비중을 저장했습니다.'); }
         else {
           // Calculate uses a fresh authoritative server snapshot, not DOM amounts.
-          view.result(data);view.message('서버의 최신 잔고·가격으로 계산했습니다. 실제 주문 전 다시 확인하세요.');
+          view.result(data);view.message('');
         }
       } catch(error) { if (current(owner,version)) view.message(error.message); }
       finally { if (current(owner,version)) setBusy(false); }
@@ -69,20 +68,20 @@
       dirty=false;void load();
     });
     view.form.addEventListener('input',event=>{
-      invalidate();view.mode();view.updateTotal();
+      invalidate();view.updateTotal();
       if (event.target.matches('[data-weight]')) dirty=true;
     });
     function reset() {
       ++generation;snapshot=null;dirty=false;fingerprint='';setBusy(false);invalidate();
-      view.node('targets').replaceChildren();view.node('snapshot').textContent='';view.node('total').textContent='';view.message('');
+      view.clearSnapshot();view.message('');
       window.WealthSelectOptionsView.replace(view.node('account'),[],'계좌 선택');
-      view.form.reset();view.mode();
+      view.form.reset();
     }
     function onPortfolio() {
       const portfolio=getPortfolio();
       const next=JSON.stringify({owner:portfolio?.owner,accounts:(portfolio?.accounts || []).map(a=>[a.id,a.cash_krw,a.cash_usd]),holdings:(portfolio?.holdings || []).map(h=>[h.id,h.account_id,h.quantity,h.current_price,h.price_updated_at])});
       if (next===fingerprint) return;
-      fingerprint=next;++generation;snapshot=null;dirty=false;invalidate();setBusy(false);
+      fingerprint=next;++generation;snapshot=null;dirty=false;invalidate();view.clearSnapshot();setBusy(false);
       accountOptions();
       if (active) void load();
     }
