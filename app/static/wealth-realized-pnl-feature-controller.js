@@ -24,7 +24,8 @@
 
     let pnlData = null;
     const _initPnlKst = getKstYearMonth();
-    let selectedPnlMonth = _initPnlKst.month;
+    let selectedPnlMonth = null;
+    let scopedPnlRecords = [];
     let selectedPnlYear = String(_initPnlKst.year);
     let currentPnlTradeType = "all"; // 'all' | 'ipo'
 
@@ -112,8 +113,9 @@
       const records = allRecords.filter(window.WealthRealizedPnlView.isStockPnlRecord);
 
       const isAllYears = (selectedPnlYear === "all" || selectedPnlYear === "전체");
-      let filteredRecords = records;
-      if (!isAllYears && selectedPnlMonth && selectedPnlMonth >= 1 && selectedPnlMonth <= 12) {
+      const scope = window.WealthDateScope?.get('pnl');
+      let filteredRecords = scope ? records.filter(r=>window.WealthDateScope.contains(scope,r.date)) : records;
+      if (!scope && !isAllYears && selectedPnlMonth && selectedPnlMonth >= 1 && selectedPnlMonth <= 12) {
         const mStr = String(selectedPnlMonth).padStart(2, '0');
         filteredRecords = records.filter(r => {
           const clean = String(r.date || '').replaceAll('-', '');
@@ -124,7 +126,9 @@
         });
       }
 
-      const pnlView = app.buildRealizedPnlDisplaySummary(data, filteredRecords, isAllYears);
+      scopedPnlRecords = filteredRecords;
+      const useFullSummary = isAllYears && !scope;
+      const pnlView = app.buildRealizedPnlDisplaySummary(data, filteredRecords, useFullSummary);
       const totalPnl = pnlView.totalPnlKrw;
       const winRecords = filteredRecords.filter(r => {
         const pnlVal = app.finiteRealizedPnlNumber(r.pnl_krw);
@@ -138,12 +142,12 @@
         const s = nativePnl === null ? pnlVal : nativePnl;
         return s !== null && s < 0;
       });
-      const totalWin = isAllYears ? Number(data.total_win_krw || 0) : winRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
-      const winCount = isAllYears ? Number(data.win_count || 0) : winRecords.length;
-      const totalLoss = isAllYears ? Number(data.total_loss_krw || 0) : lossRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
-      const lossCount = isAllYears ? Number(data.loss_count || 0) : lossRecords.length;
+      const totalWin = useFullSummary ? Number(data.total_win_krw || 0) : winRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
+      const winCount = useFullSummary ? Number(data.win_count || 0) : winRecords.length;
+      const totalLoss = useFullSummary ? Number(data.total_loss_krw || 0) : lossRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
+      const lossCount = useFullSummary ? Number(data.loss_count || 0) : lossRecords.length;
       const classifiedCount = winCount + lossCount;
-      const winRate = isAllYears ? Number(data.win_rate || 0) : (classifiedCount ? (winCount / classifiedCount * 100) : 0);
+      const winRate = useFullSummary ? Number(data.win_rate || 0) : (classifiedCount ? (winCount / classifiedCount * 100) : 0);
       const recordCount = filteredRecords.length;
 
       // 1. 4대 요약 카드
@@ -273,6 +277,8 @@
       window.WealthRealizedPnlView.formatOptionalRealizedPnlValue(value, formatter, app.finiteRealizedPnlNumber);
 
     function renderPnlMonthlyDetail(month = null, bucketDetail = null) {
+      const scope = window.WealthDateScope?.get('pnl');
+      if (scope) bucketDetail = {items:[...scopedPnlRecords], key:scope.from, mode:'1D', scopeLabel:window.WealthDateScope.label(scope)};
       if (bucketDetail) month = bucketDetail.key;
       const container = app.$("#pnlMonthlyDetail");
       if (!container || (!pnlData && !bucketDetail)) return;
@@ -286,7 +292,7 @@
       if (bucketDetail) {
         items = [...records];
         const itemSummary = app.buildRealizedPnlDisplaySummary({}, items, false);
-        const period = bucketDetail.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode) : '전체';
+        const period = bucketDetail.scopeLabel || (bucketDetail.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode) : '전체');
         title = `📅 ${period} 매도 실현손익 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 ${itemSummary.totalPnlKrw > 0 ? '+' : ''}${app.money(itemSummary.totalPnlKrw)}${itemSummary.completenessNote ? ` · ${itemSummary.completenessNote}` : ''})`;
       } else if (month && month >= 1 && month <= 12) {
         const monthStr = String(month).padStart(2, '0');
@@ -714,6 +720,17 @@
         loadRealizedPnl(app.currentOwner, selectedPnlYear, currentPnlTradeType);
       });
     }
+
+    window.WealthDateScope?.register('pnl',document.querySelector('.pnl-month-control'),scope=>{
+      const year=scope.from.slice(0,4)===scope.to.slice(0,4)?scope.from.slice(0,4):'all';
+      const changed=selectedPnlYear!==year;
+      selectedPnlYear=year; selectedPnlMonth=null;
+      if (changed) pnlData=null;
+      window.WealthUnifiedTimeseries?.clearDetail('pnl',{render:false});
+      if (changed || !pnlData) void loadRealizedPnl(app.currentOwner,year,currentPnlTradeType);
+      else window.renderRealizedPnl(pnlData);
+    });
+    if (window.WealthDateScope?.get('pnl')) document.getElementById('pnlYearSelect')?.classList.add('wealth-date-scope-legacy');
 
     return {
       publicActions: {

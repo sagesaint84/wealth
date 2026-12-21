@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wealth 날짜 선택 목업</title>
+<link rel="stylesheet" href="../../../app/static/wealth-date-scope.css">
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#0b1120;color:#e5edff;font:15px system-ui,sans-serif}
+  main{max-width:1100px;margin:auto;padding:24px}h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}
+  p,small{color:#91a5c8}section{background:#111b2e;border:1px solid #293b59;border-radius:15px;padding:18px;min-width:0}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+  button,input{font:inherit;color:inherit;background:#17243a;border:1px solid #344767;border-radius:8px;padding:7px 10px}
+  .heatmap-period-tabs,.money-month-nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .heatmap-tab.active{background:#7655ed;color:white;border-color:#947aff}
+  .wealth-date-scope{align-items:flex-start}.money-month-nav{padding:5px 0}
+  .amount{font-size:23px;font-weight:700}.hint{font-size:12px;color:#38bdf8;margin-top:5px}
+  .sample{padding:12px;background:#162238;border-radius:9px;border:1px solid #293b59;margin-top:12px}
+  @media(max-width:600px){main{padding:12px}.grid{grid-template-columns:1fr}section{padding:12px}button,input{padding:6px}}
+</style>
+<main>
+  <small>Wealth · 화면 목업 · 예시 데이터</small>
+  <h1>조회 기간 선택</h1>
+  <p>동일한 날짜 선택기를 각 화면에 적용한 예시입니다.</p>
+  <div class="grid">
+    <section><h2>실현손익 · 일간</h2><div id="pnl"></div><div class="sample"><small>실현손익</small><div class="amount">+120,000원</div></div></section>
+    <section><h2>배당·이자 · 주간</h2><div id="dividend"></div><div class="sample"><small>실제 수령</small><div class="amount">45,000원</div></div></section>
+    <section><h2>가계부 · 월간</h2><div id="ledger"></div><div class="sample"><small>총 지출</small><div class="amount">320,000원</div></div></section>
+    <section><h2>매매일지 · 기간 선택</h2><div id="trades"></div><div class="sample"><small>조회 결과</small><div class="amount">12건</div></div></section>
+    <section><h2>주요지수</h2><div id="market"></div><div class="sample"><small>코스피 · 예시</small><div class="amount">2,750.00</div></div></section>
+    <section><h2>계좌 리밸런싱</h2><div class="sample"><small>납입예정금액 (원)</small><br><input value="20000000" aria-label="납입예정금액"><div class="hint">20,000,000원 · 2천만 원</div></div></section>
+  </div>
+</main>
+<script>window.WealthDateHelper={getKstIsoDate:()=> '2026-12-21'};</script>
+<script src="../../../app/static/wealth-period-filter-core.js"></script>
+<script src="../../../app/static/wealth-date-scope.js"></script>
+<script>
+  for(const id of ['pnl','dividend','ledger','trades','market']){
+    const legacy=document.getElementById(id);
+    WealthDateScope.register(id,legacy,()=>{});
+  }
+  WealthDateScope.setMode('dividend','1W');
+  WealthDateScope.setMode('ledger','1M');
+  const trade=document.querySelector('[data-date-scope="trades"]');
+  trade.querySelector('[data-mode="RANGE"]').click();
+  trade.querySelector('[data-from]').value='2026-12-01';
+  trade.querySelector('[data-to]').value='2026-12-21';
+  trade.querySelector('[data-apply]').click();
+</script>
+</html>

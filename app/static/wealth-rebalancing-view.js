@@ -11,7 +11,7 @@
       <input type="hidden" data-rb="account">
       <div class="wealth-ui-summary-grid wealth-rb-summary" data-rb="summary">
       <div><span>현재 금액</span><strong data-rb="base">—</strong></div>
-      <div><label for="rbDeposit">납입예정금액 (원)</label><input id="rbDeposit" class="wealth-ui-input" data-ui="input" name="deposit" type="number" min="0" step="1" value="0" required></div>
+      <div><label for="rbDeposit">납입예정금액 (원)</label><input id="rbDeposit" class="wealth-ui-input" data-ui="input" data-korean-currency name="deposit" type="number" min="0" step="1" value="0" required></div>
       <div><span>총 금액</span><strong data-rb="grand">—</strong></div></div>
       <p data-rb="fx" class="wealth-help" hidden></p>
       <details class="wealth-ui-details" data-ui="details"><summary>수수료·세금</summary><div class="wealth-rb-fields">

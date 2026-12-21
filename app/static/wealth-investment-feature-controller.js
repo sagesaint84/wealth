@@ -37,6 +37,10 @@
         setPeriod(period) { currentMarketPeriod = period; },
         getAllSub: () => currentMarketAllSub,
         setAllSub(period) { currentMarketAllSub = period; },
+        setRange(scope) {
+          currentMarketPeriod='RANGE';
+          void app.loadMarketRange(scope);
+        },
         render() {
           if (app.marketView.hasData()) app.renderMarkets(app.marketView.getData());
         },

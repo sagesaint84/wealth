@@ -17,12 +17,6 @@
       area.render();
     }
 
-    function syncMarketDropdown() {
-      const select = document.getElementById('marketPeriodSelect');
-      const subPeriod = market.getAllSub();
-      if (select && select.value !== subPeriod) select.value = subPeriod;
-    }
-
     function setDashboardPeriod(period, subOption = null) {
       const code = normalizePeriod(period);
       const isMarketSub = marketAllPeriods.includes(code);
@@ -31,10 +25,11 @@
       const explicitSub = normalizePeriod(subOption);
       if (marketAllPeriods.includes(explicitSub)) market.setAllSub(explicitSub);
       else if (isMarketSub) market.setAllSub(code);
+      else if (code === 'ALL' || code === 'TOTAL') market.setAllSub('MAX');
 
       const all = isMarketSub || code === 'ALL' || code === 'TOTAL';
       const commonPeriod = all ? 'ALL' : code;
-      applyPeriod('marketPeriodTabs', commonPeriod, market, syncMarketDropdown);
+      applyPeriod('marketPeriodTabs', commonPeriod, market, () => window.WealthDateScope?.syncMode('market',commonPeriod));
       applyPeriod('recordPeriodTabs', commonPeriod, records);
       applyPeriod('heatmapPeriodTabs', all ? 'TOTAL' : code, heatmap);
     }
@@ -47,12 +42,14 @@
     }
 
     function bindMarketPeriod() {
+      if (window.WealthDateScope) {
+        window.WealthDateScope.register('market',document.getElementById('marketDateControls'),scope=>{
+          if (scope.mode==='RANGE') market.setRange(scope);
+          else setDashboardPeriod(scope.mode);
+        });
+        return;
+      }
       bindTabs(document, '#marketPeriodTabs .heatmap-tab');
-      document.addEventListener('change', event => {
-        if (event.target?.id === 'marketPeriodSelect') {
-          setDashboardPeriod('ALL', event.target.value);
-        }
-      });
     }
 
     function bindPeriodTabList(id) {

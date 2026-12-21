@@ -37,9 +37,25 @@
       }
     }
 
+    let rangeGeneration=0;
+    async function loadMarketRange(scope) {
+      const generation=++rangeGeneration;
+      marketView.renderMarkets({markets:[],exchange_rate:null,rates:[],rangeLoading:true},true);
+      try {
+        const query=new URLSearchParams({start:scope.from,end:scope.to});
+        const data=await app.api('/api/market-overview/range?'+query);
+        if (generation!==rangeGeneration || app.currentMarketPeriod!=='RANGE'
+            || globalThis.WealthStartup?.visible('marketGrid')===false) return;
+        marketView.renderMarkets(data,true);
+      } catch (_) {
+        if (generation===rangeGeneration && app.currentMarketPeriod==='RANGE')
+          marketView.renderMarkets({markets:[],exchange_rate:null,rates:[],unavailable:true},true);
+      }
+    }
+
     return Object.freeze({
       marketPreferences, marketCardKey, marketView, marketPreferenceKey, hiddenMarketCards, marketCardSettings,
-      sparkline, renderMarketFearGreed, renderMarkets, loadMarkets,
+      sparkline, renderMarketFearGreed, renderMarkets, loadMarkets, loadMarketRange,
     });
   }
 

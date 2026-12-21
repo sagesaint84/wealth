@@ -13,6 +13,7 @@
     let currentLedgerYear = initialPeriod.year;
     let currentLedgerMonth = initialPeriod.month;
     let rawLedgerData = null;
+    let scopedLedgerData = null;
     let annualView = false;
     let ledgerPeriodMode = '1D';
     let periodRenderer = null;
@@ -70,6 +71,7 @@
         year: Number(currentLedgerYear) || getKstYearMonth().year,
         month: Number(currentLedgerMonth) || 1,
         annual: annualView,
+        dateScope: window.WealthDateScope?.get('ledger') || null,
         epoch: getReadEpoch(),
       };
     }
@@ -94,7 +96,17 @@
       entry.promise = (async () => {
         try {
           let data;
-          if (annual) {
+          if (scope.dateScope) {
+            const rows=[];
+            for (const part of window.WealthDateScope.months(scope.dateScope)) {
+              const row=await window.WealthLedgerData.loadMonth(api,part.year,part.month,owner);
+              if (!isCurrent()) return;
+              rows.push(row);
+            }
+            if (!rows.length) return;
+            data=rows.at(-1);
+            scopedLedgerData=window.WealthLedgerData.selectRange(rows,scope.dateScope,owner);
+          } else if (annual) {
             const rows = [];
             for (let monthIndex = 1; monthIndex <= 12; monthIndex++) {
               const row = await window.WealthLedgerData.loadMonth(api, year, monthIndex, owner);
@@ -130,7 +142,8 @@
       const day = window.WealthDateHelper.getKstIsoDate();
       const dayScope = !period?.annual && ledgerPeriodMode === '1D'
         && day.startsWith(`${data.year}-${String(data.month).padStart(2,'0')}`);
-      ledgerScreenController.render(dayScope ? window.WealthLedgerData.selectDay(data,day) : data, period);
+      ledgerScreenController.render(window.WealthDateScope?.get('ledger') && scopedLedgerData
+        ? scopedLedgerData : dayScope ? window.WealthLedgerData.selectDay(data,day) : data, period);
     }
 
     function renderLedger(data) {
@@ -170,6 +183,10 @@
     } = ledgerScreenController;
 
     function filterLedgerList() {
+      if (window.WealthDateScope?.get('ledger') && scopedLedgerData) {
+        ledgerScreenController.filterLedgerList(scopedLedgerData.transactions);
+        return;
+      }
       const rows = rawLedgerData?.transactions;
       const day = window.WealthDateHelper.getKstIsoDate();
       ledgerScreenController.filterLedgerList(ledgerPeriodMode === '1D' && Array.isArray(rows)
@@ -650,6 +667,21 @@
     }
 
     function initLedgerListeners() {
+      window.WealthDateScope?.register('ledger',document.querySelector('.ledger-month-control'),scope=>{
+        currentLedgerYear=Number(scope.to.slice(0,4));
+        currentLedgerMonth=Number(scope.to.slice(5,7));
+        setAnnualView(false);
+        invalidateRead();
+        if (scope.from.slice(0,7)===scope.to.slice(0,7) && rawLedgerData
+            && Number(rawLedgerData.year)===currentLedgerYear
+            && Number(rawLedgerData.month)===currentLedgerMonth
+            && rawLedgerData.owner===(getOwner() || '모두') && !rawLedgerData.__ledger_annual_view) {
+          scopedLedgerData=window.WealthLedgerData.selectRange([rawLedgerData],scope,rawLedgerData.owner);
+          renderLedger(rawLedgerData);
+          return;
+        }
+        void loadLedger();
+      });
       window.WealthIncomeMonthNavigation.bind({
         prefix: 'ledger', getKstYearMonth, shiftYearMonth, parseYearMonth,
         getYear: () => currentLedgerYear,
@@ -704,6 +736,10 @@
       actions, loadLedger, invalidateRead, invalidateAfterExternalWrite,
       renderSelectedPeriod: mode => {
         ledgerPeriodMode = mode;
+        if (window.WealthDateScope?.get('ledger')) {
+          if (rawLedgerData) void renderLedgerChart();
+          return;
+        }
         const annual = mode === '1Y';
         if (annual !== annualView) { setAnnualView(annual); void loadLedger(); }
         else if (rawLedgerData) renderLedger(rawLedgerData);

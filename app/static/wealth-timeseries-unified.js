@@ -369,7 +369,9 @@
         { key: 'pnl_value', label: '실현손익', color: '#f05268', negativeColor: '#438ee6' },
       ], {
         ariaLabel: '기간별 실현손익',
-        onBucketClick: (bucket, resolvedMode) => selectBucket('pnl', bucket, resolvedMode),
+        onBucketClick: (bucket, resolvedMode) => {
+          if (!window.WealthDateScope?.selectBucket('pnl',bucket.key,resolvedMode)) selectBucket('pnl',bucket,resolvedMode);
+        },
       });
       flow.setTitle('pnl', aggregated.mode);
     } catch (error) {
@@ -445,7 +447,9 @@
         {key:'dividend_value', label:'배당', color:'#fb7185'},
         {key:'interest_value', label:'이자', color:'#f6b84a'},
       ], {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
-        onBucketClick:(bucket, mode) => selectBucket('dividend', bucket, mode)});
+        onBucketClick:(bucket, mode) => {
+          if (!window.WealthDateScope?.selectBucket('dividend',bucket.key,mode)) selectBucket('dividend',bucket,mode);
+        }});
     }
     const owned = host.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty');
     if (!owned) return false;
@@ -589,6 +593,11 @@
     isActualDividend: () => dividendMode() === 'actual',
     onPeriod(kind, mode, controls) {
       modes[kind] = mode;
+      if (kind==='ledger') ledgerHistoryRequested=true;
+      if (['pnl','dividend','ledger'].includes(kind) && window.WealthDateScope?.setMode(kind,mode)) {
+        syncPeriodControls(controls,mode);
+        return;
+      }
       if (kind === 'pnl' || kind === 'dividend') { clearDetail(kind); preferCurrent(kind,mode); }
       if (kind === 'ledger') { ledgerHistoryRequested = true; window.WealthLedgerFeature?.renderSelectedPeriod?.(mode); }
       syncPeriodControls(controls, mode);
@@ -610,6 +619,16 @@
       if (globalThis.WealthStartup?.visible('pnlBarChartWrap')) sources.invalidatePnl();
     },
     onSessionEnd: resetSession,
+  });
+
+  window.addEventListener('wealth:date-scope',event=>{
+    const {kind,scope}=event.detail;
+    if (!['pnl','dividend','ledger'].includes(kind) || !['1D','1W','1M'].includes(scope.mode)) return;
+    modes[kind]=scope.mode;
+    const controls=document.querySelector(`.wealth-unified-periods[data-kind="${kind}"]`);
+    if (controls) syncPeriodControls(controls,scope.mode);
+    if (kind==='pnl') void renderPnl();
+    if (kind==='dividend' && dividendMode()==='actual') void renderDividend();
   });
 
   function install() {

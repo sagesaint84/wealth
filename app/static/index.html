@@ -107,6 +107,7 @@
     <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
     <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.3-cash-fx1" />
+    <link rel="stylesheet" href="/static/wealth-date-scope.css?v=scope1" />
     <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.1-tossface1" />
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
@@ -256,7 +257,7 @@
             <div>
               <h2>주요지수</h2>
             </div>
-            <!-- 주요지수 기간 선택 탭 (일간 주간 월간 연간 전체) -->
+            <div id="marketDateControls">
             <div class="heatmap-period-tabs compact-market-tabs" id="marketPeriodTabs" style="margin-left:4px;">
               <button type="button" class="heatmap-tab active" data-period="1D">일간</button>
               <button type="button" class="heatmap-tab" data-period="1W">주간</button>
@@ -264,14 +265,6 @@
               <button type="button" class="heatmap-tab" data-period="1Y">연간</button>
               <button type="button" class="heatmap-tab" data-period="ALL">전체</button>
             </div>
-            <!-- 자산히트맵 선택 디자인과 동일한 전체기간 세부 선택 셀렉트 박스 -->
-            <div class="heatmap-selects-wrap" style="margin-left:2px;">
-              <select id="marketPeriodSelect" class="heatmap-select" style="font-size:12px;padding:6px 10px;" aria-label="전체 기간 세부 선택">
-                <option value="3Y" selected>전체: 3년 (3Y)</option>
-                <option value="5Y">전체: 5년 (5Y)</option>
-                <option value="10Y">전체: 10년 (10Y)</option>
-                <option value="MAX">전체: 최대 (MAX)</option>
-              </select>
             </div>
           </div>
           <div class="toolbar" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -3549,14 +3542,16 @@
     <script src="/static/wealth-income-tabs-controller.js?v=2.2.2-account-share1"></script>
     <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
+    <script id="wealthPeriodFilterCoreScript" data-loaded="true" src="/static/wealth-period-filter-core.js?v=2.2.2-daily1"></script>
+    <script src="/static/wealth-date-scope.js?v=scope2"></script>
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=2.2.2-account-share1"></script>
+    <script src="/static/wealth-layout.js?v=scope2"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=2.1.23-display-owner1"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=2.1.23-display-owner1"></script>
-    <script src="/static/wealth-ledger-data.js?v=2.2.2-daily1"></script>
+    <script src="/static/wealth-ledger-data.js?v=scope1"></script>
     <script src="/static/wealth-ledger-transactions-model.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-stock-records-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-sortable-table-view.js?v=2.2.1-scope-fx4"></script>
@@ -3566,7 +3561,7 @@
     <script src="/static/wealth-stock-records-view.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-form-events1"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
-    <script src="/static/wealth-market-view.js?v=2.1.9-full-integration1"></script>
+    <script src="/static/wealth-market-view.js?v=scope2"></script>
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
@@ -3618,7 +3613,7 @@
     <script src="/static/wealth-heatmap-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-broker-realized-screen-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-ledger-card-controller.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-ledger-feature-controller.js?v=2.2.2-daily1"></script>
+    <script src="/static/wealth-ledger-feature-controller.js?v=scope1"></script>
     <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.1-broker-state3"></script>
@@ -3646,11 +3641,11 @@
     <script src="/static/wealth-real-estate-feature-controller.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.2.2-modules11"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=scope1"></script>
+    <script src="/static/wealth-realized-pnl-feature-controller.js?v=scope1"></script>
     <script src="/static/wealth-income-feature-controller.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-investment-feature-controller.js?v=2.2.2-dataflow2"></script>
+    <script src="/static/wealth-investment-feature-controller.js?v=scope2"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-planning-ownership1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
@@ -3659,8 +3654,8 @@
     <script src="/static/wealth-api-client.js?v=2.1.13-api-startup1"></script>
     <script src="/static/wealth-startup-read-controller.js?v=2.1.23-api-loading-owner1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=2.2.2-historycompact2"></script>
-    <script src="/static/wealth-market-controller.js?v=2.1.20-app-composition1"></script>
-    <script src="/static/wealth.js?v=2.2.2-account-share1"></script>
+    <script src="/static/wealth-market-controller.js?v=scope2"></script>
+    <script src="/static/wealth.js?v=scope2"></script>
     <script src="/static/wealth-ledger-ocr.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-national-pension.js?v=2.1.25-form-feedback1"></script>
     <script src="/static/wealth-pension-import.js?v=2.1.9-pension-import1"></script>
@@ -3672,7 +3667,6 @@
     <script src="/static/wealth-financial-income-what-if.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-family-financial-income-risk.js?v=2.2.2-dataflow2"></script>
     <!-- The extension loader reuses these parser-ordered scripts by ID. -->
-    <script id="wealthPeriodFilterCoreScript" data-loaded="true" src="/static/wealth-period-filter-core.js?v=2.2.2-daily1"></script>
     <script id="wealthLedgerPeriodFilterScript" data-loaded="true" src="/static/wealth-ledger-period-filter.js?v=2.1.25-financial-select1"></script>
     <script src="/static/wealth-family-financial-income-allocation.js?v=2.1.25-financial-select1"></script>
     <script src="/static/wealth-settings-notification-history.js?v=2.1.25-list-count1"></script>
@@ -3699,15 +3693,15 @@
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-planning-model.js?v=2.2.2-daily1"></script>
+    <script src="/static/wealth-planning-model.js?v=scope1"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
     <script src="/static/wealth-trade-journal-view.js?v=2.2.2-account-share1"></script>
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-trade-journal-portfolio-today.js?v=2.2.2-daily1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.2.2-account-share1"></script>
-    <script src="/static/wealth-rebalancing-view.js?v=2.2.3-cash-fx1"></script>
+    <script src="/static/wealth-trade-journal.js?v=scope1"></script>
+    <script src="/static/wealth-rebalancing-view.js?v=scope1"></script>
     <script src="/static/wealth-rebalancing-controller.js?v=2.2.3-cash-fx1"></script>
     <script src="/static/wealth-planning.js?v=2.2.2-account-share1"></script>
   </body>
