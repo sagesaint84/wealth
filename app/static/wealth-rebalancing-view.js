@@ -8,7 +8,7 @@
     panel.className = 'panel wealth-rebalancing wealth-invest-hidden';
     panel.innerHTML = `<div class="panel-head wealth-ui-section-header" data-ui="section-header"><h2>계좌 리밸런싱</h2><button type="button" class="button secondary" data-rb="reload">다시 불러오기</button></div>
       <form data-rb="form"><fieldset><div class="wealth-rb-fields wealth-ui-control-group">
-      <label>계좌<select data-rb="account" class="wealth-ui-select" data-ui="select" aria-label="리밸런싱 계좌"></select></label>
+      <input type="hidden" data-rb="account">
       <label>추가 납입금 (원)<input class="wealth-ui-input" data-ui="input" name="deposit" type="number" min="0" step="1" value="0" required></label>
       <label>주문 가능 예수금 (원)<input class="wealth-ui-input" data-ui="input" name="available_cash" type="number" min="0" step="1" required></label>
       <label>최소 유지 현금 (원)<input class="wealth-ui-input" data-ui="input" name="minimum_cash" type="number" min="0" step="1" value="0" required></label></div>
@@ -46,7 +46,7 @@
     }
     function updateTotal() {
       const deposit = Number(form.elements.deposit.value);
-      node('summary').innerHTML = [['현재 평가금액',baseTotal],['추가 납입금',Number.isFinite(deposit) && deposit>=0 ? deposit : null],['계산 기준 총자산',baseTotal == null || !Number.isFinite(deposit) || deposit<0 ? null : baseTotal+deposit]].map(([title,value])=>`<div><span>${title}</span><strong>${value == null ? '—' : esc(won(value))}</strong></div>`).join('');
+      node('summary').innerHTML = [['현재 평가금액',baseTotal],['계산 기준 총자산',baseTotal == null || !Number.isFinite(deposit) || deposit<0 ? null : baseTotal+deposit]].map(([title,value])=>`<div><span>${title}</span><strong>${value == null ? '—' : esc(won(value))}</strong></div>`).join('');
       for (const cell of panel.querySelectorAll('[data-deviation]')) {
         const input=[...panel.querySelectorAll('[data-weight]')].find(item=>item.dataset.weight===cell.dataset.deviation);
         cell.textContent=cell.dataset.currentWeight!=='' && input?.value!=='' && input?.checkValidity() ? ((Number(cell.dataset.currentWeight)-Number(input.value))>=0?'+':'')+(Number(cell.dataset.currentWeight)-Number(input.value)).toFixed(2)+'%p' : '—';

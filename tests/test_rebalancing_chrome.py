@@ -47,6 +47,9 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     wait_for(evaluate,'!!document.querySelector("[data-invest=holdings]") && !!window.__planning && typeof dashboard!=="undefined" && !!dashboard')
     evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:{accounts:[__rbAccount],holdings:__rbRows,owner:'아빠',fxRates:{USD:1400}}}))")
     evaluate('document.querySelector("[data-invest=holdings]").click()')
+    evaluate("""(()=>{dashboard.accounts=[__rbAccount];const select=document.querySelector('#holdingAccount');
+      select.add(new Option('예시 연금계좌','rb-a'));select.value='rb-a';
+      select.dispatchEvent(new Event('change',{bubbles:true}));})()""")
     wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
     evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
       form.elements.deposit.value={json.dumps(str(deposit))};
@@ -61,7 +64,7 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     assert evaluate('document.querySelectorAll("#rebalancingPanel input[type=checkbox]").length')==0
     assert not evaluate('document.querySelector("#rebalancingPanel").textContent.includes("조회 시각")')
     assert evaluate("[...document.querySelectorAll('#rebalancingPanel input[type=number]')].every(input=>input.matches('.wealth-ui-input[data-ui=input]'))")
-    assert evaluate("getComputedStyle(document.querySelector('#rebalancingPanel input[name=deposit]')).backgroundColor===getComputedStyle(document.querySelector('#rebalancingPanel select')).backgroundColor")
+    assert evaluate("getComputedStyle(document.querySelector('#rebalancingPanel input[name=deposit]')).backgroundColor===getComputedStyle(document.querySelector('#holdingAccount')).backgroundColor")
     assert evaluate("parseFloat(getComputedStyle(document.querySelector('#rebalancingPanel details summary')).fontSize)<=14")
     evaluate("document.querySelector('#rebalancingPanel [data-weight]').dispatchEvent(new Event('input',{bubbles:true}))")
     assert evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").hidden')

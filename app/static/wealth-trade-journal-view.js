@@ -79,7 +79,9 @@
         '<button type="button" class="button text compact" data-donut-select aria-pressed="false" title="' +
         esc(item.name + (item.code ? ' · ' + item.code : '')) + '">' +
         esc(item.name) +
-        '</button><strong>' + item.percent.toFixed(1) + '%</strong><small>' + esc(item.amount) + '</small></div>'
+        '</button><strong>' + item.percent.toFixed(1) + '%</strong><small>' + esc(item.amount) +
+        '</small><span class="journal-share-track" aria-hidden="true"><span style="width:' +
+        Math.max(0,Math.min(100,item.percent)) + '%"></span></span></div>'
       ).join('') + '</div>';
     root.append(group);
     chart.bind(group.firstElementChild,segments,{root:group,legend:group.lastElementChild,pin:true});

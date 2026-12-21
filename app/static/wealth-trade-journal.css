@@ -185,6 +185,10 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 #tradeDonuts > section { min-width:0; }
 #tradeDonuts > section > h4 { margin:var(--ui-gap-sm) 0; }
 #tradeDonuts .wealth-bucket-legend-row [data-donut-select] { text-align:left; justify-content:flex-start; color:inherit; font:inherit; padding-inline:0; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+#tradeDonuts .wealth-bucket-legend-row.has-color-control { grid-template-columns:36px minmax(0,1fr) auto; }
+#tradeDonuts .wealth-bucket-legend-row small { grid-column:2 / 4; text-align:left; }
+#tradeDonuts .journal-share-track { grid-column:2 / 4; height:4px; border-radius:6px; background:var(--line); overflow:hidden; }
+#tradeDonuts .journal-share-track > span { display:block; height:100%; background:var(--bucket-color); border-radius:inherit; }
 #tradeBuys [data-trade-chart-group][aria-pressed="true"] { border-color:var(--workspace-accent); color:var(--workspace-accent); }
 
 @media (min-width:1051px) {
