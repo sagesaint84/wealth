@@ -1,5 +1,6 @@
 """Synthetic canonical summaries and the actual stock summary renderer."""
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
 from unittest.mock import patch
@@ -137,14 +138,36 @@ def test_legacy_summary_producers_and_fixed_dates_physically_absent():
     assert 'MODE A:' not in source
     summary = html[html.index('<section id="summaryPanel"'):html.index('</section>',html.index('<section id="summaryPanel"'))]
     assert '₩0' not in summary and '+0.00%' not in summary
-    for label in ('총 주식자산','원화 주식','달러 주식','주식 기대수익','주식 실현손익','배당금'):
-        assert label in summary
+    class SummaryTitles(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.titles = []
+            self.current = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == 'strong':
+                self.current = []
+
+        def handle_data(self, value):
+            if self.current is not None:
+                self.current.append(value)
+
+        def handle_endtag(self, tag):
+            if tag == 'strong' and self.current is not None:
+                self.titles.append(''.join(self.current).strip())
+                self.current = None
+
+    # Match visible card titles, not obsolete names left in HTML comments.
+    titles = SummaryTitles()
+    titles.feed(summary)
+    for label in ('주식 자산','국내 주식','해외 주식','기대 수익','실현 손익','배당 이자'):
+        assert label in titles.titles
     for metric in ('wealthAssetNetWorth','wealthAssetInvest','wealthAssetExpected','wealthAssetRealized','wealthAssetSafe'):
         assert metric in (STATIC/'wealth-layout.js').read_text(encoding='utf-8')
 
 
 @pytest.mark.parametrize('stored,expected', [(None,'overview'), ('','overview'), ('unknown','overview'),
-    ('<img>','overview'), *[(tab,tab) for tab in ('overview','heatmap','records','buckets','tax_accounts','holdings')]])
+    ('<img>','overview'), *[(tab,tab) for tab in ('overview','rebalancing','heatmap','records','buckets','tax_accounts','holdings')]])
 def test_session_allowlist_before_parsing(stored, expected):
     script = r'''
 const fs=require('fs'),vm=require('vm'),root={dataset:{}},saved=[];

@@ -1,0 +1,63 @@
+"""Actual Chromium UI, invented balances and intercepted rebalancing APIs only."""
+import json
+
+import pytest
+
+from tests.test_account_reorder_runtime import chrome_preview
+from tests.test_home_three_tabs_chrome import BOOT, wait_for
+
+
+REBALANCE_BOOT = r'''
+window.__rb={requests:[],stale:false};
+window.__rbAccount={id:'rb-a',name:'연금저축 A',broker:'예시',owner:'아빠',cash_krw:0,cash_usd:0};
+window.__rbRows=[{id:'one',account_id:'rb-a',name:'1번',quantity:70,current_price:10000,market_value_krw:700000,currency:'KRW'},
+ {id:'two',account_id:'rb-a',name:'2번',quantity:30,current_price:10000,market_value_krw:300000,currency:'KRW'}];
+const previousRbFetch=window.fetch;
+window.fetch=async function(url,options={}){
+ const path=new URL(String(url),location.href).pathname;
+ if(!path.startsWith('/api/rebalancing/'))return previousRbFetch.apply(this,arguments);
+ const payload=options.body?JSON.parse(options.body):null;
+ __rb.requests.push({path,payload});
+ if(path.endsWith('/rb-a'))return Response.json({account:__rbAccount,holdings:__rbRows,cash_krw:'0',
+   config:{revision:0,targets:[{holding_id:'one',weight:60},{holding_id:'two',weight:40}]},snapshot_at:'2026-12-21T00:00:00Z',snapshot_token:'synthetic'});
+ if(path.endsWith('/targets'))return Response.json({revision:1,targets:payload.targets});
+ if(path.endsWith('/calculate')){
+   if(__rb.stale)return Response.json({detail:'잔고·가격이 변경됐습니다. 다시 불러온 뒤 계산하세요.'},{status:409});
+   const deposit=Number(payload.deposit),after=deposit===200000?[72,48]:deposit===100000?[66,44]:[60,40];
+   const total=1000000+deposit,sell=Math.max(0,70-after[0])*10000;
+   return Response.json({mode:sell?'sell_buy':'buy_only',target_reached:true,selection_reason:'합성 계산 결과',
+    rows:__rbRows.map((h,i)=>({name:h.name,before_quantity:h.quantity,after_quantity:after[i],
+      buy_quantity:Math.max(0,after[i]-h.quantity),sell_quantity:Math.max(0,h.quantity-after[i]),
+      trade_amount:Math.abs(after[i]-h.quantity)*10000,before_weight:h.quantity,
+      after_weight:after[i]*10000/total*100,target_weight:i===0?60:40})),
+    before_total:1000000,after_total:total,sell_amount:sell,buy_amount:deposit+sell,remaining_cash:0,estimated_cost:0,warnings:[]});
+ }
+ throw Error('Unexpected rebalancing preview request');
+};
+'''
+
+
+@pytest.mark.parametrize('width',[412,750,1280])
+@pytest.mark.parametrize('deposit,quantities',[(0,[10,10]),(100000,[4,14]),(200000,[2,18])])
+def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposit,quantities):
+    call,evaluate,port=chrome_preview
+    call('Page.addScriptToEvaluateOnNewDocument',{'source':BOOT+REBALANCE_BOOT})
+    call('Emulation.setDeviceMetricsOverride',{'width':width,'height':1000,'deviceScaleFactor':1,'mobile':width<750})
+    call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#invest'})
+    wait_for(evaluate,'!!document.querySelector("[data-invest=rebalancing]") && !!window.__planning && typeof dashboard!=="undefined" && !!dashboard')
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:{accounts:[__rbAccount],holdings:__rbRows,owner:'아빠',fxRates:{USD:1400}}}))")
+    evaluate('document.querySelector("[data-invest=rebalancing]").click()')
+    wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
+    evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
+      form.elements.deposit.value={json.dumps(str(deposit))};
+      form.elements.deposit.dispatchEvent(new Event('input',{{bubbles:true}}));
+      form.elements.cash_confirmed.checked=true;form.elements.sale_proceeds_confirmed.checked=true;
+      form.requestSubmit();}})()""")
+    wait_for(evaluate,'!document.querySelector("#rebalancingPanel [data-rb=result]").hidden')
+    text=evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").textContent')
+    for quantity in quantities:assert str(quantity)+'주' in text
+    assert evaluate('__rb.requests.filter(r=>r.path.endsWith("/calculate")).at(-1).payload.deposit')==str(deposit)
+    assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    assert evaluate('__tabs.errors')==[]
+    evaluate("document.querySelector('#rebalancingPanel [data-weight]').dispatchEvent(new Event('input',{bubbles:true}))")
+    assert evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").hidden')

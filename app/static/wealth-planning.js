@@ -15,10 +15,11 @@
   syncStatus.className = 'wealth-help wealth-sync-status'; syncStatus.setAttribute('role', 'status');
   document.querySelector('.wealth-owner-bar').after(syncStatus);
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
+  const rebalancing = window.WealthRebalancingController.create({ invest, session, getPortfolio: () => data.portfolioView });
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
   const investmentTabs = [
-    ['overview','포트폴리오','portfolio'], ['heatmap','히트맵','map'],
+    ['overview','포트폴리오','portfolio'], ['rebalancing','리밸런싱','target'], ['heatmap','히트맵','map'],
     ['records','주식기록','calendar-grid'], ['trades','매매일지','journal'],
     ['buckets','전략 버킷','target'], ['tax_accounts','절세계좌','receipt'],
     ['holdings','보유종목','list']
@@ -32,6 +33,7 @@
     document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
     document.getElementById('tradeJournalPanel').classList.toggle('wealth-invest-hidden', tab !== 'trades');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
+    rebalancing.onTab(tab === 'rebalancing');
     if (tab === 'records' || tab === 'tax_accounts') {
       const view = document.querySelector(`#recordViewTabs [data-view="${tab === 'tax_accounts' ? 'tax_accounts' : 'combo'}"]`);
       if (view && !view.classList.contains('active')) view.click();
@@ -77,7 +79,7 @@
   }
 
   window.addEventListener('beforeunload', e => {
-    if (buckets.hasDraft() || history.hasDraft()) { e.preventDefault(); e.returnValue = ''; }
+    if (buckets.hasDraft() || history.hasDraft() || rebalancing.hasDraft()) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('wealth:auth-session', ({detail}) => {
     if (detail.authenticated) {
@@ -95,6 +97,7 @@
     syncStatus.textContent = '';
     history.reset();
     buckets.reset();
+    rebalancing.reset();
   });
   let roleOwner = null;
   window.addEventListener('wealth:role', ({detail}) => {
@@ -117,6 +120,7 @@
     const previousOwner = data.portfolioView?.owner;
     data.portfolioView = detail;
     buckets.onPortfolio(previousOwner);
+    rebalancing.onPortfolio();
   });
   window.addEventListener('wealth:sync', ({detail}) => {
     if (!session.capture()) return;
