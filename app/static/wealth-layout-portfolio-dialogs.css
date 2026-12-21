@@ -133,3 +133,17 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 .wealth-portfolio-legend-amount { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:6px; }
 
 .wealth-portfolio-legend-amount .wealth-portfolio-percent { font-weight:700; text-align:right; }
+
+/* Compact record headers and actions shared by net worth and stock history. */
+.wealth-unified-latest { display:flex; flex-direction:column; gap:4px; }
+.wealth-latest-value { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; }
+.wealth-latest-change { font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+.wealth-latest-change.is-positive,.wealth-history-delta.is-positive { color:var(--red,#f43f5e); }
+.wealth-latest-change.is-negative,.wealth-history-delta.is-negative { color:#38bdf8; }
+.wealth-latest-change.is-neutral,.wealth-history-delta.is-neutral { color:var(--muted); }
+.wealth-compact-record-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:5px; }
+.wealth-compact-record-footer > b,.wealth-compact-record-footer > strong { font-size:12px; font-variant-numeric:tabular-nums; }
+.wealth-compact-record .wealth-history-record-actions,
+.record-list > .wealth-compact-record .record-row-actions { margin-top:0; }
+.record-list > .wealth-compact-record { display:block; padding:9px 12px; }
+.wealth-history-record.wealth-compact-record { padding:9px 12px; }

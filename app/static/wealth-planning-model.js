@@ -157,7 +157,7 @@ if (typeof document !== 'undefined') {
       if (typeof window.WealthTimeseriesInteraction?.create === 'function') { loadPresentation(); return; }
       if (document.querySelector('script[data-wealth-timeseries-interaction]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-interaction.js?v=2.1.25-investment-period-sync1';
+      script.src = '/static/wealth-timeseries-interaction.js?v=2.2.2-historycompact2';
       script.async = false;
       script.dataset.wealthTimeseriesInteraction = '1';
       script.addEventListener('load', loadPresentation, { once: true });
@@ -188,7 +188,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.1.25-chart-format1';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.2.2-historycompact1';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });
@@ -248,7 +248,7 @@ if (typeof document !== 'undefined') {
   let periodCore = document.querySelector('script[data-wealth-timeseries-period-core]');
   if (!periodCore) {
     periodCore = document.createElement('script');
-    periodCore.src = '/static/wealth-timeseries-period-core.js?v=10.6k1';
+    periodCore.src = '/static/wealth-timeseries-period-core.js?v=2.2.2-historycompact1';
     periodCore.async = false;
     periodCore.dataset.wealthTimeseriesPeriodCore = '1';
     periodCore.addEventListener('load', loadUnifiedTimeseries, { once: true });

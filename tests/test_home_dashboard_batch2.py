@@ -84,8 +84,9 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         self.assertIn("const width = containerWidth;", self.planning)
 
     def test_compact_record_cards_preserve_all_fields_and_actions(self):
-        for field in ("총자산", "총부채", "구분 ·", "메모 ·"):
-            self.assertIn(field, self.planning)
+        self.assertIn('class="wealth-compact-record-footer"', self.planning)
+        self.assertNotIn('class="wealth-history-record-amounts"', self.planning)
+        self.assertIn("esc(r.memo || '')", self.planning)
         self.assertIn("${won(r.net_worth)}", self.planning)
         self.assertIn("data-history-edit", self.planning)
         self.assertIn("data-history-delete", self.planning)

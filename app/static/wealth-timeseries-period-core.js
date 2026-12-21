@@ -165,6 +165,22 @@
     return { mode: grouped.mode, buckets };
   }
 
+  // Compare the latest dated record to the previous distinct date, even in grouped views.
+  function latestRecordChange(buckets, field) {
+    const latest = buckets.at(-1)?.last;
+    if (!latest || latest[field] == null || !Number.isFinite(Number(latest[field]))) return null;
+    for (let i = buckets.length - 1; i >= 0; i--) {
+      const items = buckets[i].items || [];
+      for (let j = items.length - 1; j >= 0; j--) {
+        const previous = items[j];
+        if (String(previous.date) >= String(latest.date) || previous[field] == null ||
+            !Number.isFinite(Number(previous[field]))) continue;
+        return Number(latest[field]) - Number(previous[field]);
+      }
+    }
+    return null;
+  }
+
   function aggregateFlow(records, mode, {
     dateField = 'date',
     fields = [],
@@ -211,7 +227,7 @@
     modeForAll,
     effectiveMode,
     groupRecords,
-    aggregateState,
+    aggregateState, latestRecordChange,
     aggregateFlow,
   };
 

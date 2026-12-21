@@ -118,7 +118,8 @@
     };
     const head = element('div', 'wealth-portfolio-chart-head');
     const heading = element('div');
-    heading.append(element('h4', '', title), element('small', '', caption));
+    heading.append(element('h4', '', title));
+    if (caption) heading.append(element('small', '', caption));
     head.append(heading, element('strong', '', totalText));
     root.append(head);
     if (!items.length) {

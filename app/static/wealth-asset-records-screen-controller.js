@@ -37,8 +37,6 @@
       if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.display = "";
       if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.opacity = "1";
       if ($("#recordCount")) $("#recordCount").style.display = "";
-      const sideSummarySmall = document.querySelector(".record-side-summary small");
-      if (sideSummarySmall) sideSummarySmall.textContent = "저장된 날짜별 자산 추이";
     }
 
     function render(records, currentRecordPeriod, currentRecordView, currentOwner) {

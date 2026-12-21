@@ -189,12 +189,6 @@ function render(records, currentRecordPeriod, currentRecordView) {
     }
   }
 
-  const first = filtered[0];
-  const last = filtered.at(-1);
-  const delta = Number(last.total_value_krw || 0) - Number(first.total_value_krw || 0);
-  const deltaRate = Number(first.total_value_krw || 0) ? delta / Number(first.total_value_krw || 0) * 100 : 0;
-  $("#recordSummary") && ($("#recordSummary").textContent = `${money(delta)} (${deltaRate >= 0 ? "+" : ""}${number(deltaRate, 2)}%)`);
-  $("#recordSummary") && ($("#recordSummary").className = signClass(delta));
   $("#recordCount") && ($("#recordCount").textContent = `${number(filtered.length, 0)}개 기록`);
 
   const descRecords = [...filtered].reverse();
@@ -205,21 +199,18 @@ function render(records, currentRecordPeriod, currentRecordView) {
       const recordChange = previous ? Number(item.total_value_krw || 0) - Number(previous.total_value_krw || 0) : null;
       const recordChangeClass = recordChange == null || recordChange === 0 ? 'record-change-neutral' : signClass(recordChange);
       const recordChangeText = recordChange == null ? '이전 기록 없음' : `${recordChange > 0 ? '+' : ''}${money(recordChange)}`;
-      const dayProfit = Number(item.day_profit_krw || 0);
       return `
-      <div class="record-row">
+      <div class="record-row wealth-compact-record" title="${html(item.memo || '')}">
         <div class="record-row-head">
           <time datetime="${html(item.date)}">${html(item.date)}</time>
           <strong>${money(item.total_value_krw)}</strong>
         </div>
-        <div class="record-row-metrics">
-          <p class="record-row-change"><span>전 기록 대비</span><b class="${recordChangeClass}">${recordChangeText}</b></p>
-          <p class="record-row-day-profit"><span>가격변동 손익</span><b class="${dayProfit === 0 ? 'record-change-neutral' : signClass(dayProfit)}">${dayProfit > 0 ? '+' : ''}${money(dayProfit)}</b></p>
-        </div>
-        <div class="record-row-meta">${number(item.holding_count, 0)}종목${item.memo || item.source ? ` · ${html(item.memo || item.source)}` : ''}</div>
-        <div class="record-row-actions">
-          <button class="button secondary tiny" data-record-edit="${item.id}" type="button">수정</button>
-          <button class="button text danger tiny" data-record-delete="${item.id}" type="button">삭제</button>
+        <div class="wealth-compact-record-footer">
+          <b class="${recordChangeClass}" title="직전 기록 대비">${recordChangeText}</b>
+          <div class="record-row-actions">
+            <button class="button secondary tiny" data-record-edit="${item.id}" type="button">수정</button>
+            <button class="button text danger tiny" data-record-delete="${item.id}" type="button">삭제</button>
+          </div>
         </div>
       </div>
     `;

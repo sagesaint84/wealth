@@ -19,20 +19,20 @@ class RecordChangeFrontendTests(unittest.TestCase):
         self.assertIn("const previousByRecord = buildPreviousRecordMap(rawList);", self.stock_records_view)
         self.assertIn("Number(item.total_value_krw || 0) - Number(previous.total_value_krw || 0)", self.stock_records_view)
         self.assertIn('class="record-row-head"', self.stock_records_view)
-        self.assertIn('class="record-row-change"', self.stock_records_view)
-        self.assertIn('class="record-row-day-profit"', self.stock_records_view)
-        self.assertIn('class="record-row-meta"', self.stock_records_view)
+        self.assertIn('class="wealth-compact-record-footer"', self.stock_records_view)
+        self.assertNotIn('class="record-row-day-profit"', self.stock_records_view)
+        self.assertNotIn('class="record-row-meta"', self.stock_records_view)
         self.assertIn('class="record-row-actions"', self.stock_records_view)
-        self.assertIn("전 기록 대비", self.stock_records_view)
-        self.assertIn("가격변동 손익", self.stock_records_view)
-        self.assertIn("item.memo || item.source", self.stock_records_view)
+        self.assertIn("직전 기록 대비", self.stock_records_view)
+        self.assertIn("day_profit_krw", self.stock_records_view)
+        self.assertIn('title="직전 기록 대비"', self.stock_records_view)
         self.assertNotIn('signClass(item.day_profit_krw || 0)', self.stock_records_view)
 
     def test_net_worth_card_uses_all_owner_records(self):
         self.assertIn("renderHistoryDetails(details, records, allRecords)", self.planning_js)
         self.assertIn("buildHistoryPreviousRecordMap(allRecords)", self.planning_js)
         self.assertIn("직전 기록 없음", self.planning_js)
-        self.assertIn("wealth-history-record-change", self.planning_js)
+        self.assertIn("wealth-compact-record-footer", self.planning_js)
 
     def test_previous_maps_keep_values_independent_of_filtered_view_and_owner(self):
         node = shutil.which("node")

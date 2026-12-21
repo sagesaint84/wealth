@@ -109,18 +109,21 @@ def capture(call, evaluate, width, route):
 
 def seed_ipo(evaluate):
     evaluate(r"""(() => {
-      const row=(id,date,extra={})=>({ipo_id:id,company_name:id,subscription_start:date,
-        presentation_sort_date:date,filter_group:'UPCOMING',lead_managers:['삼성증권'],...extra});
-      window.__issueIpos=[row('tie-b','2026-10-05'),row('tie-a','2026-10-05'),
-        row('fallback','2026-10-07',{subscription_start:null,expected_listing_date:'2026-10-07'}),
-        row('actual','2026-10-08',{subscription_start:null,actual_listing_date:'2026-10-08'}),
-        row('late','2026-10-20',{lead_managers:['미래에셋증권']}),row('unknown',''),
-        row('past-old','2026-08-03',{filter_group:'PAST'}),row('past-new','2026-09-03',{filter_group:'PAST'}),
-        row('past-unknown','',{filter_group:'PAST'}),row('excluded','2026-10-02',{user_excluded:true}),
-        row('next','2026-11-01')];
-      WealthIpoState.setMarketIpos(__issueIpos);WealthIpoState.setFilterGroup('ALL');
-      WealthIpoState.setHistoryYear(2026);WealthIpoState.setHistoryMonth(10);
-      WealthIpoState.setMonthExplicitlySelected(true);WealthIpoState.renderIpoList();
+      const day=n=>WealthDateHelper.getKstIsoDate(new Date(Date.now()+n*86400000));
+      let code=0;
+      const row=(id,offset,extra={})=>({ipo_id:id,stock_code:String(++code).padStart(6,'0'),
+        company_name:id,subscription_start:day(offset),presentation_sort_date:day(offset),
+        lead_managers:['삼성증권'],...extra});
+      const listed=(id,n)=>row(id,n,{actual_listing_date:day(n),sources:{official_historical_import:{source:'krx'}}});
+      window.__issueIpos=[row('tie-b',5),row('tie-a',5),
+        row('fallback',7,{subscription_start:null,expected_listing_date:day(7)}),
+        row('actual',8,{subscription_start:null,expected_listing_date:day(8)}),
+        row('late',20,{lead_managers:['미래에셋증권']}),
+        listed('past-old',-60),listed('past-new',-30),
+        row('unknown',0,{subscription_start:null,presentation_sort_date:null,market_state:'DATE_UNKNOWN'}),
+        row('excluded',2,{user_excluded:true})];
+      WealthIpoState.setMarketIpos(__issueIpos);WealthIpoState.setFilterGroup('ACTIVE');
+      WealthIpoState.setMonthExplicitlySelected(false);WealthIpoState.renderIpoList();
     })()""")
     attach_broker_metadata(evaluate, '__issueIpos')
 
@@ -155,7 +158,9 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
         'deviceScaleFactor':1,'mobile':width<500})
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#assets'})
     wait_for(evaluate, "document.readyState==='complete'&&window.WealthStartup?.canRead()&&!!window.WealthUnifiedTimeseries&&!!window.WealthSettings&&!!window.WealthIpoState")
-    evaluate("""(()=>{for(const name of ['switchAccountCategory','saveKrxMarketplaceConfig',
+    evaluate("""(()=>{__issue166.calls.switchAccountCategory=0;
+      window.addEventListener('wealth:asset-category',()=>__issue166.calls.switchAccountCategory++);
+      for(const name of ['saveKrxMarketplaceConfig',
       'testKrxMarketplaceConfig','deleteKrxMarketplaceConfig']){
         const original=window[name];__issue166.calls[name]=0;
         window[name]=function(...args){__issue166.calls[name]++;return original.apply(this,args);};
@@ -188,9 +193,9 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     assert evaluate("[...document.querySelectorAll('#assetCategoryTabs button')].map(n=>n.textContent.trim())") == tabs['labels']
     assert not any('(' in label or ')' in label for label in tabs['labels'])
 
-    evaluate("location.hash='#home'")
+    evaluate("location.hash='#home/history'")
     headline = '#wealthHistoryPlot .wealth-unified-latest'
-    wait_for(evaluate, f"document.querySelector('{headline}')?.textContent==='최신 순자산 397,000,000원 · 2026-09-08 기준'")
+    wait_for(evaluate, f"document.querySelector('{headline} .wealth-latest-amount')?.textContent==='397,000,000원' && document.querySelector('{headline} .wealth-latest-date')?.textContent==='2026-09-08'")
     assert evaluate("document.querySelectorAll('#wealthHistorySummary,.wealth-history-summary').length") == 0
     assert evaluate("document.getElementById('wealthHistoryStatus').textContent") == ''
     assert_single_components(evaluate, chart=True)
@@ -205,10 +210,10 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     click(call, evaluate, '[data-history-action=wealthAddHistory]')
     wait_for(evaluate, "document.getElementById('wealthHistoryEditForm').closest('dialog').open")
     evaluate("""(()=>{const f=document.getElementById('wealthHistoryEditForm');f.elements.date.value='2026-10-22';f.elements.assets.value='123456';f.elements.debt.value='0';f.requestSubmit();})()""")
-    wait_for(evaluate, f"document.querySelector('{headline}')?.textContent==='최신 순자산 123,456원 · 2026-10-22 기준'")
+    wait_for(evaluate, f"document.querySelector('{headline} .wealth-latest-amount')?.textContent==='123,456원' && document.querySelector('{headline} .wealth-latest-date')?.textContent==='2026-10-22'")
     click(call, evaluate, '[data-history-edit="2026-10-22"]')
     evaluate("const f=document.getElementById('wealthHistoryEditForm');f.elements.assets.value='0';f.requestSubmit()")
-    wait_for(evaluate, f"document.querySelector('{headline}')?.textContent==='최신 순자산 0원 · 2026-10-22 기준'")
+    wait_for(evaluate, f"document.querySelector('{headline} .wealth-latest-amount')?.textContent==='0원' && document.querySelector('{headline} .wealth-latest-date')?.textContent==='2026-10-22'")
     click(call, evaluate, '[data-history-delete="2026-10-22"]')
     wait_for(evaluate, f"document.querySelector('{headline}')?.textContent.includes('397,000,000원')")
     assert evaluate('__issue166.writes') == ['/api/planning/snapshot-manual',
@@ -217,7 +222,15 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     wait_for(evaluate, "document.getElementById('wealthHistoryStatus').textContent.includes('아직 기록이 없습니다.')")
     assert not evaluate(f"!!document.querySelector('{headline}')")
     evaluate("selectOwner('모두')")
-    wait_for(evaluate, f"document.querySelector('{headline}')?.textContent.includes('397,000,000원')")
+    try:
+        wait_for(evaluate, f"document.querySelector('{headline}')?.textContent.includes('397,000,000원')")
+    except BaseException:
+        raise AssertionError('Owner restore: ' + str(evaluate("""JSON.stringify({
+          headline:document.querySelector('#wealthHistoryPlot .wealth-unified-latest')?.textContent,
+          status:document.getElementById('wealthHistoryStatus')?.textContent,
+          history:__issue166.planning.history.map(r=>[r.date,r.owner,r.net_worth]),
+          errors:__issue166.errors
+        })"""))) from None
     evaluate("location.hash='#assets'")
     wait_for(evaluate, "document.querySelector('[data-wealth-page=assets]').hidden===false")
     assert evaluate("document.querySelector('#assetCategoryTabs [aria-selected=true]').dataset.cat") == 'tax'
@@ -227,8 +240,10 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     evaluate('loadIpoSchedule()')
     seed_ipo(evaluate)
     assert_single_components(evaluate, ipo=True)
-    cards = "[...document.querySelectorAll('.ipo-card')].map(n=>n.dataset.ipoId)"
-    assert evaluate(cards) == ['tie-a','tie-b','fallback','actual','late','past-unknown','unknown']
+    cards = "[...document.querySelectorAll('#ipoListWrapper .ipo-card')].map(n=>n.dataset.ipoId)"
+    main_cards = "[...document.querySelectorAll('#ipoScheduleCards .ipo-card')].map(n=>n.dataset.ipoId)"
+    assert evaluate(main_cards) == ['tie-a','tie-b','fallback','actual','late']
+    assert evaluate(cards) == ['tie-a','tie-b','fallback','actual','late','unknown']
     assert evaluate("document.querySelector('.ipo-sort-notice').textContent.includes('청약 시작일 기준')")
     capture(call, evaluate, width, 'ipo')
     before = evaluate('__issue166.ipoRenders')
@@ -236,16 +251,16 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     assert evaluate('__issue166.ipoRenders') == before + 1
     assert evaluate("document.activeElement.id") == 'ipoBrokerFilter'
     assert 'late' not in evaluate(cards)
-    click(call, evaluate, '[data-filter-group=PAST]')
-    assert evaluate(cards) == ['past-new','past-old','past-unknown']
+    click(call, evaluate, '[data-filter-group=LISTED]')
+    assert evaluate(main_cards) == ['past-new','past-old']
     assert evaluate("document.querySelector('.ipo-sort-notice').textContent.includes('최신순')")
     click(call, evaluate, '#ipoExcludedToggle')
     assert evaluate(cards) == ['excluded']
     assert evaluate("document.querySelector('.ipo-sort-notice').textContent.includes('오래된순')")
     click(call, evaluate, '#ipoExcludedToggle')
-    click(call, evaluate, '[data-filter-group=ALL]')
+    month = evaluate("document.getElementById('ipoMonthPicker').value")
     click(call, evaluate, '#ipoNextMonthBtn')
-    assert evaluate(cards) == ['next','past-unknown','unknown']
+    assert evaluate("document.getElementById('ipoMonthPicker').value") != month
     assert_single_components(evaluate, ipo=True)
     no_overflow(evaluate, width)
 
@@ -283,7 +298,7 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
         no_overflow(evaluate, width)
         source_before = evaluate('__issue166.historySourceWrites')
         chart_before = evaluate('__issue166.chartRenders')
-        evaluate("location.hash='#home'")
+        evaluate("location.hash='#home/history'")
         # Await the new saved-record SVG handoff and its chart, rather than
         # accepting the headline left in the hidden home from the last visit.
         wait_for(evaluate, f"__issue166.historySourceWrites>{source_before}&&__issue166.chartRenders>{chart_before}&&document.querySelector('{headline}')?.textContent.includes('397,000,000원')&&!!document.querySelector('[data-wealth-page=home]')?.getClientRects().length")
@@ -295,9 +310,9 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
         evaluate('loadIpoSchedule()')
         seed_ipo(evaluate)
         before = evaluate('__issue166.ipoRenders')
-        click(call, evaluate, '[data-filter-group=PAST]')
+        click(call, evaluate, '[data-filter-group=LISTED]')
         assert evaluate('__issue166.ipoRenders') == before + 1
-        assert evaluate(cards) == ['past-new','past-old','past-unknown']
+        assert evaluate(main_cards) == ['past-new','past-old']
         assert_single_components(evaluate, ipo=True)
         no_overflow(evaluate, width)
         evaluate("location.hash='#settings'")

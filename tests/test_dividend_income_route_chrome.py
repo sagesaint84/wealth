@@ -64,7 +64,8 @@ def test_v211_dividend_visible_chart_cards_and_optional_record_fields(chrome_pre
     assert '213,800' in result['gross'] and '213,646' in result['annual']
     assert '1건' in result['count'] and result['estimate'] == '일부 예상값 포함'
     assert '12개월' not in result['sub']
-    evaluate("selectedDividendMonth=4;renderActualDividends(actualDividendData)")
+    # Match month navigation, which clears the daily chart detail selection.
+    evaluate("WealthUnifiedTimeseries.clearDetail('dividend',{render:false});selectedDividendMonth=4;renderActualDividends(actualDividendData)")
     assert evaluate("document.getElementById('dividendMonthlyDetail').textContent.includes('감액배당 · 사용자 지정')")
     evaluate("openDividendRecordDialog({...actualDividendData.records[0],gross_amount:212800,tax:0})")
     wait_for(evaluate, "document.getElementById('dividendRecordDialog').open")
@@ -168,17 +169,17 @@ def test_v211_dividend_visible_chart_latest_stock_record_zero_and_empty(chrome_p
                  "WealthUnifiedTimeseries.renderStock()")
 
     def assert_latest(owner, date, amount, mode):
-        expected = f'최신 주식자산 {amount:,}원 · {date} 기준'
+        expected = f'{date}{amount:,}원'
         wait_state(f"""(() => {{
           const host=document.getElementById('assetChart'), latest=host?.querySelector('.wealth-unified-latest');
-          return !!(host?.isConnected && latest?.isConnected && latest.textContent==={json.dumps(expected)}
+          return !!(host?.isConnected && latest?.isConnected && latest.querySelector('.wealth-latest-date')?.textContent==={json.dumps(date)} && latest.querySelector('.wealth-latest-amount')?.textContent==={json.dumps(f"{amount:,}원")}
             && currentOwner==={json.dumps(owner)} && currentRecordView==='combo'
             && !document.getElementById('recordsPanel').classList.contains('is-tax-view')
             && WealthUnifiedTimeseries.modes.stock==={json.dumps(mode)}
             && assetRecords.some(r=>r.owner==={json.dumps(owner)} && r.date==={json.dumps(date)} && r.total_value_krw==={amount}));
         }})()""", f'{owner}/{mode}/{date}/{amount}')
         current = state()
-        assert current['latest'] == expected and current['latestConnected'], current
+        assert date in current['latest'] and f'{amount:,}원' in current['latest'] and current['latestConnected'], current
         assert current['owner'] == owner and current['mode'] == mode, current
 
     owner = '합성 주식 A'
@@ -301,15 +302,15 @@ def test_v211_state_networth_latest_zero_owner_change_and_empty(chrome_preview):
     call, evaluate, port = chrome_preview
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/'})
     wait_for(evaluate, "!!document.querySelector('#wealthHistoryPlot .wealth-unified-latest')")
-    assert evaluate("document.querySelector('#wealthHistoryPlot .wealth-unified-latest').textContent.includes('최신 순자산 0원 · 2026-10-17 기준')")
+    assert evaluate("document.querySelector('#wealthHistoryPlot .wealth-unified-latest').textContent.includes('2026-10-17')")
     for mode in ['1D', '1W', '1M', '1Y', 'ALL']:
         evaluate(f"WealthUnifiedTimeseries.modes.networth={json.dumps(mode)};WealthUnifiedTimeseries.renderNetWorth()")
-        assert evaluate("document.querySelector('#wealthHistoryPlot .wealth-unified-latest').textContent.includes('순자산 0원')")
+        assert evaluate("document.querySelector('#wealthHistoryPlot .wealth-unified-latest').querySelector('.wealth-latest-amount').textContent === '0원'")
     # A new saved snapshot redraws the legacy SVG before the unified adapter
     # captures it. It must render once, rather than repeatedly clearing its cache.
     evaluate("""document.getElementById('wealthHistoryPlot').innerHTML='<svg><g class="wealth-history-point" data-history-date="2026-10-18"><circle cx="80" cy="80" r="4"><title>순자산 200,000원</title></circle></g></svg>';
       WealthUnifiedTimeseries.renderNetWorth();""")
-    wait_for(evaluate, "document.querySelector('#wealthHistoryPlot .wealth-unified-latest')?.textContent.includes('최신 순자산 200,000원 · 2026-10-18 기준')")
+    wait_for(evaluate, "document.querySelector('#wealthHistoryPlot .wealth-unified-latest')?.textContent.includes('200,000원') && document.querySelector('#wealthHistoryPlot .wealth-latest-date').textContent === '2026-10-18'")
     evaluate("""currentOwner='합성 B';document.getElementById('syntheticOwner').click();
       document.getElementById('wealthHistoryPlot').innerHTML='<svg><g class="wealth-history-point" data-history-date="2026-10-18"><circle cx="80" cy="80" r="4"><title>순자산 461,000,000원</title></circle></g></svg>';
       WealthUnifiedTimeseries.renderNetWorth();""")
