@@ -11,6 +11,20 @@
 
   const moneyNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 
+  function selectDay(data, day) {
+    const transactions = (data.transactions || []).filter(row => String(row.date || '').slice(0,10) === day);
+    const sum = type => transactions.filter(row => row.type === type).reduce((n,row) => n + moneyNumber(row.amount),0);
+    const income = sum('income'), expense = sum('expense'), net = income - expense;
+    const categories = type => aggregateCategories([{[type === 'expense' ? 'category_expenses' : 'category_incomes']:
+      transactions.filter(row => row.type === type).map(row => ({category:row.category,amount:row.amount}))}],
+      type === 'expense' ? 'category_expenses' : 'category_incomes', type === 'expense' ? expense : income,
+      value => String(value || '').trim());
+    return {...data, __day_scope:day, transactions, record_count:transactions.length,
+      total_income:income,total_expense:expense,total_transfer:sum('transfer'),net_savings:net,
+      savings_rate:income > 0 ? Math.round(net / income * 1000) / 10 : 0,
+      category_expenses:categories('expense'),category_incomes:categories('income')};
+  }
+
   function aggregateCategories(months, key, total, normalizeText) {
     const sums = new Map();
     months.forEach((item) => {
@@ -67,5 +81,5 @@
     };
   }
 
-  globalThis.WealthLedgerData = Object.freeze({ loadMonth, loadCards, mergeAnnualLedger });
+  globalThis.WealthLedgerData = Object.freeze({ loadMonth, loadCards, mergeAnnualLedger, selectDay });
 })();

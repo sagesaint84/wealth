@@ -14,6 +14,7 @@
     let currentLedgerMonth = initialPeriod.month;
     let rawLedgerData = null;
     let annualView = false;
+    let ledgerPeriodMode = '1D';
     let periodRenderer = null;
     let pendingRead = null;
     let readSequence = 0;
@@ -45,6 +46,8 @@
       currentLedgerYear = year;
       currentLedgerMonth = month;
       setAnnualView(annual);
+      ledgerPeriodMode = annual ? '1Y' : '1M';
+      if (window.WealthUnifiedTimeseries) window.WealthUnifiedTimeseries.modes.ledger = ledgerPeriodMode;
       return loadLedger();
     }
 
@@ -124,7 +127,10 @@
     function renderScreen(data, period) {
       window.WealthStartup?.count('render');
       setData(data);
-      ledgerScreenController.render(data, period);
+      const day = window.WealthDateHelper.getKstIsoDate();
+      const dayScope = !period?.annual && ledgerPeriodMode === '1D'
+        && day.startsWith(`${data.year}-${String(data.month).padStart(2,'0')}`);
+      ledgerScreenController.render(dayScope ? window.WealthLedgerData.selectDay(data,day) : data, period);
     }
 
     function renderLedger(data) {
@@ -145,7 +151,10 @@
         settleLedgerChartModule(state);
       },
     };
-    window.addEventListener('wealth:unified-ready', () => window.WealthLedgerChartModule.settle('ready'), { once: true });
+    window.addEventListener('wealth:unified-ready', () => {
+      window.WealthUnifiedTimeseries.modes.ledger = ledgerPeriodMode;
+      window.WealthLedgerChartModule.settle('ready');
+    }, { once: true });
     let ledgerChartRenderSequence = 0;
     async function renderLedgerChart() {
       const sequence = ++ledgerChartRenderSequence;
@@ -161,7 +170,10 @@
     } = ledgerScreenController;
 
     function filterLedgerList() {
-      ledgerScreenController.filterLedgerList(rawLedgerData?.transactions);
+      const rows = rawLedgerData?.transactions;
+      const day = window.WealthDateHelper.getKstIsoDate();
+      ledgerScreenController.filterLedgerList(ledgerPeriodMode === '1D' && Array.isArray(rows)
+        ? rows.filter(row => String(row.date || '').slice(0,10) === day) : rows);
     }
 
     function editRecurringItem(recId) {
@@ -690,6 +702,12 @@
 
     return Object.freeze({
       actions, loadLedger, invalidateRead, invalidateAfterExternalWrite,
+      renderSelectedPeriod: mode => {
+        ledgerPeriodMode = mode;
+        const annual = mode === '1Y';
+        if (annual !== annualView) { setAnnualView(annual); void loadLedger(); }
+        else if (rawLedgerData) renderLedger(rawLedgerData);
+      },
       getYear: () => currentLedgerYear,
       getMonth: () => currentLedgerMonth,
       getData: () => rawLedgerData,

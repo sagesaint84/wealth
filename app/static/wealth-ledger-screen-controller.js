@@ -6,13 +6,13 @@
       const month = annual ? null : data.month;
       const monthText = document.getElementById('ledgerCurrentMonthText');
       if (monthText) {
-        monthText.textContent = window.WealthPeriodFilter?.scopeLabel(data.year, month)
-          ?? `${data.year}년 ${data.month}월`;
+        monthText.textContent = data.__day_scope || (window.WealthPeriodFilter?.scopeLabel(data.year, month)
+          ?? `${data.year}년 ${data.month}월`);
       }
       const picker = document.getElementById('ledgerMonthPicker');
       if (picker) picker.value = annual ? '' : `${data.year}-${String(month).padStart(2, '0')}`;
 
-      const scope = annual ? '연간' : '이번 달';
+      const scope = data.__day_scope ? '해당 일' : annual ? '연간' : '이번 달';
       const incomeLabel = document.querySelector('.ledger-stat-income .saving-stat-label');
       const expenseLabel = document.querySelector('.ledger-stat-expense .saving-stat-label');
       if (incomeLabel) incomeLabel.textContent = `💰 ${scope} 총 수입`;

@@ -2,6 +2,39 @@
   'use strict';
   if (window.WealthPeriodFilter) return;
 
+  const periodLabels = Object.freeze({'1D':'일간','1W':'주간','1M':'월간','1Y':'연간','ALL':'전체'});
+  function createPeriodTabs(attribute = 'unifiedPeriod') {
+    const controls = document.createElement('div');
+    controls.className = 'heatmap-period-tabs';
+    controls.setAttribute('role','group');
+    controls.setAttribute('aria-label','조회 기간');
+    for (const [mode,label] of Object.entries(periodLabels)) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'heatmap-tab';
+      button.dataset[attribute] = mode; button.textContent = label;
+      controls.append(button);
+    }
+    return controls;
+  }
+  function dateRangeForMode(day, mode) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+    if (!match) return null;
+    const [,y,m,d] = match.map(Number);
+    const date = new Date(Date.UTC(y,m-1,d));
+    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m-1 || date.getUTCDate() !== d) return null;
+    if (mode === 'ALL') return {from:'',to:''};
+    let first = new Date(date), last = new Date(date);
+    if (mode === '1W') {
+      first.setUTCDate(d - (date.getUTCDay()+6)%7);
+      last = new Date(first); last.setUTCDate(first.getUTCDate()+6);
+    } else if (mode === '1M') {
+      first = new Date(Date.UTC(y,m-1,1)); last = new Date(Date.UTC(y,m,0));
+    } else if (mode === '1Y') {
+      first = new Date(Date.UTC(y,0,1)); last = new Date(Date.UTC(y,11,31));
+    } else if (mode !== '1D') return null;
+    return {from:first.toISOString().slice(0,10),to:last.toISOString().slice(0,10)};
+  }
+
   const text = (value) => String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
 
   function normalizeYear(value, fallback = 'all') {
@@ -90,6 +123,7 @@
   }
 
   window.WealthPeriodFilter = {
+    createPeriodTabs, dateRangeForMode,
     text,
     normalizeYear,
     normalizeMonth,

@@ -79,6 +79,7 @@
     function updateIncomePeriod({ prefix, year, month, setSelection, sync }) {
       window.WealthUnifiedTimeseries?.clearDetail(prefix, {render:false});
       setSelection(String(year), month !== null && month !== undefined ? Number(month) : null);
+      window.WealthUnifiedTimeseries?.setNavigationMode(prefix, month == null ? '1Y' : '1M');
       sync();
     }
 
@@ -90,6 +91,7 @@
           beforePeriodChange?.();
           const yearChanged = String(year) !== String(getYear());
           setPeriod(String(year), month);
+          window.WealthUnifiedTimeseries?.setNavigationMode(prefix, month == null ? '1Y' : '1M');
           sync();
           await refresh(yearChanged);
         },
