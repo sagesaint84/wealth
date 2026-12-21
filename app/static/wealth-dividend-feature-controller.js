@@ -84,11 +84,7 @@
       try {
         const url = rId ? `/api/actual-dividends/${rId}` : "/api/actual-dividends";
         const method = rId ? "PUT" : "POST";
-        const res = await app.api(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const res = await window.WealthOperationFeedback.requestJson(app, url, method, payload);
         document.getElementById("dividendRecordDialog")?.close();
         app.toast(res.message || "배당금이 저장되었습니다.");
         await window.loadActualDividends(app.currentOwner, selectedDividendYear);
@@ -163,14 +159,12 @@
       }
     }
 
-    // A navigation hands its freshly fetched full-history response to the visible
-    // summary/filter consumer. Ordinary reloads never consult this transient value.
     function preparedActualDividendResponse(prepared, owner, year) {
-      if (!prepared || prepared.error || !prepared.response || prepared.owner !== owner
-          || owner !== app.currentOwner || year !== selectedDividendYear || currentDividendMode !== 'actual'
-          || prepared.readEpoch !== app.startupReadEpoch
-          || prepared.scope !== window.WealthUnifiedTimeseries?.dividendScopeKey()) return null;
-      return prepared.response;
+      return window.WealthDividendRead.preparedResponse(prepared, {
+        owner, year, currentOwner: app.currentOwner, selectedYear: selectedDividendYear,
+        mode: currentDividendMode, epoch: app.startupReadEpoch,
+        scope: window.WealthUnifiedTimeseries?.dividendScopeKey()
+      });
     }
 
     async function loadActualDividends(owner = app.currentOwner, year = selectedDividendYear, preparedDividend = null) {
@@ -179,7 +173,11 @@
       if (generation === null) return;
       loadActualDividends.generation = generation;
       try {
-        const res = preparedActualDividendResponse(preparedDividend, owner, year)
+        const res = window.WealthDividendRead.preparedResponse(preparedDividend, {
+          owner, year, currentOwner: app.currentOwner, selectedYear: selectedDividendYear,
+          mode: currentDividendMode, epoch: app.startupReadEpoch,
+          scope: window.WealthUnifiedTimeseries?.dividendScopeKey()
+        })
           ?? await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${encodeURIComponent(year || '')}`);
         if (!isCurrentIncomeRead(loadActualDividends, generation, owner, 'dividendPanel',
           () => year === selectedDividendYear && currentDividendMode === 'actual')) return;
@@ -243,27 +241,8 @@
       // 핵심 요약 패널의 예상 연간 배당금 갱신
       app.$("#summaryEstimatedDividend") && (app.$("#summaryEstimatedDividend").textContent = `예상 연간 배당금 ${app.money(totalAnnual)} (${app.number(yieldRate, 2)}%)`);
 
-      // 2. 1월~12월 월별 막대그래프 (SVG Bar Chart)
-      const maxMonthly = Math.max(...schedule.map(s => Number(s.total_krw || 0)), 1);
-
-      const w = 900, h = 240, pad = 30;
-      const hBarArea = 170;
-      const barWidth = 44;
-
-      const chartBars = schedule.map((item, idx) => {
-        const m = item.month;
-        const val = Number(item.total_krw || 0);
-        const x = pad + ((w - pad * 2) * (idx + 0.5)) / 12 - barWidth / 2;
-        const barH = val > 0 ? Math.max(8, (val / maxMonthly) * (hBarArea - 25)) : 2;
-        const y = hBarArea - barH;
-        const isSelected = selectedDividendMonth === m;
-
-        const itemCount = (item.items || []).length;
-        return {
-          m, idx, val, x, y, barH, isSelected, itemCount,
-          labelX: x + barWidth / 2, valueLabelY: y - 6,
-        };
-      });
+      const {chartBars,w,h,pad,hBarArea,barWidth} =
+        window.WealthDividendSummaryView.buildEstimatedChart(schedule, selectedDividendMonth);
 
       window.WealthDividendSummaryView.renderEstimatedChart({
         $: app.$, html: app.html, money: app.money, chartBars, w, h, pad, hBarArea, barWidth,
@@ -322,10 +301,8 @@
       const isAllYears = (selectedDividendYear === "all" || selectedDividendYear === "전체");
 
       const scope = window.WealthDateScope?.get('dividend');
-      const allRecords = (data.records || []).filter(r =>
-        (isAllYears || String(r.date || '').startsWith(`${selectedDividendYear}-`))
-        && (app.currentOwner === '모두' || (r.owner || '모두') === app.currentOwner)
-        && r.income_type !== 'account_interest' && r.income_kind !== 'interest');
+      const allRecords = window.WealthDividendSummaryView.selectDividendRecords(
+        data.records, selectedDividendYear, app.currentOwner);
       let filteredRecords = scope ? allRecords.filter(r => window.WealthDateScope.contains(scope,r.date)) : allRecords;
       if (!scope && !isAllYears && selectedDividendMonth) {
         filteredRecords = allRecords.filter(r => String(r.date || '').startsWith(`${selectedDividendYear}-${String(selectedDividendMonth).padStart(2, '0')}`));

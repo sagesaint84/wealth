@@ -129,7 +129,7 @@ const sandbox = {
   rawDashboard: null,
   dashboard: null,
   currentOwner: '모두',
-  window: {},
+  window: {addEventListener() {}, dispatchEvent() {}},
   allAssetRecords: [],
   accountFeature: {rawBankAccounts: [], rawSavingsAccounts: []},
   insuranceFeature: {rawInsuranceAccounts: []},

@@ -253,9 +253,57 @@ function renderTooltip(tooltipEl, display, position) {
       });
     }
 
+    function createTreemapRenderer({getEffectiveCap,getHeatmapColor,squarify,updateHeatmapLegendUI,bindHeatmapInteractions}) {
+      function renderTreemapContainer(container, items, period = "1D", theme = "kr", capSetting = "auto") {
+      if (!container) return;
+      if (!items.length) {
+        renderTreemap(container, []);
+        return;
+      }
+
+      const maxCap = getEffectiveCap(period, capSetting, items);
+      const totalVal = items.reduce((s, it) => s + it.value, 0);
+      items.forEach((it) => {
+        it.weight = totalVal > 0 ? (it.value / totalVal) * 100 : 0;
+      });
+
+      // Hidden tabs have no measurable width. Render after the tab becomes visible.
+      const width = container.clientWidth;
+      if (width <= 0) return;
+
+      const height = Math.max(380, Math.min(540, Math.round(width * 0.46)));
+
+
+      const tiles = squarify(items, 0, 0, width, height);
+
+      const coloredTiles = tiles.map((tile) => {
+        const periodRates = tile.period_changes || {};
+        let selectedRate = 0;
+        if (period === "TOTAL") {
+          selectedRate = Number(tile.rate || 0);
+        } else if (periodRates[period] != null) {
+          selectedRate = Number(periodRates[period]);
+        } else if (period === "1D") {
+          selectedRate = Number(tile.day_change_rate || 0);
+        } else {
+          selectedRate = Number(tile.rate || 0);
+        }
+
+        return { tile, selectedRate, color: getHeatmapColor(selectedRate, maxCap, theme) };
+      });
+      renderHoldingTreemap(container, coloredTiles, height, period);
+
+
+      updateHeatmapLegendUI(period, theme, capSetting, items);
+      bindHeatmapInteractions(container);
+    }
+
+      return renderTreemapContainer;
+    }
+
     return {
       renderCardMode, renderLegend, renderTreemap, renderTooltip, bindInteractions,
-      renderNoHoldings, renderHoldingCards, renderHoldingTreemap,
+      renderNoHoldings, renderHoldingCards, renderHoldingTreemap, createTreemapRenderer,
     };
   }
 

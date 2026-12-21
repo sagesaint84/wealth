@@ -4,7 +4,7 @@
 
 기준 main `d74e9ff`, 작업 브랜치 `codex/securities-render-performance`. 앞서 진행한 성능 수정과 미커밋 변경을 보존해 확장했다. 구현과 정적 검사는 완료했고 사용자 동적 테스트·성능 실측은 PENDING이다. Commit·Push·Merge, CI·이미지 빌드·운영 배포는 하지 않았다. 앱 2.2.2 유지, 후보 정적 리비전 `2.2.2-dataflow2`.
 
-문제는 파일 수 자체보다 데이터 갱신이 렌더러에 묶이고, 다른 부품이 렌더된 DOM을 감시해 다시 계산하는 연결이었다. 원본 갱신과 계산은 유지하면서 출력 시점을 분리했다. 원래 M130~M144의 금융 정책 과제를 몰래 완료 처리하지 않고 [개정 계획과 번호 대응표](POST_M129_MODULARIZATION_PLAN.md)에 후속 범위로 남겼다.
+문제는 파일 수 자체보다 데이터 갱신이 렌더러에 묶이고, 다른 부품이 렌더된 DOM을 감시해 다시 계산하는 연결이었다. 원본 갱신과 계산은 유지하면서 출력 시점을 분리했다. 원래 M130~M144의 금융 정책 과제를 몰래 완료 처리하지 않고 [개정 계획과 번호 대응표](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)에 후속 범위로 남겼다.
 
 ```mermaid
 flowchart TD

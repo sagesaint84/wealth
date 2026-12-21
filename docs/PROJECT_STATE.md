@@ -1,6 +1,6 @@
 # Wealth 현재 프로젝트 상태
 
-[M129 이후 계획](POST_M129_MODULARIZATION_PLAN.md) · [이전 프로젝트 상태](archive/planning-history/PROJECT_STATE.md)
+[현재 다음 계획](NEXT_MODULARIZATION_PLAN.md) · [완료된 M130~M144 계획](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md) · [이전 프로젝트 상태](archive/planning-history/PROJECT_STATE.md)
 
 ## 기준
 
@@ -24,6 +24,6 @@
 
 ## 다음 순서
 
-기간 선택 기능 검증 후 [다음 계획](NEXT_MODULARIZATION_PLAN.md)의 M145~M159 중 금융 계약과 측정된 병목을 우선 검토한다. 완료한 모듈화를 반복하지 않는다. 운영 서버 변경은 사용자 확인 대상이다.
+[M146~M159 진행 기록](M146_159_PROGRESS.md)에 구현 범위와 통합 검사 103건, 하위 검사 21건 통과를 기록했다. 운영 적용과 실계좌 확인은 배포 후 진행한다. 새 요구사항은 [다음 계획](NEXT_MODULARIZATION_PLAN.md)에 정리한다.
 
 [로드맵](ROADMAP.md) · [문서 안내](README.md) · [문서 상태](DOCUMENT_STATUS.md)

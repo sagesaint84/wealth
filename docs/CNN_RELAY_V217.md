@@ -1,6 +1,6 @@
 # #178 — 개인용 CNN 지수 비공식 GitHub 중계 연동 후보
 
-> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
 
 
 이 문서는 CNN 중계의 출시 전 설계·검증 이력이다. 아래 후보/미배포 상태는 당시 기록이며, 현재 운영·배포 판단은 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.

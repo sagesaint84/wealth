@@ -78,17 +78,8 @@
         window.renderRealizedPnl(res);
         updatePnlYearOptions(res?.available_years || []);
 
-        // 실현손익 내 부동산 매도 기록을 부동산 탭 원장과 즉시 연동
-        if (res?.records) {
-          const registeredNames = (app.realEstateFeature.rawRealEstates || []).map(r => (r.name || '').trim()).filter(n => n.length >= 2);
-          const reKw = /부동산|아파트|오피스텔|빌라|주택|단지|상가|토지|건물|원룸|분양권|재개발/i;
-          const reRecords = res.records.filter(r =>
-            r.asset_type === 'real_estate' || r.code === 'REAL_ESTATE' || r.broker === '부동산' ||
-            (r.name && (r.name.includes('[부동산]') || r.name.includes('부동산') || registeredNames.some(rn => r.name.includes(rn)) || reKw.test(r.name)))
-          );
-          if (reRecords.length > 0) {
-            app.renderRealEstate(app.realEstateFeature.rawRealEstates, app.currentOwner, null);
-          }
+        if (window.WealthRealizedPnlView.hasRealEstateRecords(res?.records, app.realEstateFeature.rawRealEstates)) {
+          app.renderRealEstate(app.realEstateFeature.rawRealEstates, app.currentOwner, null);
         }
       } catch (err) {
         console.error("매도 실현손익을 불러오지 못했습니다.", err);
@@ -130,22 +121,11 @@
       const useFullSummary = isAllYears && !scope;
       const pnlView = app.buildRealizedPnlDisplaySummary(data, filteredRecords, useFullSummary);
       const totalPnl = pnlView.totalPnlKrw;
-      const winRecords = filteredRecords.filter(r => {
-        const pnlVal = app.finiteRealizedPnlNumber(r.pnl_krw);
-        const nativePnl = app.finiteRealizedPnlNumber(r.pnl);
-        const s = nativePnl === null ? pnlVal : nativePnl;
-        return s !== null && s > 0;
-      });
-      const lossRecords = filteredRecords.filter(r => {
-        const pnlVal = app.finiteRealizedPnlNumber(r.pnl_krw);
-        const nativePnl = app.finiteRealizedPnlNumber(r.pnl);
-        const s = nativePnl === null ? pnlVal : nativePnl;
-        return s !== null && s < 0;
-      });
-      const totalWin = useFullSummary ? Number(data.total_win_krw || 0) : winRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
-      const winCount = useFullSummary ? Number(data.win_count || 0) : winRecords.length;
-      const totalLoss = useFullSummary ? Number(data.total_loss_krw || 0) : lossRecords.reduce((acc, r) => acc + (app.finiteRealizedPnlNumber(r.pnl_krw) || 0), 0);
-      const lossCount = useFullSummary ? Number(data.loss_count || 0) : lossRecords.length;
+      const scopedSummary = window.WealthDashboardOwnerModel.summarizeRealizedPnlRows(filteredRecords);
+      const totalWin = useFullSummary ? Number(data.total_win_krw || 0) : scopedSummary.winPnlKrw;
+      const winCount = useFullSummary ? Number(data.win_count || 0) : scopedSummary.winCount;
+      const totalLoss = useFullSummary ? Number(data.total_loss_krw || 0) : scopedSummary.lossPnlKrw;
+      const lossCount = useFullSummary ? Number(data.loss_count || 0) : scopedSummary.lossCount;
       const classifiedCount = winCount + lossCount;
       const winRate = useFullSummary ? Number(data.win_rate || 0) : (classifiedCount ? (winCount / classifiedCount * 100) : 0);
       const recordCount = filteredRecords.length;
@@ -153,116 +133,8 @@
       // 1. 4대 요약 카드
       window.WealthRealizedPnlView.renderSummary({ $: app.$, money: app.money, number: app.number, totalPnl, recordCount, completenessNote: pnlView.completenessNote, totalWin, winCount, totalLoss, lossCount, winRate });
 
-      // 2. 양방향 막대그래프 (SVG Bar Chart)
-      const w = 900, h = 240, pad = 30;
-      const zeroY = 120; // 0원 기준선 중앙
-      const maxBarH = 80;
-
-      let bars = "";
-
-      if (isAllYears) {
-        const yearlySchedule = data.yearly_schedule || [];
-        const maxAbsPnl = Math.max(
-          ...yearlySchedule.map(s => Math.abs(Number(s.total_krw || 0))),
-          100000
-        );
-        const numYears = Math.max(yearlySchedule.length, 1);
-        const barWidth = Math.min(64, Math.max(36, (w - pad * 2) / numYears - 28));
-
-        bars = yearlySchedule.map((item, idx) => {
-          const yr = String(item.year);
-          const val = Number(item.total_krw || 0);
-          const x = pad + ((w - pad * 2) * (idx + 0.5)) / numYears - barWidth / 2;
-          const itemCount = (item.items || []).length;
-
-          let barH = 2, y = zeroY - 1;
-          let barFill = "#1c263d";
-          let textY = zeroY - 8;
-
-          if (val > 0) {
-            barH = Math.max(6, (val / maxAbsPnl) * maxBarH);
-            y = zeroY - barH;
-            barFill = "url(#pnlGainBarGrad)";
-            textY = y - 6;
-          } else if (val < 0) {
-            barH = Math.max(6, (Math.abs(val) / maxAbsPnl) * maxBarH);
-            y = zeroY;
-            barFill = "url(#pnlLossBarGrad)";
-            textY = y + barH + 12;
-          }
-
-          const topText = val !== 0 ? `${val > 0 ? '+' : ''}${app.money(val)}` : '-';
-          const textColor = val > 0 ? '#f43f5e' : (val < 0 ? '#38bdf8' : '#64748b');
-
-          return `
-        <g class="pnl-bar-group" data-year="${yr}" style="cursor:pointer;">
-          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" fill="${barFill}" rx="4" opacity="0.95">
-            <title>${yr}년 실현손익: ${app.money(val)} (${itemCount}건) - 클릭시 해당 연도 보기</title>
-          </rect>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="${textY.toFixed(1)}" fill="${textColor}" font-size="10" font-weight="700" text-anchor="middle">
-            ${topText}
-          </text>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="215" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle">
-            ${yr}년
-          </text>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="228" fill="${itemCount > 0 ? '#fbbf24' : '#475569'}" font-size="9" font-weight="600" text-anchor="middle">
-            ${itemCount > 0 ? itemCount + '건' : '-'}
-          </text>
-        </g>
-      `;
-        }).join('');
-      } else {
-        const schedule = data.monthly_schedule || [];
-        const maxAbsPnl = Math.max(
-          ...schedule.map(s => Math.abs(Number(s.total_krw || 0))),
-          100000
-        );
-        const barWidth = 44;
-
-        bars = schedule.map((item, idx) => {
-          const m = item.month;
-          const val = Number(item.total_krw || 0);
-          const x = pad + ((w - pad * 2) * (idx + 0.5)) / 12 - barWidth / 2;
-          const isSelected = selectedPnlMonth === m;
-          const itemCount = (item.items || []).length;
-
-          let barH = 2, y = zeroY - 1;
-          let barFill = "#1c263d";
-          let textY = zeroY - 8;
-
-          if (val > 0) {
-            barH = Math.max(6, (val / maxAbsPnl) * maxBarH);
-            y = zeroY - barH;
-            barFill = isSelected ? "url(#pnlGainBarGradActive)" : "url(#pnlGainBarGrad)";
-            textY = y - 6;
-          } else if (val < 0) {
-            barH = Math.max(6, (Math.abs(val) / maxAbsPnl) * maxBarH);
-            y = zeroY;
-            barFill = isSelected ? "url(#pnlLossBarGradActive)" : "url(#pnlLossBarGrad)";
-            textY = y + barH + 12;
-          }
-
-          const topText = val !== 0 ? `${val > 0 ? '+' : ''}${app.money(val)}` : '-';
-          const textColor = val > 0 ? '#f43f5e' : (val < 0 ? '#38bdf8' : '#64748b');
-
-          return `
-        <g class="pnl-bar-group" data-month="${m}" style="cursor:pointer;">
-          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" fill="${barFill}" rx="4" opacity="0.95">
-            <title>${m}월 실현손익: ${app.money(val)} (${itemCount}건)</title>
-          </rect>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="${textY.toFixed(1)}" fill="${textColor}" font-size="9.5" font-weight="700" text-anchor="middle">
-            ${topText}
-          </text>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="215" fill="${isSelected ? '#f59e0b' : '#94a3b8'}" font-size="11" font-weight="${isSelected ? '700' : '600'}" text-anchor="middle">
-            ${m}월
-          </text>
-          <text x="${(x + barWidth / 2).toFixed(1)}" y="228" fill="${itemCount > 0 ? '#fbbf24' : '#475569'}" font-size="9" font-weight="600" text-anchor="middle">
-            ${itemCount > 0 ? itemCount + '건' : '-'}
-          </text>
-        </g>
-      `;
-        }).join('');
-      }
+      const chart = window.WealthRealizedPnlView.buildLegacyChart(data, isAllYears, selectedPnlMonth, app.money);
+      const {w,h,pad,zeroY,bars} = chart;
 
       const chartWrap = app.$("#pnlBarChartWrap");
       if (chartWrap && !window.WealthUnifiedTimeseries?.renderPnl) {
@@ -540,11 +412,7 @@
       try {
         const url = rId ? `/api/realized-pnl/${rId}` : "/api/realized-pnl";
         const method = rId ? "PUT" : "POST";
-        const res = await app.api(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const res = await window.WealthOperationFeedback.requestJson(app, url, method, payload);
         document.getElementById("pnlRecordDialog")?.close();
         app.toast(res.message || "매도 실현손익이 저장되었습니다.");
         await app.loadDashboard();

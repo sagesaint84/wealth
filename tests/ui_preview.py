@@ -99,6 +99,8 @@ ALLOWED.update({
     'wealth-stock-autocomplete.js',
     'wealth-ipo-schedule-card-view.js',
     'wealth-dashboard-owner-model.js',
+    'wealth-dashboard-pnl-model.js',
+    'wealth-dividend-read.js',
     'wealth-pension-tax-model.js',
     'wealth-select-options-view.js',
     'wealth-holding-account-options-view.js',

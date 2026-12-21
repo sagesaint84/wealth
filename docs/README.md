@@ -9,7 +9,9 @@
 - [M130~M144 1차 실패 분류와 후속 수정](MODULARIZATION_130_144_RETEST.md)
 - [증권 화면 지연 우선 점검·계좌 표시/식별 조사](SECURITIES_PERFORMANCE_REVIEW.md)
 - [전체 문서 점검·완료/진행/보류 분류](DOCUMENT_STATUS.md)
-- [현재 다음 계획 M130~M144](POST_M129_MODULARIZATION_PLAN.md)
+- [현재 다음 계획](NEXT_MODULARIZATION_PLAN.md)
+- [M146~M159 구현 및 검증](M146_159_PROGRESS.md)
+- [완료된 M130~M144 계획](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)
 - [M115~M129 통합 결과](MODULARIZATION_115_129_IMPLEMENTATION.md)
 - [이전 누적 상태/로드맵/계획](archive/planning-history/) — 현재 실행 지시가 아닌 보존 이력
 

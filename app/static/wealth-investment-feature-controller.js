@@ -97,52 +97,12 @@
     // ── 정통 Squarify 트리맵 알고리즘 ──
     function squarify(items, x, y, width, height) { return window.WealthHeatmapModel.squarify(items, x, y, width, height); }
 
-    function renderTreemapContainer(container, items, period = "1D", theme = "kr", capSetting = "auto") {
-      if (!container) return;
-      if (!items.length) {
-        heatmapView.renderTreemap(container, []);
-        return;
-      }
-
-      const maxCap = getEffectiveCap(period, capSetting, items);
-      const totalVal = items.reduce((s, it) => s + it.value, 0);
-      items.forEach((it) => {
-        it.weight = totalVal > 0 ? (it.value / totalVal) * 100 : 0;
-      });
-
-      // Hidden tabs have no measurable width. Render after the tab becomes visible.
-      const width = container.clientWidth;
-      if (width <= 0) return;
-
-      const height = Math.max(380, Math.min(540, Math.round(width * 0.46)));
-
-
-      const tiles = squarify(items, 0, 0, width, height);
-
-      const coloredTiles = tiles.map((tile) => {
-        const periodRates = tile.period_changes || {};
-        let selectedRate = 0;
-        if (period === "TOTAL") {
-          selectedRate = Number(tile.rate || 0);
-        } else if (periodRates[period] != null) {
-          selectedRate = Number(periodRates[period]);
-        } else if (period === "1D") {
-          selectedRate = Number(tile.day_change_rate || 0);
-        } else {
-          selectedRate = Number(tile.rate || 0);
-        }
-
-        return { tile, selectedRate, color: getHeatmapColor(selectedRate, maxCap, theme) };
-      });
-      heatmapView.renderHoldingTreemap(container, coloredTiles, height, period);
-
-
-      updateHeatmapLegendUI(period, theme, capSetting, items);
-      bindHeatmapInteractions(container);
-    }
-
     const heatmapView = window.WealthHeatmapView.create({
       document, $: app.$, html: app.html, number: app.number, money: app.money,
+    });
+
+    const renderTreemapContainer = heatmapView.createTreemapRenderer({
+      getEffectiveCap, getHeatmapColor, squarify, updateHeatmapLegendUI, bindHeatmapInteractions
     });
 
     function renderHeatmaps(data) {
