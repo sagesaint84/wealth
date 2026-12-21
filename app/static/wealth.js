@@ -370,7 +370,7 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
     })();
   }
 
-  const isKnownTab = ['calendar', 'pnl', 'dividend', 'ledger', 'ipo'].includes(tab);
+  const isKnownTab = ['calendar', 'pnl', 'dividend', 'ledger', 'ipo', 'trades'].includes(tab);
   currentIncomeTab = isKnownTab ? tab : 'calendar';
   ui.applySelection(document, currentIncomeTab, true);
   if (preparedDividend && !window.WealthUnifiedTimeseries.commitDividend(preparedDividend)) {

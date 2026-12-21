@@ -44,9 +44,9 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     call('Page.addScriptToEvaluateOnNewDocument',{'source':BOOT+REBALANCE_BOOT})
     call('Emulation.setDeviceMetricsOverride',{'width':width,'height':1000,'deviceScaleFactor':1,'mobile':width<750})
     call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#invest'})
-    wait_for(evaluate,'!!document.querySelector("[data-invest=rebalancing]") && !!window.__planning && typeof dashboard!=="undefined" && !!dashboard')
+    wait_for(evaluate,'!!document.querySelector("[data-invest=holdings]") && !!window.__planning && typeof dashboard!=="undefined" && !!dashboard')
     evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:{accounts:[__rbAccount],holdings:__rbRows,owner:'아빠',fxRates:{USD:1400}}}))")
-    evaluate('document.querySelector("[data-invest=rebalancing]").click()')
+    evaluate('document.querySelector("[data-invest=holdings]").click()')
     wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
     evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
       form.elements.deposit.value={json.dumps(str(deposit))};

@@ -1,4 +1,4 @@
-html[data-wealth-invest-tab]:not([data-wealth-invest-tab="rebalancing"]) #rebalancingPanel { display:none!important; }
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalancingPanel { display:none!important; }
 .wealth-rebalancing { min-width:0; max-width:100%; font-family:inherit; font-size:var(--ui-text-body); }
 .wealth-rebalancing [hidden] { display:none!important; }
 .wealth-rebalancing h3 { font-size:var(--ui-text-label); margin:0; }

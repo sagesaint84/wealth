@@ -1,5 +1,7 @@
 
-html[data-wealth-invest-tab]:not([data-wealth-invest-tab="trades"]) #tradeJournalPanel { display: none !important; }
+#tradeJournalPanel.wealth-income-hidden { display: none !important; }
+.trade-pagination { display:flex; align-items:center; justify-content:center; gap:12px; margin:16px 0; }
+.trade-pagination[hidden] { display:none!important; }
 .trade-journal { min-width: 0; font-family: inherit; font-size: var(--ui-text-body); }
 .trade-journal [hidden] { display: none !important; }
 .trade-journal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-gap-md); margin-bottom: 16px; }

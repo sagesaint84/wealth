@@ -19,8 +19,8 @@
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
   const investmentTabs = [
-    ['overview','포트폴리오','portfolio'], ['rebalancing','리밸런싱','target'], ['heatmap','히트맵','map'],
-    ['records','주식기록','calendar-grid'], ['trades','매매일지','journal'],
+    ['overview','포트폴리오','portfolio'], ['heatmap','히트맵','map'],
+    ['records','주식기록','calendar-grid'],
     ['buckets','전략 버킷','target'], ['tax_accounts','절세계좌','receipt'],
     ['holdings','보유종목','list']
   ];
@@ -31,9 +31,8 @@
     tab = window.WealthInvestTabState.select(tab);
     ['summaryPanel','assetHeatmapPanel','holdingsPanel'].forEach(id => document.getElementById(id).classList.toggle('wealth-invest-hidden', !((tab === 'overview' && id === 'summaryPanel') || (tab === 'heatmap' && id === 'assetHeatmapPanel') || (tab === 'holdings' && id === 'holdingsPanel'))));
     document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
-    document.getElementById('tradeJournalPanel').classList.toggle('wealth-invest-hidden', tab !== 'trades');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
-    rebalancing.onTab(tab === 'rebalancing');
+    rebalancing.onTab(tab === 'holdings');
     if (tab === 'records' || tab === 'tax_accounts') {
       const view = document.querySelector(`#recordViewTabs [data-view="${tab === 'tax_accounts' ? 'tax_accounts' : 'combo'}"]`);
       if (view && !view.classList.contains('active')) view.click();
