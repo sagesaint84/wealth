@@ -11,21 +11,21 @@ STATIC_DIR = ROOT / "app" / "static"
 class ReleaseVersionTests(unittest.TestCase):
     def test_fastapi_app_version(self):
         main = _import_main_without_loading_real_env()
-        self.assertEqual(getattr(main, "APP_VERSION", None), "2.2.2")
-        self.assertEqual(main.app.version, "2.2.2")
+        self.assertEqual(getattr(main, "APP_VERSION", None), "2.2.3")
+        self.assertEqual(main.app.version, "2.2.3")
 
     def test_index_html_version_metadata_and_cache_busting(self):
         html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta name="application-version" content="2.2.2" />', html)
+        self.assertIn('<meta name="application-version" content="2.2.3" />', html)
         self.assertIn('id="appVersionDisplay"', html)
-        self.assertIn("앱 버전 v2.2.2", html)
+        self.assertIn("앱 버전 v2.2.3", html)
 
         main = _import_main_without_loading_real_env()
         self.assertIn(f'<meta name="application-version" content="{main.APP_VERSION}" />', html)
         self.assertIn(f'앱 버전 v{main.APP_VERSION}', html)
         revision = re.search(r'<meta name="application-assets-revision" content="([^"]+)"', html)
         self.assertIsNotNone(revision)
-        self.assertTrue(revision.group(1).startswith("2.2.2-"))
+        self.assertTrue(revision.group(1).startswith("2.2.3-"))
         self.assertRegex(revision.group(1), r"^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$")
         for attribute, extension in (("href", "css"), ("src", "js")):
             assets = re.findall(rf'{attribute}="(/static/[^"?]+\.{extension})(?:\?([^"#]*))?"', html)
@@ -56,7 +56,7 @@ class ReleaseVersionTests(unittest.TestCase):
 
     def test_documentation_version_sync(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("현재 앱 버전은 **v2.2.2**", readme)
+        self.assertIn("현재 앱 버전은 **v2.2.3**", readme)
         self.assertIn("Wealth v2.1.9 후보", readme)
         self.assertIn("# Wealth 사용 설명서", readme)
         self.assertIn("## 1. 처음 시작하는 순서", readme)
