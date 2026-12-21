@@ -2,6 +2,8 @@
 
 ## 현재 기준
 
+- [공통 기간 선택](SHARED_PERIOD_HEADER.md)
+
 - [현재 로드맵과 다음 순서](ROADMAP.md)
 - [화면 상단 문구 정리와 목업](COMPACT_PAGE_HEADS.md)
 

@@ -9,3 +9,7 @@
   .wealth-date-scope { align-items:flex-start; }
   .wealth-date-scope [data-scope-range] input { min-width:0; max-width:100%; }
 }
+
+.wealth-period-header:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:8px 0 16px; }
+.wealth-period-header-label { color:var(--muted); font-size:13px; }
+.wealth-period-source { display:none!important; }
