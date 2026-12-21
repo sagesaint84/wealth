@@ -29,12 +29,9 @@
       } finally { if (current(owner,version)) setBusy(false); }
     }
     function accountOptions() {
-      const portfolio=getPortfolio(), old=selected();
-      const rows=portfolio?.accounts || [];
-      window.WealthSelectOptionsView.replace(view.node('account'),rows.map(a=>({value:String(a.id),label:`${a.owner || '모두'} · ${a.broker || ''} · ${a.name || '계좌'}`})),'계좌 선택');
-      if (rows.some(a=>String(a.id)===old)) view.node('account').value=old;
-      else if (rows.length) view.node('account').value=String(rows[0].id);
-      if (!rows.length) view.message('조회 범위에 계좌가 없습니다. 계좌 동기화를 확인하세요.');
+      const account = document.getElementById('holdingAccount').value;
+      view.node('account').value = account;
+      if (!account) view.message('보유종목에서 계좌를 선택하세요.');
     }
     async function execute(save) {
       if (!snapshot || !session.capture()) { view.message('계좌를 다시 불러오세요.');return; }
@@ -63,10 +60,22 @@
     view.node('reload').addEventListener('click',()=>{
       if (!dirty || confirm('저장하지 않은 목표를 버리고 다시 불러올까요?')) void load();
     });
-    view.node('account').addEventListener('change',()=>{
-      if (dirty && !confirm('저장하지 않은 목표를 버리고 계좌를 바꿀까요?')) { view.node('account').value=String(snapshot?.account?.id || '');return; }
-      dirty=false;void load();
+    document.getElementById('holdingAccount').addEventListener('change',event=>{
+      const previous = selected();
+      if (dirty && !confirm('저장하지 않은 목표를 버리고 계좌를 바꿀까요?')) {
+        event.target.value=previous;
+        return;
+      }
+      dirty=false;accountOptions();setBusy(false);
+      if (active) void load();
     });
+    // The holdings renderer may replace options after a portfolio refresh.
+    const holdingAccount = document.getElementById('holdingAccount');
+    new MutationObserver(()=>{
+      if (holdingAccount.value === selected()) return;
+      accountOptions();dirty=false;setBusy(false);
+      if (active) void load();
+    }).observe(holdingAccount,{childList:true,subtree:true});
     view.form.addEventListener('input',event=>{
       invalidate();view.updateTotal();
       if (event.target.matches('[data-weight]')) dirty=true;
@@ -74,7 +83,7 @@
     function reset() {
       ++generation;snapshot=null;dirty=false;fingerprint='';setBusy(false);invalidate();
       view.clearSnapshot();view.message('');
-      window.WealthSelectOptionsView.replace(view.node('account'),[],'계좌 선택');
+      view.node('account').value='';
       view.form.reset();
     }
     function onPortfolio() {
