@@ -84,7 +84,7 @@
       '<button type="button" class="button secondary compact" data-apply>조회</button></div>' +
       '<small data-scope-error role="status"></small>';
     const q=selector=>root.querySelector(selector);
-    const available=['trades','market'].includes(kind) ? [...modes.slice(0,3),['1Y','연간'],['ALL','전체'],modes[3]] : modes;
+    const available=[...modes.slice(0,3),['1Y','연간'],['ALL','전체'],modes[3]];
     const sharedTabs=window.WealthPeriodFilter?.createPeriodTabs('mode');
     for (const [mode,name] of available) {
       const button=sharedTabs?.querySelector(`[data-mode="${mode}"]`) || document.createElement('button');
@@ -105,7 +105,7 @@
       q('[data-scope-error]').textContent='';
     };
     const set=(mode,anchor=state.anchor,range=null,notify=true)=>{
-      const next=mode==='ALL' ? {from:'',to:''} : mode==='RANGE' && range ? range : bounds(anchor,mode);
+      const next=mode==='ALL' ? {from:'1900-01-01',to:window.WealthDateHelper.getKstIsoDate()} : mode==='RANGE' && range ? range : bounds(anchor,mode);
       if (!next || (mode!=='ALL' && (!parse(next.from) || !parse(next.to) || next.from>next.to))) return false;
       state={mode,anchor,...next}; states.set(kind,state);render();
       if (notify) {
@@ -155,7 +155,7 @@
   }
   function setMode(kind,mode) {
     const state=states.get(kind);
-    if (!state || !['1D','1W','1M'].includes(mode)) return false;
+    if (!state || !['1D','1W','1M','1Y','ALL'].includes(mode)) return false;
     if (state.mode===mode) return true;
     return controls.get(kind).set(mode,state.anchor);
   }
@@ -164,5 +164,6 @@
     if (!state || state.mode===mode || !['1D','1W','1M','1Y','ALL'].includes(mode)) return;
     controls.get(kind).set(mode,state.anchor,null,false);
   }
-  window.WealthDateScope=Object.freeze({bounds,shift,label,contains,months,register,selectBucket,setMode,syncMode,get:kind=>states.get(kind) || null});
+  function setRange(kind,from,to) { return controls.get(kind)?.set('RANGE',to,{from,to}) || false; }
+  window.WealthDateScope=Object.freeze({bounds,shift,label,contains,months,register,selectBucket,setMode,setRange,syncMode,get:kind=>states.get(kind) || null});
 })();

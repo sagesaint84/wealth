@@ -51,6 +51,17 @@
     dividend: MODES.DAY,
     ledger: MODES.DAY,
   };
+  const chartRanges={stock:null,networth:null};
+  function inChartRange(row,kind) {
+    const range=chartRanges[kind];
+    return !range || (String(row.date || '').slice(0,10)>=range.from && String(row.date || '').slice(0,10)<=range.to);
+  }
+  window.addEventListener('wealth:chart-range',event=>{
+    const {kind,range}=event.detail;
+    if(!Object.hasOwn(chartRanges,kind)) return;
+    chartRanges[kind]=range;
+    if(kind==='stock') renderStock(); else renderNetWorth();
+  });
 
   const sources = window.WealthTimeseriesSources.create({
     api: (...args) => api(...args),
@@ -275,7 +286,7 @@
     const controls = document.getElementById('recordPeriodTabs');
     if (!host || !controls) return;
     adoptExistingControls('stock', controls);
-    const source = sources.stockSource().filter(row => row.total_value_krw != null && Number.isFinite(Number(row.total_value_krw)));
+    const source = sources.stockSource().filter(row => inChartRange(row,'stock') && row.total_value_krw != null && Number.isFinite(Number(row.total_value_krw)));
     const aggregated = aggregateState(source, modes.stock, {
       valueField: 'total_value_krw',
       changeField: 'day_profit_krw',
@@ -331,7 +342,7 @@
 
   function renderNetWorthChart() {
     const host = document.getElementById('wealthHistoryPlot');
-    const aggregated = aggregateState(sources.netWorthSource().filter(row => row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
+    const aggregated = aggregateState(sources.netWorthSource().filter(row => inChartRange(row,'networth') && row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
       valueField: 'net_worth',
     });
     renderStateChart(host, aggregated, {
@@ -623,10 +634,11 @@
 
   window.addEventListener('wealth:date-scope',event=>{
     const {kind,scope}=event.detail;
-    if (!['pnl','dividend','ledger'].includes(kind) || !['1D','1W','1M'].includes(scope.mode)) return;
-    modes[kind]=scope.mode;
+    if (!['pnl','dividend','ledger'].includes(kind) || !['1D','1W','1M','1Y','ALL','RANGE'].includes(scope.mode)) return;
+    const chartMode=scope.mode==='RANGE'?'1D':scope.mode;
+    modes[kind]=chartMode;
     const controls=document.querySelector(`.wealth-unified-periods[data-kind="${kind}"]`);
-    if (controls) syncPeriodControls(controls,scope.mode);
+    if (controls) syncPeriodControls(controls,chartMode);
     if (kind==='pnl') void renderPnl();
     if (kind==='dividend' && dividendMode()==='actual') void renderDividend();
   });

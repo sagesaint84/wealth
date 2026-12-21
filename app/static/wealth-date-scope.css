@@ -13,3 +13,8 @@
 .wealth-period-header:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:8px 0 16px; }
 .wealth-period-header-label { color:var(--muted); font-size:13px; }
 .wealth-period-source { display:none!important; }
+.wealth-date-scope:has(.wealth-period-source) [data-scope-range] { display:none!important; }
+.wealth-period-range { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:8px; border:1px solid var(--line); border-radius:10px; }
+.wealth-period-range label { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); }
+.wealth-period-range input { color:var(--text); background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:5px; }
+.wealth-period-header .heatmap-tab:disabled { opacity:.45; cursor:default; }

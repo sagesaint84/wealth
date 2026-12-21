@@ -74,7 +74,7 @@
         .map(item=>({key:item.id,color:bucketColor(item.id),value:Number(item[field])})),item=>item.value);
     }
     const targetDialog=window.WealthDialogShell.create({id:'wealthBucketTargetDialog',labelledBy:'wealthBucketTargetTitle'});
-    targetDialog.innerHTML='<form><h3 id="wealthBucketTargetTitle">목표 비중 편집</h3><p id="wealthBucketTargetCurrent"></p><label>목표 %<input name="weight" type="number" min="0" max="100" step="0.1" required></label><p role="status"></p><div class="dialog-actions"><button type="button" class="button secondary">취소</button><button type="submit" class="button primary">저장</button></div></form>';
+    targetDialog.innerHTML='<form><h3 id="wealthBucketTargetTitle">버킷 편집</h3><label>이름<input name="bucketName" maxlength="50" required></label><label>목표 %<input name="weight" type="number" min="0" max="100" step="0.1" required></label><p role="status"></p><div class="dialog-actions"><button type="button" class="button secondary">취소</button><button type="submit" class="button primary">저장</button></div></form>';
     let targetDraft=null,targetSaving=false;
     targetDialog.querySelector('[type=button]').onclick=()=>targetDialog.close();
     targetDialog.addEventListener('cancel',e=>{if(targetSaving)e.preventDefault();});
@@ -87,9 +87,9 @@
       if(dirty||inlineBucketSaving){renderMessage(status, '저장하지 않은 버킷 설정 또는 저장 중인 작업이 있습니다. 먼저 완료해 주세요.');return;}
       if(!bucket)return;
       targetDraft={id,revision:state.revision,owner};
-      targetDialog.querySelector('h3').textContent=`${bucket.name} 목표 비중 편집`;
-      targetDialog.querySelector('#wealthBucketTargetCurrent').textContent=`현재 목표 ${Number(bucket.target).toFixed(1)}%`;
-      targetDialog.querySelector('input').value=bucket.target;renderMessage(targetDialog.querySelector('[role=status]'), '');
+      targetDialog.querySelector('h3').textContent=`${bucket.name} 편집`;
+      targetDialog.querySelector('[name="bucketName"]').value=bucket.name;
+      targetDialog.querySelector('[name="weight"]').value=bucket.target;renderMessage(targetDialog.querySelector('[role=status]'), '');
       targetDialog.showModal();
     }
     targetDialog.querySelector('form').addEventListener('submit',async e=>{
@@ -97,10 +97,12 @@
       const { state } = data;
       const owner = targetDraft?.owner;
       if(!owner || !session.isCurrent(owner) || !state || targetSaving)return;
-      const notice=targetDialog.querySelector('[role=status]'),input=targetDialog.querySelector('input'),value=Number(input.value);
+      const notice=targetDialog.querySelector('[role=status]'),input=targetDialog.querySelector('[name="weight"]'),value=Number(input.value);
+      const name=targetDialog.querySelector('[name="bucketName"]').value.trim();
+      if(!name||state.buckets.some(b=>b.id!==targetDraft.id&&b.name.trim()===name)){renderMessage(notice, '비어 있지 않은 고유한 버킷 이름을 입력하세요.');return;}
       if(!input.value.trim()||!Number.isFinite(value)||value<0||value>100||Math.abs(value*10-Math.round(value*10))>1e-7){renderMessage(notice, '0~100%를 0.1% 단위로 입력하세요.');return;}
       if(dirty||inlineBucketSaving||state.revision!==targetDraft.revision){renderMessage(notice, '설정이 변경되었습니다. 취소 후 최신 설정을 다시 확인해 주세요.');return;}
-      const buckets=state.buckets.map(b=>({...b,...(b.id===targetDraft.id?{target:value}:{})}));
+      const buckets=state.buckets.map(b=>({...b,...(b.id===targetDraft.id?{name,target:value}:{})}));
       if(buckets.reduce((sum,b)=>sum+Number(b.target),0)>100.000001){renderMessage(notice, '목표 비중 합계는 100% 이하여야 합니다.');return;}
       targetSaving=true;inlineBucketSaving=true;targetDialog.querySelector('form').inert=true;
       try{
@@ -123,7 +125,14 @@
       return items.map(item=>{
         const editable=state.buckets.some(b=>b.id===item.id)&&!['__cash__','__unclassified__','__unallocated__'].includes(item.id);
         const control=editable?`<button type="button" class="wealth-inline-color-control" data-bucket-color="${esc(item.id)}" data-color-group="planning_bucket_colors" data-color-key="${esc(item.id)}" data-color-label="${esc(item.name)}" aria-label="${esc(item.name)} 색상 변경" aria-haspopup="dialog" style="--chosen-color:${bucketColor(item.id)}"></button>`:'';
-        return `<div class="wealth-bucket-legend-row${editable?' has-color-control':''}" data-bucket-chart="${chartKey}" data-bucket-key="${esc(item.id)}" tabindex="${chartKey==='target'&&editable?-1:0}" style="--bucket-color:${bucketColor(item.id)}">${control}${chartKey==='target'&&editable?`<button type="button" class="wealth-bucket-target-edit" data-bucket-target="${esc(item.id)}" aria-haspopup="dialog"><span>${esc(item.name)}</span><strong>${Number(item[valueField]||0).toFixed(1)}%</strong></button>`:`<span>${esc(item.name)}</span><strong>${Number(item[valueField]||0).toFixed(1)}%</strong>`}${showAmount?`<small>${won(item.value)}</small>`:''}</div>`;
+        const percent=Math.max(0,Math.min(100,Number(item[valueField])||0));
+        const valueText=percent.toFixed(1)+'%';
+        const currentButton=`<button type="button" ${window.WealthIncomeTabsController.pressedFilterAttributes('wealth-bucket-legend-filter', selectedBucket===item.id, {activeClass:false})} data-bucket-filter="${esc(item.id)}" title="${esc(won(item.value || 0))}" style="--bucket-color:${bucketColor(item.id)}"><span>${esc(item.name)}</span><strong>${valueText}</strong></button>`;
+        const marker=control || '<i class="wealth-bucket-static-dot" aria-hidden="true"></i>';
+        const label=chartKey==='current' ? currentButton : editable
+          ? `<button type="button" class="wealth-bucket-target-edit" data-bucket-target="${esc(item.id)}" aria-haspopup="dialog"><span>${esc(item.name)}</span><strong>${valueText}</strong></button>`
+          : `<span class="wealth-bucket-static-label">${esc(item.name)} <strong>${valueText}</strong></span>`;
+        return `<div class="wealth-bucket-legend-row${editable?' has-color-control':''}" tabindex="0" data-bucket-chart="${chartKey}" data-bucket-key="${esc(item.id)}" style="--bucket-color:${bucketColor(item.id)}"><div class="wealth-bucket-legend-line">${marker}${label}</div><div class="wealth-bucket-share-track" aria-hidden="true"><i style="width:${percent}%"></i></div></div>`;
       }).join('');
     }
     function openBucketColor(button) {
@@ -183,20 +192,19 @@
       try { result=window.WealthPlanningModel.bucketAllocationComparison(state,portfolioView); }
       catch(error) { renderMessage(document.getElementById('wealthBucketSummary'), error.message); return; }
       const {buckets,current,target,total,targetTotal,targetConfigured}=result;
-      const emptyAllocation = (heading, hint) => window.WealthOperationFeedback.emptyHtml(document, '', {
-        className: 'wealth-bucket-empty',
-        markState: false,
-        trustedHtml: `<strong>${esc(heading)}</strong><span>${esc(hint)}</span>`,
-      });
-      const targetPanel=targetConfigured
-        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="target" role="img" aria-label="목표 비중: ${target.map(item=>`${esc(item.name)} ${Number(item.value).toFixed(1)}%`).join(', ')}"><span>목표 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(target,'value',false,'target')}</div></div>`
-        : emptyAllocation('목표 비중이 아직 설정되지 않았습니다.', '추천 버킷을 선택하거나 사용자 정의 버킷의 목표를 입력하세요.');
-      const currentPanel=total>0
-        ? `<div class="wealth-bucket-chart-row"><div class="wealth-bucket-donut" data-bucket-chart="current" role="img" aria-label="현재 비중: ${current.map(item=>`${esc(item.name)} ${Number(item.percent).toFixed(1)}%`).join(', ')}"><span>현재 합계</span><strong>100%</strong></div><div class="wealth-bucket-legend">${allocationLegend(current,'percent',true,'current')}</div></div>`
-        : emptyAllocation('표시할 현재 증권 자산이 없습니다.', '선택한 가족 범위의 보유종목과 예수금을 확인하세요.');
+      // Both legends use the same keys and row heights, including system buckets.
+      const keys=[...new Set([...buckets,...target,...current].map(item=>item.id))];
+      const alignedTarget=keys.map(id=>target.find(item=>item.id===id) || {id,name:current.find(item=>item.id===id)?.name || '',value:0});
+      const alignedCurrent=keys.map(id=>current.find(item=>item.id===id) || {id,name:alignedTarget.find(item=>item.id===id)?.name || '',percent:0});
+      function chartPanel(key,title,items,field,hasData) {
+        const legend=allocationLegend(items,field,false,key);
+        const chart=`<div class="wealth-bucket-donut" data-bucket-chart="${key}" role="img" aria-label="${title} 비중: ${items.map(item=>`${esc(item.name)} ${Number(item[field]||0).toFixed(1)}%`).join(', ')}"><span>${title} 합계</span><strong>${hasData?'100%':'0%'}</strong></div>`;
+        return `<section><h4>${title} 비중</h4><div class="wealth-bucket-chart-row">${chart}<div class="wealth-bucket-legend">${legend}</div></div></section>`;
+      }
+      const panels=chartPanel('target','목표',alignedTarget,'value',targetConfigured)+chartPanel('current','현재',alignedCurrent,'percent',total>0);
       const cards=[...buckets,...current.filter(b=>b.id==='__cash__').map(b=>({...b,purpose:'증권계좌 예수금 · 읽기 전용 분류',target:null})),{id:'__unclassified__',name:'미분류',purpose:'버킷이 지정되지 않은 보유종목',target:null,value:current.find(item=>item.id==='__unclassified__')?.value||0}];
       if (selectedBucket !== null && !cards.some(b => b.id === selectedBucket)) selectedBucket = null;
-      summaryEl.innerHTML = `<div class="wealth-bucket-comparison"><section>${targetPanel}</section><section><h4>현재 비중</h4><p>${esc(portfolioView.owner)} 범위 · 미분류 포함</p>${currentPanel}</section></div><div class="wealth-bucket-cards">${cards.map(b=>{const currentItem=current.find(item=>item.id===b.id),pct=currentItem?.percent||0,value=currentItem?.value||0;return `<button type="button" ${window.WealthIncomeTabsController.pressedFilterAttributes('wealth-bucket-card', selectedBucket === b.id, { activeClass: false })} data-bucket-filter="${esc(b.id)}" style="--bucket-color:${bucketColor(b.id)}"><h4>${esc(b.name)}</h4><p>${esc(b.purpose)}</p><strong>${won(value)}</strong><p>현재 ${pct.toFixed(1)}%${b.target === null ? '' : ` / 목표 ${b.target}% · 차이 ${(pct-b.target).toFixed(1)}%p`}</p></button>`;}).join('')}</div>`;
+      summaryEl.innerHTML = `<div class="wealth-bucket-comparison">${panels}</div>` + (!targetConfigured ? `<p class="wealth-help">목표 비중을 설정하세요.</p>` : "") + (total<=0 ? `<p class="wealth-help">표시할 현재 증권 자산이 없습니다.</p>` : "");
       const constituents = window.WealthPlanningModel.bucketConstituents(state, portfolioView);
       const visible = constituents.filter(row => selectedBucket === null || (row.bucket_id || '__unclassified__') === selectedBucket);
       const selectedName = cards.find(b => b.id === selectedBucket)?.name || '전체';
@@ -207,7 +215,32 @@
         button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openBucketColor(button);}});
       });
       summaryEl.querySelectorAll('[data-bucket-target]').forEach(button=>{
-        button.addEventListener('click',()=>openBucketTarget(button.dataset.bucketTarget));
+        button.addEventListener('click',()=>{
+          const bucket=data.state?.buckets.find(item=>item.id===button.dataset.bucketTarget);
+          if(!bucket||dirty||inlineBucketSaving)return;
+          const row=button.closest('.wealth-bucket-legend-row');
+          const form=document.createElement('form');
+          form.className='wealth-bucket-inline-form';
+          form.innerHTML=`<input name="bucketName" aria-label="버킷 이름" maxlength="50" required value="${esc(bucket.name)}"><input name="weight" aria-label="목표 비중 (%)" type="number" min="0" max="100" step="0.1" required value="${bucket.target}"><button type="submit">저장</button><button type="button">취소</button><span role="status"></span>`;
+          const restore=()=>{form.replaceWith(button);button.focus();};
+          form.querySelector('[type="button"]').addEventListener('click',restore);
+          form.addEventListener('submit',async event=>{
+            event.preventDefault();
+            const owner=session.capture(),state=data.state;
+            const name=form.elements.bucketName.value.trim(),weight=Number(form.elements.weight.value);
+            const status=form.querySelector('[role="status"]');
+            if(!owner||!state||inlineBucketSaving)return;
+            if(!name||state.buckets.some(item=>item.id!==bucket.id&&item.name.trim()===name)){status.textContent='고유한 이름을 입력하세요.';return;}
+            if(!Number.isFinite(weight)||weight<0||weight>100||Math.abs(weight*10-Math.round(weight*10))>1e-7){status.textContent='0~100%를 0.1% 단위로 입력하세요.';return;}
+            const buckets=state.buckets.map(item=>item.id===bucket.id?{...item,name,target:weight}:{...item});
+            if(buckets.reduce((sum,item)=>sum+Number(item.target),0)>100.000001){status.textContent='목표 합계는 100% 이하여야 합니다.';return;}
+            inlineBucketSaving=true;form.inert=true;
+            try {const next=await request('/buckets',{revision:state.revision,buckets,accounts:{...state.accounts},holdings:{...state.holdings}},owner);if(publish(next,owner)){renderEditor();renderBucketSummary();}}
+            catch(error){if(session.isCurrent(owner))status.textContent=error.message;}
+            finally{if(session.isCurrent(owner)){inlineBucketSaving=false;form.inert=false;}}
+          });
+          button.replaceWith(form);form.elements.bucketName.focus();
+        });
         button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openBucketTarget(button.dataset.bucketTarget);}});
       });
       window.WealthIncomeTabsController.bindFilterButtons(summaryEl, '[data-bucket-filter]', {
@@ -223,12 +256,16 @@
         const legend=donut.nextElementSibling;
         legend.querySelectorAll('.wealth-bucket-legend-row').forEach(row=>{row.dataset.donutKey=row.dataset.bucketKey;});
         window.WealthDonutChart.bind(donut,isTarget ? bucketSegments(target,'value') : bucketSegments(current,'percent'),
-          {legend,bucket:true,onSelect:isTarget ? item=>openBucketTarget(item.key) : undefined});
+          {legend,bucket:true,onSelect:isTarget ? item=>openBucketTarget(item.key) : item=>{
+            selectedBucket = selectedBucket === item.key ? null : item.key;
+            renderBucketSummary();
+          }});
       });
     }
     function bucketRow(bucket) {
       const row=document.createElement('div'); row.className='wealth-bucket-edit-row'; row.dataset.id=bucket.id;
-      row.innerHTML=`<label>이름<input name="bucketName" maxlength="50" required value="${esc(bucket.name)}"></label><label>목적<input name="purpose" maxlength="200" value="${esc(bucket.purpose)}"></label><label>목표 %<input name="target" type="number" min="0" max="100" step="0.1" value="${bucket.target}" required></label><button type="button" class="button secondary" data-remove-bucket>제거</button>`;
+      row.dataset.purpose=bucket.purpose || '';
+      row.innerHTML=`<label>이름<input name="bucketName" maxlength="50" required value="${esc(bucket.name)}"></label><label>목표 %<input name="target" type="number" min="0" max="100" step="0.1" value="${bucket.target}" required></label><button type="button" class="button secondary" data-remove-bucket>제거</button>`;
       const colorLabel=document.createElement('span'); colorLabel.className='wealth-color-field'; colorLabel.textContent='색상';
       colorLabel.append(window.WealthColorPicker.create({value:bucketColor(bucket),label:`${bucket.name || '버킷'} 색상 선택`,onChange:()=>{markDirty();renderBucketSummary();}}));
       row.insertBefore(colorLabel,row.querySelector('[name="target"]').parentElement);
@@ -274,7 +311,7 @@
       const rows=document.getElementById('wealthBucketRows'); rows.replaceChildren(...state.buckets.map(bucketRow));
       renderPresetButtons();renderDraftTargetStatus();renderAssignments();
     }
-    function draftBuckets() { return [...document.querySelectorAll('.wealth-bucket-edit-row')].map(row=>({id:row.dataset.id,name:row.querySelector('[name="bucketName"]').value,purpose:row.querySelector('[name="purpose"]').value,color:row.querySelector('.wealth-color-picker').dataset.color,target:Number(row.querySelector('[name="target"]').value)})); }
+    function draftBuckets() { return [...document.querySelectorAll('.wealth-bucket-edit-row')].map(row=>({id:row.dataset.id,name:row.querySelector('[name="bucketName"]').value,purpose:row.dataset.purpose || '',color:row.querySelector('.wealth-color-picker').dataset.color,target:Number(row.querySelector('[name="target"]').value)})); }
     function renderAssignments() {
       const { state } = data;
       const buckets=draftBuckets(), holder=document.getElementById('wealthAccountAssignments');
@@ -372,8 +409,7 @@
       if (targetDialog.open) targetDialog.close();
       targetDialog.querySelector('form').reset();
       targetDialog.querySelector('form').inert = false;
-      targetDialog.querySelector('h3').textContent = '목표 비중 편집';
-      targetDialog.querySelector('#wealthBucketTargetCurrent').textContent = '';
+      targetDialog.querySelector('h3').textContent = '버킷 편집';
       renderMessage(targetDialog.querySelector('[role=status]'), '');
       const form = document.getElementById('wealthBucketForm');
       form.inert = false;

@@ -58,7 +58,7 @@ def assert_color(evaluate,color,key='core'):
         assert evaluate(f'document.querySelector({json.dumps(selector+" button[data-bucket-color]")}).style.getPropertyValue("--chosen-color")') == color
         gradient=evaluate(f'document.querySelector(".wealth-bucket-donut[data-bucket-chart={chart}]").style.background.toLowerCase()')
         rgb=', '.join(str(int(color[i:i+2],16)) for i in (1,3,5))
-        assert color.lower() in gradient or f'rgb({rgb})' in gradient
+        assert color.lower() in gradient or f'rgb({rgb})' in gradient or f'rgba({rgb},' in gradient
     for selector in (f'[data-bucket-filter={key}]',f'.wealth-bucket-constituent[data-bucket-id={key}]',f'.wealth-bucket-constituent[data-bucket-id={key}] .wealth-bucket-badge'):
         assert evaluate(f'getComputedStyle(document.querySelector({json.dumps(selector)})).getPropertyValue("--bucket-color").trim()') == color
 
