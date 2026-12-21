@@ -1,6 +1,8 @@
 # Wealth Project State
 
-## 현재 작업 — 계좌 리밸런싱 구현·사용자 검증 대기
+## 현재 상태 — 계좌 리밸런싱 main 병합 완료
+
+PR [#491](https://github.com/sagesaint84/wealth/pull/491), 구현 `98616a63f04a77ce73ad6ff151b23be20b8ee5ef`, 병합 `c9d92b7f509bba1d6e39aca153a9e22ab7e14fe3`. 사용자 회귀 68건·하위 검사 10건, Chrome 9건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포와 Host updater 변경은 없다. 아래 진행·대기 문구는 이전 이력이다.
 
 최종 사용자 재검증은 **68 PASS·하위 검사 10 PASS**, 기존 Chrome **9 PASS**다. 실패 0건, TestClient 의존성 경고 1건이다. Commit·Push·Merge를 승인받아 진행하며 CI·이미지 빌드 결과는 사용자 확인 대상으로 유지한다. 아래 재검증 대기 기록은 이전 이력이다.
 
