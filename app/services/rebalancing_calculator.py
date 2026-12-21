@@ -17,7 +17,7 @@ def number(value, label, minimum=D(0), maximum=D('1000000000000000')):
     return result
 
 
-def clean_targets(rows, keys):
+def clean_targets(rows, keys, cash_weight=0):
     if not isinstance(rows, list) or not rows or len(rows) > 40:
         raise ValueError('목표 종목은 1~40개까지 지원합니다.')
     result = {}
@@ -28,13 +28,14 @@ def clean_targets(rows, keys):
         if key not in keys or key in result:
             raise ValueError('계좌 보유종목과 목표 종목이 일치하지 않습니다.')
         result[key] = number(row.get('weight'), '목표 비중', maximum=D(100))
-    if set(result) != set(keys) or sum(result.values()) != 100:
-        raise ValueError('모든 보유종목의 목표 비중 합계를 100%로 입력하세요.')
+    cash_weight = number(cash_weight, '현금 목표 비중', maximum=D(100))
+    if set(result) != set(keys) or sum(result.values()) + cash_weight != 100:
+        raise ValueError('현금을 포함한 목표 비중 합계를 100%로 입력하세요.')
     return result
 
 
 def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_cash=0,
-               buy_cost_percent=0, sell_cost_percent=0, buy_only=False):
+               buy_cost_percent=0, sell_cost_percent=0, cash_weight=0, buy_only=False):
     if not holdings or len(holdings) > 40:
         raise ValueError('원화 보유종목 1~40개가 있는 계좌를 선택하세요.')
     rows = []
@@ -47,9 +48,10 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
         if quantity != quantity.to_integral_value() or sellable != sellable.to_integral_value():
             raise ValueError('첫 버전은 1주 단위의 정수 보유수량만 지원합니다.')
         rows.append({**holding, 'price': price, 'quantity': int(quantity), 'sellable': int(sellable)})
-    weights = clean_targets(targets, {str(row['id']) for row in rows})
+    weights = clean_targets(targets, {str(row['id']) for row in rows}, cash_weight)
+    cash_weight = number(cash_weight, '현금 목표 비중', maximum=D(100)) / 100
     cash = number(cash, '계좌 예수금')
-    available = number(available_cash, '주문 가능 예수금', maximum=cash)
+    available = cash if available_cash is None else number(available_cash, '주문 가능 예수금', maximum=cash)
     deposit = number(deposit, '추가 납입금')
     reserve = max(number(minimum_cash, '최소 유지 현금'), cash - available)
     buy_rate = number(buy_cost_percent, '매수 비용', maximum=D(20)) / 100
@@ -78,7 +80,7 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
         if after <= 0:
             return D('Infinity')
         return sum(abs(D(q) * p / after - weights[str(row['id'])] / 100)
-                   for row, q, p in zip(rows, qs, prices)) + abs(remaining / after)
+                   for row, q, p in zip(rows, qs, prices)) + abs(remaining / after - cash_weight)
 
     qs = [min(1000000000, max(lo, int((weights[str(row['id'])] / 100 * total / p).to_integral_value(rounding=ROUND_FLOOR))))
           for row, p, lo in zip(rows, prices, lower)]
@@ -132,7 +134,7 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
                        'before_weight': str(value / before_total * 100 if before_total else 0),
                        'target_weight': str(target), 'after_weight': str(after_value / after_total * 100),
                        'trade_amount': str(abs(new - old) * row['price'])})
-    exact = all(abs(D(row['after_weight']) - D(row['target_weight'])) < D('0.000001') for row in output) and remaining == 0
+    exact = all(abs(D(row['after_weight']) - D(row['target_weight'])) < D('0.000001') for row in output) and abs(remaining / after_total - cash_weight) < D('0.00000001')
     warnings = []
     if buy_rate == 0 and sell_rate == 0:
         warnings.append('수수료·세금 미반영 추정입니다.')
@@ -141,6 +143,9 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
     if buy_only and any(weights[str(row['id'])] == 0 and row['quantity'] > 0 for row in rows):
         warnings.append('목표 0%인 보유종목은 매수만으로 목표에 도달할 수 없습니다.')
     return {'mode': 'buy_only' if sells == 0 else 'sell_buy', 'deposit': str(deposit), 'rows': output,
+            'cash_target_weight': str(cash_weight * 100),
+            'cash_before_weight': str(cash / before_total * 100 if before_total else 0),
+            'cash_after_weight': str(remaining / after_total * 100),
             'before_total': str(before_total), 'after_total': str(after_total), 'remaining_cash': str(remaining),
             'buy_amount': str(buys), 'sell_amount': str(sells), 'estimated_cost': str(costs),
             'target_reached': exact, 'approximate': True, 'search_steps': steps + 1,
