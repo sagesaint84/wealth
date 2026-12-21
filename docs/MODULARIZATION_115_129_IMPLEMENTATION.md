@@ -1,5 +1,14 @@
 # M115~M129 구현 및 최종 검증 기록
 
+## main 병합 완료
+
+- PR: [#492](https://github.com/sagesaint84/wealth/pull/492)
+- 구현 커밋: `a168dba6c3a6f0fdeb58f0da8af761e16b56bfac`
+- 병합 SHA: `9a2528f904687aae57acefa14d3b1693d41e2a73`
+- 사용자 검증: 일반 회귀 369 PASS·하위 검사 144 PASS, Chrome 68 PASS+재검증 10 PASS. TestClient 경고 1건.
+- Commit·Push·Merge 완료. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 서버 배포·실계좌 인수는 별도다. Host updater 갱신은 필요 없다.
+- 후속 병합 결과 기록은 문서-only 변경이므로 기존 workflow에서 이미지 게시 대상이 아니다. 아래 미통합·검증 대기 문구는 각 단계 당시 이력이다.
+
 ## 최종 사용자 검증 통과·통합 승인
 
 일반 회귀 **369 PASS / 0 FAIL / 하위 검사 144 PASS**, TestClient 의존성 경고 1건(24.66초). Chrome은 이전 68 PASS와 실패 10건 재검증 10 PASS로 해당 78건 통과를 확인했다. 사용자 요청으로 Commit·Push·Merge를 진행한다. CI·이미지 빌드 결과는 사용자가 확인하며 에이전트는 조회하지 않는다. Host updater 변경과 운영 배포는 없다. 아래 실패·재검증 대기 기록은 이전 실행 이력이다. baseline 동적 비교는 수행하지 않았으며 최종 후보 관련 검증 통과와 구분한다.
