@@ -3,11 +3,44 @@ from __future__ import annotations
 from types import ModuleType
 
 from fastapi import APIRouter, Request
+from starlette.concurrency import run_in_threadpool
 
 
 def create_planning_routers(runtime: ModuleType) -> tuple[APIRouter, APIRouter]:
     read_router = APIRouter()
     write_router = APIRouter()
+
+    @read_router.get('/api/rebalancing/{account_id}')
+    async def get_rebalancing(account_id: str, request: Request) -> dict:
+        from app.services.account_rebalancing import read_config, snapshot
+        username = runtime._require_authenticated_username(request)
+        try:
+            data = await run_in_threadpool(runtime.get_full_dashboard_for_user, username=username, record_snapshots=False)
+            return snapshot(data, read_config(username, account_id), account_id)
+        except (ValueError, TypeError, KeyError) as exc:
+            raise runtime.HTTPException(400, str(exc)) from exc
+
+    @write_router.post('/api/rebalancing/{operation}')
+    async def post_rebalancing(operation: str, request: Request) -> dict:
+        from app.services.account_rebalancing import RebalancingConflict, save_targets, simulate
+        username = runtime._require_authenticated_username(request)
+        try:
+            payload = await request.json()
+        except ValueError as exc:
+            raise runtime.HTTPException(400, 'JSON 입력 형식을 확인하세요.') from exc
+        if not isinstance(payload, dict):
+            raise runtime.HTTPException(400, '입력 형식을 확인하세요.')
+        try:
+            if operation == 'targets':
+                return await run_in_threadpool(save_targets, username, payload)
+            if operation == 'calculate':
+                data = await run_in_threadpool(runtime.get_full_dashboard_for_user, username=username, record_snapshots=False)
+                return await run_in_threadpool(simulate, data, payload)
+            raise runtime.HTTPException(404, '지원하지 않는 작업입니다.')
+        except RebalancingConflict as exc:
+            raise runtime.HTTPException(409, str(exc)) from exc
+        except (ValueError, TypeError, KeyError) as exc:
+            raise runtime.HTTPException(400, str(exc)) from exc
 
     @read_router.get("/api/planning")
     async def get_planning(request: Request) -> dict:

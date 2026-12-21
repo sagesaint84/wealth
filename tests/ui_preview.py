@@ -41,6 +41,7 @@ ALLOWED = {
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
 ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal-summary.js', 'wealth-trade-journal-portfolio-today.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
+ALLOWED.update({'wealth-rebalancing-view.js', 'wealth-rebalancing-controller.js', 'wealth-rebalancing.css'})
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
     'fonts/pretendard/1.3.9/pretendardvariable.css',
