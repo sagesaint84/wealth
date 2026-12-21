@@ -25,12 +25,10 @@ class TestUIUXBatch5(unittest.TestCase):
     # ── 1. Net Worth History Record Card Hierarchy ────────────────────────────
     def test_record_card_markup_contains_semantic_amount_and_metadata_classes(self) -> None:
         # Check amounts container and semantic classes
-        self.assertIn('class="wealth-history-record-amounts"', self.planning_js)
-        self.assertIn('class="record-asset"', self.planning_js)
-        self.assertIn('class="record-debt"', self.planning_js)
-        # Check metadata spans
-        self.assertIn('class="record-source"', self.planning_js)
-        self.assertIn('class="record-memo"', self.planning_js)
+        self.assertIn('class="wealth-compact-record-footer"', self.planning_js)
+        self.assertIn('class="wealth-history-delta ${changeClass}"', self.planning_js)
+        self.assertNotIn('class="wealth-history-record-amounts"', self.planning_js)
+        self.assertIn("esc(r.memo || '')", self.planning_js)
         # Check primary date and net worth amount
         self.assertIn('class="wealth-history-record-head"', self.planning_js)
         self.assertIn('${won(r.net_worth)}', self.planning_js)
@@ -65,8 +63,12 @@ class TestUIUXBatch5(unittest.TestCase):
         self.assertIn("min-height: 38px;", self.layout_css)
         self.assertIn("padding: 9px 13px;", self.layout_css)
         # Stock Investment icons
-        for tab in ("📊 포트폴리오", "🗺️ 히트맵", "🗓️ 주식기록", "🎯 전략 버킷", "🧾 절세계좌", "📋 보유종목"):
+        for tab in ("['overview','포트폴리오','portfolio']", "['heatmap','히트맵','map']",
+                    "['records','주식기록','calendar-grid']", "['buckets','전략 버킷','target']",
+                    "['tax_accounts','절세계좌','receipt']", "['holdings','보유종목','list']"):
             self.assertIn(tab, self.planning_js)
+        self.assertIn('class="wealth-ui-icon" data-icon="${icon}" aria-hidden="true"', self.planning_js)
+        self.assertIn('data-invest="${key}"', self.planning_js)
         # Money Log icons
         for tab in ("📈 실현손익", "💰 배당·이자", "🧾 가계부"):
             self.assertIn(tab, self.layout_js)

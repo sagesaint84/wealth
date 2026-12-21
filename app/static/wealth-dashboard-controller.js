@@ -20,6 +20,7 @@
     function selectOwner(owner) {
       if (app.currentOwner !== (owner || '모두') && typeof app.invalidateStartupReads === 'function') app.invalidateStartupReads();
       app.currentOwner = owner || '모두';
+      window.dispatchEvent(new CustomEvent('wealth:owner-selected', {detail: app.currentOwner}));
       app.syncHoldingSignalsContext();
       document.querySelectorAll('.family-tabs .family-tab').forEach(t => {
         t.classList.toggle('active', t.dataset.owner === app.currentOwner);

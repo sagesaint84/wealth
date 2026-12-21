@@ -339,7 +339,10 @@
       const label = options.kind === 'stock' ? '주식자산' : '순자산';
       const latestNode = document.createElement('div');
       latestNode.className = 'wealth-unified-latest';
-      latestNode.innerHTML = `<span class="wealth-latest-label">최신 ${label}</span> <strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong> · <span class="wealth-latest-date">${html(latest.last?.date || latest.key)} 기준</span>`;
+      const change = window.WealthTimeseriesPeriodCore.latestRecordChange(buckets, options.kind === 'stock' ? 'total_value_krw' : 'net_worth');
+      const changeClass = change > 0 ? 'is-positive' : change < 0 ? 'is-negative' : 'is-neutral';
+      const changeText = change == null ? '' : (change > 0 ? '+' : '') + Number(change).toLocaleString('ko-KR') + '원';
+      latestNode.innerHTML = `<span class="wealth-latest-date">${html(latest.last?.date || latest.key)}</span><div class="wealth-latest-value"><strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong>${changeText ? `<span class="wealth-latest-change ${changeClass}" title="직전 기록 대비">${html(changeText)}</span>` : ''}</div>`;
       host.firstElementChild.prepend(latestNode);
       installAmountTooltip(host, buckets, bucket => [[label, bucket.close], [options.changeLabel || '변화', bucket.change]], {state:true});
       bindShell(host.firstElementChild, aggregated);

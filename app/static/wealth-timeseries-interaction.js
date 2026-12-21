@@ -85,10 +85,6 @@
         onDividendMode();
         queueAfterClick('dividend');
       }
-      if (event.target?.closest?.('.family-tab')) {
-        onFamilyChange();
-        queueAfterClick('pnl', 'dividend');
-      }
     }
 
     function hostNeedsUnified(hostId) {
@@ -145,6 +141,10 @@
       queueVisible();
       window.addEventListener('wealth:assets-ready', queueVisible, { signal });
       window.addEventListener('wealth:view', activate, { signal });
+      window.addEventListener('wealth:owner-selected', () => {
+        onFamilyChange();
+        queueAfterClick('networth', 'stock', 'pnl', 'dividend');
+      }, { signal });
       window.addEventListener('wealth:income-view', activate, { signal });
       window.addEventListener('pagehide', event => {
         if (!event.persisted) dispose();

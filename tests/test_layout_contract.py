@@ -135,7 +135,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('data-history-date="${esc(r.date)}"', source)
         self.assertIn('data-history-date="${esc(records[i].date)}"', source)
         self.assertIn('<div class="wealth-history-record-head"><time datetime="${esc(r.date)}">${esc(r.date)}</time><strong>${won(r.net_worth)}</strong></div>', source)
-        self.assertIn('<p class="wealth-history-record-change"><span>직전 기록 대비</span><strong class="wealth-history-delta ${changeClass}">${changeText}</strong></p>', source)
+        self.assertIn('<strong class="wealth-history-delta ${changeClass}" title="직전 기록 대비">${changeText}</strong>', source)
         self.assertNotIn('wealth-history-value-cluster', source)
         self.assertIn("node.addEventListener('focusin'", source)
         self.assertNotIn('scrollIntoView(', source)
@@ -202,7 +202,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-display1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-historycompact1'), 1)
         self.assertIn('<meta name="application-version" content="2.2.2" />', source)
 
 
@@ -280,7 +280,7 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-display1'), 1)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-historycompact1'), 1)
         self.assertIn('<meta name="application-version" content="2.2.2" />', source)
 
 
