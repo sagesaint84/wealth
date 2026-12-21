@@ -342,8 +342,8 @@
         detail, metricText, metricClass:rate >= 0 ? 'is-positive' : 'is-negative',
         metricTitle:label === '보험' ? s.insuranceReturn?.description || '보험 수익률' : '수익률'};
     });
-    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'자산별 평가금액 비중',
-      totalText:won(total), centerLabel:'전체 자산', centerText:window.WealthFormat.compactWon(total),
+    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'순자산 · 비중은 부채 제외 자산 기준',
+      totalText:won(s.netWorth), centerLabel:'부채 제외 자산', centerText:window.WealthFormat.compactWon(total),
       items:rows, colorGroup:'asset_category_colors'});
   }
   window.addEventListener('wealth:summary', ({ detail: s }) => {

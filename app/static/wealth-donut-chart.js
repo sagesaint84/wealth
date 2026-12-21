@@ -155,14 +155,13 @@
         });
         row.addEventListener('click', event => { if (!event.target.closest('button')) onSelect(item); });
       }
-      line.append(color, name, element('strong', 'wealth-portfolio-percent', item.end === item.start ? '0.0%' : ((item.end-item.start).toFixed(1) + '%')));
+      const metric = element('small', 'wealth-portfolio-metric ' + (item.metricClass || ''), item.metricText || '—');
+      if (item.metricTitle) metric.title = item.metricTitle;
+      line.append(color, name, metric);
       const amount = element('div', 'wealth-portfolio-legend-amount');
-      amount.append(element('span', '', item.detail || ''), element('strong', '', item.amountText));
-      if (item.metricText) {
-        const metric = element('small', item.metricClass || '', item.metricText);
-        if (item.metricTitle) metric.title = item.metricTitle;
-        amount.append(metric);
-      }
+      if (item.detail) amount.title = item.detail;
+      amount.append(element('strong', '', item.amountText),
+        element('strong', 'wealth-portfolio-percent', (item.end-item.start).toFixed(1) + '%'));
       const bar = element('div', 'wealth-portfolio-bar');
       const fill = element('i');
       fill.style.width = Math.min(100, Math.max(0, item.end-item.start)) + '%';

@@ -33,8 +33,10 @@ class Node {
   removeEventListener(type, listener) {
     this.listeners[type] = (this.listeners[type] || []).filter(value => value !== listener);
   }
+  querySelector() { return null; }
   getBoundingClientRect() { return {left: 0, top: 0, width: 150, height: 150}; }
   fire(type, event = {}) {
+    event.target ||= this;
     event.preventDefault ||= () => { event.prevented = true; };
     this['on' + type]?.(event);
     (this.listeners[type] || []).forEach(listener => listener(event));
@@ -90,10 +92,11 @@ process.stdout.write(JSON.stringify({afterDonutMove, afterLeave, afterLegendEnte
             script_path = Path(handle.name)
         try:
             result = subprocess.run(
-                ["node", str(script_path)], cwd=ROOT, text=True, encoding="utf-8", capture_output=True, check=True
+                ["node", str(script_path)], cwd=ROOT, text=True, encoding="utf-8", capture_output=True, check=False
             )
         finally:
             script_path.unlink(missing_ok=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
         output = json.loads(result.stdout)
         neutral = {"root": False, "donut": False, "a": False, "b": False,
                    "background": "conic-gradient(#ff0000 0% 50%,#0000ff 50% 100%)", "colorKey": None}

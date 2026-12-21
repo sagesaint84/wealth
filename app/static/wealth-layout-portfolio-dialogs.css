@@ -124,3 +124,12 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 :is(.saving-type-badge, .insurance-type-badge, .sector-badge) { font-size: 11px; }
 :is(.saving-type-badge, .insurance-type-badge) { font-weight: 700; }
 :is(.sector-badge, .ledger-cat-badge) { display: inline-block; font-weight: 600; }
+
+/* Shared allocation rows follow the heatmap reading order. */
+.wealth-portfolio-legend-line { grid-template-columns:36px minmax(0,1fr) auto; }
+.wealth-portfolio-metric { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
+.wealth-portfolio-metric.is-positive { color:var(--red,#f43f5e); }
+.wealth-portfolio-metric.is-negative { color:#38bdf8; }
+.wealth-portfolio-legend-amount { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:6px; }
+
+.wealth-portfolio-legend-amount .wealth-portfolio-percent { font-weight:700; text-align:right; }

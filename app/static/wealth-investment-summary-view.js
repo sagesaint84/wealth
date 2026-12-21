@@ -146,7 +146,6 @@
       renderCurrency(usdCurrency);
 
       $("#updatedAt") && ($("#updatedAt").textContent = updatedAt ? `마지막 자산 반영 ${new Date(updatedAt).toLocaleString("ko-KR")}` : "아직 보유종목이 없습니다.");
-      $("#accountCaption") && ($("#accountCaption").textContent = `전체 ${number(s.account_count, 0)}개 계좌`);
     }
 
     return Object.freeze({ renderCurrency, renderDailyPnl, renderRealizedPnlCaption, renderSummary });
