@@ -35,7 +35,7 @@ active={'queued','checking','pulling','replacing','verifying','rolling_back','cl
 assert not any(j['stage'] in active for j in s['jobs']), 'Pending job: restore/start old worker and resolve first'
 PY
 code_changed=1
-for module in __init__ protocol releases host maintenance reconcile; do
+for module in __init__ protocol releases host maintenance reconcile recover_verified; do
   install -m 0600 "app/updater/$module.py" "/opt/wealth-updater/app/updater/$module.py"
 done
 printf '%s\n' "$release" > /opt/wealth-updater/REVISION

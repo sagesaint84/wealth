@@ -254,6 +254,13 @@ class DockerHost:
             args.extend(['-f', str(p)])
         self.command(args + ['up', '-d', '--no-deps', '--no-build', '--pull', 'never', '--force-recreate', 'dashboard'], timeout=120)
 
+    @staticmethod
+    def preserves_existing_containers(current, baseline):
+        # Other workloads may start independently during an update. Every
+        # previously observed container must still exist with the same image.
+        observed = {item['id']: item['image'] for item in current}
+        return all(observed.get(item['id']) == item['image'] for item in baseline)
+
     def verify(self, image_id, baseline):
         # Three consecutive checks ensure a restart loop is not accepted.
         self.last_verify_diagnostic = None
@@ -261,7 +268,8 @@ class DockerHost:
         for attempt in range(30):
             try:
                 current = self.snapshot()
-                if current['mounts'] != baseline['mounts'] or current['files'] != baseline['files'] or current['others'] != baseline['others']:
+                if (current['project'] != baseline['project'] or current['mounts'] != baseline['mounts'] or current['files'] != baseline['files']
+                        or not self.preserves_existing_containers(current['others'], baseline['others'])):
                     raise UpdateError('PRESERVATION_FAILED')
                 self.last_health_diagnostic = None
                 okay = current['image_id'] == image_id and current['restarts'] == 0 and self.healthy()
