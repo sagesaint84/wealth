@@ -53,7 +53,8 @@ def transport_server(compressed=False):
     else: raise RuntimeError('No safe loopback port')
     listener.listen(128)
     port=listener.getsockname()[1]
-    server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,log_level='error',lifespan='off'))
+    server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,log_level='error',lifespan='off',
+                                        timeout_keep_alive=1,timeout_graceful_shutdown=2))
     thread=threading.Thread(target=server.run,kwargs={'sockets':[listener]},daemon=True)
     thread.start(); deadline=time.monotonic()+10
     try:

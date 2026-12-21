@@ -11,6 +11,7 @@ class MoneyLogNavigationTests(unittest.TestCase):
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
+        cls.ledger = (root / "app/static/wealth-ledger-feature-controller.js").read_text(encoding="utf-8")
         cls.calendar = (root / "app/static/wealth-calendar.js").read_text(encoding="utf-8")
         cls.css = read_css((root / "app/static/wealth-layout.css"))
 
@@ -31,7 +32,7 @@ class MoneyLogNavigationTests(unittest.TestCase):
 
     def test_money_log_has_primary_tabs(self):
         tab_block = self.layout[self.layout.index("incomeTabs.innerHTML"):self.layout.index("page('income').prepend(incomeTabs)")]
-        self.assertEqual(tab_block.count('class="income-tab'), 5)
+        self.assertEqual(tab_block.count('class="income-tab'), 6)
         self.assertIn('data-income="calendar"', tab_block)
         self.assertIn('data-income="pnl"', tab_block)
         self.assertIn('data-income="dividend"', tab_block)
@@ -50,27 +51,27 @@ class MoneyLogNavigationTests(unittest.TestCase):
             self.assertIn(f'id="{owner_tabs}"', self.html)
 
     def test_tab_switching_only_changes_presentation_and_loads_existing_ledger(self):
-        self.assertIn("['pnl', 'dividend', 'ledger'].includes(tab)", self.js)
-        self.assertIn("classList.toggle('wealth-income-hidden', currentIncomeTab !== 'ledger')", self.js)
+        self.assertIn("['calendar', 'pnl', 'dividend', 'ledger', 'ipo', 'trades'].includes(tab)", self.js)
+        self.assertIn("ui.applySelection(document, currentIncomeTab, true)", self.js)
         self.assertIn("currentIncomeTab === 'ledger'", self.js)
         self.assertIn("loadLedger()", self.js)
         for existing_action in (
             "openLedgerTxModal()",
             "saveLedgerTransaction()",
-            "deleteLedgerTransaction",
             "openLedgerExcelModal()",
         ):
             with self.subTest(existing_action=existing_action):
                 self.assertIn(existing_action, self.js + self.html)
+        self.assertIn("function deleteLedgerTransaction(", self.ledger)
 
     def test_income_hashes_remain_compatible_and_distinct(self):
-        self.assertIn("moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo' }", self.html)
+        self.assertIn("moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' }", self.html)
         self.assertIn("? 'income'", self.html)
         self.assertIn("currentIncomeTab === 'calendar' ? '#income' : `#${currentIncomeTab}`", self.js)
         self.assertIn("[location.hash.slice(1)] || 'calendar'", self.js)
 
     def test_header_and_responsive_tab_contract(self):
-        self.assertIn("['머니 로그', '머니 로그', '실현손익, 배당·이자, 수입·지출 내역을 한곳에서 확인하세요.']", self.html)
+        self.assertIn("income: ['머니 로그', '', '']", self.html)
         self.assertIn("overflow-x: auto", self.css)
         self.assertIn("white-space: nowrap", self.css)
 

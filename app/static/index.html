@@ -24,11 +24,11 @@
       // One route contract for parser-time selection and later hash navigation.
       (() => {
   const views = {
-    home: ['홈', '가족의 자산을 한눈에', ''],
-    invest: ['주식 투자', '주식 현황', ''],
-    assets: ['종합 자산', '자산과 계좌 관리', ''],
-    income: ['머니 로그', '머니 로그', '실현손익, 배당·이자, 수입·지출 내역을 한곳에서 확인하세요.'],
-    settings: ['설정', '설정', 'API 연결, 알림과 자동화, 계정과 데이터를 관리하세요.'],
+    home: ['홈', '', ''],
+    invest: ['주식 투자', '', ''],
+    assets: ['종합 자산', '', ''],
+    income: ['머니 로그', '', ''],
+    settings: ['설정', '설정', ''],
   };
         const moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' };
         const resolve = (hash = location.hash) => {
@@ -68,6 +68,8 @@
           const title = document.getElementById('wealthPageTitle');
           const description = document.getElementById('wealthPageDescription');
           if (title && title.textContent !== views[route.key][1]) title.textContent = views[route.key][1];
+          const pageHead = title?.closest('.wealth-page-head');
+          if (pageHead) pageHead.hidden = !views[route.key][1] && !views[route.key][2];
           if (description) {
             if (description.textContent !== views[route.key][2]) description.textContent = views[route.key][2];
             if (description.hidden !== !views[route.key][2]) description.hidden = !views[route.key][2];
@@ -113,6 +115,7 @@
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
     <link rel="stylesheet" href="/static/wealth-national-pension.css?v=2.0.2-r2" />
     <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=2.1.9-ui-foundation1" />
+  <style>.wealth-page-head[hidden] { display:none !important; }</style>
   </head>
   <body class="wealth-layout">
     <main class="shell">
@@ -236,11 +239,11 @@
     <nav class="wealth-nav" aria-label="주요 메뉴">
       <div class="wealth-nav-label">MY WEALTH</div>
       <a href="#home" data-wealth-view="home" aria-current="page"><span class="wealth-ui-icon" data-icon="home" aria-hidden="true"></span><span>홈</span></a><a href="#invest" data-wealth-view="invest"><span class="wealth-ui-icon" data-icon="invest" aria-hidden="true"></span><span>주식 투자</span></a><a href="#assets" data-wealth-view="assets"><span class="wealth-ui-icon" data-icon="assets" aria-hidden="true"></span><span>종합 자산</span></a><a href="#income" data-wealth-view="income"><span class="wealth-ui-icon" data-icon="income" aria-hidden="true"></span><span>머니 로그</span></a>
-      <div class="wealth-nav-bottom"><a href="#settings" data-wealth-view="settings"><span class="wealth-ui-icon" data-icon="settings" aria-hidden="true"></span><span>설정</span></a><small>개인 · 가족 자산관리</small></div>
+      <div class="wealth-nav-bottom"><a href="#settings" data-wealth-view="settings"><span class="wealth-ui-icon" data-icon="settings" aria-hidden="true"></span><span>설정</span></a></div>
     </nav><script>WealthWorkspaceRoute.sync();</script>
     <div class="wealth-content">
-      <div class="wealth-page-head"><div><h2 id="wealthPageTitle" tabindex="-1">가족의 자산을 한눈에</h2><p id="wealthPageDescription" hidden></p></div></div><script>WealthWorkspaceRoute.sync();</script>
-      <div class="wealth-owner-bar"><span>조회 범위</span><div id="wealthOwnerSlot"><div class="family-tabs topbar-family-tabs" id="topbarFamilyTabs" style="margin-left:4px;">
+      <div class="wealth-page-head" hidden><div><h2 id="wealthPageTitle" tabindex="-1"></h2><p id="wealthPageDescription" hidden></p></div></div><script>WealthWorkspaceRoute.sync();</script>
+      <div class="wealth-owner-bar"><div id="wealthOwnerSlot"><div class="family-tabs topbar-family-tabs" id="topbarFamilyTabs" style="margin-left:4px;">
               <button type="button" class="family-tab active" data-owner="모두">모두</button>
             </div></div><div class="wealth-refresh-actions"><button id="refreshButton" title="시세를 갱신합니다. 증권사 잔고 동기화와 별개입니다." class="button secondary wealth-ui-button" data-ui="button" type="button">시세 갱신</button><button id="syncAccountsButton" title="설정된 증권사에서 잔고와 보유종목을 가져옵니다." class="button secondary wealth-ui-button" data-ui="button" type="button">계좌 동기화</button></div></div>
       <section data-wealth-page="home" aria-label="자산 요약"><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script>
@@ -3695,7 +3698,7 @@
     <script src="/static/wealth-calendar.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-planning-model.js?v=scope1"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
-    <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
+    <script src="/static/wealth-planning-buckets.js?v=labels1"></script>
     <script src="/static/wealth-trade-journal-view.js?v=2.2.2-account-share1"></script>
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>

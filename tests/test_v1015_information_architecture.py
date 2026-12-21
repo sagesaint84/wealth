@@ -18,7 +18,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         cls.html = (root / "app/static/index.html").read_text(encoding="utf-8")
 
     def test_stock_page_is_named_stock_status_and_toggle_removed(self):
-        self.assertIn("invest: ['주식 투자', '주식 현황'", self.html)
+        self.assertIn("invest: ['주식 투자', '', '']", self.html)
         self.assertNotIn('id="allocTabs"', self.html)
         sector = (Path(__file__).resolve().parents[1] / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         self.assertIn("sector_classifications", sector)
