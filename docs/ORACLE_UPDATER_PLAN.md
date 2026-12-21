@@ -1,5 +1,8 @@
 # Oracle 서버 업데이트 안정화 단계별 진행계획
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 작업 브랜치: `codex/updater-gzip-cleanup`  
 작업 위치: `C:\Users\USER\Desktop\wealth`  
 진행 원칙: 남은 구현과 운영 절차를 완성한 후 사용자에게 최종 테스트 명령을 한 번에 제공한다. 실패가 발견되면 관련 범위를 수정·재검증하고, 통과 근거가 확보되면 Commit·Push·PR·CI·Merge를 진행한다. 운영 서버 적용은 사용자가 수행한다.

@@ -2,6 +2,13 @@
 
 ## 현재 기준
 
+- [증권 화면 지연 우선 점검·계좌 표시/식별 조사](SECURITIES_PERFORMANCE_REVIEW.md)
+- [전체 문서 점검·완료/진행/보류 분류](DOCUMENT_STATUS.md)
+- [현재 다음 계획 M130~M144](POST_M129_MODULARIZATION_PLAN.md)
+- [M115~M129 통합 결과](MODULARIZATION_115_129_IMPLEMENTATION.md)
+- [이전 누적 상태/로드맵/계획](archive/planning-history/) — 현재 실행 지시가 아닌 보존 이력
+
+
 - [PROJECT_STATE](PROJECT_STATE.md) — main 기준 개발 상태, 검증 근거, 운영 확인 상태
 - [ROADMAP](ROADMAP.md) — 다음 작업 순서, 모듈화 범위와 버전 계획
 - [CHANGELOG](../CHANGELOG.md) — 병합·릴리스 이력

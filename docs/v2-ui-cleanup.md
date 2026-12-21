@@ -1,5 +1,8 @@
 # v2.0.0 UI 마감 / 표시 정책 / 사용자 검증
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 기준 main: 55e3dcb68b85881d3c233f5de8d1f80bd2e0e2d6.
 Branch: codex/v2-ui-cleanup. 작성일: 2026-10-13.
 

@@ -1,5 +1,8 @@
 # Wealth v2.1.8 UI/UX 통합 후보
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 기준 main: `c03256dcb8b0ece7c558637c94e7cc0aa422426d`.
 Branch: `codex/v218-ui-ux-ipo-integration`. Oracle 운영 v2.1.7은 사용자 수락된 상태 그대로 유지한다.
 

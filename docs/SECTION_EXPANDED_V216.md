@@ -1,5 +1,8 @@
 # v2.1.6 — #180 섹션 접기/펼치기 제거
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 ## 2026-10-27 — #186 검증기 통합 후보
 
 - 통합 기준 #187 HEAD: `ca471ca6d0dd2226ff3464a8dd7f780ad9f28b8a`. #188의 검증된 커밋 `56b10d874d3638f0aab52e69b30646d7eb7de435`를 `cherry-pick --no-commit`으로 적용했다. 사용자 PowerShell 통합 검증 PASS 전 커밋·푸시하지 않는다.
