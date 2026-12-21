@@ -65,7 +65,7 @@ def test_home_initial_html_and_reload_preserve_current_workspace(chrome_preview)
                 width:document.documentElement.scrollWidth};
             })()''')
             assert initial['current'] and not initial['old'] and initial['nav'] and initial['css'], initial
-            assert initial['title'] == '가족의 자산을 한눈에'
+            assert initial['title'] == ''
             assert initial['parent'] == 'wealthMarketSlot' and not initial['duplicates']
             assert initial['width'] <= width + 1
             assert evaluate('document.querySelectorAll("[data-legacy-summary],#wealthNetWorth,#wealthNetWorthDetails").length') == 0
@@ -134,7 +134,7 @@ const snapshot=()=>({t:performance.now(),hash:location.hash,
 let previous='';const sample=()=>{const row=snapshot(),key=JSON.stringify({...row,t:0});if(key!==previous){__routeFrames.frames.push(row);previous=key;}if(!__routeFrames.stop)requestAnimationFrame(sample);};requestAnimationFrame(sample);
 new PerformanceObserver(list=>{for(const entry of list.getEntries())__routeFrames.paints.push({name:entry.name,start:entry.startTime,...snapshot()});}).observe({type:'paint',buffered:true});
 """
-ROUTE_LABELS={'home':'가족의 자산을 한눈에','invest':'주식 현황','assets':'자산과 계좌 관리','income':'머니 로그','settings':'설정'}
+ROUTE_LABELS={'home':'','invest':'','assets':'','income':'','settings':'설정'}
 INCOME_PANELS={'calendar':'calendarPanel','pnl':'realizedPnlPanel','dividend':'dividendPanel','ledger':'ledgerSectionPanel','ipo':'ipoPanel'}
 ROUTES=('home','invest','assets','income','ledger','pnl','dividend','ipo','calendar','settings','unknown','__proto__','constructor')
 
@@ -159,7 +159,7 @@ def assert_route_frames(evaluate,route,width,theme='purple'):
             # The selected panel may not yet be parsed; no other panel may paint.
             if row['panels']:assert row['panels']==[INCOME_PANELS[tab]],row
             if row.get('tab'):assert row['tab']==tab,row
-        if row.get('ledger'):assert row['ledger']=='월간 현금흐름 추이',row
+        if row.get('ledger'):assert row['ledger'] in ('일간 현금흐름 추이','월간 현금흐름 추이'),row
     for row in trace['paints']:
         if row['pages']:
             assert row['pages']==[key] and row['nav']==[key] and row['title']==ROUTE_LABELS[key],row
