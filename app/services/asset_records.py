@@ -205,7 +205,9 @@ def build_stock_record_from_holdings(
     its session date (persisted_session = max(previous, current)) so the caller
     can persist it without moving backward.
     """
-    today_str = today or datetime.now().astimezone().date().isoformat()
+    from app.services.snapshot_date import snapshot_day
+
+    today_str = today or snapshot_day()
     rates = fx_rates or {"KRW": 1.0, "USD": 1385.0}
     stock_value_krw = 0.0
     stock_cost_krw = 0.0

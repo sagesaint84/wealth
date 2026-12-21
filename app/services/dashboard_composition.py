@@ -51,10 +51,9 @@ def create_dashboard_composition(runtime: ModuleType) -> dict[str, object]:
         if not data:
             return []
 
-        if as_of is not None:
-            today = (as_of.astimezone() if as_of.tzinfo else as_of).date().isoformat()
-        else:
-            today = runtime.datetime.now().astimezone().date().isoformat()
+        from app.services.snapshot_date import snapshot_day
+
+        today = snapshot_day(as_of)
         fx_rates = data.get("fx_rates")
         accounts = data.get("accounts", []) or []
         all_holdings = data.get("holdings", []) or []
