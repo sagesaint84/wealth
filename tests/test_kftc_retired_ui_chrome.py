@@ -68,7 +68,7 @@ def test_reload_bank_settings_and_refresh_need_no_retirement_shim(chrome_preview
         evaluate(FRAMES)
         assert_retired(evaluate)
         no_overflow(evaluate,width)
-        click(call,evaluate,'.wealth-settings-link')
+        click(call,evaluate,'.wealth-nav-bottom a[href="#settings"]')
         evaluate(FRAMES)
         assert evaluate("!document.getElementById('settingsApiPanel').hidden && !document.getElementById('userOpenApiModal')")
         assert evaluate("!!document.getElementById('openapiDartKey')")

@@ -56,7 +56,9 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
             self.assertNotIn(f'id="{obsolete}"', self.html)
             self.assertNotIn(f"'{obsolete}'", self.layout)
         self.assertIn('id="homeAssetPortfolioPanel"', self.html)
-        self.assertIn('href="#assets">자산 상세보기', self.html)
+        self.assertNotIn('href="#assets">자산 상세보기', self.html)
+        self.assertIn('class="wealth-nav-bottom"><a href="#settings"', self.html)
+        self.assertNotIn('class="wealth-settings-link"', self.html)
         self.assertIn("layout.querySelector('.wealth-skip').addEventListener", self.layout)
         self.assertIn("document.getElementById('wealthPageTitle').focus()", self.layout)
 
