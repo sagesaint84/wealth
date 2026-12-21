@@ -1,5 +1,8 @@
 # v2.0.1 Toss 계좌 배치와 보험 예상 단순수익률
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 기준 main: 2f8b6f34157bf54481932249e17cf25e77bb9c56.
 브랜치: codex/v2-wts-insurance-roi. 기존 구현은 PR #143 HEAD acfe0a7에서 사용자
 확인 pytest 3,596 passed / 5 skipped / 0 failed, subtests 798 passed, Chrome UI

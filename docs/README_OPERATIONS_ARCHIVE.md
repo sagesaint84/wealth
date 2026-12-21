@@ -1,5 +1,8 @@
 # Wealth
 
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+
+
 ## 현재 운영 배포 — 2026-10-24 / Wealth v2.1.3
 
 - **현재 운영 코드**: [PR #172](https://github.com/sagesaint84/wealth/pull/172) Squash Merge `f90e9b7589a2180c518ecb34f9c7343ed0241367` → [PR #173](https://github.com/sagesaint84/wealth/pull/173) Squash Merge `6a14c0d5cd7dda27501db770572d1d3334b37901`; 실제 Oracle에 배포된 앱 버전은 **v2.1.3**, 릴리스 이미지 태그는 `ghcr.io/sagesaint84/wealth:6a14c0d`이다. 문서 전용 후속 커밋은 앱 실행 이미지를 바꾸지 않는다.
@@ -111,7 +114,7 @@
 
 기존 합성 모바일 warm 자산 표시 **1698→1396ms**, readiness **2072→1718ms**, CLS **0.243→0.034**. FCP **200→220ms**는 **FAIL_WITH_APPROVED_CANDIDATE_EXCEPTION**으로 이번 후보 한정 승인이다. 과거 DAY 차트 일회성 실패 원인은 계속 **UNCONFIRMED**다. 운영 성능을 새로 측정하지 않았다.
 
-GitHub Releases는 조회 시 0건이며 `v2.1.2` Git tag도 없다. 이 운영 이력은 앱/asset 버전·PR·SHA·GHCR Digest 기준이며 GitHub Release/tag 발행 완료를 뜻하지 않는다. 미완료 P0 27/33/2개 파일을 보호한다. 정리 검토 범위와 미확인 Compose 사용 여부는 [PROJECT_STATE](docs/PROJECT_STATE.md)를 따른다.
+GitHub Releases는 조회 시 0건이며 `v2.1.2` Git tag도 없다. 이 운영 이력은 앱/asset 버전·PR·SHA·GHCR Digest 기준이며 GitHub Release/tag 발행 완료를 뜻하지 않는다. 미완료 P0 27/33/2개 파일을 보호한다. 정리 검토 범위와 미확인 Compose 사용 여부는 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.
 
 사용자 제공 Oracle 읽기 전용 출력의 현재 컨테이너 Compose 목록은 `/docker/wealth/docker-compose.ghcr.yml`, `/docker/wealth/docker-compose.override.yml` 두 파일이다. `docker-compose.release.ipo155.yml`은 서버에 존재하지만 이 목록에는 없으며, 다른 배포 스크립트·예약 작업 참조는 아직 미확인이다. 현재 컨테이너에서 사용하지 않는다는 사실만으로 전체 미사용이나 삭제 가능을 판단하지 않는다.
 
@@ -162,7 +165,7 @@ BROWSER_SMOKE=NOT_CONFIRMED
 
 ## PR #155 개발 당시 기록 — 사용자 확인 기준 현재 머지·배포 완료
 
-Draft [PR #155](https://github.com/sagesaint84/wealth/pull/155)의 `codex/ipo-schedule-status`에서 정정요구·철회로 무효화된 청약 일정의 캘린더 투영을 보완한다. 운영 v2.1.2와 원본 v2.1.3 P0 작업은 변경하지 않는다. 범위·검증 제한은 [PROJECT_STATE](docs/PROJECT_STATE.md)의 IPO 항목을 따른다.
+Draft [PR #155](https://github.com/sagesaint84/wealth/pull/155)의 `codex/ipo-schedule-status`에서 정정요구·철회로 무효화된 청약 일정의 캘린더 투영을 보완한다. 운영 v2.1.2와 원본 v2.1.3 P0 작업은 변경하지 않는다. 범위·검증 제한은 [PROJECT_STATE](PROJECT_STATE.md)의 IPO 항목을 따른다.
 
 Wealth는 사용 편의성과 자동화를 우선하는 개인·가족 자산관리 도우미이며 전문 세무·회계·신고 프로그램이 아니다. 합리적인 기본값으로 추정하고 추가 입력은 선택으로 둔다. 공식 근거가 충분한 예상 혜택은 자동 반영하되 제외할 수 있고, 부족한 경우 일반 배당을 기본으로 사용자 가정을 허용한다. 실제 입금·원천징수·금융 원본은 보존하며 기존 계산·저장 구조와 UI를 재사용한다. 별도 전문 세무 엔진·중복 UI·불필요한 확인 절차를 추가하지 않는다.
 
@@ -196,13 +199,13 @@ Wealth는 개인과 가족의 자산, 투자 성과, 생활 수입·지출을 �
 
 v2.1.0 개발 소스에는 Phase A/B1 공식 근거 연결과 B2 이벤트별 예상 세금 혜택 미리보기가 포함됩니다. PR 미병합·운영 미배포 상태입니다. 배당/What-if의 같은 화면에서 AUTO·사용자 적용·사용자 제외를 선택하며, 공식 판정과 사용자 선택은 분리합니다. 기존 고배당기업 판정·2026 누진세·What-if를 재사용하고 실제 입금·원천징수·실현손익·기존 배당 예상 총액은 바꾸지 않습니다.
 
-B2는 기본 세후 카드에 자동 합산하지 않는 별도 미리보기로, 소유자·이벤트·과세연도별 예상 대상 금액을 계산합니다. 고배당기업 AUTO는 공식 자격·대상 이벤트·연도·금액 및 정정 경고를 함께 확인하며, 근거 부족 시 일반 계산을 유지합니다. 사용자는 해제하거나 금액을 입력해 사용자 가정으로 적용할 수 있습니다. **현재 B1의 감액배당 구성금액 verified만으로는 AUTO 비과세를 적용하지 않습니다.** 개인별 적용 요건 확인 경로는 미구현이며 수동 가정만 가능합니다. 선택은 인증 사용자 범위를 구분한 화면 메모리에만 보존하고 새로고침하면 AUTO로 돌아갑니다. 2026년 계산만 지원하며 고배당기업은 신고 신청이 필요하고 일반과세 대비 절세를 확정하지 않습니다. 상세 범위와 검증은 [현재 상태](docs/PROJECT_STATE.md)를 따릅니다.
+B2는 기본 세후 카드에 자동 합산하지 않는 별도 미리보기로, 소유자·이벤트·과세연도별 예상 대상 금액을 계산합니다. 고배당기업 AUTO는 공식 자격·대상 이벤트·연도·금액 및 정정 경고를 함께 확인하며, 근거 부족 시 일반 계산을 유지합니다. 사용자는 해제하거나 금액을 입력해 사용자 가정으로 적용할 수 있습니다. **현재 B1의 감액배당 구성금액 verified만으로는 AUTO 비과세를 적용하지 않습니다.** 개인별 적용 요건 확인 경로는 미구현이며 수동 가정만 가능합니다. 선택은 인증 사용자 범위를 구분한 화면 메모리에만 보존하고 새로고침하면 AUTO로 돌아갑니다. 2026년 계산만 지원하며 고배당기업은 신고 신청이 필요하고 일반과세 대비 절세를 확정하지 않습니다. 상세 범위와 검증은 [현재 상태](PROJECT_STATE.md)를 따릅니다.
 
 이번 B2 합성/mock 집중 검증은 **242 PASS / 0 FAIL / 0 SKIP**(서비스·API·버전 등 21개 모듈 214 PASS, 실제 Chromium 모듈 28 PASS)입니다. 전체 pytest·실제 외부 API·PR CI·운영 검증은 이번 작업에서 실행하지 않았습니다.
 
 B1 감사 보완에서는 두 파서의 실패를 독립 처리하고 API 오류·정상 공시 부재·비정상 응답을 구분했습니다. 격리된 Python 3.14.2 집중 검증은 **222 PASS / 0 FAIL / 0 SKIP**, subtests **72 PASS**입니다. 감사 시작 시점의 수정 전 B1 복사본으로 비-live 전체 범위를 재실행해 **4,278 PASS / 0 FAIL / 2 SKIP**, subtests **849 PASS**를 확인했습니다. 이전 중단 실행의 실패는 재현되지 않아 node ID·원인은 UNKNOWN이며 당시 실행을 성공으로 바꾸어 기록하지 않습니다. 수정 후 B1 전체 실행·실제 API·CI는 미검증입니다.
 
-AccountInfo 반응형 카드 UI는 운영 반영 완료입니다. 개발 당시 로컬 집중 검증은 **129 PASS / 0 FAIL / 0 SKIP**입니다. 실제 브라우저에서 계좌 카드, PDF 잔액 전체 표시, 은행 신규 잔액 편집, 증권 참고값 구분, 버튼 접근성, 기존 자산 데이터 유지의 6개 항목을 확인했습니다. 이는 실제 신규 계좌 등록이나 전체 금융 API 실거래 검증 완료를 뜻하지 않습니다. parser·중복·Owner·마스킹·금융 저장·증권 예수금 정책은 유지합니다. 운영 환경·마운트·롤백 보존 및 과거 이력의 상세는 [현재 상태와 필수 작업 원칙](docs/PROJECT_STATE.md)을 따릅니다. [계좌 UI·보험 표시 정책](docs/v2-wts-insurance-roi.md), [국민연금 분석 기준과 한계](docs/national-pension-analysis.md), [국민연금 자료 가져오기](docs/national-pension-import.md)도 참고하세요.
+AccountInfo 반응형 카드 UI는 운영 반영 완료입니다. 개발 당시 로컬 집중 검증은 **129 PASS / 0 FAIL / 0 SKIP**입니다. 실제 브라우저에서 계좌 카드, PDF 잔액 전체 표시, 은행 신규 잔액 편집, 증권 참고값 구분, 버튼 접근성, 기존 자산 데이터 유지의 6개 항목을 확인했습니다. 이는 실제 신규 계좌 등록이나 전체 금융 API 실거래 검증 완료를 뜻하지 않습니다. parser·중복·Owner·마스킹·금융 저장·증권 예수금 정책은 유지합니다. 운영 환경·마운트·롤백 보존 및 과거 이력의 상세는 [현재 상태와 필수 작업 원칙](PROJECT_STATE.md)을 따릅니다. [계좌 UI·보험 표시 정책](v2-wts-insurance-roi.md), [국민연금 분석 기준과 한계](national-pension-analysis.md), [국민연금 자료 가져오기](national-pension-import.md)도 참고하세요.
 
 과거 v2.0.2 검증 기록: 사용자 확인 Windows 전체 pytest **3,699 passed / 5 skipped / 0 failed / 5 warnings**, **798 subtests passed**, Python·JavaScript 문법 검사 **PASS**. [GitHub Actions run 38493482329, attempt #8](https://github.com/sagesaint84/wealth/actions/runs/38493482329/attempts/8)은 **Success**이며 native amd64/arm64 두 job에서 Docker 빌드, network-disabled Chromium smoke, Poppler/Tesseract kor/eng/osd, 합성 한국어 PNG/PDF OCR 및 production document worker smoke가 성공했습니다. 실제 개인 국민연금 문서는 사용하지 않았으며 CI 성공은 운영 배포·인식률 검증 완료를 뜻하지 않습니다.
 
@@ -232,7 +235,7 @@ v2.0.0은 사용자 확인 Windows 전체 pytest **3,568 passed / 5 skipped / 0 
 - 증권사 동기화는 오류나 모순된 빈 응답을 기존 보유종목 삭제 근거로 삼지 않는 **fail-closed** 정책을 사용합니다. 가져오기와 공모주 반영은 미리보기·선택·충돌 확인을 거칩니다.
 - 웹 데이터 백업은 일반 자산·거래 데이터용입니다. OpenAPI 비밀값, 토큰, 비밀번호 해시와 세션 키는 내보내지 않습니다.
 - 외부 연동은 조회용이며 주문·이체·청약 실행 API를 제공하지 않습니다. 외부 피드를 Wealth 기록에 저장하는 단계에는 사용자의 명시적 선택이 필요합니다.
-- 실제 `data/`, `.env`, 인증정보와 개인 금융 파일을 Git이나 공개 로그에 넣지 마세요. 저장·마스킹 계약은 [보안 및 설정 문서](docs/SECURITY_AND_CONFIG.md)를 따릅니다.
+- 실제 `data/`, `.env`, 인증정보와 개인 금융 파일을 Git이나 공개 로그에 넣지 마세요. 저장·마스킹 계약은 [보안 및 설정 문서](SECURITY_AND_CONFIG.md)를 따릅니다.
 
 ## 증권사 / 외부 데이터 연동
 
@@ -271,13 +274,13 @@ docker compose \
   up -d dashboard
 ```
 
-기본 서비스명은 `dashboard`, 컨테이너명은 `wealth`입니다. 배포와 자격정보 보존 규칙은 [현재 프로젝트 상태](docs/PROJECT_STATE.md)와 [보안 및 설정 문서](docs/SECURITY_AND_CONFIG.md)를 참고하세요.
+기본 서비스명은 `dashboard`, 컨테이너명은 `wealth`입니다. 배포와 자격정보 보존 규칙은 [현재 프로젝트 상태](PROJECT_STATE.md)와 [보안 및 설정 문서](SECURITY_AND_CONFIG.md)를 참고하세요.
 
 ### Toss WTS QR 인증 런타임
 
 Docker 이미지는 Python 3.11 / Debian Bookworm 기반이며, 인증 전용 venv에 고정 버전 Playwright와 Chromium·시스템 의존성을 빌드 시 설치합니다. AMD64와 ARM64를 지원하며 로그인 시 패키지 설치나 브라우저 다운로드를 하지 않습니다. 공식 tossctl v0.50.3 helper와 MIT 고지를 vendor에 보존하고 Chromium 채널 및 비공개 QR 확인 문자 전달만 필요한 범위에서 확장했습니다.
 
-사용자별 세션 경로 `/app/data/toss-wts/users/<username>/config/session.json`과 `/opt/toss-wts/tossctl` 실행파일 마운트는 유지합니다. QR와 확인 문자는 owner 전용 API로 전달하며 인증 성공은 `auth status`의 `active && valid`로 확인합니다. Linux supervisor는 자식 종료 증거가 불확실하면 인증 guard를 유지합니다. 자세한 설치·제약·운영 확인 항목은 [Toss 인증 런타임](ops/toss-auth/README.md)을 참고하세요. 로컬 Python 설치만으로 Docker의 브라우저 인증 환경이 설치되는 것은 아닙니다.
+사용자별 세션 경로 `/app/data/toss-wts/users/<username>/config/session.json`과 `/opt/toss-wts/tossctl` 실행파일 마운트는 유지합니다. QR와 확인 문자는 owner 전용 API로 전달하며 인증 성공은 `auth status`의 `active && valid`로 확인합니다. Linux supervisor는 자식 종료 증거가 불확실하면 인증 guard를 유지합니다. 자세한 설치·제약·운영 확인 항목은 [Toss 인증 런타임](../ops/toss-auth/README.md)을 참고하세요. 로컬 Python 설치만으로 Docker의 브라우저 인증 환경이 설치되는 것은 아닙니다.
 
 main 대상 관련 PR에는 `.github/workflows/toss-auth-pr-validation.yml`이 네이티브 `ubuntu-24.04` / `ubuntu-24.04-arm`에서 synthetic 프로세스 테스트와 Docker build smoke를 실행합니다. detached-child 테스트가 skip되면 실패하며 Docker의 network-disabled Chromium smoke도 우회하지 않습니다. 이 워크플로는 이미지를 push하지 않습니다. 기존 `docker-publish.yml`은 main push 시 멀티아키텍처 이미지를 발행합니다. 실제 운영 QR 인증 성공 여부는 CI 결과와 구분하여 별도로 확인해야 합니다.
 
@@ -300,15 +303,15 @@ Write-Host "PYTEST_EXIT=$testExit"
 
 관련 기능을 바꿀 때는 해당 테스트를 먼저 실행하고, Python 변경은 `py_compile`, JavaScript 변경은 `node --check`, 최종 변경은 `git diff --check`로 확인합니다.
 
-v2 UI 변경의 사용자 실행용 검증 목록, 자산 비중/수익률 표시 정책과 cleanup 근거는 [v2 UI 마감 기록](docs/v2-ui-cleanup.md)에 정리했습니다. 현재 개발 소스의 앱 버전·service-worker cache는 `2.1.1`이며 static asset의 `?v=`는 파일별 cache revision입니다. 미변경 AccountInfo importer·money-input loader·dialog CSS는 `2.0.3-ai1`이고, 변경된 core JS와 연결된 `application-assets-revision`은 `2.1.1-r1`, layout CSS는 `2.0.2-r5`를 유지합니다. B2 배당 출처 JS·What-if JS/CSS revision은 `2.1.0-b2`입니다. 현재 Oracle 운영은 v2.1.0이며 v2.1.1은 미배포입니다.
+v2 UI 변경의 사용자 실행용 검증 목록, 자산 비중/수익률 표시 정책과 cleanup 근거는 [v2 UI 마감 기록](v2-ui-cleanup.md)에 정리했습니다. 현재 개발 소스의 앱 버전·service-worker cache는 `2.1.1`이며 static asset의 `?v=`는 파일별 cache revision입니다. 미변경 AccountInfo importer·money-input loader·dialog CSS는 `2.0.3-ai1`이고, 변경된 core JS와 연결된 `application-assets-revision`은 `2.1.1-r1`, layout CSS는 `2.0.2-r5`를 유지합니다. B2 배당 출처 JS·What-if JS/CSS revision은 `2.1.0-b2`입니다. 현재 Oracle 운영은 v2.1.0이며 v2.1.1은 미배포입니다.
 
 ## 프로젝트 문서
 
-- [현재 상태](docs/PROJECT_STATE.md): main에 반영된 범위와 운영·검증 관례
-- [ROADMAP](docs/ROADMAP.md): 완료 영역, 다음 후보, 보류 항목
-- [보안 및 설정](docs/SECURITY_AND_CONFIG.md): 데이터 위치와 인증정보 해석 계약
-- [CHANGELOG](CHANGELOG.md): 상세 변경 이력
-- [docs/](docs/): 기능별 계산·가져오기·외부 공급자 계약
+- [현재 상태](PROJECT_STATE.md): main에 반영된 범위와 운영·검증 관례
+- [ROADMAP](ROADMAP.md): 완료 영역, 다음 후보, 보류 항목
+- [보안 및 설정](SECURITY_AND_CONFIG.md): 데이터 위치와 인증정보 해석 계약
+- [CHANGELOG](../CHANGELOG.md): 상세 변경 이력
+- [docs/](.): 기능별 계산·가져오기·외부 공급자 계약
 
 ## 주의사항
 
