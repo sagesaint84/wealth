@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.static_asset_source import read_static_bundle
+
 import unittest
 from pathlib import Path
 
@@ -185,7 +187,7 @@ class AssetCalculationRegressionTests(IsolatedDataTestCase):
         self.assertEqual((total_invest_assets + total_safe_assets) - total_debt, 875)
 
     def test_frontend_net_worth_formula_contract_is_unchanged(self) -> None:
-        source = (PROJECT_ROOT / "app" / "static" / "wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
+        source = read_static_bundle(PROJECT_ROOT / "app" / "static" / "wealth-dashboard-owner-model.js")
 
         expected_lines = (
             "const totalAllDebt = totalPureDebt + totalMinusBankDebt + totalLandlordDepositDebt;",

@@ -42,6 +42,9 @@ ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "we
 ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal-summary.js', 'wealth-trade-journal-portfolio-today.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
 ALLOWED.update({'wealth-rebalancing-view.js', 'wealth-rebalancing-controller.js', 'wealth-rebalancing.css'})
+ALLOWED.update({'wealth-pnl-asset-form.js', 'wealth-dashboard-account-scope.js', 'wealth-trade-journal-plan-model.js', 'wealth-rebalancing-result-view.js', 'wealth-trade-journal-review-controller.js', 'wealth-form-values.js', 'wealth-holding-account-model.js', 'wealth-update-feedback-state.js', 'wealth-trade-journal-read-transport.js', 'wealth-income-record-currency.js', 'wealth-trade-journal-record-mutations.js', 'wealth-timeseries-legacy-reader.js', 'wealth-dividend-record-form.js'})
+ALLOWED.add('wealth-trade-journal-edit-controller.js')
+ALLOWED.add('wealth-trade-journal-sync-controller.js')
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
     'fonts/pretendard/1.3.9/pretendardvariable.css',

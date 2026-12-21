@@ -51,7 +51,6 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
       form.elements.deposit.value={json.dumps(str(deposit))};
       form.elements.deposit.dispatchEvent(new Event('input',{{bubbles:true}}));
-      form.elements.cash_confirmed.checked=true;form.elements.sale_proceeds_confirmed.checked=true;
       form.requestSubmit();}})()""")
     wait_for(evaluate,'!document.querySelector("#rebalancingPanel [data-rb=result]").hidden')
     text=evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").textContent')
@@ -59,5 +58,10 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     assert evaluate('__rb.requests.filter(r=>r.path.endsWith("/calculate")).at(-1).payload.deposit')==str(deposit)
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert evaluate('__tabs.errors')==[]
+    assert evaluate('document.querySelectorAll("#rebalancingPanel input[type=checkbox]").length')==0
+    assert not evaluate('document.querySelector("#rebalancingPanel").textContent.includes("조회 시각")')
+    assert evaluate("[...document.querySelectorAll('#rebalancingPanel input[type=number]')].every(input=>input.matches('.wealth-ui-input[data-ui=input]'))")
+    assert evaluate("getComputedStyle(document.querySelector('#rebalancingPanel input[name=deposit]')).backgroundColor===getComputedStyle(document.querySelector('#rebalancingPanel select')).backgroundColor")
+    assert evaluate("parseFloat(getComputedStyle(document.querySelector('#rebalancingPanel details summary')).fontSize)<=14")
     evaluate("document.querySelector('#rebalancingPanel [data-weight]').dispatchEvent(new Event('input',{bubbles:true}))")
     assert evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").hidden')

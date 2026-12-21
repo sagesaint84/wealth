@@ -2,10 +2,12 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const stages = {queued:'대기',checking:'사전 검사',pulling:'이미지 다운로드',replacing:'컨테이너 교체',verifying:'서버 검증',succeeded:'완료',failed:'실패',rolling_back:'자동 롤백 중',rolled_back:'이전 이미지 복구 확인',rollback_failed:'자동 복구 실패 · 운영자 확인 필요',interrupted:'재시작으로 중단',cleaning:'선별 이미지 정리'};
-  const errors = {UPDATE_PERMISSION_LOOKUP_FAILED:'권한 정보를 조회하지 못했습니다. 실행 상태를 새로고침한 뒤 다시 시도해 주세요.',UPDATER_UNAVAILABLE:'호스트 실행기에 연결할 수 없습니다. 기존 서버 연결 상태를 확인해 주세요.',UPDATER_NOT_INSTALLED:'기존 호스트 실행기의 연결 상태를 확인해 주세요.',BUILD_NOT_READY:'최신 main 이미지가 아직 준비되지 않았습니다.',BUILD_NOT_SUCCESSFUL:'최신 main 빌드가 성공하지 않아 설치할 수 없습니다.',BUILD_EVIDENCE_UNAVAILABLE:'빌드 증거에 접근할 수 없습니다. 호스트의 GitHub 읽기 권한을 확인해 주세요.',RELEASE_UNAVAILABLE:'최신 배포 정보를 확인하지 못했습니다. 현재 운영은 유지됩니다.',UPDATE_REAUTH_FAILED:'본인 비밀번호를 다시 확인해 주세요.',UPDATE_APPROVAL_INVALID:'작업 승인이 만료되었거나 이미 사용되었습니다. 실행 상태를 새로고침해 주세요.',UPDATE_CSRF_INVALID:'보안 확인이 만료됐습니다. 실행 상태를 새로고침해 주세요.',UPDATE_ORIGIN_FORBIDDEN:'설정의 공개 주소와 현재 접속 주소가 일치하는지 확인해 주세요.',UPDATE_RATE_LIMIT:'요청이 많습니다. 잠시 후 다시 시도해 주세요.',INSUFFICIENT_SPACE:'안전한 설치에 필요한 디스크 여유가 부족합니다.',RELEASE_CHANGED_RECHECK:'배포본이 변경됐습니다. 업데이트 확인을 다시 눌러 주세요.',UPDATE_LOCKED:'다른 작업이 진행 중이거나 복구 확인이 필요합니다.',USER_CONFIRMATION_REQUIRED:'실제 화면의 정상 동작을 먼저 확인해 주세요.'};
+  const errors = {UPDATE_PERMISSION_LOOKUP_FAILED:'권한 정보를 확인하지 못했습니다. 연결이 복구되면 다시 확인합니다.',UPDATER_UNAVAILABLE:'호스트 실행기에 연결할 수 없습니다. 기존 서버 연결 상태를 확인해 주세요.',UPDATER_NOT_INSTALLED:'기존 호스트 실행기의 연결 상태를 확인해 주세요.',BUILD_NOT_READY:'최신 main 이미지가 아직 준비되지 않았습니다.',BUILD_NOT_SUCCESSFUL:'최신 main 빌드가 성공하지 않아 설치할 수 없습니다.',BUILD_EVIDENCE_UNAVAILABLE:'빌드 증거에 접근할 수 없습니다. 호스트의 GitHub 읽기 권한을 확인해 주세요.',RELEASE_UNAVAILABLE:'최신 배포 정보를 확인하지 못했습니다. 현재 운영은 유지됩니다.',UPDATE_REAUTH_FAILED:'본인 비밀번호를 다시 확인해 주세요.',UPDATE_APPROVAL_INVALID:'작업 승인이 만료되었거나 이미 사용되었습니다. 실행 상태를 새로고침해 주세요.',UPDATE_CSRF_INVALID:'보안 확인이 만료됐습니다. 실행 상태를 새로고침해 주세요.',UPDATE_ORIGIN_FORBIDDEN:'설정의 공개 주소와 현재 접속 주소가 일치하는지 확인해 주세요.',UPDATE_RATE_LIMIT:'요청이 많습니다. 잠시 후 다시 시도해 주세요.',INSUFFICIENT_SPACE:'안전한 설치에 필요한 디스크 여유가 부족합니다.',RELEASE_CHANGED_RECHECK:'배포본이 변경됐습니다. 업데이트 확인을 다시 눌러 주세요.',UPDATE_LOCKED:'다른 작업이 진행 중이거나 복구 확인이 필요합니다.',USER_CONFIRMATION_REQUIRED:'실제 화면의 정상 동작을 먼저 확인해 주세요.'};
   let snapshot = null, latest = null, preview = null, csrf = '', operationToken = '', pending = false, timer = null, loading = null, reconnect = false;
   let sessionExpired = false, metadataPending = null, grant = null, grantPending = false;
   let grantRequest = null, progressTarget = null;
+  let permissionRetry=false, permissionVerified=false;
+  const feedbackState=window.WealthUpdateFeedbackState.create();
   const capture = () => window.WealthAuthSession?.capture();
   const isCurrent = owner => !!owner && window.WealthAuthSession.isCurrent(owner);
   function requireCurrent(owner) {
@@ -17,10 +19,14 @@
   const active = () => !document.hidden && !sessionExpired && allowed() && !byId('settingsSystemPanel')?.hidden &&
     (consoleAdmin() ? byId('adminMainPanel')?.style.display !== 'none' : document.querySelector('.wealth-workspace')?.dataset.activeView === 'settings' && byId('userAssetDashboardWrapper')?.style.display !== 'none');
   const text = (id, value) => { if (byId(id)) byId(id).textContent = value ?? '확인 전'; };
-  const error = message => {
-    const id = byId('updateProgressDialog')?.open ? 'updateDialogError' : 'updateError';
-    text(id, message); byId(id).hidden = !message;
-  };
+  function paintError() {
+    const message=feedbackState.value();
+    for (const id of ['updateError','updateDialogError']) {
+      text(id,message);if(byId(id))byId(id).hidden=!message;
+    }
+  }
+  const error=(message,kind='operation')=>{feedbackState.set(kind,message);paintError();};
+  const clearError=kind=>{feedbackState.clear(kind);paintError();};
   const message = code => errors[code] || `작업을 완료하지 못했습니다 (${String(code).replace(/[^A-Z0-9_]/g, '').slice(0,80)}). 현재 상태를 확인해 주세요.`;
   async function api(owner, path, body, authorization = {csrf, operationToken}) {
     requireCurrent(owner);
@@ -48,7 +54,7 @@
     for (const value of items) { const li = document.createElement('li'); li.textContent = value; node.append(li); }
   }
   function render() {
-    const authorized = allowed() && !sessionExpired && !!csrf && !!operationToken;
+    const authorized = allowed() && permissionVerified && !sessionExpired && !!csrf && !!operationToken;
     byId('updateInstall').disabled = true;
     if (!snapshot) return;
     text('updateVersion', 'v' + snapshot.app_version);
@@ -66,7 +72,7 @@
       const cleanup = snapshot.jobs?.findLast(j => j.kind === 'auto_cleanup' && j.created_at >= install?.created_at);
       if (install?.stage === 'succeeded' && cleanup) {
         status = ['queued','cleaning'].includes(cleanup.stage) ? '설치 완료 · 이전 이미지 정리 중…' :
-          cleanup.stage === 'failed' ? '설치 완료 · 일부 이미지 정리 실패 또는 보호됨' : '설치 및 이미지 정리 완료';
+          cleanup.stage === 'succeeded' ? '설치 및 이미지 정리 완료' : '설치 완료 · 일부 이미지 정리 실패 또는 보호됨';
       }
       if (install?.error) status += ' · ' + message(install.error);
       if (progressTarget) text('updateProgressStatus',status);
@@ -103,11 +109,13 @@
           byId('updateRelease').hidden = true;
           if (!byId('updateProgressDialog').open) byId('updateProgressDialog').showModal();
         }
+        clearError('status');
+        if (!permissionVerified || permissionRetry) await refreshPermission();
         render();
       } catch (e) {
         if (!isCurrent(owner)) return;
         csrf = ''; operationToken = '';
-        if (sessionExpired) error('로그인 상태가 변경되었습니다. 다시 로그인해 주세요.');
+        if (sessionExpired) error('로그인 상태가 변경되었습니다. 다시 로그인해 주세요.','session');
         else if (allowed()) { reconnect = true; if (progressTarget) text('updateProgressStatus','서버 재연결 대기 중…'); }
       } finally {
         if (isCurrent(owner) && loading === entry) {
@@ -123,6 +131,7 @@
   }
   function resetSession() {
     snapshot = latest = preview = null;
+    feedbackState.reset();permissionRetry=permissionVerified=false;
     csrf = operationToken = '';
     loading = metadataPending = null;
     pending = reconnect = sessionExpired = grantPending = false;
@@ -203,14 +212,19 @@
           csrf = ''; operationToken = ''; byId('updateRelogin').hidden = false;
           throw Error('UPDATE_SESSION_REFRESH_REQUIRED');
         }
+        const recovered=permissionRetry;
+        permissionVerified=true;permissionRetry=false;clearError('permission');
         profile().can_system_update = me.can_system_update === true;
         profile().must_change_password = !!me.must_change_password;
         role();
+        if (recovered && !loading) requestPanelRefresh();
         return allowed();
       } catch (e) {
         if (!isCurrent(owner)) return false;
         csrf = ''; operationToken = '';
-        error(sessionExpired ? '로그인 상태가 변경되었습니다. 다시 로그인해 주세요.' : message('UPDATE_PERMISSION_LOOKUP_FAILED'));
+        permissionVerified=false;permissionRetry=!sessionExpired;
+        error(sessionExpired ? '로그인 상태가 변경되었습니다. 다시 로그인해 주세요.' : message('UPDATE_PERMISSION_LOOKUP_FAILED'),sessionExpired?'session':'permission');
+        if (permissionRetry) { reconnect=true;schedule(); }
         return false;
       } finally {
         if (isCurrent(owner) && metadataPending === entry) {

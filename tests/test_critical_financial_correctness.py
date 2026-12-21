@@ -20,7 +20,7 @@ class OverdraftNetWorthTests(unittest.TestCase):
         script = r"""
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
+const source = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8');
 const sandbox = {window: {}};
 vm.runInNewContext(source, sandbox);
 const {calculateDashboardDebt} = sandbox.window.WealthDashboardOwnerModel;

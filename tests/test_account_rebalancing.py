@@ -73,7 +73,7 @@ def test_targets_must_cover_whole_account_and_sum_to_100(targets):
 def payload(source):
     account,rows=service.account_rows(source,'account-a')
     return {'account_id':'account-a','targets':deepcopy(TARGETS),'deposit':0,'available_cash':0,
-            'cash_confirmed':True,'sale_proceeds_confirmed':True,'snapshot_token':service.snapshot_token(account,rows)}
+            'snapshot_token':service.snapshot_token(account,rows)}
 
 
 def test_stale_snapshot_requires_reload():
@@ -81,12 +81,13 @@ def test_stale_snapshot_requires_reload():
     with pytest.raises(service.RebalancingConflict):service.simulate(source,request)
 
 
-def test_deposit_does_not_bypass_sale_confirmation_when_sales_needed():
-    source=data();request=payload(source)
-    request.update(deposit=100000,sale_proceeds_confirmed=False)
-    with pytest.raises(ValueError,match='매도가 필요'):service.simulate(source,request)
-    request['deposit']=200000
-    assert service.simulate(source,request)['mode']=='buy_only'
+@pytest.mark.parametrize('deposit,mode',[(0,'sell_buy'),(100000,'sell_buy'),(200000,'buy_only')])
+def test_simulation_needs_no_manual_confirmation_checkboxes(deposit,mode):
+    source=data();request=payload(source);request['deposit']=deposit
+    assert 'cash_confirmed' not in request and 'sale_proceeds_confirmed' not in request
+    result=service.simulate(source,request)
+    assert result['mode']==mode and result['target_reached']
+    assert source==data()
 
 
 @pytest.fixture

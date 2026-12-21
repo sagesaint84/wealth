@@ -1,4 +1,6 @@
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.css_source import read_css
 from pathlib import Path
 import unittest
@@ -9,7 +11,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
-        cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8")
+        cls.js = (root / "app/static/wealth.js").read_text(encoding="utf-8") + read_static_bundle(root / "app/static/wealth-dashboard-owner-model.js")
         cls.planning = (root / "app/static/wealth-planning.js").read_text(encoding="utf-8")
         cls.planning += (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
         cls.css = read_css((root / "app/static/wealth-layout.css"))
@@ -20,7 +22,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         self.assertNotIn('id="allocTabs"', self.html)
         sector = (Path(__file__).resolve().parents[1] / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         self.assertIn("sector_classifications", sector)
-        feature = (Path(__file__).resolve().parents[1] / "app/static/wealth-investment-feature-controller.js").read_text(encoding="utf-8")
+        feature = read_static_bundle(Path(__file__).resolve().parents[1] / "app/static/wealth-investment-feature-controller.js")
         self.assertIn("return sectorView.renderClassifications(items)", feature)
         self.assertNotIn("currentAllocTab", self.js)
 
@@ -31,7 +33,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         home = self.html[home_start:home_end]
         self.assertNotIn('data-legacy-summary', home)
         self.assertLess(home.index('id="homeAssetPortfolioPanel"'), home.index('id="wealthMarketSlot"'))
-        self.assertIn("(home.querySelector('#wealthMarketSlot') || home).before(historyPanel)", self.planning)
+        self.assertIn("home.querySelector('#wealthHistorySlot').append(historyPanel)", self.planning)
         for metric in ("wealthAssetNetWorth", "wealthAssetInvest", "wealthAssetExpected", "wealthAssetRealized", "wealthAssetSafe"):
             self.assertIn(metric, self.html)
         for detail in (
@@ -42,8 +44,8 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
             "wealthAssetInsuranceDetail",
         ):
             self.assertIn(detail, self.html + self.layout)
-        self.assertIn('id="homeAssetAllocationDonut"', self.html)
-        self.assertIn('id="homeAssetAllocationLegend"', self.html)
+        self.assertIn('id="homePortfolioAllocation"', self.html)
+        self.assertIn('window.WealthDonutChart.renderPortfolio(root,', self.layout)
         self.assertIn("wealth-asset-dashboard", self.css)
         self.assertIn("wealth-asset-secondary-row", self.html)
         self.assertIn("grid-template-columns:154px", self.css)
@@ -69,22 +71,22 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
 
     def test_home_allocation_keeps_legacy_asset_details(self):
         for label in (
-            "부동산 평가액", "은행 예수금 포함", "예적금 포함", "예상 수령액/해약환급금",
+            "부동산 평가액", "은행 예수금·예적금 포함", "예상 수령액·해약환급금 등",
             "holding_count", "return_rate", "market_value_krw",
         ):
             self.assertIn(label, self.layout)
         self.assertNotIn('id="wealthMix"', self.layout)
         self.assertNotIn("부동산 순자산 ·", self.layout)
-        self.assertIn("metric.dataset.metric = 'return-rate'", self.layout)
+        self.assertIn("metricTitle:label === '보험'", self.layout)
         self.assertIn("['현금·예수금', '임차보증금'].includes(item.name)", self.layout)
         self.assertIn("if (item.name === '보험') return Number.isFinite(insurance?.rate) ? insurance.rate : null", self.layout)
-        self.assertIn("metric.textContent = returnRate === null ? '—' : pct(returnRate)", self.layout)
+        self.assertIn("const metricText = rate === null ? '' : pct(rate)", self.layout)
 
     def test_home_detail_projection_does_not_change_stock_mode(self):
         sector = (Path(__file__).resolve().parents[1] / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         self.assertNotIn("currentAllocTab", self.js)
         self.assertIn("dashboard?.sector_classifications || rawDashboard?.sector_classifications || []", sector)
-        self.assertIn("renderAllocationDonut(sectors,", sector)
+        self.assertIn("renderAllocationDonut(dashboard?.sector_classifications || rawDashboard?.sector_classifications || []", sector)
         self.assertNotIn("dashboard?.classifications", sector)
         self.assertIn("s.classifications || []", self.layout)
         self.assertIn("'asset_category_colors'", self.layout)

@@ -1,4 +1,6 @@
 """Display-only model checks using Node and invented values, no app startup."""
+
+from tests.static_asset_source import read_static_bundle
 from pathlib import Path
 import re
 import subprocess
@@ -13,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = {};
 globalThis.document = {getElementById: () => null};
-eval(fs.readFileSync(process.argv[1], 'utf8'));
+eval(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8'));
 const display = window.WealthAssetReturnDisplay;
 const stock = Object.freeze({name:'국내주식',cost_value_krw:100,market_value_krw:110,profit_krw:10,return_rate:10,weight:55});
 const before = JSON.stringify(stock);
@@ -40,7 +42,7 @@ assert.equal(display({...stock,name:'새 자산군'}), 10);
 
 // Exercise the actual classification producer with synthetic balances and
 // ownership. Its property value is gross valuation, not debt-netted equity.
-eval(fs.readFileSync(process.argv[2], 'utf8'));
+eval(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[2], 'utf8'));
 const {computeFilteredClassifications} = window.WealthDashboardOwnerModel;
 const raw = {
   real_estates: [
@@ -82,8 +84,8 @@ assert.equal(JSON.stringify(raw), inputsBefore);
 
 
 def test_import_default_controls_keep_existing_ids_and_explicit_actions():
-    html = (ROOT / 'app/static/index.html').read_text(encoding='utf-8')
-    js = (ROOT / 'app/static/wealth-transaction-defaults.js').read_text(encoding='utf-8')
+    html = (ROOT / 'app/static/index.html').read_text(encoding="utf-8")
+    js = (ROOT / 'app/static/wealth-transaction-defaults.js').read_text(encoding="utf-8")
     for selector in ('wtsDestinationAccount', 'wtsIncomeDestinationAccount'):
         blocks = re.findall(r'<div class="toss-wts-control-item toss-wts-account-control">(.*?)</small>\s*</div>', html, re.S)
         block = next(block for block in blocks if f'for="{selector}"' in block)
@@ -107,7 +109,7 @@ def test_insurance_simple_return_is_owner_scoped_complete_and_display_only():
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 globalThis.window = {}; globalThis.document = {getElementById: () => null};
-eval(fs.readFileSync(process.argv[1], 'utf8'));
+eval(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8'));
 const roi = window.WealthInsuranceReturnDisplay;
 const display = window.WealthAssetReturnDisplay;
 const base = Object.freeze({owner:'아빠',payout_type:'lump_sum',total_paid_amount:100,
@@ -163,8 +165,8 @@ assert.match(roi([pension]).description, /연금형/);
     result = subprocess.run(['node', '-e', script, str(ROOT / 'app/static/wealth-layout.js')],
                             capture_output=True, text=True, timeout=15)
     assert result.returncode == 0, result.stderr
-    controller = (ROOT / 'app/static/wealth-dashboard-controller.js').read_text(encoding='utf-8')
-    owner_model = (ROOT / 'app/static/wealth-dashboard-owner-model.js').read_text(encoding='utf-8')
+    controller = (ROOT / 'app/static/wealth-dashboard-controller.js').read_text(encoding="utf-8")
+    owner_model = read_static_bundle(ROOT / 'app/static/wealth-dashboard-owner-model.js')
     assert 'insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || app.dashboardInputs.rawInsuranceAccounts || [], owner)' in controller
     assert 'market_value_krw: insuranceTotal' in owner_model
     assert 'cost_value_krw: insuranceTotal' in owner_model
@@ -172,7 +174,7 @@ assert.match(roi([pension]).description, /연금형/);
 
 
 def test_tax_card_header_roles_keep_filter_and_edit_contracts():
-    renderer = (ROOT / 'app/static/wealth-tax-accounts-view.js').read_text(encoding='utf-8')
+    renderer = (ROOT / 'app/static/wealth-tax-accounts-view.js').read_text(encoding="utf-8")
     assert renderer.count('class="tax-card-head"') == 5
     assert renderer.count('class="tax-card-selected"') == 5
     for value in ('all', 'isa', 'irp', 'pension_savings', 'acc_' + '$' + '{acct.id}'):

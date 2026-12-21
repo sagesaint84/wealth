@@ -1,3 +1,5 @@
+
+from tests.static_asset_source import read_static_bundle
 from pathlib import Path
 import json
 import shutil
@@ -11,7 +13,7 @@ class DividendSummaryFallbackTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         static = Path(__file__).resolve().parents[1] / "app/static"
-        cls.source = (static / "wealth-dividend-feature-controller.js").read_text(encoding="utf-8")
+        cls.source = read_static_bundle(static / "wealth-dividend-feature-controller.js")
         cls.view = (static / "wealth-dividend-summary-view.js").read_text(encoding="utf-8")
 
     def normalized_schedule(self, value):

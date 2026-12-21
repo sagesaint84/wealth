@@ -19,6 +19,7 @@ import httpx
 from app.services.secure_files import atomic_write_private_json
 
 from app.services.broker_holdings_sync import (
+    legacy_provider_float as as_float,
     BrokerHoldingsResult,
     DOMESTIC_MARKET,
     ProviderHoldingScope,
@@ -35,11 +36,6 @@ class KISOpenAPIError(RuntimeError):
     pass
 
 
-def as_float(value: Any) -> float:
-    try:
-        return float(str(value).replace(",", ""))
-    except (TypeError, ValueError):
-        return 0.0
 
 
 @dataclass

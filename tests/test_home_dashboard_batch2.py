@@ -1,4 +1,6 @@
 
+from tests.static_asset_source import read_static_bundle
+
 from tests.css_source import read_css
 from pathlib import Path
 import unittest
@@ -12,7 +14,7 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         cls.layout = (root / "app/static/wealth-layout.js").read_text(encoding="utf-8")
         cls.css = read_css((root / "app/static/wealth-layout.css"))
         cls.dashboard = (root / "app/static/wealth-dashboard-controller.js").read_text(encoding="utf-8")
-        cls.owner_model = (root / "app/static/wealth-dashboard-owner-model.js").read_text(encoding="utf-8")
+        cls.owner_model = read_static_bundle(root / "app/static/wealth-dashboard-owner-model.js")
         cls.summary_view = (root / "app/static/wealth-investment-summary-view.js").read_text(encoding="utf-8")
         cls.planning = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
@@ -31,9 +33,9 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         self.assertIn("propertyExpectedRate: realEstateReturnRate", self.owner_model)
         self.assertIn("stockExpectedRate: Number(s.return_rate) || 0", self.owner_model)
         self.assertIn("totalExpectedProfit = (Number(s.profit_krw) || 0) + totalREProfit", self.owner_model)
-        self.assertIn('$("#profitLabelText").textContent = "주식 기대수익"', self.summary_view)
+        self.assertIn('$("#profitLabelText").textContent = "기대 수익"', self.summary_view)
         self.assertIn('$("#totalProfit").textContent = money(s.profit_krw)', self.summary_view)
-        self.assertIn("number(s.return_rate)", self.summary_view)
+        self.assertIn("number(s.return_rate, 2)", self.summary_view)
         self.assertIn("setSigned('wealthAssetPropertyExpected', s.propertyExpected,", self.layout)
         self.assertIn("setSigned('wealthAssetStockExpected', s.stockExpected,", self.layout)
 
@@ -51,13 +53,13 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
     def test_real_estate_allocation_wording_and_return_are_distinct(self):
         # Classification is current_price × ownership, before debt deduction.
         # Net worth is a separate summary value, not this row's amount.
-        self.assertIn("부동산 평가액 · 비중", self.layout)
+        self.assertIn("부동산 평가액", self.layout)
         self.assertNotIn("부동산 순자산 ·", self.layout)
         self.assertNotIn("부동산 순에퀴티 ·", self.layout)
         self.assertIn("window.WealthAssetReturnDisplay(item, {", self.layout)
-        self.assertIn("rate: s.propertyExpectedRate, profit: s.propertyExpected, cost: s.propertyPurchaseValue", self.layout)
+        self.assertIn("rate:s.propertyExpectedRate, profit:s.propertyExpected, cost:s.propertyPurchaseValue", self.layout)
         self.assertIn("rate: item.return_rate, profit: item.profit_krw, cost: item.cost_value_krw", self.layout)
-        self.assertIn("metric.textContent = returnRate === null ? '—' : pct(returnRate)", self.layout)
+        self.assertIn("const metricText = rate === null ? '' : pct(rate)", self.layout)
         self.assertIn("propertyExpected: totalREProfit, propertyExpectedRate: realEstateReturnRate", self.owner_model)
         self.assertIn("propertyPurchaseValue: totalREPurchaseVal", self.owner_model)
         self.assertIn("const netWorth = (totalInvestAssets + totalSafeAssets) - totalAllDebt", self.owner_model)

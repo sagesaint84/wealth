@@ -12,17 +12,17 @@ def test_owner_stock_chart_has_one_renderer_and_owner_scoped_source():
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const feature = fs.readFileSync(process.argv[1], 'utf8');
+const feature = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[1], 'utf8');
 const path = require('node:path');
 const staticDir = path.dirname(process.argv[1]);
-const unified = fs.readFileSync(process.argv[2], 'utf8');
-const interaction = fs.readFileSync(path.join(staticDir,'wealth-timeseries-interaction.js'), 'utf8');
+const unified = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(process.argv[2], 'utf8');
+const interaction = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir,'wealth-timeseries-interaction.js'), 'utf8');
 const part = (text, start, end) => start + text.split(start, 2)[1].split(end, 1)[0];
 const code = [
   'const app = globalThis;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
   part(feature, 'async function loadAssetRecords(owner) {', '\n    function openImport'),
-  part(unified, '  function renderStock() {', '\n  function readLegacyNetWorthRecords'),
+  part(unified, '  function renderStock() {', '\n  const readLegacyNetWorthRecords'),
   part(interaction, '    function hostNeedsUnified(hostId) {', '\n    function cancelPending()'),
 ].join('\n');
 let records = [
@@ -66,13 +66,13 @@ const context = {
 };
 vm.createContext(context);
 for (const asset of ['wealth-stock-records-model.js','wealth-stock-records-view.js','wealth-asset-records-screen-controller.js']) {
-  vm.runInContext(fs.readFileSync(path.join(staticDir,asset),'utf8'), context);
+  vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir,asset),'utf8'), context);
 }
 vm.runInContext(`
 const stockRecordsView = window.WealthStockRecordsView.create({ $, window, money, number, signClass, html });
 const assetRecordsScreenController = window.WealthAssetRecordsScreenController.create({ document, $, stockRecordsView, renderTaxAccountHoldings });
 `, context);
-vm.runInContext(fs.readFileSync(path.join(staticDir,'wealth-timeseries-sources.js'),'utf8'), context);
+vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir,'wealth-timeseries-sources.js'),'utf8'), context);
 context.sources=context.window.WealthTimeseriesSources.create({
  api:context.api,getSession:()=>context.WealthAuthSession,currentOwnerValue:()=>context.currentOwner,
  activePnlTradeType:()=> 'all',activeBroker:()=> 'all',getReadEpoch:()=>0,

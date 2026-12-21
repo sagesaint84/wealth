@@ -22,6 +22,9 @@
     let currentDivSortField = 'date';
     let currentDivSortOrder = 'desc';
 
+    const dividendRecordTaxInputs=form=>window.WealthDividendRecordFields.dividendRecordTaxInputs(form);
+    const dividendForm=window.WealthDividendRecordForm.create(app);
+    const {scheduleDividendTaxPreview,updateDivFormFields}=dividendForm;
     const saveGuard = window.WealthOperationFeedback.createSaveGuard(app);
     async function saveActualDividendRecord() {
       if (saveGuard.pending) return;
@@ -444,7 +447,7 @@
           : record?.[field] == null ? '' : field === 'estimated_tax_rate' ? record[field] * 100 : record[field];
       }
       form._taxRecord = record;
-      ++dividendTaxPreviewRevision;
+      dividendForm.invalidate();
       if (!form.dataset.taxEstimateBound) {
         form.dataset.taxEstimateBound = 'true';
         form.addEventListener('input', scheduleDividendTaxPreview);
@@ -477,56 +480,8 @@
       scheduleDividendTaxPreview();
     }
 
-    let dividendTaxPreviewTimer = null;
-    let dividendTaxPreviewRevision = 0;
-    const dividendRecordTaxInputs = form => window.WealthDividendRecordFields.dividendRecordTaxInputs(form);
-    function scheduleDividendTaxPreview() {
-      clearTimeout(dividendTaxPreviewTimer);
-      const revision = ++dividendTaxPreviewRevision;
-      const form = document.getElementById('dividendRecordForm');
-      const output = document.getElementById('divRecordTaxPreview');
-      if (!form || !output) return;
-      output.textContent = '예상 금액 계산 중…';
-      dividendTaxPreviewTimer = setTimeout(async () => {
-        const values = Object.fromEntries(new FormData(form));
-        const payload = {...values, ...dividendRecordTaxInputs(form), amount: Number(values.amount || 0),
-          fee: form._taxRecord?.fee ?? 0, fx_rate: Number(values.fx_rate || 1),
-          ...(form._taxRecord?.event_identity ? {event_identity: form._taxRecord.event_identity} : {})};
-        try {
-          const result = await app.api('/api/actual-dividends/estimate', {method:'POST',
-            headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-          if (revision !== dividendTaxPreviewRevision || !form.closest('dialog')?.open) return;
-          const fmt = value => Number(value).toLocaleString('ko-KR', {maximumFractionDigits:values.currency === 'USD' ? 2 : 0});
-          output.textContent = `${result.tax_type_label} · ${result.estimated ? '예상 ' : ''}세전 ${fmt(result.gross_amount)} / 세금 ${fmt(result.tax)} ${values.currency} · 자산관리용 추정${result.high_dividend_qualification?.status === 'official_qualified' ? ` · 공식 고배당기업 근거 (${result.high_dividend_qualification.business_year ?? '연도 미확인'} 사업연도)` : result.high_dividend_selected ? ' · 공식 자격 미확인' : ''}`;
-        } catch (_) {
-          if (revision === dividendTaxPreviewRevision) output.textContent = '예상 계산을 불러오지 못했습니다. 실제 입금액은 그대로 저장할 수 있습니다.';
-        }
-      }, 350);
-    }
 
-    function updateDivFormFields() {
-      const form = document.getElementById("dividendRecordForm");
-      if (!form) return;
-      const isUsd = form.currency.value === "USD";
-      const fxField = document.getElementById("fxRateField");
-      const krwField = document.getElementById("amountKrwField");
-      if (fxField) fxField.style.display = isUsd ? "flex" : "none";
-      if (krwField) krwField.style.display = isUsd ? "flex" : "none";
 
-      const amt = Number(form.amount.value || 0);
-      const fx = Number(form.fx_rate.value || (app.dashboard?.fx_rates?.USD) || 1385.0);
-      const original = form._taxRecord;
-      if (original && Number(original.amount) === amt && original.currency === form.currency.value
-          && (!isUsd || Number(original.fx_rate) === fx)) {
-        form.amount_krw.value = original.amount_krw;
-        return;
-      }
-      if (isUsd) {
-        form.amount_krw.value = Math.round(amt * fx);
-      } else {
-        form.amount_krw.value = Math.round(amt);
-      }
-    }
 
     // ── 16. 주식 매도 실현손익 관리 (Realized PnL) ──────────────────────────────
 

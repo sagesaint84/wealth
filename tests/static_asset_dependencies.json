@@ -1,0 +1,45 @@
+{
+  "wealth-dashboard-owner-model.js": [
+    "wealth-dashboard-account-scope.js"
+  ],
+  "wealth-dividend-feature-controller.js": [
+    "wealth-income-record-currency.js",
+    "wealth-dividend-record-form.js",
+    "wealth-dividend-summary-view.js"
+  ],
+  "wealth-realized-pnl-feature-controller.js": [
+    "wealth-income-record-currency.js",
+    "wealth-pnl-asset-form.js",
+    "wealth-realized-pnl-view.js"
+  ],
+  "wealth-investment-feature-controller.js": [
+    "wealth-holding-account-model.js"
+  ],
+  "wealth-system-update.js": [
+    "wealth-update-feedback-state.js"
+  ],
+  "wealth-trade-journal.js": [
+    "wealth-trade-journal-read-transport.js",
+    "wealth-trade-journal-review-controller.js",
+    "wealth-trade-journal-record-mutations.js",
+    "wealth-trade-journal-plan-model.js",
+    "wealth-trade-journal-edit-controller.js",
+    "wealth-trade-journal-sync-controller.js"
+  ],
+  "wealth-timeseries-unified.js": [
+    "wealth-timeseries-legacy-reader.js"
+  ],
+  "wealth-financial-income-what-if.js": [
+    "wealth-format.js",
+    "wealth-form-values.js"
+  ],
+  "wealth-rebalancing-view.js": [
+    "wealth-rebalancing-result-view.js"
+  ],
+  "wealth-rebalancing-controller.js": [
+    "wealth-form-values.js"
+  ],
+  "wealth-income-period-broker-filter.js": [
+    "wealth-select-options-view.js"
+  ]
+}

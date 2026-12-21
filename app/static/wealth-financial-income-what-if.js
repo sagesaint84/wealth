@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const {numberValue,boolValue}=window.WealthFormValues;
   const API_PATH = '/api/dividends/financial-income-what-if';
   let visibilityContext = '';
   let simulationRevision = 0;
@@ -34,16 +35,7 @@
     return active?.dataset?.divMode === 'estimated';
   }
 
-  function numberValue(id) {
-    const el = document.getElementById(id);
-    if (!el || el.value === '') return 0;
-    const value = Number(el.value);
-    return Number.isFinite(value) ? value : NaN;
-  }
 
-  function boolValue(id) {
-    return Boolean(document.getElementById(id)?.checked);
-  }
 
   function escapeHtml(value) {
     // Preserve the legacy apostrophe entity in generated HTML.

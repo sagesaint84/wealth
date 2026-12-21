@@ -1,3 +1,5 @@
+
+from tests.static_asset_source import read_static_bundle
 from pathlib import Path
 import re
 import subprocess
@@ -8,7 +10,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
-        cls.js = (root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        cls.js = read_static_bundle(root / "app/static/wealth-timeseries-unified.js")
         cls.sources = (root / "app/static/wealth-timeseries-sources.js").read_text(encoding="utf-8")
         cls.renderer = (root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
         cls.interaction = (root / "app/static/wealth-timeseries-interaction.js").read_text(encoding="utf-8")
@@ -148,7 +150,7 @@ const click=()=>c.handleExternalClick({target:{closest:selector=>selector.includ
         self.assertIn("!document.getElementById('recordsPanel')?.classList.contains('is-tax-view') && hostNeedsUnified('assetChart')", self.interaction)
 
     def test_tax_holdings_are_not_replaced_by_stock_record_chart(self):
-        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  function readLegacyNetWorthRecords", 1)[0]
+        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  const readLegacyNetWorthRecords", 1)[0]
         script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -186,7 +188,7 @@ assert.equal(charts, 1);
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.1.25-chart-format1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=2.1.25-chart-style1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=2.2.2-modules11", self.loader)
         self.assertIn("/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1", self.loader)
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertIn("/static/wealth-timeseries-presentation.js?v=2.1.25-period-buttons1", self.loader)

@@ -354,3 +354,16 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
   .wealth-history-selection label { width: 100%; }
   #wealthHistoryRecord { width: 100%; }
 }
+
+/* Compact optional settings share typography across feature forms. */
+.wealth-layout details.wealth-ui-details[data-ui="details"] { margin:12px 0; font-size:var(--ui-text-body,.875rem); color:var(--muted); }
+.wealth-layout details.wealth-ui-details[data-ui="details"] > summary { cursor:pointer; font:inherit; font-weight:var(--ui-weight-semibold,600); line-height:1.5; width:fit-content; }
+.wealth-layout details.wealth-ui-details[data-ui="details"] > summary:focus-visible { outline:var(--ui-focus-width,2px) solid var(--workspace-accent); outline-offset:var(--ui-focus-offset,3px); }
+
+/* Shared form surface and summary tiles; rebalancing and journal reuse these. */
+.wealth-ui-control-group { padding:14px; border:1px solid var(--line); border-radius:var(--ui-radius-sm); background:var(--surface-2); }
+.wealth-ui-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ui-gap-sm); margin:14px 0; }
+.wealth-ui-summary-grid > div { min-width:0; padding:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--ui-radius-sm); }
+.wealth-ui-summary-grid > div > span { color:var(--muted); font-size:var(--ui-text-body); }
+.wealth-ui-summary-grid > div > strong { display:block; margin-top:8px; font-size:18px; overflow-wrap:anywhere; }
+@media(max-width:520px) { .wealth-ui-summary-grid { grid-template-columns:1fr; } }
