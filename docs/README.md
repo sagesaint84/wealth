@@ -2,6 +2,9 @@
 
 ## 현재 기준
 
+- [현재 로드맵과 다음 순서](ROADMAP.md)
+- [화면 상단 문구 정리와 목업](COMPACT_PAGE_HEADS.md)
+
 - [M130~M144 데이터·계산·출력 모듈화 구현 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)
 - [M130~M144 1차 실패 분류와 후속 수정](MODULARIZATION_130_144_RETEST.md)
 - [증권 화면 지연 우선 점검·계좌 표시/식별 조사](SECURITIES_PERFORMANCE_REVIEW.md)
