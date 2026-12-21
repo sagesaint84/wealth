@@ -71,6 +71,7 @@ ALLOWED.update({
     'wealth-financial-income-what-if.js',
     'wealth-format.js',
     'wealth-heatmap-view.js',
+    'wealth-period-header.js',
     'wealth-dividend-period-broker-filter.js',
     'wealth-realized-pnl-broker-filter.js',
     'wealth-income-period-broker-filter.js',
