@@ -22,15 +22,18 @@
 
     const bankingView = window.WealthBankingView.create({ $: app.$, document, html: app.html, number: app.number, maskBrokerAccountNo: app.maskBrokerAccountNo, getSavingsContributions: () => window.WealthSavingsContributions });
 
-    function renderSavings(savingsList, bankList, loanList, owner = '모두') {
+    function replaceData(savingsList, bankList, loanList) {
       rawSavingsAccounts = savingsList || [];
       rawBankAccounts = bankList || [];
       if (Array.isArray(loanList)) {
         rawLoanAccounts = loanList;
-      } else if (typeof loanList === 'string') {
-        owner = loanList;
       }
-      renderSavingsWithOwner(owner);
+    }
+
+    function renderSavings(savingsList, bankList, loanList, owner = '모두', paint = true) {
+      replaceData(savingsList, bankList, loanList);
+      if (typeof loanList === 'string') owner = loanList;
+      if (paint) renderSavingsWithOwner(owner);
     }
 
     function renderSavingsWithOwner(owner = '모두') {
@@ -65,6 +68,7 @@
 
     return {
       bankingView,
+      replaceData,
       renderSavings,
       renderSavingsWithOwner,
       selectSavingsSubtab,

@@ -30,8 +30,10 @@ def test_investment_shares_display_contract(stock, property_value, expected):
     script = r'''
 const fs=require('fs'),vm=require('vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
-const code=source.slice(source.indexOf('  const won ='),source.indexOf("  window.addEventListener('wealth:summary'"));
-const sandbox={};vm.createContext(sandbox);
+// Only the number-format helpers belong to this test, not the view lifecycle.
+const code=source.slice(source.indexOf('  const won ='),source.indexOf('  let lastAssetSummary'));
+const sandbox={window:{}};vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(require('node:path').join(require('node:path').dirname(process.argv[1]),'wealth-format.js'),'utf8'),sandbox);
 vm.runInContext(code+`;result=investmentShares(${process.argv[2]},${process.argv[3]});amount=investmentDetail(1234567890123,'60.0%');invalid=investmentDetail(NaN,'—');`,sandbox);
 process.stdout.write(JSON.stringify({shares:sandbox.result,amount:sandbox.amount,invalid:sandbox.invalid}));
 '''

@@ -123,6 +123,7 @@
         bindSecuritiesYearlyForm,
       },
       get rawBankAccounts() { return bankingList.rawBankAccounts; },
+      replaceBankingData: bankingList.replaceData,
       get rawSavingsAccounts() { return bankingList.rawSavingsAccounts; },
       get rawLoanAccounts() { return bankingList.rawLoanAccounts; },
       loanTypeLabels: bankingList.loanTypeLabels,

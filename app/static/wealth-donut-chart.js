@@ -148,6 +148,11 @@
       if (onSelect) {
         name.type = 'button';
         name.addEventListener('click', () => onSelect(item));
+        name.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          name.click();
+        });
         row.addEventListener('click', event => { if (!event.target.closest('button')) onSelect(item); });
       }
       line.append(color, name, element('strong', 'wealth-portfolio-percent', item.end === item.start ? '0.0%' : ((item.end-item.start).toFixed(1) + '%')));

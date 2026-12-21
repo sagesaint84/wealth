@@ -95,7 +95,7 @@
     });
     editor.field=field;field.classList.add('wealth-visualization-editor');
     adapter?.signal?.addEventListener('abort', discard, {once:true});
-    field.ignoreOutsidePointer=target=>!!target.closest('[data-inline-color],[data-bucket-color],.classification-row,.sector-legend-item');
+    field.ignoreOutsidePointer=target=>!!target.closest('[data-inline-color],[data-bucket-color],.classification-row,.sector-legend-item,.wealth-portfolio-legend-row');
     field.dataset.colorGroup=group;field.dataset.colorKey=key;
     const panel=field.querySelector('.wealth-color-palette');
     const heading=document.createElement('strong');heading.className='wealth-inline-color-heading';heading.textContent=label+' 색상';panel.prepend(heading);
@@ -167,17 +167,26 @@
     for(const [key,name,color] of calendar)register(groups[0],{key,name},color);
     let queued=false;
     const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;bindControls();});};
-    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+    const controlRoots = '[data-journal-color],[data-bucket-color],#calendarPanel .calendar-legend-item[data-color-key],#homeAssetAllocationLegend,#wealthMixLegend,.classification-row[data-color-key],.sector-legend-item[data-color-key]';
+    new MutationObserver(records=>{
+      if(records.some(record=>record.target.closest?.(controlRoots)
+        || [...record.addedNodes].some(node=>node.nodeType===1
+          && (node.matches(controlRoots)||node.querySelector(controlRoots))))) schedule();
+    }).observe(document.body,{childList:true,subtree:true});
     host.addEventListener('wealth:colors',schedule);
     document.addEventListener('click',event=>{
       const control=event.target.closest('[data-inline-color]');
       if(!control){
-        const row=event.target.closest('.classification-row,.sector-legend-item'),editor=active;
+        const row=event.target.closest('.classification-row,.sector-legend-item,.wealth-portfolio-legend-row'),editor=active;
         if(editor&&row&&!editor.field.contains(event.target))queueMicrotask(()=>{
           if(active!==editor||editor.saving)return;
-          const focused=document.activeElement,key=row.dataset.colorKey,selector=row.matches('.classification-row')?'.classification-row':'.sector-legend-item';
+          const focused=document.activeElement,key=row.dataset.colorKey||row.querySelector('[data-inline-color]')?.dataset.colorKey;
+          const selector=row.matches('.wealth-portfolio-legend-row')?'.wealth-portfolio-legend-row':row.matches('.classification-row')?'.classification-row':'.sector-legend-item';
           editor.field.closeColorPicker(false);
-          queueMicrotask(()=>{if(active)return;bindControls();const target=focused.isConnected?focused:[...document.querySelectorAll(selector)].find(n=>n.dataset.colorKey===key);target?.focus({preventScroll:true});});
+          queueMicrotask(()=>{if(active)return;bindControls();
+            const replacement=focused.isConnected?null:[...document.querySelectorAll(selector)].find(n=>(n.dataset.colorKey||n.querySelector('[data-inline-color]')?.dataset.colorKey)===key);
+            const target=focused.isConnected?focused:replacement?.querySelector('.wealth-portfolio-name')||replacement;
+            target?.focus({preventScroll:true});});
         });
         return;
       }

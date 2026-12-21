@@ -271,12 +271,19 @@
     }
 
     let investmentRenderedData = null;
+    let classificationColorsDirty = false;
     function renderInvestmentView(data = app.dashboard) {
-      if (!data || app.currentWealthView() !== 'invest' || investmentRenderedData === data) return;
+      if (!data || app.currentWealthView() !== 'invest') return;
+      if (investmentRenderedData === data) {
+        if (classificationColorsDirty) renderClassifications();
+        classificationColorsDirty = false;
+        return;
+      }
       renderClassifications(data.classifications || []);
       renderHeatmaps(data);
       renderHoldings(data);
       investmentRenderedData = data;
+      classificationColorsDirty = false;
     }
 
     async function loadAssetRecords(owner) {
@@ -367,7 +374,12 @@
     }
 
     function bindSectorColors() {
-      window.addEventListener('wealth:colors',()=>{if(app.dashboard || app.rawDashboard)renderClassifications(app.dashboard?.classifications || app.rawDashboard?.classifications || []);});
+      window.addEventListener('wealth:colors',()=>{
+        classificationColorsDirty = true;
+        if (app.currentWealthView() === 'invest' && (app.dashboard || app.rawDashboard)) {
+          renderClassifications(); classificationColorsDirty = false;
+        }
+      });
     }
 
     function bindHoldingSignals() {

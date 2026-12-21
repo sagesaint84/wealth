@@ -25,13 +25,17 @@ class FamilyFinancialIncomeRiskStaticTests(unittest.TestCase):
         self.assertNotIn("sessionStorage", text)
 
     def test_main_exposes_authenticated_family_risk_route(self):
-        text = (ROOT / "app/main.py").read_text(encoding="utf-8")
+        text = (ROOT / "app/routers/financial_income.py").read_text(encoding="utf-8")
         self.assertIn(
-            '@app.get("/api/dividends/financial-income-family-risk")', text
+            '@router.get("/api/dividends/financial-income-family-risk")', text
         )
         self.assertIn("get_current_username(request)", text)
         self.assertIn("get_family_financial_income_risk_for_user", text)
         self.assertIn('headers={"Cache-Control": "no-store"}', text)
+        registration = (ROOT / 'app/route_registration.py').read_text(encoding='utf-8')
+        self.assertIn('app.routers.financial_income', registration)
+        self.assertIn('register(financial_income_router)', registration)
+        self.assertIn('register_application_routes(sys.modules[__name__])', (ROOT / 'app/main.py').read_text(encoding='utf-8'))
 
 
 if __name__ == "__main__":

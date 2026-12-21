@@ -188,8 +188,9 @@
   window.addEventListener('resize', revealIncomeTab);
 
   const accountsPanel = document.getElementById('accountsPanel');
-  function enhanceAccountLists() {
-    accountsPanel.querySelectorAll('.mini-delete-button').forEach(button => {
+  function enhanceAccountLists(root = accountsPanel) {
+    const select = selector => [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+    select('.mini-delete-button').forEach(button => {
       if (button.closest('.wealth-row-more')) return;
       const more = document.createElement('details');
       more.className = 'wealth-row-more';
@@ -202,11 +203,22 @@
       button.setAttribute('aria-label', button.title || '삭제');
     });
     const labels = ['은행', '계좌 이름', '계좌 번호', '소유자', '잔고 (KRW)', '메모', '관리'];
-    accountsPanel.querySelectorAll('.banks-table tbody tr').forEach(row => {
-      [...row.cells].forEach((cell, index) => { cell.dataset.label = labels[index] || ''; });
+    select('.banks-table tbody tr').forEach(row => {
+      [...row.cells].forEach((cell, index) => {
+        const label = labels[index] || '';
+        if (cell.dataset.label !== label) cell.dataset.label = label;
+      });
     });
   }
-  new MutationObserver(enhanceAccountLists).observe(accountsPanel, { childList: true, subtree: true });
+  new MutationObserver(records => {
+    const added = new Set(records.flatMap(record => [...record.addedNodes])
+      .filter(node => node.nodeType === 1 && accountsPanel.contains(node)));
+    for (const node of added) {
+      let ancestor = node.parentElement;
+      while (ancestor && ancestor !== accountsPanel && !added.has(ancestor)) ancestor = ancestor.parentElement;
+      if (!added.has(ancestor)) enhanceAccountLists(node);
+    }
+  }).observe(accountsPanel, { childList: true, subtree: true });
   enhanceAccountLists();
   const settingsCard = page('settings').querySelector('.wealth-settings-card');
   const actions = settingsCard.querySelector('.wealth-settings-actions');
@@ -284,8 +296,13 @@
   };
   const investmentDetail = (value, share) => `${Number.isFinite(value) ? won(value) : '—'} (${share})`;
   let lastAssetSummary = null;
-  window.addEventListener('wealth:summary', ({ detail: s }) => {
-    lastAssetSummary = s;
+  let assetSummarySession = null;
+  const ownsAssetSummary = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(assetSummarySession);
+  const homeRenderQueue = window.WealthVisibleRenderQueue.create({
+    visible: () => !!document.getElementById('homeAssetPortfolioPanel').getClientRects().length,
+    isCurrent: ownsAssetSummary,
+  });
+  function renderAssetSummary(s) {
     setText('wealthAssetNetWorth', won(s.netWorth));
     setText('wealthAssetInvest', won(s.invest));
     setText('wealthAssetExpected', won(s.expected));
@@ -328,8 +345,19 @@
     window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'자산별 평가금액 비중',
       totalText:won(total), centerLabel:'전체 자산', centerText:window.WealthFormat.compactWon(total),
       items:rows, colorGroup:'asset_category_colors'});
+  }
+  window.addEventListener('wealth:summary', ({ detail: s }) => {
+    lastAssetSummary = s;
+    assetSummarySession = window.WealthAuthSession?.capture();
+    homeRenderQueue.update('portfolio', () => renderAssetSummary(s));
   });
-  window.addEventListener('wealth:colors', () => { if(lastAssetSummary) window.dispatchEvent(new CustomEvent('wealth:summary',{detail:lastAssetSummary})); });
+  window.addEventListener('wealth:view', ({detail}) => {
+    if (detail === 'home') homeRenderQueue.flush();
+  });
+  window.addEventListener('wealth:auth-session', ({detail}) => {
+    if (detail?.authenticated === false) { lastAssetSummary = null; assetSummarySession = null; homeRenderQueue.clear(); }
+  });
+  window.addEventListener('wealth:colors', () => { if(lastAssetSummary && ownsAssetSummary()) window.dispatchEvent(new CustomEvent('wealth:summary',{detail:lastAssetSummary})); });
 })();
 
 // Settings operational status is an optional UI module. It fails independently

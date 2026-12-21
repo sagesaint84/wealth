@@ -30,6 +30,8 @@
 
 추가된 [증권 화면 지연 점검](SECURITIES_PERFORMANCE_REVIEW.md)은 진행 중 조사 문서다. 아래 문서 목록을 정리한 뒤 추가했으며 실제 성능 측정과 제품 수정은 미완료다.
 
+이후 사용자 요청으로 제품 수정과 M130~M144 데이터·계산·출력 모듈화를 구현했다. [개정 계획](POST_M129_MODULARIZATION_PLAN.md), [구현 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)이 현재 기준이며 동적 검증은 대기다. 원본 계획은 [보존본](archive/planning-history/POST_M129_MODULARIZATION_PLAN-original.md)과 번호 대응표로 유지한다. 기존 목록은 PR #493 당시 문서 분류 기록이며 이후 추가 문서는 이 항목에서 연결한다.
+
 ## 전체 Markdown 목록과 판정
 
 각 항목은 현재 진행 여부를 판단하기 위한 문서 분류다. '단계별 기록'은 모든 테스트/운영 성공을 새로 보장한다는 뜻이 아니다.

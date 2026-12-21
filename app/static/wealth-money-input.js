@@ -403,7 +403,7 @@
   const load = () => {
     if (document.querySelector('script[data-accountinfo-owner-options]')) return;
     const script = document.createElement('script');
-    script.src = '/static/wealth-accountinfo-owner-options.js?v=2.1.25-owner-year-select1';
+    script.src = '/static/wealth-accountinfo-owner-options.js?v=2.2.2-dataflow2';
     script.defer = true;
     script.dataset.accountinfoOwnerOptions = 'true';
     document.head.appendChild(script);

@@ -275,7 +275,11 @@
     syncTaxWorkspace();
 
     const observer = new MutationObserver(scheduleRelayout);
-    observer.observe(document.body, {childList: true, subtree: true});
+    // Account rows and unrelated charts cannot change the tax tool placement.
+    for (const id of ['dividendPanel', 'catPanelTax']) {
+      const root = document.getElementById(id);
+      if (root) observer.observe(root, {childList: true, subtree: true});
+    }
   }
 
   document.addEventListener('click', event => {

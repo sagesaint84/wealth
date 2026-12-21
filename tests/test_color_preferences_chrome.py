@@ -1,6 +1,7 @@
 """Shared controls drive real visualization producers; all HTTP data is synthetic."""
 import base64
 import json
+import re
 
 import pytest
 
@@ -45,10 +46,10 @@ def open_editor(call, evaluate, group, key):
         evaluate('loadCalendar()')
         selector = f'.calendar-legend-item[data-inline-color][data-color-key="{key}"]'
     elif group == 'asset_category_colors':
-        selector = f'#wealthMixLegend button[data-inline-color][data-color-key="{key}"]'
+        selector = f'#homePortfolioAllocation button[data-inline-color][data-color-key="{key}"]'
     else:
         click(call,evaluate,'[data-invest=overview]')
-        selector = f'.classification-row[data-color-key="{key}"] button[data-inline-color]'
+        selector = f'#sectorDonutWrap button[data-inline-color][data-color-key="{key}"]'
     wait_for(evaluate,f'!!document.querySelector({json.dumps(selector)})')
     search = evaluate("document.getElementById('searchInput').value")
     click(call,evaluate,selector)
@@ -77,10 +78,49 @@ def reset_color(call,evaluate,group,key):
     wait_for(evaluate,f'!Object.hasOwn(__colorData[{json.dumps(group)}],{json.dumps(key)})&&!document.querySelector(".wealth-visualization-editor")')
 
 
+def assert_portfolio_color(evaluate, root, key, color):
+    state = evaluate("""(() => {
+      const root=document.querySelector(ROOT);
+      const marker=[...root.querySelectorAll('button[data-inline-color]')].find(node=>node.dataset.colorKey===KEY);
+      const row=marker.closest('.wealth-portfolio-legend-row');
+      return {row:getComputedStyle(row).getPropertyValue('--portfolio-color').trim(),
+        marker:getComputedStyle(marker,'::before').backgroundColor,
+        bar:getComputedStyle(row.querySelector('.wealth-portfolio-bar i')).backgroundColor,
+        gradient:root.querySelector('.wealth-portfolio-donut').style.background.toLowerCase(),
+        active:root.querySelector('.wealth-portfolio-donut').dataset.colorKey||null};
+    })()""".replace('ROOT', json.dumps(root)).replace('KEY', json.dumps(key)))
+    rgb = 'rgb(' + ', '.join(str(int(color[i:i+2],16)) for i in (1,3,5)) + ')'
+    assert state['row'].upper() == color.upper()
+    assert state['marker'] == rgb
+    assert state['bar'] == rgb
+    # Hover dims other segments to 0x80 alpha. Chrome serializes those as rgba.
+    channels = tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
+    stops = re.findall(r'rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)', state['gradient'])
+    expected_alpha = 0x80 / 255 if state['active'] and state['active'] != key else 1
+    assert any(tuple(map(int, stop[:3])) == channels and
+               abs(float(stop[3] or 1) - expected_alpha) < 0.005 for stop in stops)
+
+
 def click_visible_stock_row(call,evaluate):
-    evaluate("document.querySelector('.classification-row[data-color-key=semiconductor]').scrollIntoView({block:'center',behavior:'instant'})")
-    evaluate(FRAMES)
-    point=evaluate("(()=>{const e=document.querySelector('.classification-row[data-color-key=semiconductor]'),r=e.getBoundingClientRect();for(const xf of [.98,.02,.5])for(const yf of [.1,.5,.9]){const x=r.left+r.width*xf,y=r.top+r.height*yf,hit=document.elementFromPoint(x,y);if(e.contains(hit)&&!hit.closest('[data-inline-color]'))return {x,y};}return null})()")
+    # Preview can repaint the row while the color palette is open. Scroll the
+    # current row and hit-test visible pixels, avoiding the palette and marker.
+    point=evaluate("""(async()=>{
+      const selector='#sectorDonutWrap .wealth-portfolio-legend-row:has(button[data-color-key=semiconductor])';
+      for(const block of ['center','start','end']) {
+        const row=document.querySelector(selector); if(!row)return null;
+        row.scrollIntoView({block,behavior:'instant'});
+        for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+        const current=document.querySelector(selector); if(!current)continue;
+        const r=current.getBoundingClientRect();
+        const left=Math.max(1,Math.ceil(r.left)),right=Math.min(innerWidth-1,Math.floor(r.right));
+        const top=Math.max(1,Math.ceil(r.top)),bottom=Math.min(innerHeight-1,Math.floor(r.bottom));
+        for(let y=top+2;y<bottom;y+=3)for(let x=right-2;x>left;x-=6){
+          const hit=document.elementFromPoint(x,y);
+          if(hit&&current.contains(hit)&&!hit.closest('[data-inline-color]'))return {x,y};
+        }
+      }
+      return null;
+    })()""")
     assert point is not None, 'No visible non-color area of the stock row'
     for kind in ('mousePressed','mouseReleased'):
         call('Input.dispatchMouseEvent',{'type':kind,**point,'button':'left','clickCount':1})
@@ -135,16 +175,9 @@ def test_shared_preferences_render_round_trip_without_financial_changes(chrome_p
             assert_dividend_interest_colors(call, evaluate, color, refresh=False)
     assert_dividend_interest_colors(call, evaluate, '#22C7B8')
     select_save(call, evaluate, 'asset_category_colors','real_estate','#22C7B8',width)
-    assert '#22c7b8' in evaluate("document.getElementById('homeAssetAllocationDonut').style.background.toLowerCase()") or '34, 199, 184' in evaluate("document.getElementById('homeAssetAllocationDonut').style.background")
-    for selector in ('#homeAssetAllocationLegend [data-color-key=real_estate]', '#wealthMixLegend [data-color-key=real_estate] span'):
-        assert evaluate(f'getComputedStyle(document.querySelector({json.dumps(selector)})).getPropertyValue("--mix-color").trim()') == '#22C7B8'
+    assert_portfolio_color(evaluate, '#homePortfolioAllocation', 'real_estate', '#22C7B8')
     select_save(call, evaluate, 'stock_category_colors','semiconductor','#FF5FA2',width)
-    assert evaluate("document.querySelector('circle[data-color-key=semiconductor]').getAttribute('stroke')") == '#FF5FA2'
-    assert evaluate("getComputedStyle(document.querySelector('.classification-row[data-color-key=semiconductor] .bar i')).backgroundColor") == 'rgb(255, 95, 162)'
-    for selector in ('.classification-row[data-color-key=semiconductor] button[data-inline-color]',
-                     '.sector-legend-item[data-color-key=semiconductor] button[data-inline-color]'):
-        assert evaluate(f'getComputedStyle(document.querySelector({json.dumps(selector)}),"::before").backgroundColor') == 'rgb(255, 95, 162)'
-    assert evaluate("document.querySelector('.sector-legend-item[data-color-key=semiconductor]')!==null")
+    assert_portfolio_color(evaluate, '#sectorDonutWrap', 'semiconductor', '#FF5FA2')
     assert evaluate('JSON.stringify({summary:__colorSummary,view:__qView,rows:dashboard.sector_classifications})') == evaluate('__financialSnapshot')
     dynamic_key = evaluate("WealthColorPreferences.keyFor('stock_category_colors','새로운 테마')")
     assert evaluate(f"WealthColorPreferences.resolve('stock_category_colors',{json.dumps(dynamic_key)})").startswith('#')
@@ -153,11 +186,11 @@ def test_shared_preferences_render_round_trip_without_financial_changes(chrome_p
     evaluate("location.hash='invest'")
     evaluate(FRAMES)
     click(call,evaluate,'[data-invest=overview]')
-    click(call,evaluate,'.classification-row[data-color-key=semiconductor] .classification-value')
+    click(call,evaluate,'#sectorDonutWrap .wealth-portfolio-legend-row:has(button[data-color-key=semiconductor]) .wealth-portfolio-name')
     assert evaluate("document.getElementById('searchInput').value") == '반도체'
     no_overflow(evaluate, width)
     tmp_path.joinpath(f'colors-{width}-{theme}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot',{'format':'png'})['data']))
-    for route, target in [('home','#homeAssetAllocationDonut'), ('invest','#sectorDonutWrap'), ('income','#calendarGridWrapper')]:
+    for route, target in [('home','#homePortfolioAllocation .wealth-portfolio-donut'), ('invest','#sectorDonutWrap'), ('income','#calendarGridWrapper')]:
         evaluate(f"location.hash='{route}'")
         evaluate(FRAMES)
         if route == 'invest':
@@ -178,18 +211,20 @@ def test_shared_preferences_render_round_trip_without_financial_changes(chrome_p
     call('Page.reload', {})
     wait_for(evaluate, f"window.__qLoad==={generation+1}&&document.readyState==='complete'&&!!window.WealthColorPreferences&&typeof dashboard!=='undefined'&&!!dashboard&&WealthColorPreferences.resolve('stock_category_colors','semiconductor')==='#FF5FA2'")
     evaluate(SETUP)
-    assert evaluate("document.querySelector('circle[data-color-key=semiconductor]').getAttribute('stroke')") == '#FF5FA2'
+    assert_portfolio_color(evaluate, '#sectorDonutWrap', 'semiconductor', '#FF5FA2')
     assert evaluate("WealthColorPreferences.resolve('asset_category_colors','real_estate')") == '#22C7B8'
-    assert '#22c7b8' in evaluate("document.getElementById('homeAssetAllocationDonut').style.background.toLowerCase()") or '34, 199, 184' in evaluate("document.getElementById('homeAssetAllocationDonut').style.background")
-    for selector in ('#wealthMixLegend button[data-color-key=real_estate]', '#homeAssetAllocationLegend button[data-color-key=real_estate]'):
-        assert evaluate(f'getComputedStyle(document.querySelector({json.dumps(selector)}),"::before").backgroundColor') == 'rgb(34, 199, 184)'
+    evaluate("location.hash='home'")
+    evaluate(FRAMES)
+    assert_portfolio_color(evaluate, '#homePortfolioAllocation', 'real_estate', '#22C7B8')
     assert evaluate(f"WealthColorPreferences.resolve('stock_category_colors',{json.dumps(dynamic_key)})") == '#4D96FF'
     assert_dividend_interest_colors(call, evaluate, '#22C7B8')
     reset_color(call,evaluate,'calendar_event_colors','dividend')
     assert_dividend_interest_colors(call, evaluate, '#FFE082', refresh=False)
     assert_dividend_interest_colors(call, evaluate, '#FFE082')
     reset_color(call,evaluate,'stock_category_colors','semiconductor')
-    assert evaluate("document.querySelector('circle[data-color-key=semiconductor]').getAttribute('stroke')") != '#FF5FA2'
+    restored = evaluate("WealthColorPreferences.resolve('stock_category_colors','semiconductor')")
+    assert restored != '#FF5FA2'
+    assert_portfolio_color(evaluate, '#sectorDonutWrap', 'semiconductor', restored)
     reset_color(call,evaluate,'asset_category_colors','real_estate')
     assert evaluate("WealthColorPreferences.resolve('asset_category_colors','real_estate')") != '#22C7B8'
     assert evaluate('__settingsProbe.errors') == []
@@ -225,7 +260,7 @@ def test_inline_color_cancel_error_and_keyboard_keep_persisted_color(chrome_prev
     click(call,evaluate,editor+' [data-color-cancel]')
     evaluate('__colorFailPatch=false')
     # Row keyboard activation retains the original holdings filter.
-    evaluate("document.querySelector('.classification-row[data-color-key=semiconductor]').focus()")
+    evaluate("document.querySelector('#sectorDonutWrap .wealth-portfolio-legend-row:has(button[data-color-key=semiconductor]) .wealth-portfolio-name').focus()")
     call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
     call('Input.dispatchKeyEvent',{'type':'keyUp','key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
     assert evaluate("document.getElementById('searchInput').value") == '반도체'

@@ -15,36 +15,17 @@
 
     const realEstateView = window.WealthRealEstateView.create({ $: app.$, html: app.html, number: app.number });
 
-    function renderRealEstate(reList, owner = '모두', soldList = null) {
+    function replaceData(reList, soldList = null) {
       rawRealEstates = reList || [];
-
-      // 모든 가용 원천에서 매도 부동산 후보군 통합 수집 및 정밀 감지
-      const allCandidateRecords = [
-        ...(soldList || []),
-        ...((app.rawDashboard && app.rawDashboard.sold_real_estates) || []),
-        ...((app.rawDashboard && app.rawDashboard.realized_pnl_records) || []),
-        ...((app.pnlData && app.pnlData.records) || [])
-      ];
-      const registeredNames = (rawRealEstates || []).map(r => (r.name || '').trim()).filter(n => n.length >= 2);
-      const reKw = /부동산|아파트|오피스텔|빌라|주택|단지|상가|토지|건물|원룸|분양권|재개발/i;
-
-      const map = new Map();
-      allCandidateRecords.forEach(r => {
-        if (!r || !r.id) return;
-        const name = r.name || '';
-        const memo = r.memo || '';
-        const isRe = r.asset_type === 'real_estate' || r.code === 'REAL_ESTATE' || r.broker === '부동산' ||
-          name.includes('[부동산]') || name.includes('부동산') ||
-          registeredNames.some(rn => name.includes(rn)) ||
-          reKw.test(name) || (memo && reKw.test(memo) && r.asset_type !== 'stock');
-        if (isRe) {
-          map.set(r.id, r);
-        }
-      });
-      rawSoldRealEstates = Array.from(map.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      renderRealEstateWithOwner(owner);
+      rawSoldRealEstates = window.WealthRealEstateDataModel.soldRecords(
+        rawRealEstates, soldList, app.rawDashboard, app.pnlData,
+      );
     }
 
+    function renderRealEstate(reList, owner = '모두', soldList = null, paint = true) {
+      replaceData(reList, soldList);
+      if (paint) renderRealEstateWithOwner(owner);
+    }
     function renderRealEstateWithOwner(owner = '모두') {
       const o = owner || app.currentOwner || '모두';
       const filtered = [];
@@ -637,6 +618,7 @@
         deleteRealEstate,
       },
       get rawRealEstates() { return rawRealEstates; },
+      replaceData,
     };
   }
 
