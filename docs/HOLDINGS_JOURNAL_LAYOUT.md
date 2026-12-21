@@ -48,6 +48,8 @@
 - 환율 미확인 시 계산을 차단한다. 잔고·가격·환율이 바뀌면 기존 조회 결과를 다시 불러오도록 한다. 환전 비용과 통화별 주문 가능 금액은 모의 계산에 반영하지 않는다.
 - 기존 저장 목표는 현금 0%로 읽는다. 현금 목표는 기존 계좌별 목표 설정에 함께 저장한다.
 - 매매일지 종목·섹터 이름을 왼쪽에 정렬하고 기존 비중 막대를 유지한다.
+- 운영 화면에서는 이름이 여전히 가운데에 표시됐다. 범례 버튼이 내용 너비만 차지해 정렬 선언의 효과가 보이지 않았고, 매매일지 CSS의 이전 캐시 버전도 유지되고 있었다. 버튼을 그리드 칸 너비로 늘리고 CSS 주소의 버전을 갱신했다. 운영 화면 재확인이 필요하다.
+- [수정된 범례 배치 목업](mockups/journal-legend-left/desktop.png) · [목업 원본](mockups/journal-legend-left/layout.html)
 - [PC 목업](mockups/rebalance-cash-fx/desktop.png) · [모바일 목업](mockups/rebalance-cash-fx/mobile.png) · [목업 원본](mockups/rebalance-cash-fx/layout.html)
 
 ### 확인 범위

@@ -216,7 +216,7 @@ html:has(#journalEditor:modal) { overflow: hidden; }
 
 /* Keep journal labels aligned with their values at every viewport width. */
 #tradeDonuts .wealth-bucket-legend-row.has-color-control > [data-donut-select] {
-  text-align:left; justify-content:flex-start;
+  display:block; width:100%; justify-self:stretch; text-align:left; justify-content:flex-start;
 }
 #tradeDonuts .wealth-bucket-legend-row.has-color-control .journal-share-track {
   grid-column:2 / -1;

@@ -192,10 +192,9 @@ def upsert_current_snapshots(username, snapshots, source="auto", as_of=None):
         path = portfolio._get_portfolio_file(username)
         pf = portfolio.read_financial_json(path, default=portfolio.EMPTY_PORTFOLIO)
         state = deepcopy(pf.get("settings", {}).get("wealth_planning", empty()))
-        if as_of is not None:
-            now = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone(timedelta(hours=9)))
-        else:
-            now = datetime.now(timezone(timedelta(hours=9)))
+        from app.services.snapshot_date import snapshot_moment
+
+        now = snapshot_moment(as_of)
         today = now.date().isoformat()
         replacements = {}
 
