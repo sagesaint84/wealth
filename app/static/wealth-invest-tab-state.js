@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const key = 'wealth_invest_tab';
-  const tabs = ['overview', 'rebalancing', 'heatmap', 'records', 'trades', 'buckets', 'tax_accounts', 'holdings'];
-  const valid = value => tabs.includes(value) ? value : 'overview';
+  const tabs = ['overview', 'heatmap', 'records', 'buckets', 'tax_accounts', 'holdings'];
+  const valid = value => value === 'rebalancing' ? 'holdings' : tabs.includes(value) ? value : 'overview';
   let tab = 'overview';
   try { tab = valid(sessionStorage.getItem(key)); } catch (_) { /* Storage may be disabled. */ }
   const apply = value => {

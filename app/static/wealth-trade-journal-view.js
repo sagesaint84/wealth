@@ -103,8 +103,9 @@
     const scrollLeft = oldTable?.scrollLeft || 0;
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-trade-sort', sort, direction);
     const expanded = new Set(Array.from(output.querySelectorAll('.journal-detail:not([hidden])'), el => el.id));
+    const planById = new Map(plans.map(plan => [plan.id, plan]));
     const entries = rows.map(r => {
-      const plan = plans.find(p => p.id === r.plan_id);
+      const plan = planById.get(r.plan_id);
       const display = plan ? {...r, name:r.name || plan.name, sector:r.sector || (plan.sector && plan.sector + ' (계획)')} : r;
       const badge = r.side === 'buy' ? '매수' : r.side === 'sell' ? '매도' : '미확인';
       const actions = recordActions(r,plan);

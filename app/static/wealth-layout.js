@@ -168,7 +168,11 @@
     <button type="button" class="income-tab" data-income="pnl" role="tab" aria-selected="false">📈 실현손익</button>
     <button type="button" class="income-tab" data-income="dividend" role="tab" aria-selected="false">💰 배당·이자</button>
     <button type="button" class="income-tab" data-income="ledger" role="tab" aria-selected="false">🧾 가계부</button>
-    <button type="button" class="income-tab" data-income="ipo" role="tab" aria-selected="false">🔔 공모주</button>`;
+    <button type="button" class="income-tab" data-income="ipo" role="tab" aria-selected="false">🔔 공모주</button>
+    <button type="button" class="income-tab" data-income="trades" role="tab" aria-selected="false">📒 매매일지</button>`;
+  const journalPanel = document.getElementById('tradeJournalPanel');
+  journalPanel.classList.remove('wealth-invest-hidden');
+  page('income').append(journalPanel);
   // Select detached tabs before insertion; the core reuses this same route state.
   const initialIncomeTab = routeState.resolve().incomeTab;
   window.WealthIncomeTabsController.applyTabSelection(incomeTabs.querySelectorAll('[data-income]'), 'income', initialIncomeTab);

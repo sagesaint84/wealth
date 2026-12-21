@@ -38,6 +38,7 @@
       document.getElementById('dividendPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'dividend');
       document.getElementById('ledgerSectionPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'ledger');
       document.getElementById('ipoPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'ipo');
+      document.getElementById('tradeJournalPanel')?.classList.toggle('wealth-income-hidden', currentIncomeTab !== 'trades');
     }
     applyTabSelection(document.querySelectorAll('#incomeTabs .income-tab'), 'income', currentIncomeTab);
   }
@@ -76,7 +77,7 @@
       controls.append(head);
     }
     panel?.classList.add('wealth-income-hidden');
-    ['calendarPanel','realizedPnlPanel','ledgerSectionPanel','ipoPanel'].forEach(id =>
+    ['calendarPanel','realizedPnlPanel','ledgerSectionPanel','ipoPanel','tradeJournalPanel'].forEach(id =>
       document.getElementById(id)?.classList.add('wealth-income-hidden'));
   }
 

@@ -19,7 +19,7 @@
       <div class="wealth-rb-table" data-rb="targets" role="region" aria-label="종목별 목표 비중 표" tabindex="0"></div><p data-rb="total" class="wealth-help" role="status"></p>
       <div class="wealth-editor-actions"><button type="button" class="button secondary" data-rb="save">목표 저장</button><button type="submit" class="button primary">리밸런싱 계산</button></div>
       </fieldset></form><p data-rb="status" class="wealth-help" role="status" aria-live="polite"></p><section data-rb="result" hidden></section>`;
-    parent.append(panel);
+    document.getElementById('holdingsPanel').after(panel);
     const node = key => panel.querySelector(`[data-rb="${key}"]`);
     const form = node('form');
     function message(text) { window.WealthOperationFeedback.renderMessage(node('status'), text); }

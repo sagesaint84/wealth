@@ -2,6 +2,8 @@
   'use strict';
   const panel = document.getElementById('tradeJournalPanel');
   if (!panel) return;
+  const journalVisible = () => !panel.classList.contains('wealth-income-hidden') &&
+    !panel.closest('[data-wealth-page="income"]')?.hidden;
   const $ = id => panel.querySelector('#' + id);
   const view = window.WealthTradeJournalView;
   const feedback = window.WealthOperationFeedback;
@@ -55,6 +57,8 @@
   let chartGroup = 'stock', autoState = null;
   let committing = false, refreshNeeded = false;
   let sort = 'order_day', direction = 'desc';
+  const pageSize = 50;
+  let pageIndex = 0;
   const notice = text => feedback.renderMessage($('tradeNotice'),text);
   const label = key => Object.hasOwn(errors,key) ? errors[key] : '요청을 처리하지 못했습니다.';
   const safeMessage = error => Object.values(errors).includes(error.message) ? error.message :
@@ -141,13 +145,14 @@
     window.WealthTradeJournalSummary.create({ document, panel, $, view });
 
   async function resolveVisibleFx() {
-    if (fixture || fxController || busy || !revision || panel.classList.contains('wealth-invest-hidden')) return;
+    if (fixture || fxController || busy || !revision || !journalVisible()) return;
     const session = window.WealthAuthSession.capture();
     if (!session) return;
     const controller = fxController = new AbortController(), version = serial;
+    let changedSinceRender = false, lastRender = Date.now();
     try {
       while (version === serial && window.WealthAuthSession.isCurrent(session) &&
-             !panel.classList.contains('wealth-invest-hidden')) {
+             journalVisible()) {
         const batch = visible.filter(r => r.currency === 'USD' && r.filled_at && !fxAttempted.has(r.id)).slice(0,5);
         if (!batch.length) break;
         batch.forEach(r => fxAttempted.add(r.id));
@@ -163,12 +168,18 @@
             Object.assign(row,quote); changed = true;
           }
         }
-        if (changed) render();
+        changedSinceRender ||= changed;
+        if (changedSinceRender && Date.now() - lastRender >= 1000) {
+          changedSinceRender = false; lastRender = Date.now(); render();
+        }
       }
     } catch (_) {
       // The daily cached rate remains available when Toss cannot be reached.
     } finally {
-      if (fxController === controller) fxController = null;
+      if (fxController === controller) {
+        fxController = null;
+        if (changedSinceRender && version === serial && journalVisible()) render();
+      }
     }
   }
   const scrollHint = $('tradeScrollHint');
@@ -224,7 +235,14 @@
     tableSize?.disconnect();
     const out = $('tradeResults');
     if (!ready || !rows.length) feedback.renderEmpty(out,ready ? '현재 조건에 표시할 거래가 없습니다.' : '저장 목록을 확인해 주세요.');
-    else view.render(out,rows,plans,sort,direction);
+    const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+    pageIndex = Math.min(pageIndex, pages - 1);
+    const first = pageIndex * pageSize;
+    if (ready && rows.length) view.render(out,rows.slice(first, first + pageSize),plans,sort,direction);
+    $('tradePagination').hidden = pages <= 1;
+    $('tradePageStatus').textContent = pages > 1 ? `${first + 1}–${Math.min(first + pageSize, visible.length)} / ${visible.length}건 · ${pageIndex + 1} / ${pages}` : '';
+    $('tradePagePrev').disabled = pageIndex === 0;
+    $('tradePageNext').disabled = pageIndex >= pages - 1;
     const table = out.querySelector('.journal-record-table');
     if (table) {
       table.onscroll = updateScrollHint;
@@ -435,6 +453,7 @@
       if (row) edit(row);
     }
     if (sortTrade) {
+      pageIndex = 0;
       direction = sort === sortTrade && direction === 'desc' ? 'asc' : 'desc';
       sort = sortTrade; render();
       panel.querySelector('[data-sort-trade="' + sort + '"]')?.focus();
@@ -458,6 +477,7 @@
     }
     if (el.closest('#tradeAuto')) return;
     if (el.dataset.method) { void changeMethod(el); return; }
+    pageIndex = 0;
     if (el === range) {
       $('tradeRangeFields').hidden = !range.checked;
       $('tradeDayFields').hidden = range.checked;
@@ -477,6 +497,7 @@
     const button = event.target.closest('[data-trade-period]');
     if (!button || busy || committing) return;
     const mode = button.dataset.tradePeriod;
+    pageIndex = 0;
     const anchor = (chartPeriod === null && range.checked ? end.value : date.value) || defaults.toDate;
     const selected = periods.dateRangeForMode(anchor,mode);
     if (!selected) return;
@@ -490,6 +511,10 @@
     if (!fixture) void load();
   });
   $('tradeSearch').addEventListener('input',filterChanged);
+  $('tradePagePrev').onclick = () => { if (pageIndex > 0) { pageIndex--; render(); } };
+  $('tradePageNext').onclick = () => {
+    if ((pageIndex + 1) * pageSize < visible.length) { pageIndex++; render(); }
+  };
   panel.querySelectorAll('[data-trade-chart-group]').forEach(button => button.onclick = () => {
     if (chartGroup === button.dataset.tradeChartGroup) return;
     chartGroup = button.dataset.tradeChartGroup;
@@ -499,16 +524,12 @@
     if (!$('tradeBuys').hidden) render();
   });
   window.addEventListener('wealth:portfolio', () => {
-    if (revision) render();
+    if (revision && journalVisible()) render();
   });
   // Holdings can be edited in another investment tab. Re-read the journal's
   // current sector projection on return, without rewriting financial records.
-  document.querySelector('.wealth-invest-tabs [data-invest="trades"]')?.addEventListener('click', () => {
-    if (!fixture) void load();
-  });
   window.addEventListener('focus', () => {
-    if (!fixture && window.WealthInvestTabState?.current() === 'trades' &&
-        !panel.classList.contains('wealth-invest-hidden')) void load();
+    if (!fixture && journalVisible()) void load();
   });
   function reset() {
     if (fixture) return;
@@ -520,15 +541,16 @@
     }
     autoState = null;
     chartGroup = 'stock';
+    pageIndex = 0;
     showSchedule(null);
     revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];
     $('tradeSearch').value = '';
     $('tradeAccount').value = '';
     notice(''); filters(); render();
-    if (!panel.classList.contains('wealth-invest-hidden')) void load();
+    if (journalVisible()) void load();
   }
-  window.addEventListener('wealth:view', ({detail}) => {
-    if (detail === 'invest' && !fixture && !busy && !panel.classList.contains('wealth-invest-hidden') &&
+  window.addEventListener('wealth:income-view', () => {
+    if (journalVisible() && !fixture && !busy &&
         !document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) void load();
   });
   window.addEventListener('wealth:auth-session', reset);
@@ -552,6 +574,6 @@
     window, document, fixture, demo, getRecords: () => records, family, amountSummary, base,
   });
   filters(); render();
-  if (!fixture && !panel.classList.contains('wealth-invest-hidden')) void load();
+  if (!fixture && journalVisible()) void load();
   void loadPortfolioToday();
 })();

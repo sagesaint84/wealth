@@ -30,7 +30,7 @@
     income: ['머니 로그', '머니 로그', '실현손익, 배당·이자, 수입·지출 내역을 한곳에서 확인하세요.'],
     settings: ['설정', '설정', 'API 연결, 알림과 자동화, 계정과 데이터를 관리하세요.'],
   };
-        const moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo' };
+        const moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' };
         const resolve = (hash = location.hash) => {
           const requested = hash.slice(1);
           const homeTab = requested === 'home/history' ? 'history' : requested === 'home/markets' ? 'markets' : 'portfolio';
@@ -87,7 +87,7 @@
         sync();
       })();
     </script>
-    <script src="/static/wealth-invest-tab-state.js?v=2.2.2-rebalancing1"></script>
+    <script src="/static/wealth-invest-tab-state.js?v=2.2.2-holdings-journal1"></script>
     <script src="/static/wealth-asset-category-state.js?v=2.0.2"></script>
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/static/wealth-ledger-ocr.css?v=2.0.2-review1" />
@@ -99,14 +99,14 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.1-modules10" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.2-historycompact1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.1-stock-scope1" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.2-holdings-journal1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
-    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.2-modules11" />
+    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.2-holdings-journal1" />
     <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.1-tossface1" />
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
@@ -513,7 +513,7 @@
           <button id="demoButton" class="button text" type="button">예시 화면 보기</button>
         </div>
       </section>
-<section id="tradeJournalPanel" class="panel trade-journal wealth-invest-hidden" aria-labelledby="tradeJournalTitle">
+<section id="tradeJournalPanel" class="panel trade-journal wealth-income-hidden" aria-labelledby="tradeJournalTitle">
   <div class="trade-journal-head wealth-ui-section-header" data-ui="section-header">
     <div><h2 id="tradeJournalTitle">매매일지</h2></div>
     <button type="button" class="button secondary wealth-ui-button" data-ui="button" id="tradePlans">투자계획 관리</button>
@@ -583,6 +583,11 @@
   <p id="tradeNotice" class="wealth-help" role="status"></p>
   <p id="tradeScrollHint" hidden>투자 방식 · 투자계획 · 메모는 표를 오른쪽으로 스크롤하세요 →</p>
   <div id="tradeResults"></div>
+  <nav id="tradePagination" class="trade-pagination" aria-label="매매일지 페이지" hidden>
+    <button type="button" class="button secondary compact" id="tradePagePrev">이전</button>
+    <span id="tradePageStatus" role="status" aria-live="polite"></span>
+    <button type="button" class="button secondary compact" id="tradePageNext">다음</button>
+  </nav>
 </section>
 <section id="recordsPanel" class="panel records-panel">
         <div class="panel-head records-head wealth-ui-section-header" data-ui="section-header">
@@ -3541,13 +3546,13 @@
     <script src="/static/wealth-settings-surface.js?v=2.2.1-update-dialog2"></script>
     <script src="/static/wealth-donut-chart.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
-    <script src="/static/wealth-income-tabs-controller.js?v=2.1.25-filter-pressed1"></script>
+    <script src="/static/wealth-income-tabs-controller.js?v=2.2.2-holdings-journal1"></script>
     <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=2.2.2-historycompact1"></script>
+    <script src="/static/wealth-layout.js?v=2.2.2-holdings-journal1"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=2.1.23-display-owner1"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=2.1.23-display-owner1"></script>
@@ -3655,7 +3660,7 @@
     <script src="/static/wealth-startup-read-controller.js?v=2.1.23-api-loading-owner1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=2.2.2-historycompact2"></script>
     <script src="/static/wealth-market-controller.js?v=2.1.20-app-composition1"></script>
-    <script src="/static/wealth.js?v=2.2.2-dataflow2"></script>
+    <script src="/static/wealth.js?v=2.2.2-holdings-journal1"></script>
     <script src="/static/wealth-ledger-ocr.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-national-pension.js?v=2.1.25-form-feedback1"></script>
     <script src="/static/wealth-pension-import.js?v=2.1.9-pension-import1"></script>
@@ -3697,14 +3702,14 @@
     <script src="/static/wealth-planning-model.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-planning-buckets.js?v=2.1.25-journal-exclusions1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=2.2.2-modules11"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=2.2.2-holdings-journal1"></script>
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-trade-journal-portfolio-today.js?v=2.2.2-daily1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.2.2-daily1"></script>
-    <script src="/static/wealth-rebalancing-view.js?v=2.2.2-modules11"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.2.2-holdings-journal1"></script>
+    <script src="/static/wealth-rebalancing-view.js?v=2.2.2-holdings-journal1"></script>
     <script src="/static/wealth-rebalancing-controller.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-planning.js?v=2.2.2-rebalancing1"></script>
+    <script src="/static/wealth-planning.js?v=2.2.2-holdings-journal1"></script>
   </body>
 </html>
 
