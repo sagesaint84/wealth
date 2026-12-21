@@ -13,11 +13,11 @@ def test_hidden_stock_dom_and_ledger_wait_for_entry(chrome_preview,width):
     with transport_server(True) as port:
         call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#home'})
         wait_for(evaluate,"typeof startupIncomeReuse!=='undefined' && startupIncomeReuse===false && !!window.WealthUnifiedTimeseries && document.getElementById('wealthAssetNetWorth').textContent==='397,000,000원'")
-        assert evaluate("document.getElementById('classificationList').children.length") == 0
+        assert evaluate("document.getElementById('sectorDonutWrap').children.length") == 0
         assert evaluate("document.getElementById('holdingsBody').children.length") == 0
         assert evaluate('__ledgerCalls.length') == 0
         evaluate("location.hash='invest'")
-        wait_for(evaluate,"document.getElementById('classificationList').children.length>0 && document.getElementById('holdingsBody').children.length>0")
+        wait_for(evaluate,"document.getElementById('sectorDonutWrap').children.length>0 && document.getElementById('holdingsBody').children.length>0")
         evaluate("window.__stockWrites=0;new MutationObserver(()=>__stockWrites++).observe(document.getElementById('holdingsBody'),{childList:true,subtree:true});location.hash='home'")
         wait_for(evaluate,"document.querySelector('.wealth-workspace').dataset.activeView==='home'")
         evaluate("location.hash='invest'")
@@ -28,7 +28,8 @@ def test_hidden_stock_dom_and_ledger_wait_for_entry(chrome_preview,width):
         evaluate("selectOwner('엄마')")
         assert evaluate('__stockWrites') == 0
         evaluate("location.hash='invest'")
-        wait_for(evaluate,"investmentRenderedData===dashboard && __stockWrites>0")
+        wait_for(evaluate,"__stockWrites>0 && !!document.querySelector('#holdingsBody tr[data-code=DEMO-MOM]')")
+        assert evaluate("document.querySelector('#holdingsBody tr[data-code=DEMO-DAD]')===null")
         evaluate("location.hash='ledger'")
         wait_for(evaluate,"rawLedgerData?.owner==='엄마' && document.querySelectorAll('.ledger-cat-row').length===1")
         assert evaluate("document.documentElement.scrollWidth<=innerWidth+1")

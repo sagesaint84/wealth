@@ -1,0 +1,62 @@
+{
+  "baseline_sha": "d74e9ff86184d59ad88d258391f0e0224958afd5",
+  "evidence": "user-pasted logs; no agent dynamic test execution",
+  "baseline_comparison": "source comparison only; baseline tests not rerun",
+  "runs": [
+    {
+      "suite": "general",
+      "failed": 23,
+      "passed": 110,
+      "subtests_passed": 21,
+      "warnings": 0,
+      "failure_node_ids": [
+        "tests/test_securities_render_scheduling.py::test_real_feature_caches_update_without_hidden_view_work",
+        "tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[ok]",
+        "tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[prices-fail]",
+        "tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[snapshot-fail]",
+        "tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[family-fail]",
+        "tests/test_startup_performance_p0.py::test_privileged_or_forced_password_sessions_do_not_start_asset_work[admin]",
+        "tests/test_startup_performance_p0.py::test_privileged_or_forced_password_sessions_do_not_start_asset_work[forced]",
+        "tests/test_startup_performance_p0.py::test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_real_latency",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[60000000-40000000-expected0]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[100-0-expected1]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[0-100-expected2]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[0-0-expected3]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[-10-5-expected4]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[NaN-10-expected5]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[10-Infinity-expected6]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[-Infinity-10-expected7]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[\"bad\"-10-expected8]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[1e308-1e308-expected9]",
+        "tests/test_notification_asset_details.py::test_investment_shares_display_contract[1-2-expected10]",
+        "tests/test_family_financial_income_risk_static.py::FamilyFinancialIncomeRiskStaticTests::test_main_exposes_authenticated_family_risk_route",
+        "tests/test_account_section_summary_10_6b_frontend.py::AccountSectionSummary106BFrontendTests::test_bank_summary_dedupes_linked_overdraft_debt",
+        "tests/test_account_section_summary_10_6b_frontend.py::AccountSectionSummary106BFrontendTests::test_bank_summary_uses_actual_debt_not_agreement_count_as_debt",
+        "tests/test_release_version.py::ReleaseVersionTests::test_documentation_version_sync"
+      ]
+    },
+    {
+      "suite": "browser",
+      "failed": 13,
+      "passed": 12,
+      "subtests_passed": 0,
+      "warnings": 2,
+      "failure_node_ids": [
+        "tests/test_view_initial_work_chrome.py::test_hidden_stock_dom_and_ledger_wait_for_entry[320]",
+        "tests/test_view_initial_work_chrome.py::test_hidden_stock_dom_and_ledger_wait_for_entry[360]",
+        "tests/test_view_initial_work_chrome.py::test_hidden_stock_dom_and_ledger_wait_for_entry[390]",
+        "tests/test_view_initial_work_chrome.py::test_hidden_stock_dom_and_ledger_wait_for_entry[1280]",
+        "tests/test_account_reorder_runtime.py::test_reorder_is_wired_only_to_supported_renderers_and_has_no_storage_or_observer",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[purple-1280]",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[purple-390]",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[white-1280]",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[white-390]",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[oled-1280]",
+        "tests/test_color_preferences_chrome.py::test_shared_preferences_render_round_trip_without_financial_changes[oled-390]",
+        "tests/test_color_preferences_chrome.py::test_inline_color_cancel_error_and_keyboard_keep_persisted_color[1280]",
+        "tests/test_color_preferences_chrome.py::test_inline_color_cancel_error_and_keyboard_keep_persisted_color[390]"
+      ]
+    }
+  ],
+  "after_fix": "PENDING user retest"
+}

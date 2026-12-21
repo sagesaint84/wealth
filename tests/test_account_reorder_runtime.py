@@ -232,7 +232,9 @@ def test_reorder_is_wired_only_to_supported_renderers_and_has_no_storage_or_obse
     module = (root / 'wealth-account-reorder.js').read_text(encoding='utf-8')
     index = (root / 'index.html').read_text(encoding='utf-8')
     securities_view = (root / 'wealth-securities-accounts-view.js').read_text(encoding='utf-8')
-    account_feature = (root / 'wealth-account-feature-controller.js').read_text(encoding='utf-8')
+    account_feature = '\n'.join((root / name).read_text(encoding='utf-8') for name in (
+        'wealth-banking-list-controller.js', 'wealth-securities-account-list-controller.js',
+    ))
     assert index.index('/static/wealth-account-reorder.js') < index.index('/static/wealth.js')
     assert 'localStorage' not in module and 'MutationObserver' not in module
     assert "rendered('securities')" in securities_view

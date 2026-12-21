@@ -4,6 +4,19 @@
   function create(app) {
     let dashboardOwner = null;
     const ownsDashboard = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(dashboardOwner);
+    const dataState = window.WealthDashboardDataState.create();
+    window.WealthDashboardData = Object.freeze({read: () => ownsDashboard() ? dataState.read() : null});
+    const panelVisible = id => !!document.getElementById(id)?.getClientRects().length;
+    const pendingPanels = window.WealthVisibleRenderQueue.create({visible: panelVisible, isCurrent: ownsDashboard});
+    for (const event of ['wealth:view', 'wealth:asset-category', 'wealth:assets-ready']) {
+      window.addEventListener(event, pendingPanels.flush);
+    }
+    window.addEventListener('wealth:auth-session', ({detail}) => {
+      if (detail?.authenticated === false) {
+        pendingPanels.clear(); dataState.clear();
+        window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: null}));
+      }
+    });
     function selectOwner(owner) {
       if (app.currentOwner !== (owner || '모두') && typeof app.invalidateStartupReads === 'function') app.invalidateStartupReads();
       app.currentOwner = owner || '모두';
@@ -100,10 +113,17 @@
       globalThis.WealthStartup?.count('render');
       app.dashboard = data;
       app.renderSummary(data);
-      app.renderAccounts(data.accounts);
-      app.renderSavings(data.savings_accounts || [], data.bank_accounts || [], data.loan_accounts || [], app.currentOwner);
-      app.renderInsurance(data.insurance_accounts || [], app.currentOwner);
-      app.renderRealEstate(data.real_estates || [], app.currentOwner, data.sold_real_estates);
+      const owner = app.currentOwner;
+      app.retainDashboardData(data);
+      if (ownsDashboard()) {
+        const snapshot = dataState.commit(app.rawDashboard || data, data, owner);
+        window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: snapshot}));
+      }
+      pendingPanels.update('catPanelSecurities', () => app.renderAccounts(data.accounts));
+      pendingPanels.update('catPanelBanking', () => app.paintBanking(owner));
+      pendingPanels.update('catPanelInsurance', () => app.paintInsurance(owner));
+      pendingPanels.update('catPanelRealEstate', () => app.paintRealEstate(owner));
+      pendingPanels.update('catPanelTax', () => app.renderAssetTaxInformation());
       app.renderInvestmentView(data);
       if (!ownsDashboard()) return;
       window.dispatchEvent(new CustomEvent('wealth:portfolio', { detail: {

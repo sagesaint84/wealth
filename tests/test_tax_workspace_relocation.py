@@ -69,7 +69,9 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
 
     def test_late_created_panels_are_relocated(self):
         self.assertIn("new MutationObserver(scheduleRelayout)", self.risk)
-        self.assertIn("observer.observe(document.body, {childList: true, subtree: true})", self.risk)
+        self.assertNotIn("observer.observe(document.body", self.risk)
+        self.assertIn("for (const id of ['dividendPanel', 'catPanelTax'])", self.risk)
+        self.assertIn("observer.observe(root, {childList: true, subtree: true})", self.risk)
 
 
 if __name__ == "__main__":

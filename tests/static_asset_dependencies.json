@@ -41,5 +41,18 @@
   ],
   "wealth-income-period-broker-filter.js": [
     "wealth-select-options-view.js"
+  ],
+  "wealth-dashboard-controller.js": [
+    "wealth-visible-render-queue.js",
+    "wealth-dashboard-data-state.js"
+  ],
+  "wealth-layout.js": [
+    "wealth-visible-render-queue.js"
+  ],
+  "wealth-account-section-summary.js": [
+    "wealth-visible-render-queue.js"
+  ],
+  "wealth-real-estate-feature-controller.js": [
+    "wealth-real-estate-data-model.js"
   ]
 }

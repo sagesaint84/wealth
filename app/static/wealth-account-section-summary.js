@@ -5,6 +5,13 @@
   const SECURITIES_HOST_ID = 'securitiesAccountSectionSummary';
   let refreshToken = 0;
   let refreshTimer = 0;
+  let renderQueue = null;
+  function queue() {
+    return renderQueue ||= window.WealthVisibleRenderQueue.create({
+      visible: id => !!document.getElementById(id)?.getClientRects().length,
+      isCurrent: () => !window.WealthDashboardData || !!window.WealthDashboardData.read(),
+    });
+  }
 
   function text(value) {
     return String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -173,38 +180,34 @@
   async function refreshAccountSectionSummaries() {
     // The unfiltered dashboard already supplies the banking contract. Wait for its
     // normal startup load rather than racing a second dashboard request.
-    const loadedDashboard = typeof rawDashboard !== 'undefined' ? rawDashboard : null;
+    const shared = window.WealthDashboardData;
+    const snapshot = shared?.read();
+    const loadedDashboard = shared ? snapshot?.source
+      : (typeof rawDashboard !== 'undefined' ? rawDashboard : null);
     if (!loadedDashboard) return;
     const token = ++refreshToken;
-    const owner = currentOwner();
-    try {
-      renderSecuritiesSummary(loadedDashboard.accounts || [], owner);
-      renderBankSummary(loadedDashboard, owner);
-    } catch (error) {
+    const owner = snapshot?.owner || currentOwner();
+    const safePaint = paint => () => {
       if (token !== refreshToken) return;
-      const message = `<div class="account-section-summary-error">계좌 요약을 불러오지 못했습니다. 기존 계좌 목록은 그대로 사용할 수 있습니다.</div>`;
+      try { paint(); } catch (error) { reportFailure(error); }
+    };
+    function reportFailure(error) {
+      if (token !== refreshToken) return;
+      const message = '<div class="account-section-summary-error">계좌 요약을 불러오지 못했습니다. 기존 계좌 목록은 그대로 사용할 수 있습니다.</div>';
       renderInto(ensureHost('catPanelSecurities', SECURITIES_HOST_ID, 'accountList'), message);
-
       console.warn('[account-section-summary] refresh failed', error);
+    }
+    try {
+      queue().update('catPanelSecurities', safePaint(() => renderSecuritiesSummary(loadedDashboard.accounts || [], owner)));
+      queue().update('catPanelBanking', safePaint(() => renderBankSummary(loadedDashboard, owner)));
+    } catch (error) {
+      reportFailure(error);
     }
   }
 
   function scheduleRefresh(delay = 40) {
     window.clearTimeout(refreshTimer);
     refreshTimer = window.setTimeout(() => { void refreshAccountSectionSummaries(); }, delay);
-  }
-
-  function installObservers() {
-    const accountList = document.getElementById('accountList');
-    if (accountList) {
-      const observer = new MutationObserver(() => scheduleRefresh(80));
-      observer.observe(accountList, { childList: true, subtree: true });
-    }
-    const savingsCards = document.getElementById('savingsSummaryCards');
-    if (savingsCards) {
-      const observer = new MutationObserver(() => scheduleRefresh(80));
-      observer.observe(savingsCards, { childList: true, subtree: true });
-    }
   }
 
   function loadIpoSaleBridgeScript() {
@@ -219,11 +222,16 @@
   function install() {
     ensureStyle();
     ensureHost('catPanelSecurities', SECURITIES_HOST_ID, 'accountList');
-    installObservers();
-    document.addEventListener('click', (event) => {
-      if (event.target?.closest?.('.family-tab[data-owner]')) scheduleRefresh(0);
-    }, true);
-    window.addEventListener('wealth:portfolio', () => scheduleRefresh(0));
+
+    window.addEventListener('wealth:dashboard-data', ({detail}) => {
+      if (detail) { refreshToken++; renderQueue?.clear(); scheduleRefresh(0); }
+      else { window.clearTimeout(refreshTimer); refreshToken++; renderQueue?.clear(); }
+    });
+    // Standalone legacy previews may not publish the shared data revision.
+    window.addEventListener('wealth:portfolio', () => { if (!window.WealthDashboardData) scheduleRefresh(0); });
+    for (const event of ['wealth:view', 'wealth:asset-category', 'wealth:assets-ready']) {
+      window.addEventListener(event, () => renderQueue?.flush());
+    }
     window.addEventListener('focus', () => scheduleRefresh(0));
     loadIpoSaleBridgeScript();
     scheduleRefresh(0);

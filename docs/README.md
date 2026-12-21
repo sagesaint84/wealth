@@ -2,6 +2,8 @@
 
 ## 현재 기준
 
+- [M130~M144 데이터·계산·출력 모듈화 구현 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)
+- [M130~M144 1차 실패 분류와 후속 수정](MODULARIZATION_130_144_RETEST.md)
 - [증권 화면 지연 우선 점검·계좌 표시/식별 조사](SECURITIES_PERFORMANCE_REVIEW.md)
 - [전체 문서 점검·완료/진행/보류 분류](DOCUMENT_STATUS.md)
 - [현재 다음 계획 M130~M144](POST_M129_MODULARIZATION_PLAN.md)

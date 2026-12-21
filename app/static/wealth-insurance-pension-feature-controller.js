@@ -134,9 +134,13 @@
 
     const insuranceView = window.WealthInsuranceView.create({ $: app.$, html: app.html, number: app.number });
 
-    function renderInsurance(insuranceList, owner = '모두') {
+    function replaceData(insuranceList) {
       rawInsuranceAccounts = insuranceList || [];
-      renderInsuranceWithOwner(owner);
+    }
+
+    function renderInsurance(insuranceList, owner = '모두', paint = true) {
+      replaceData(insuranceList);
+      if (paint) renderInsuranceWithOwner(owner);
     }
 
     function renderInsuranceWithOwner(owner = '모두') {
@@ -610,6 +614,7 @@
         deleteInsuranceAccount,
       },
       get rawInsuranceAccounts() { return rawInsuranceAccounts; },
+      replaceData,
     };
   }
 

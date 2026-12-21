@@ -74,7 +74,7 @@ def startup_transport_code(source, *, modern=True):
 
 
 def dashboard_controller_source(*exports):
-    controller = (STATIC / 'wealth-dashboard-controller.js').read_text(encoding="utf-8")
+    controller = read_static_bundle(STATIC / 'wealth-dashboard-controller.js')
     bindings = ", ".join(f"{name}: dashboardController.{name}" for name in exports)
     return controller + f"""
 const dashboardController = window.WealthDashboardController.create(globalThis);
@@ -118,7 +118,7 @@ async function scenario(code, modern, mode='ok', role='user') {
    selectedDividendYear:'2026',selectedPnlYear:'2026',currentPnlTradeType:'all',currentDividendMode:'actual',
    ledgerFeature:{getYear:()=>2026,getMonth:()=>10,isAnnualView:()=>false},rawDashboard:null,dashboard:null,
    document:{getElementById:node,querySelector:()=>null},console:{log(){},warn(){},error(){}},
-   CustomEvent:class {constructor(type){this.type=type;}},
+   CustomEvent:class {constructor(type,options={}){this.type=type;this.detail=options.detail;}},
    toast:message=>notices.push(message),refreshAdminUserList:async()=>{},
    loadFamilyMembers:()=>{familyReads++;return family.promise;},
    renderWithOwner:data=>{renders.push(data);c.WealthStartup?.count('render');},

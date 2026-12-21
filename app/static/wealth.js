@@ -71,6 +71,15 @@ const dashboardController = window.WealthDashboardController.create({
   get renderSavings() { return renderSavings; },
   get renderInsurance() { return renderInsurance; },
   get renderRealEstate() { return renderRealEstate; },
+  get renderAssetTaxInformation() { return renderAssetTaxInformation; },
+  retainDashboardData(data) {
+    accountFeature.replaceBankingData(data.savings_accounts || [], data.bank_accounts || [], data.loan_accounts || []);
+    insuranceFeature.replaceData(data.insurance_accounts || []);
+    realEstateFeature.replaceData(data.real_estates || [], data.sold_real_estates);
+  },
+  paintBanking: owner => accountFeature.publicActions.renderSavingsWithOwner(owner),
+  paintInsurance: owner => insuranceFeature.publicActions.renderInsuranceWithOwner(owner),
+  paintRealEstate: owner => realEstateFeature.publicActions.renderRealEstateWithOwner(owner),
   get renderInvestmentView() { return renderInvestmentView; },
   get loadDashboard() { return loadDashboard; },
   set currentOwner(value) {
@@ -421,6 +430,7 @@ function switchAccountCategory(category) {
   if (bnkActs) bnkActs.style.display = category === 'banking' ? 'flex' : 'none';
   if (insActs) insActs.style.display = category === 'insurance' ? 'flex' : 'none';
   if (reActs) reActs.style.display = category === 'real_estate' ? 'flex' : 'none';
+  window.dispatchEvent(new CustomEvent('wealth:asset-category', { detail: category }));
 }
 
 switchAccountCategory(currentAccountCategory);

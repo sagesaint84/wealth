@@ -14,7 +14,9 @@ class AccountSectionSummary106BFrontendTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.summary_js = SUMMARY_JS.read_text(encoding="utf-8")
         cls.loader_js = LOADER_JS.read_text(encoding="utf-8")
-        cls.account_feature = (ROOT / "app/static/wealth-account-feature-controller.js").read_text(encoding="utf-8")
+        cls.account_feature = '\n'.join((ROOT / 'app/static' / name).read_text(encoding='utf-8') for name in (
+            'wealth-banking-list-controller.js', 'wealth-banking-list-model.js', 'wealth-banking-view.js',
+        ))
 
     def test_loader_registers_versioned_summary_script_once(self) -> None:
         self.assertIn("wealthAccountSectionSummaryScript", self.loader_js)
@@ -50,7 +52,7 @@ class AccountSectionSummary106BFrontendTests(unittest.TestCase):
     def test_bank_summary_uses_actual_debt_not_agreement_count_as_debt(self) -> None:
         self.assertIn("const totalCombinedDebt = totalPureLoan + totalMinusDebt", self.account_feature)
         self.assertIn("Math.abs(Number(b.balance) || 0)", self.account_feature)
-        self.assertIn('app.number(totalCombinedDebt, 0)', self.account_feature)
+        self.assertIn('number(totalCombinedDebt, 0)', self.account_feature)
 
     def test_bank_summary_dedupes_linked_overdraft_debt(self) -> None:
         self.assertIn("const representedOverdraftBanks = new Set", self.account_feature)
@@ -76,15 +78,18 @@ class AccountSectionSummary106BFrontendTests(unittest.TestCase):
 
     def test_summary_refresh_uses_complete_dashboard_for_bank_composition(self) -> None:
         self.assertIn("loadedDashboard.accounts || []", self.summary_js)
-        self.assertIn("const loadedDashboard = typeof rawDashboard", self.summary_js)
+        self.assertIn("const snapshot = shared?.read()", self.summary_js)
+        self.assertIn("snapshot?.source", self.summary_js)
+        self.assertIn("snapshot?.owner || currentOwner()", self.summary_js)
         self.assertNotIn("jsonFetch('/api/savings')", self.summary_js)
         self.assertIn("renderBankSummary(loadedDashboard, owner)", self.summary_js)
         self.assertNotIn("fetch(", self.summary_js)
 
-    def test_summary_observers_are_scoped_to_existing_render_hosts(self) -> None:
-        self.assertIn("document.getElementById('accountList')", self.summary_js)
-        self.assertIn("document.getElementById('savingsSummaryCards')", self.summary_js)
-        self.assertNotIn("observer.observe(document.body", self.summary_js)
+    def test_summary_uses_data_revision_instead_of_observing_rendered_dom(self) -> None:
+        self.assertIn("'wealth:dashboard-data'", self.summary_js)
+        self.assertIn("WealthVisibleRenderQueue.create", self.summary_js)
+        self.assertNotIn("MutationObserver", self.summary_js)
+        self.assertIn("renderQueue?.clear()", self.summary_js)
         self.assertIn("host.innerHTML === markup", self.summary_js)
 
     def test_ipo_sale_bridge_is_loaded_once_from_summary_module(self) -> None:
