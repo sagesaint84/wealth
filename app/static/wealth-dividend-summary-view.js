@@ -83,5 +83,39 @@
     }
   }
 
-  window.WealthDividendSummaryView = { normalizeMonthlyDividendSchedule, renderTexts, renderActual, renderEstimatedChart };
+  function selectDividendRecords(records, year, owner) {
+    const allYears = year === 'all' || year === '전체';
+    return (records || []).filter(r =>
+      (allYears || String(r.date || '').startsWith(String(year) + '-'))
+      && (owner === '모두' || (r.owner || '모두') === owner)
+      && r.income_type !== 'account_interest' && r.income_kind !== 'interest');
+  }
+
+  function buildEstimatedChart(schedule, selectedDividendMonth) {
+      // 2. 1월~12월 월별 막대그래프 (SVG Bar Chart)
+      const maxMonthly = Math.max(...schedule.map(s => Number(s.total_krw || 0)), 1);
+
+      const w = 900, h = 240, pad = 30;
+      const hBarArea = 170;
+      const barWidth = 44;
+
+      const chartBars = schedule.map((item, idx) => {
+        const m = item.month;
+        const val = Number(item.total_krw || 0);
+        const x = pad + ((w - pad * 2) * (idx + 0.5)) / 12 - barWidth / 2;
+        const barH = val > 0 ? Math.max(8, (val / maxMonthly) * (hBarArea - 25)) : 2;
+        const y = hBarArea - barH;
+        const isSelected = selectedDividendMonth === m;
+
+        const itemCount = (item.items || []).length;
+        return {
+          m, idx, val, x, y, barH, isSelected, itemCount,
+          labelX: x + barWidth / 2, valueLabelY: y - 6,
+        };
+      });
+
+    return {chartBars,w,h,pad,hBarArea,barWidth};
+  }
+
+  window.WealthDividendSummaryView = { buildEstimatedChart, selectDividendRecords, normalizeMonthlyDividendSchedule, renderTexts, renderActual, renderEstimatedChart };
 })();

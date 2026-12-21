@@ -112,6 +112,11 @@ def simulate(data, payload):
                        sell_cost_percent=payload.get('sell_cost_percent', 0))
     result.update(account_id=str(account['id']), snapshot_at=datetime.now(timezone.utc).isoformat(),
                   usd_krw_rate=rate, price_times={str(h['id']): h.get('price_updated_at') for h in rows})
+    sold_ids = {row['holding_id'] for row in result['rows'] if row['after_quantity'] < row['before_quantity']}
+    if any(str(h['id']) in sold_ids and h.get('sellable_quantity') is None for h in rows):
+        result['warnings'].append('일부 종목의 매도 가능 수량이 미확인입니다. 보유수량을 기준으로 계산했습니다.')
+    if result.get('search_limit_reached'):
+        result['warnings'].append('계산 탐색 한도에 도달했습니다. 표시된 수량은 근사 결과입니다.')
     if rate is not None:
         result['warnings'].append('달러 자산·예수금은 적용 환율로 원화 환산합니다. 실제 환전 비용과 통화별 주문 가능 금액은 별도 확인하세요.')
     result['warnings'].append('미체결 주문·계좌별 상품 제한은 별도 확인이 필요합니다. 실제 주문은 실행하지 않습니다.')

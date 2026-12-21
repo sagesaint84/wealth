@@ -32,7 +32,7 @@ Code commit `954a74f997e9a753e1cc408134440ed48093beab`, Actions run [50658451720
 
 Latest operator final run: 235 PASS / 2 FAIL / 46 ERROR / 1 SKIP. Errors traced to pre-HOTFIX-01 baseline `724993d`; fast-forwarded to main `bdef8b1` preserving updater changes, bringing in only the already-merged finance indentation hotfix. Two maintenance failures selected the last cleanup job rather than install ID; corrected explicit identity and verified install state before/after draining cleanup. Added PR Linux test/shell syntax and ARM64 build workflow; local Docker absent and WSL has no listed distro. Linux recovery rehearsal and CI results remain unverified; no merge until evidence passes.
 
-현재 단계별 계획과 완료 조건은 [Oracle 업데이트 안정화 진행계획](ORACLE_UPDATER_PLAN.md)을 따른다. 이 문서의 이전 실행 명령과 상태 설명은 당시 검증 이력이다.
+현재 단계별 계획과 완료 조건은 [Oracle 업데이트 안정화 진행계획](archive/planning-history/ORACLE_UPDATER_PLAN.md)을 따른다. 이 문서의 이전 실행 명령과 상태 설명은 당시 검증 이력이다.
 
 ## Active execution policy
 

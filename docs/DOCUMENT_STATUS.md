@@ -5,7 +5,7 @@
 - 루트 README: 사용자 설치/사용 안내와 문서 진입점. 개발 단계 전체를 중복 나열하지 않는다.
 - PROJECT_STATE: 현재 main·검증 결과·운영 확인·진행/보류 상태.
 - ROADMAP: 우선순위와 보류 범위.
-- NEXT_MODULARIZATION_PLAN: 현재 상세 계획의 진입점. 상세 단계는 POST_M129_MODULARIZATION_PLAN만 소유한다.
+- NEXT_MODULARIZATION_PLAN: 현재 진행 순서와 검증 조건의 진입점. 완료된 단계별 계획은 아카이브에 보존한다.
 - CHANGELOG/구현 기록: 실제 통합·릴리스·검증 이력. 완료했다고 삭제하지 않는다.
 - 보안·금융·운영 계약: 기능이 완성되어도 계속 참조한다. 문서의 버전별 명령을 무조건 실행하지 않는다.
 
@@ -30,7 +30,7 @@
 
 추가된 [증권 화면 지연 점검](SECURITIES_PERFORMANCE_REVIEW.md)은 진행 중 조사 문서다. 아래 문서 목록을 정리한 뒤 추가했으며 실제 성능 측정과 제품 수정은 미완료다.
 
-이후 사용자 요청으로 제품 수정과 M130~M144 데이터·계산·출력 모듈화를 구현했다. [개정 계획](POST_M129_MODULARIZATION_PLAN.md), [구현 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)이 현재 기준이며 동적 검증은 대기다. 원본 계획은 [보존본](archive/planning-history/POST_M129_MODULARIZATION_PLAN-original.md)과 번호 대응표로 유지한다. 기존 목록은 PR #493 당시 문서 분류 기록이며 이후 추가 문서는 이 항목에서 연결한다.
+이후 사용자 요청으로 제품 수정과 M130~M144 데이터·계산·출력 모듈화를 구현했다. [개정 계획](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md), [구현 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)이 현재 기준이며 동적 검증은 대기다. 원본 계획은 [보존본](archive/planning-history/POST_M129_MODULARIZATION_PLAN-original.md)과 번호 대응표로 유지한다. 기존 목록은 PR #493 당시 문서 분류 기록이며 이후 추가 문서는 이 항목에서 연결한다.
 
 ## 전체 Markdown 목록과 판정
 
@@ -39,7 +39,7 @@
 | 문서 | 상태 | 유지/후속 조치 |
 | --- | --- | --- |
 | [ACCOUNT_REBALANCING_IMPLEMENTATION.md](ACCOUNT_REBALANCING_IMPLEMENTATION.md) | 통합/적용 결과 | 병합 근거 보존, 운영 확인과 개발 완료를 구분 |
-| [ACCOUNT_REBALANCING_PLAN.md](ACCOUNT_REBALANCING_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
+| [ACCOUNT_REBALANCING_PLAN.md](archive/planning-history/ACCOUNT_REBALANCING_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
 | [archive/financial-json-hardening-10-9j.md](archive/financial-json-hardening-10-9j.md) | 보관 이력 | 현재 실행 지시로 사용하지 않음. 원본 증거 보존 |
 | [archive/home-three-tabs-2026-10/HOME_THREE_TABS_DIAGNOSIS.md](archive/home-three-tabs-2026-10/HOME_THREE_TABS_DIAGNOSIS.md) | 보관 이력 | 현재 실행 지시로 사용하지 않음. 원본 증거 보존 |
 | [archive/home-three-tabs-2026-10/HOME_THREE_TABS_VALIDATION.md](archive/home-three-tabs-2026-10/HOME_THREE_TABS_VALIDATION.md) | 보관 이력 | 현재 실행 지시로 사용하지 않음. 원본 증거 보존 |
@@ -214,11 +214,11 @@
 | [NEXT_MODULARIZATION_PLAN.md](NEXT_MODULARIZATION_PLAN.md) | 현재 관리 | 현재 상태/계획 변경 시 갱신 |
 | [ORACLE_RESIDUAL_IMAGES_ROLLOUT.md](ORACLE_RESIDUAL_IMAGES_ROLLOUT.md) | 통합/적용 결과 | 병합 근거 보존, 운영 확인과 개발 완료를 구분 |
 | [ORACLE_SINGLE_IMAGE_POLICY.md](ORACLE_SINGLE_IMAGE_POLICY.md) | 유효 계약/운영 참고 | 기능 완료와 무관하게 유지. 과거 설치 명령의 버전은 최신 상태와 대조 |
-| [ORACLE_UPDATER_PLAN.md](ORACLE_UPDATER_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
+| [ORACLE_UPDATER_PLAN.md](archive/planning-history/ORACLE_UPDATER_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
 | [ORACLE_UPDATER_RELIABILITY_CURRENT.md](ORACLE_UPDATER_RELIABILITY_CURRENT.md) | 과거 상태 기록 | 현재 기준은 PROJECT_STATE. 이전 대기 문구를 재실행 지시로 해석하지 않음 |
 | [ORACLE_UPDATER_UPGRADE.md](ORACLE_UPDATER_UPGRADE.md) | 유효 계약/운영 참고 | 기능 완료와 무관하게 유지. 과거 설치 명령의 버전은 최신 상태와 대조 |
-| [POST_M129_MODULARIZATION_PLAN.md](POST_M129_MODULARIZATION_PLAN.md) | 현재 관리 | 현재 상태/계획 변경 시 갱신 |
-| [POST_REBALANCING_MODULARIZATION_PLAN.md](POST_REBALANCING_MODULARIZATION_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
+| [POST_M129_MODULARIZATION_PLAN.md](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md) | 현재 관리 | 현재 상태/계획 변경 시 갱신 |
+| [POST_REBALANCING_MODULARIZATION_PLAN.md](archive/planning-history/POST_REBALANCING_MODULARIZATION_PLAN.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
 | [PR177_RELEASE.md](PR177_RELEASE.md) | 완료·대체된 설계/검토 이력 | 기존 경로·근거 유지, 현재 실행 계획에서 제외 |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | 현재 관리 | 현재 상태/계획 변경 시 갱신 |
 | [README.md](README.md) | 현재 관리 | 현재 상태/계획 변경 시 갱신 |

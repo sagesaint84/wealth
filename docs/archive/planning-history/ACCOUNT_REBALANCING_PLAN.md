@@ -1,17 +1,17 @@
 # 계좌 리밸런싱 기능 계획서
 
-> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](../../PROJECT_STATE.md), [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
 
 
 ## 최신 확정 동작과 구현 상태
 
 모드 선택을 없앴다. 추가 납입금이 있어도 매수만으로 강제하지 않는다. 예수금·납입금·거래단위·매도 가능 수량·비용 조건에서 매수만 후보와 매도·매수 후보를 비교하고, 비중 편차가 동등하면 매도를 생략한다. 더 정확한 목표 조정에 매도가 필요하면 함께 제안한다. 추가 납입금 0원이어도 기존 예수금으로 목표를 맞출 수 있으면 매수만 제안한다.
 
-현재 기존 탭/계좌 선택/금융 잠금·저장/세션/UI 부품을 재사용하여 서버 계산·목표 저장·스냅샷 검증·탭·controller·view를 연결했다. 동적 테스트·실계좌 운영 확인·병합·배포는 아직 하지 않았다. 실제 범위·파일·검증 명령은 [구현 기록](ACCOUNT_REBALANCING_IMPLEMENTATION.md), 통합 PNG는 [목업 기록](mockups/account-rebalancing/README.md)을 따른다. 아래 모드 분리 계획은 초기 설계 이력이며 이 절이 우선한다.
+현재 기존 탭/계좌 선택/금융 잠금·저장/세션/UI 부품을 재사용하여 서버 계산·목표 저장·스냅샷 검증·탭·controller·view를 연결했다. 동적 테스트·실계좌 운영 확인·병합·배포는 아직 하지 않았다. 실제 범위·파일·검증 명령은 [구현 기록](../../ACCOUNT_REBALANCING_IMPLEMENTATION.md), 통합 PNG는 [목업 기록](../../mockups/account-rebalancing/README.md)을 따른다. 아래 모드 분리 계획은 초기 설계 이력이며 이 절이 우선한다.
 
 상태: 설계안. 구현·자동 주문·외부 금융 쓰기 없음. 사용자 요청: 연금저축계좌 A의 종목 1·2 목표 60:40을 되맞추는 매도/매수 수량과 추가 납입 시 매수 수량 계산. 신규 기능을 먼저 완성한 뒤 선별 모듈화를 재개한다.
 
-사용자 방향 확정: 주식 투자 안에 새 리밸런싱 탭을 추가한다. [매도·매수 PNG](mockups/account-rebalancing/sell-buy.png)와 [추가 납입 매수 PNG](mockups/account-rebalancing/deposit-buy-only.png)를 작성했다. 예시 데이터·원본 HTML·가정은 [목업 기록](mockups/account-rebalancing/README.md)을 따른다. R02의 PC 시안만 작성했으며 모바일 시안·실제 기능 구현·최종 디자인 승인은 아직 남아 있다.
+사용자 방향 확정: 주식 투자 안에 새 리밸런싱 탭을 추가한다. [매도·매수 PNG](../../mockups/account-rebalancing/sell-buy.png)와 [추가 납입 매수 PNG](../../mockups/account-rebalancing/deposit-buy-only.png)를 작성했다. 예시 데이터·원본 HTML·가정은 [목업 기록](../../mockups/account-rebalancing/README.md)을 따른다. R02의 PC 시안만 작성했으며 모바일 시안·실제 기능 구현·최종 디자인 승인은 아직 남아 있다.
 
 ## 1. 우선순위와 긴급 수정 판단
 

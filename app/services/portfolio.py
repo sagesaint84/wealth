@@ -13,6 +13,7 @@ from typing import Any, Iterable
 
 from openpyxl import load_workbook
 from app.services.test_safety import assert_write_allowed
+from app.services.fx_validation import valid_usd_krw_rate, resolve_usd_krw_rate
 from app.services.broker_registry import normalize_broker
 from app.services.portfolio_account_dashboard import build_dashboard_accounts
 from app.services.portfolio_holding_dashboard import build_dashboard_holdings
@@ -343,7 +344,13 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
     data = data or read_portfolio(username)
     fx_rates = {key.upper(): to_number(value, 1.0) for key, value in data["settings"]["fx_rates"].items()}
     fx_rates.setdefault("KRW", 1.0)
-    usd_rate = fx_rates.get("USD", 1.0)
+    settings = data["settings"]
+    usd_rate = (valid_usd_krw_rate(settings["fx_rates"].get("USD"))
+                or valid_usd_krw_rate((settings.get("fx_info") or {}).get("rate"))
+                or valid_usd_krw_rate((settings.get("exchange_rates") or {}).get("USD")))
+    estimated_usd_rate = usd_rate is None
+    usd_rate = resolve_usd_krw_rate(usd_rate)
+    fx_rates["USD"] = usd_rate
 
     accounts = build_dashboard_accounts(data, usd_rate, to_number, lambda: datetime.now().year)
 
@@ -404,7 +411,8 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
         "accounts": account_list,
         "holdings": enriched,
         "fx_rates": fx_rates,
-        "fx_info": data["settings"].get("fx_info", {}),
+        "fx_info": ({"source": "기본 대체 환율", "rate": usd_rate, "estimated": True}
+                    if estimated_usd_rate else data["settings"].get("fx_info", {})),
         "currency_summary": currency_summary,
         "classifications": classification_list,
         "sector_classifications": sector_list,

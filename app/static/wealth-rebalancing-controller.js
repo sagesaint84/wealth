@@ -90,13 +90,18 @@
       const portfolio=getPortfolio();
       const next=JSON.stringify({owner:portfolio?.owner,fx:portfolio?.fx_rates?.USD,accounts:(portfolio?.accounts || []).map(a=>[a.id,a.cash_krw,a.cash_usd]),holdings:(portfolio?.holdings || []).map(h=>[h.id,h.account_id,h.quantity,h.current_price,h.currency,h.price_updated_at])});
       if (next===fingerprint) return;
-      fingerprint=next;++generation;snapshot=null;dirty=false;invalidate();view.clearSnapshot();setBusy(false);
+      fingerprint=next;++generation;snapshot=null;invalidate();setBusy(false);
+      if (dirty) {
+        view.message('계좌 정보가 변경되었습니다. 입력한 목표를 확인한 뒤 다시 불러오세요.');
+        return;
+      }
+      view.clearSnapshot();
       accountOptions();
       if (active) void load();
     }
     function onTab(show) {
       active=show;view.panel.classList.toggle('wealth-invest-hidden',!show);
-      if (show) { accountOptions();if (!snapshot) void load(); }
+      if (show) { accountOptions();if (!snapshot && !dirty) void load(); }
     }
     return {onPortfolio,onTab,reset,hasDraft:()=>dirty};
   }

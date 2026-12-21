@@ -315,4 +315,4 @@ A. 운영자가 홈 3탭 변경을 배포했는지 확인하세요. 적용 전 �
 
 ## 개발 상태와 문서 안내
 
-사용법은 이 README, 현재 상태·검증/운영 구분은 [PROJECT_STATE](docs/PROJECT_STATE.md), 우선순위는 [ROADMAP](docs/ROADMAP.md), 단계별 작업은 [M130~M144 계획](docs/POST_M129_MODULARIZATION_PLAN.md)을 따릅니다. 전체 문서의 완료/진행/보류/계약 분류는 [문서 점검 목록](docs/DOCUMENT_STATUS.md)에서 확인할 수 있습니다.
+사용법은 이 README, 현재 상태·검증/운영 구분은 [PROJECT_STATE](docs/PROJECT_STATE.md), 우선순위는 [ROADMAP](docs/ROADMAP.md), 다음 작업은 [현재 계획](docs/NEXT_MODULARIZATION_PLAN.md)을 따릅니다. 완료된 [M130~M144 계획](docs/archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)은 보존합니다. 전체 문서의 완료/진행/보류/계약 분류는 [문서 점검 목록](docs/DOCUMENT_STATUS.md)에서 확인할 수 있습니다.

@@ -2,7 +2,7 @@
 
 ## 최신 정리 결과
 
-PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 로컬·원격 브랜치 삭제 완료. 현재 main만 남는다. detached worktree는 보존했다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md), 다음 단계는 [M130~M144](POST_M129_MODULARIZATION_PLAN.md)를 따른다. 아래 Oracle/이전 PR 미병합 문구는 당시 이력이다.
+PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 로컬·원격 브랜치 삭제 완료. 현재 main만 남는다. detached worktree는 보존했다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md), 다음 단계는 [M130~M144](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 아래 Oracle/이전 PR 미병합 문구는 당시 이력이다.
 
 
 ## 최신 상태 — Oracle 이미지 1개 정책 적용 후

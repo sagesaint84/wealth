@@ -2,7 +2,7 @@
 
 ## main 통합 결과
 
-후속 사용자 보고: 이미지 빌드 성공 확인 완료. `codex/account-rebalancing`은 origin/main 포함 확인 후 로컬·원격 정리했다. 시스템 업데이트의 완료/권한 오류 공존과 실제 계좌 인수 확인은 별도이며 [다음 진행 계획](POST_REBALANCING_MODULARIZATION_PLAN.md)에 기록했다. 아래 CI/빌드 대기 문구는 당시 이력이다.
+후속 사용자 보고: 이미지 빌드 성공 확인 완료. `codex/account-rebalancing`은 origin/main 포함 확인 후 로컬·원격 정리했다. 시스템 업데이트의 완료/권한 오류 공존과 실제 계좌 인수 확인은 별도이며 [다음 진행 계획](archive/planning-history/POST_REBALANCING_MODULARIZATION_PLAN.md)에 기록했다. 아래 CI/빌드 대기 문구는 당시 이력이다.
 
 - PR: [#491](https://github.com/sagesaint84/wealth/pull/491)
 - 구현 커밋: `98616a63f04a77ce73ad6ff151b23be20b8ee5ef`

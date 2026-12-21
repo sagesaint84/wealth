@@ -1,11 +1,13 @@
 {
   "wealth-dashboard-owner-model.js": [
-    "wealth-dashboard-account-scope.js"
+    "wealth-dashboard-account-scope.js",
+    "wealth-dashboard-pnl-model.js"
   ],
   "wealth-dividend-feature-controller.js": [
     "wealth-income-record-currency.js",
     "wealth-dividend-record-form.js",
-    "wealth-dividend-summary-view.js"
+    "wealth-dividend-summary-view.js",
+    "wealth-dividend-read.js"
   ],
   "wealth-realized-pnl-feature-controller.js": [
     "wealth-income-record-currency.js",
