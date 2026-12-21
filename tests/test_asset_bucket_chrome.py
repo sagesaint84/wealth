@@ -102,8 +102,8 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
     assignment(call, evaluate, 'growth')
     assert evaluate('__qState.holdings') == {'h1': 'growth'}
     assert evaluate("document.querySelectorAll('[data-assign-holding=h1]').length") == 0
-    assert evaluate("document.querySelector('[data-bucket-filter=core] strong').textContent") == '0원'
-    assert evaluate("document.querySelector('[data-bucket-filter=growth] strong').textContent") == '8,000원'
+    assert evaluate("document.querySelector('[data-bucket-filter=core]').title") == '0원'
+    assert evaluate("document.querySelector('[data-bucket-filter=growth]').title") == '8,000원'
     click(call, evaluate, '[data-bucket-filter="core"]')
     assignment(call, evaluate, '')
     assert evaluate('__qState.holdings') == {'h1': ''}
@@ -122,14 +122,14 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
     evaluate("(()=>{const s=document.querySelector('#wealthAccountAssignments select[data-id=a]');s.value='growth';s.dispatchEvent(new Event('change',{bubbles:true}))})()")
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.accounts.a==='growth'")
-    assert evaluate("document.querySelector('[data-bucket-filter=cash] strong').textContent") == '1,100원'
+    assert evaluate("document.querySelector('[data-bucket-filter=cash]').title") == '1,100원'
     # Remove override, then changing the account default affects just inherited holdings.
     assignment(call, evaluate, '__inherit__')
     evaluate("document.querySelector('#wealthAccountAssignments select[data-id=a]').value='core';document.querySelector('#wealthAccountAssignments select[data-id=a]').dispatchEvent(new Event('change',{bubbles:true}))")
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.accounts.a==='core'")
     assert evaluate("document.querySelector('[data-assign-holding=h1]').textContent.trim()") == '코어 ▾'
-    assert evaluate("document.querySelector('[data-bucket-filter=cash] strong').textContent") == '1,100원'
+    assert evaluate("document.querySelector('[data-bucket-filter=cash]').title") == '1,100원'
     assert evaluate('JSON.stringify(__qView)') == before
     assert evaluate("document.querySelector('#wealthHoldingAssignments')===null")
     no_overflow(evaluate, width)
@@ -194,10 +194,10 @@ def test_shared_color_picker_save_reload_rename_theme_and_density(chrome_preview
       labelFont:getComputedStyle(row.querySelector('label')).fontSize,inputFont:getComputedStyle(row.querySelector('input')).fontSize,
       accountFont:getComputedStyle(document.querySelector('.wealth-assignment')).fontSize,
       overflow:document.documentElement.scrollWidth>innerWidth,
-      labelColor:getComputedStyle(document.querySelector('[data-bucket-filter=core] h4')).color,
+      labelColor:getComputedStyle(document.querySelector('[data-bucket-filter=core] span')).color,
       themeText:getComputedStyle(document.documentElement).getPropertyValue('--text').trim()};})()""")
     assert geometry['overflow'] is False
-    assert len(geometry['columns'].split()) == (2 if width == 390 else 5)
+    assert len(geometry['columns'].split()) == (2 if width == 390 else 4)
     assert geometry['labelFont'] == '12px'
     tmp_path.joinpath(f'planning-{width}-{theme}.json').write_text(json.dumps(geometry, indent=2), encoding='utf-8')
     tmp_path.joinpath(f'planning-{width}-{theme}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot', {'format': 'png'})['data']))

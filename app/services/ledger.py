@@ -144,6 +144,22 @@ def _read_ledger_for_file_import(username: str | None = None) -> dict[str, Any]:
     return data
 
 
+def get_ledger_available_months(username: str | None = None, owner: str = "모두") -> list[dict[str, int]]:
+    """Return months with transactions for a bounded multi-month read."""
+    process_recurring_deductions(username=username)
+    transactions = read_ledger(username=username).get("transactions", [])
+    months = set()
+    for row in transactions:
+        if owner != "모두" and row.get("owner") not in (owner, "모두"):
+            continue
+        try:
+            date = datetime.strptime(str(row.get("date", ""))[:7], "%Y-%m")
+        except ValueError:
+            continue
+        months.add((date.year, date.month))
+    return [{"year": year, "month": month} for year, month in sorted(months)]
+
+
 def get_ledger_summary(
     username: str | None = None,
     year: int | None = None,

@@ -12,6 +12,7 @@ from app.services.ledger import (
     BalanceConflictError,
     LegacyBalanceDeltaError,
     get_ledger_summary,
+    get_ledger_available_months,
     add_transaction,
     update_transaction,
     delete_transaction,
@@ -34,6 +35,10 @@ def create_ledger_router(
     get_root_dir: Callable[[], Path],
 ) -> APIRouter:
     router = APIRouter()
+
+    @router.get("/api/ledger/periods")
+    async def ledger_periods(request: Request, owner: str = "모두") -> list[dict[str, int]]:
+        return get_ledger_available_months(get_current_username(request), owner)
 
     @router.get("/api/ledger")
     async def get_ledger(

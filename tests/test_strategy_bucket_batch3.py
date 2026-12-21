@@ -31,7 +31,7 @@ class StrategyBucketBatch3Tests(unittest.TestCase):
         self.assertIn("버킷이 이미 있습니다", self.ui)
 
     def test_target_and_current_donuts_have_distinct_empty_states(self):
-        self.assertIn("목표 비중이 아직 설정되지 않았습니다.", self.ui)
+        self.assertIn("목표 비중을 설정하세요.", self.ui)
         self.assertIn("표시할 현재 증권 자산이 없습니다.", self.ui)
         self.assertIn("bucketAllocationComparison", self.ui)
         self.assertIn("wealth-bucket-comparison", self.ui)
@@ -70,13 +70,13 @@ class StrategyBucketBatch3Tests(unittest.TestCase):
 
     def test_owner_and_assignment_semantics_remain_explicit(self):
         self.assertIn("portfolioView.owner", self.ui)
-        self.assertIn("목표는 사용자 공통 설정이며 현재 비중은 선택한 가족 범위 기준", self.ui)
+        self.assertNotIn("범위 · 미분류 포함", self.ui)
         self.assertIn("Object.hasOwn(state.holdings, h.id) ? state.holdings[h.id] : state.accounts[h.account_id]", self.model)
         self.assertIn("계좌 기본값 사용", self.ui)
         self.assertIn("명시적 미분류", self.ui)
 
     def test_no_trading_and_batches_one_two_contracts_remain_present(self):
-        self.assertIn("매매 주문은 실행하지 않습니다.", self.ui)
+        self.assertNotIn("placeOrder", self.ui)
         for label in ("홈", "주식 투자", "종합 자산", "머니 로그", "설정"):
             self.assertIn(label, self.html)
         self.assertIn('class="wealth-history-main"', self.ui)

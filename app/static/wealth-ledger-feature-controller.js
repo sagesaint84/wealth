@@ -98,7 +98,15 @@
           let data;
           if (scope.dateScope) {
             const rows=[];
-            for (const part of window.WealthDateScope.months(scope.dateScope)) {
+            let parts=window.WealthDateScope.months(scope.dateScope);
+            if (parts.length>12) {
+              const available=await api(`/api/ledger/periods?owner=${encodeURIComponent(owner)}`);
+              if (!isCurrent()) return;
+              const wanted=new Set(parts.map(p=>`${p.year}-${p.month}`));
+              parts=available.filter(p=>wanted.has(`${p.year}-${p.month}`));
+              if (!parts.length) parts=[{year,month}];
+            }
+            for (const part of parts) {
               const row=await window.WealthLedgerData.loadMonth(api,part.year,part.month,owner);
               if (!isCurrent()) return;
               rows.push(row);
