@@ -1,12 +1,14 @@
 # Wealth 로드맵
 
+[M129 이후 계획](POST_M129_MODULARIZATION_PLAN.md) · [이전 로드맵](archive/planning-history/ROADMAP.md)
+
 ## 완료
 
 M1~M144 기록은 [단계별 문서](modularization/README.md)에 보존한다. PR #494 빌드 성공과 운영 화면 멈춤 해소는 사용자 확인이다.
 
 ## 현재
 
-[당일 조회 및 기간 버튼](DAILY_PERIODS_POST_M144.md)을 구현하고 사용자 검증을 기다린다.
+[당일 조회 및 기간 버튼](DAILY_PERIODS_POST_M144.md)과 [보유종목·매매일지 화면 정리](HOLDINGS_JOURNAL_LAYOUT.md)를 main에 반영했다. 2.2.3 운영 적용은 별도 확인한다.
 
 ## 다음
 
