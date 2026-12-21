@@ -50,7 +50,7 @@ def test_v211_dividend_visible_chart_cards_and_optional_record_fields(chrome_pre
         && !!document.getElementById('divTotalAnnual');
     })()""")
     result = evaluate("""(() => {
-      currentOwner='모두'; selectedDividendYear='2026'; selectedDividendMonth=10;
+      currentOwner='모두'; WealthDateScope.selectBucket('dividend','2026-10','1M');
       const rows=[{id:'v211-a',code:'316140',name:'합성 우리금융',owner:'모두',date:'2026-04-08',currency:'KRW',amount:212800,amount_krw:212800,fx_rate:1,
         capital_dividend_mode:'MANUAL_ON',tax_estimate:{gross_amount_krw:212800,estimated:true,tax_type_label:'감액배당 · 사용자 지정'}},
         {id:'v211-b',code:'005930',date:'2026-10-01',amount:846,amount_krw:846,tax_estimate:{gross_amount_krw:1000,estimated:true}}];
@@ -65,7 +65,7 @@ def test_v211_dividend_visible_chart_cards_and_optional_record_fields(chrome_pre
     assert '1건' in result['count'] and result['estimate'] == '일부 예상값 포함'
     assert '12개월' not in result['sub']
     # Match month navigation, which clears the daily chart detail selection.
-    evaluate("WealthUnifiedTimeseries.clearDetail('dividend',{render:false});selectedDividendMonth=4;renderActualDividends(actualDividendData)")
+    evaluate("WealthUnifiedTimeseries.clearDetail('dividend',{render:false});WealthDateScope.selectBucket('dividend','2026-04','1M');renderActualDividends(actualDividendData)")
     assert evaluate("document.getElementById('dividendMonthlyDetail').textContent.includes('감액배당 · 사용자 지정')")
     evaluate("openDividendRecordDialog({...actualDividendData.records[0],gross_amount:212800,tax:0})")
     wait_for(evaluate, "document.getElementById('dividendRecordDialog').open")

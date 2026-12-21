@@ -109,11 +109,19 @@
     let dividendDataEpoch = -1;
     let actualDividendData = null;
     const _initDivKst = getKstYearMonth();
-    let selectedDividendMonth = _initDivKst.month;
+    let selectedDividendMonth = null;
     let selectedDividendYear = String(_initDivKst.year);
 
     function syncDividendMonthNavUI() {
       syncIncomeMonthNavUI('dividend', selectedDividendYear, selectedDividendMonth);
+      const legacy=document.querySelector('.dividend-month-control');
+      const shared=legacy?.previousElementSibling;
+      if (shared?.classList.contains('wealth-date-scope')) {
+        const estimated=currentDividendMode==='estimated';
+        shared.hidden=estimated;
+        legacy.classList.toggle('wealth-date-scope-legacy',!estimated);
+        document.getElementById('dividendYearSelect')?.classList.toggle('wealth-date-scope-legacy',!estimated);
+      }
     }
 
     function setSelectedDividendPeriod(year, month) {
@@ -313,16 +321,17 @@
       syncDividendMonthNavUI();
       const isAllYears = (selectedDividendYear === "all" || selectedDividendYear === "전체");
 
+      const scope = window.WealthDateScope?.get('dividend');
       const allRecords = (data.records || []).filter(r =>
         (isAllYears || String(r.date || '').startsWith(`${selectedDividendYear}-`))
         && (app.currentOwner === '모두' || (r.owner || '모두') === app.currentOwner)
         && r.income_type !== 'account_interest' && r.income_kind !== 'interest');
-      let filteredRecords = allRecords;
-      if (!isAllYears && selectedDividendMonth) {
+      let filteredRecords = scope ? allRecords.filter(r => window.WealthDateScope.contains(scope,r.date)) : allRecords;
+      if (!scope && !isAllYears && selectedDividendMonth) {
         filteredRecords = allRecords.filter(r => String(r.date || '').startsWith(`${selectedDividendYear}-${String(selectedDividendMonth).padStart(2, '0')}`));
       }
-      const periodLabel = isAllYears ? '전체 기간' : `${selectedDividendYear}년`;
-      const monthLabel = !isAllYears && selectedDividendMonth ? `${selectedDividendMonth}월` : '';
+      const periodLabel = scope ? window.WealthDateScope.label(scope) : isAllYears ? '전체 기간' : `${selectedDividendYear}년`;
+      const monthLabel = !scope && !isAllYears && selectedDividendMonth ? `${selectedDividendMonth}월` : '';
       const totalActual = filteredRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
       const annualActual = allRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
       const grossAnnual = allRecords.reduce((sum, r) => sum + Number(r.tax_estimate?.gross_amount_krw ?? r.amount_krw ?? 0), 0);
@@ -344,6 +353,13 @@
     }
 
     function renderActualDividendDetail(month = null, bucketDetail = null) {
+      const scope = window.WealthDateScope?.get('dividend');
+      if (scope && actualDividendData) {
+        const rows=[...(actualDividendData.records || []).map(r=>({...r,income_kind:'dividend'})),
+          ...(actualDividendData.interest_records || []).map(r=>({...r,income_kind:'interest'}))];
+        bucketDetail={items:rows.filter(r=>window.WealthDateScope.contains(scope,r.date)),
+          key:scope.from,mode:'1D',scopeLabel:window.WealthDateScope.label(scope)};
+      }
       if (bucketDetail) month = bucketDetail.key;
       const container = app.$("#dividendMonthlyDetail");
       if (!container || (!actualDividendData && !bucketDetail)) return;
@@ -383,8 +399,8 @@
       const dividendCount = items.filter(item => item.income_kind !== 'interest').length;
       const interestCount = items.length - dividendCount;
       const sumKrw = items.reduce((sum, item) => sum + Number(item.amount_krw || 0), 0);
-      const period = bucketDetail?.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode)
-        : month ? `${selectedDividendYear && selectedDividendYear !== 'all' ? `${selectedDividendYear}년 ` : ''}${month}월` : '전체';
+      const period = bucketDetail?.scopeLabel || (bucketDetail?.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode)
+        : month ? `${selectedDividendYear && selectedDividendYear !== 'all' ? `${selectedDividendYear}년 ` : ''}${month}월` : '전체');
       title = `📅 ${period} 실제 배당·이자 내역 (배당 ${dividendCount}건 · 이자 ${interestCount}건 · 합계 ${detailMoney(sumKrw)})`;
 
       sortIncomeDetailRows(items, currentDivSortField, currentDivSortOrder, (a, b, ascending) => {
@@ -526,6 +542,7 @@
       document.querySelectorAll('#dividendModeTabs .heatmap-tab').forEach(t => t.classList.remove('active'));
       divModeTab.classList.add('active');
       currentDividendMode = divModeTab.dataset.divMode || 'actual';
+      syncDividendMonthNavUI();
       const refreshBtn = app.$("#refreshDividendBtn");
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
@@ -672,6 +689,19 @@
         window.loadActualDividends(app.currentOwner, selectedDividendYear);
       });
     }
+
+    window.WealthDateScope?.register('dividend',document.querySelector('.dividend-month-control'),scope=>{
+      const year=scope.from.slice(0,4)===scope.to.slice(0,4)?scope.from.slice(0,4):'all';
+      const changed=selectedDividendYear!==year;
+      selectedDividendYear=year; selectedDividendMonth=null;
+      if (changed) actualDividendData=null;
+      window.WealthUnifiedTimeseries?.clearDetail('dividend',{render:false});
+      if (currentDividendMode==='estimated') {
+        if (dividendData) window.renderDividends(dividendData);
+      } else if (changed || !actualDividendData) void loadActualDividends(app.currentOwner,year);
+      else renderActualDividends(actualDividendData);
+    });
+    if (window.WealthDateScope?.get('dividend')) syncDividendMonthNavUI();
 
     return {
       publicActions: {

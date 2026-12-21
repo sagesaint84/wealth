@@ -209,6 +209,7 @@ const investmentFeature = window.WealthInvestmentFeatureController.create({
   isTaxAdvantagedAccount: pensionTaxModel.isTaxAdvantagedAccount,
   get loadDashboard() { return loadDashboard; },
   get marketView() { return marketView; },
+  get loadMarketRange() { return loadMarketRange; },
   get money() { return money; },
   get number() { return number; },
   get populateStockDatalists() { return populateStockDatalists; },
@@ -231,7 +232,7 @@ const marketController = window.WealthMarketController.create({
   get api() { return api; },
 });
 const { marketPreferences, marketCardKey, marketView } = marketController;
-var { marketPreferenceKey, hiddenMarketCards, marketCardSettings, sparkline, renderMarketFearGreed, renderMarkets, loadMarkets } = marketController;
+var { marketPreferenceKey, hiddenMarketCards, marketCardSettings, sparkline, renderMarketFearGreed, renderMarkets, loadMarkets, loadMarketRange } = marketController;
 
 
 // 주요지수 기간 선택 탭 이벤트 등록

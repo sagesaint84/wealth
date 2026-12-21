@@ -5,6 +5,7 @@
   function create({ $, html, number, getCurrentMarketPeriod, getCurrentMarketAllSub,
                     marketCardKey, hiddenMarketCards, marketCardSettings, document }) {
 let marketOverviewData = null;
+let marketRangeData = null;
 let marketFearGreedExpiryTimer = null;
 
 function sparkline(points, change) {
@@ -76,12 +77,16 @@ function renderMarketFearGreed(item) {
     · <a href="https://github.com/chirag127/fear-greed-index-api" target="_blank" rel="noopener noreferrer">중계 GitHub 프로젝트</a></span></details></article>`;
 }
 
-function renderMarkets(result) {
-  if (result) marketOverviewData = result;
-  if (!marketOverviewData) return;
+function renderMarkets(result, historical=false) {
+  if (result) {
+    if (historical) marketRangeData=result;
+    else marketOverviewData=result;
+  }
+  const display=getCurrentMarketPeriod()==='RANGE' ? marketRangeData : marketOverviewData;
+  if (!display) return;
 
-  const mkts = marketOverviewData.markets || [];
-  const fx = marketOverviewData.exchange_rate || {};
+  const mkts = display.markets || [];
+  const fx = display.exchange_rate || {};
   let period = getCurrentMarketPeriod() || '1D';
   if (period === 'ALL') {
     period = getCurrentMarketAllSub() || '3Y';
@@ -100,13 +105,14 @@ function renderMarkets(result) {
         symbol: m.symbol,
         label: lbl,
         price: m.price != null ? m.price : m.current_price,
+        unavailable: m.unavailable,
         currency: m.currency || 'KRW',
         change: change,
         change_rate: changeRate,
         series: series,
       };
     }),
-    (() => {
+    ...(fx.rate == null ? [] : [(() => {
       const fxPStat = (fx.periods && (fx.periods[period] || fx.periods['ALL'])) || {};
       const fxChange = fxPStat.change != null ? fxPStat.change : (fx.change != null ? fx.change : fx.change_price);
       const fxChangeRate = fxPStat.change_rate != null ? fxPStat.change_rate : fx.change_rate;
@@ -120,8 +126,8 @@ function renderMarkets(result) {
         change_rate: fxChangeRate,
         series: fxSeries,
       };
-    })(),
-    ...(marketOverviewData.rates || [])
+    })()]),
+    ...(display.rates || [])
   ];
 
   // 순서: 코스피 -> 코스닥 -> 달러 -> S&P -> 나스닥 -> 반도체
@@ -133,6 +139,10 @@ function renderMarkets(result) {
 
   const grid = $("#marketGrid");
   if (!grid) return;
+  if (period==='RANGE' && (display.rangeLoading || display.unavailable)) {
+    grid.textContent=display.rangeLoading ? '조회 중…' : '선택한 기간의 지수 자료를 확인할 수 없습니다.';
+    return;
+  }
 
   const hidden=hiddenMarketCards();
   marketCardSettings([...rows.map(item=>({key:marketCardKey(item),label:item.kind==='yield'?'금리':item.label})),{key:'cnn-fng',label:'공포탐욕지수'}]);
@@ -148,6 +158,7 @@ function renderMarkets(result) {
           <span class="market-change-point ${tone}">${change}</span>
         </div></article>`;
     }
+    if (item.unavailable) return `<article class="market-card"><strong>${html(item.label)}</strong><span>선택 기간 자료 없음</span></article>`;
     const isFx = item.symbol === "USD/KRW";
     const priceText = isFx ? `${number(item.price, 1)}원` : number(item.price, 2);
 
@@ -181,7 +192,7 @@ function renderMarkets(result) {
         </div>
       </article>
     `;
-  }).join("") + (hidden.has('cnn-fng') ? '' : renderMarketFearGreed(marketOverviewData.fear_greed));
+  }).join("") + (period==='RANGE' || hidden.has('cnn-fng') ? '' : renderMarketFearGreed(display.fear_greed));
   if(!grid.childElementCount){
     const empty=document.createElement('p'),button=document.createElement('button');empty.textContent='표시할 지수를 선택하세요';button.type='button';button.className='button secondary';button.textContent='표시 설정';button.onclick=()=>document.getElementById('marketCardSettings').click();empty.append(button);grid.append(empty);
   }

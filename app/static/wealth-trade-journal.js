@@ -82,6 +82,9 @@
     });
   }
   function buttons() {
+    panel.querySelectorAll('[data-date-scope="trades"] button,[data-date-scope="trades"] input').forEach(el => {
+      el.disabled=committing;
+    });
     updatePicks();
     $('tradePlans').disabled = busy || !revision || refreshNeeded;
     $('tradeReload').disabled = busy;
@@ -493,6 +496,16 @@
     render();
   }
   panel.addEventListener('change',filterChanged);
+  window.WealthDateScope?.register('trades',panel.querySelector('.trade-journal-controls > .trade-date-bar'),scope=>{
+    if (committing) return;
+    if (busy) invalidate();
+    date.value=scope.anchor; start.value=scope.from; end.value=scope.to;
+    range.checked=scope.mode!=='1D'; chartPeriod=scope.mode==='RANGE'?null:scope.mode;
+    $('tradeRangeFields').hidden=!range.checked; $('tradeDayFields').hidden=range.checked;
+    pageIndex=0; records=[]; revision=null; picked.clear(); render();
+    if (!fixture) void load();
+  });
+  if (window.WealthDateScope?.get('trades')) $('tradePeriodTabs').hidden=true;
   periodTabs.addEventListener('click',event => {
     const button = event.target.closest('[data-trade-period]');
     if (!button || busy || committing) return;

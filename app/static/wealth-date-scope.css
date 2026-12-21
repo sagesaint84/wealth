@@ -1,0 +1,11 @@
+.wealth-date-scope { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; min-width:0; }
+.wealth-date-scope[hidden], .wealth-date-scope [hidden], .wealth-date-scope-legacy, #tradePeriodTabs[hidden] { display:none!important; }
+.wealth-date-scope [data-scope-nav], .wealth-date-scope [data-scope-range]:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.wealth-date-scope [data-scope-picker] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.wealth-date-scope [data-scope-error] { color:var(--down,#38bdf8); }
+.wealth-date-scope [data-scope-error]:empty { display:none; }
+.wealth-date-scope [data-scope-range] label { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:12px; }
+@media(max-width:600px) {
+  .wealth-date-scope { align-items:flex-start; }
+  .wealth-date-scope [data-scope-range] input { min-width:0; max-width:100%; }
+}
