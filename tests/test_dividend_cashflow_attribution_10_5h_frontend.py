@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -11,7 +13,7 @@ JS = ROOT / "app" / "static" / "wealth-dividend-source.js"
 class DividendCashflowAttribution105HFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
 
     def test_partial_schedule_allocates_only_proportional_known_cash(self) -> None:
         self.assertIn("const scheduleRatio = Math.min(scheduleGross / annualGross, 1)", self.js)

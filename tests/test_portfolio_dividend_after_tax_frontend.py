@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -12,7 +14,7 @@ SOURCE_PATH = ROOT / "app" / "services" / "dividend_official_sources.py"
 class PortfolioDividendAfterTaxFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS_PATH.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
         cls.source = SOURCE_PATH.read_text(encoding="utf-8")
 
     def test_forecast_panel_uses_backend_derived_contract(self):

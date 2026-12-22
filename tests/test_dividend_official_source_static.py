@@ -4,6 +4,8 @@ from pathlib import Path
 from html.parser import HTMLParser
 import unittest
 
+from tests.dividend_source_contract import dividend_source_text
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,9 +50,7 @@ class DividendOfficialSourceStaticTests(unittest.TestCase):
         self.assertLess(scripts.index(core), scripts.index(source))
 
     def test_source_ui_mentions_official_and_fallback_states(self):
-        js = (ROOT / "app" / "static" / "wealth-dividend-source.js").read_text(
-            encoding="utf-8"
-        )
+        js = dividend_source_text()
         self.assertIn("OpenDART", js)
         self.assertIn("KIND", js)
         self.assertIn("missing_api_key", js)
@@ -75,10 +75,9 @@ class DividendOfficialSourceStaticTests(unittest.TestCase):
         official = (ROOT / "app" / "services" / "dividend_official_sources.py").read_text(
             encoding="utf-8"
         )
-        ui = (ROOT / "app" / "static" / "wealth-dividend-source.js").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn('"is_etf": is_etf', web)
+        ui = dividend_source_text()
+        dividend_provider = (ROOT / "app" / "services" / "web_finance_dividend.py").read_text(encoding="utf-8")
+        self.assertIn('"is_etf": is_etf', dividend_provider)
         self.assertIn('"is_etf": bool(d_info.get("is_etf"))', web)
         self.assertIn("enrich_dividend_summary_with_kind_etf_distributions", official)
         self.assertIn("kind_etf_confirmed_overlay", ui)

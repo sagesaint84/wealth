@@ -2,6 +2,12 @@
 
 ## 현재 기준
 
+- [M172~M177 구현·검증](M172_177_PROGRESS.md)
+
+- [M172~M177 배당 모듈화 계획](M172_177_MODULARIZATION_PLAN.md)
+- [M166~M171 가계부 구현·검증](M166_171_PROGRESS.md)
+- [M160~M165 구현·검증](M160_165_PROGRESS.md)
+
 - [공통 기간 선택](SHARED_PERIOD_HEADER.md)
 
 - [현재 로드맵과 다음 순서](ROADMAP.md)

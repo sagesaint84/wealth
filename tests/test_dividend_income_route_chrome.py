@@ -1189,6 +1189,9 @@ class DividendBenefitPreview(StaticPreview):
               <div class="dividend-summary-cards"></div></section>
               <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};</script>
               <script src="/static/wealth-format.js"></script>
+              <script src="/static/wealth-dividend-presentation-model.js"></script>
+              <script src="/static/wealth-dividend-preferences.js"></script>
+              <script src="/static/wealth-dividend-intelligence-view.js"></script>
               <script src="/static/wealth-dividend-source.js"></script>
               <script src="/static/wealth-form-values.js"></script>
               <script src="/static/wealth-financial-income-what-if-form-view.js"></script>
