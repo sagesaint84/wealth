@@ -78,6 +78,7 @@ def test_bucket_legends_preview_save_reload_cancel_and_hover(chrome_preview,widt
     tmp_path.joinpath(f'bucket-inline-{width}-{theme}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot',{'format':'png'})['data']))
     click(call,evaluate,'.wealth-visualization-editor [data-color-save]')
     wait_for(evaluate,"__qState.buckets[0].color==='#2ECF73'&&!document.querySelector('.wealth-visualization-editor')")
+    click(call, evaluate, '[data-bucket-add-toggle]')
     assert evaluate('__qRequests.length') == 1
     request=evaluate('__qRequests[0]')
     assert request['path'] == '/api/planning/buckets'

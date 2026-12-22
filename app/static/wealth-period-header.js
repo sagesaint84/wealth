@@ -3,7 +3,7 @@
   function start() {
     const header=document.getElementById('wealthPeriodHeader');
     if (!header) return;
-    const modes=[['1D','일간'],['1W','주간'],['1M','월간'],['1Y','연간'],['ALL','전체'],['RANGE','기간 선택']];
+    const {modes,sourceMode,sharedMode:normalizeMode}=window.WealthPeriodSelection;
     const selector='[data-scope-modes], #recordPeriodTabs, #heatmapPeriodTabs, .wealth-history .wealth-periods, .wealth-unified-periods';
     const modeOf=b=>b.dataset.mode || b.dataset.period || b.dataset.unifiedPeriod;
     let source=null, sharedMode='1D', scheduled=false, rangeOpen=false, signature='', chartRange=null;
@@ -21,7 +21,7 @@
     function publishChartRange(kind,range) {
       window.dispatchEvent(new CustomEvent('wealth:chart-range',{detail:{kind,range}}));
     }
-    const originalFor=mode=>[...(source?.querySelectorAll('button') || [])].find(b=>modeOf(b)===(source?.id==='heatmapPeriodTabs'&&mode==='ALL'?'TOTAL':mode));
+    const originalFor=mode=>[...(source?.querySelectorAll('button') || [])].find(b=>modeOf(b)===sourceMode(source,mode));
     function select(mode) {
       if(mode==='RANGE') { rangeOpen=!rangeOpen; signature=''; schedule(); return; }
       const original=originalFor(mode);
@@ -41,7 +41,7 @@
         if(matching && !matching.classList.contains('active')) matching.click();
       }
       const active=[...(source?.querySelectorAll('button') || [])].find(b=>b.classList.contains('active'));
-      const selected=chartRange && chartKind() ? 'RANGE' : active ? (modeOf(active)==='TOTAL'?'ALL':modeOf(active)) : sharedMode;
+      const selected=chartRange && chartKind() ? 'RANGE' : active ? normalizeMode(modeOf(active)) : sharedMode;
       if(!rangeOpen && selected && selected!=='RANGE') sharedMode=selected==='TOTAL'?'ALL':selected;
       const nextSignature=JSON.stringify([selected,rangeOpen,!!source,modes.map(([m])=>!!originalFor(m)),source?.id,scopeKind()]);
       header.hidden=false;
