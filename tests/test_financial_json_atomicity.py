@@ -427,12 +427,14 @@ def test_account_fetch_commits_against_latest_canonical(users, monkeypatch, prov
 
 def test_async_critical_sections_contain_no_await():
     import ast
-    root = ast.parse((Path(__file__).resolve().parents[1] / "app/main.py").read_text(encoding="utf-8"))
+    app_dir = Path(__file__).resolve().parents[1] / "app"
     boundaries = []
-    for node in ast.walk(root):
-        if isinstance(node, ast.With) and any(any(name in ast.unparse(item.context_expr) for name in ("financial_locks", "financial_user_locks")) for item in node.items):
-            boundaries.append(node)
-            assert not any(isinstance(child, ast.Await) for child in ast.walk(node))
+    for path in app_dir.rglob("*.py"):
+        root = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(root):
+            if isinstance(node, ast.With) and any(any(name in ast.unparse(item.context_expr) for name in ("financial_locks", "financial_user_locks")) for item in node.items):
+                boundaries.append(node)
+                assert not any(isinstance(child, ast.Await) for child in ast.walk(node)), str(path)
     assert len(boundaries) >= 25
 
 # Journal integration: exercise real pagination, verification and atomic storage.

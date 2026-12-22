@@ -403,9 +403,10 @@
       form.querySelector('[type=submit]').disabled = false;
       window.WealthDonutChart.dispose(document.getElementById('wealthBucketSummary'));
       for (const id of ['wealthBucketSummary','wealthBucketRows','wealthAccountAssignments','wealthBucketPresetButtons','wealthBucketTargetStatus']) {
-        document.getElementById(id).replaceChildren();
+        document.getElementById(id)?.replaceChildren();
       }
-      document.getElementById('wealthBucketSummary').inert = false;
+      const summary = document.getElementById('wealthBucketSummary');
+      if (summary) summary.inert = false;
       renderMessage(draftNotice, '');
       showError('');
     }

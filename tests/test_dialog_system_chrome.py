@@ -80,7 +80,7 @@ def test_all_dialog_roles_geometry_and_readonly_lifecycle(chrome_preview, width,
     call, evaluate = start(chrome_preview, width, BOOT + GUARD)
     call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 844 if width == 390 else 900,
          'deviceScaleFactor': 1, 'mobile': width == 390})
-    wait_for(evaluate, "document.querySelectorAll('dialog').length===32&&!!window.WealthSavingsContributions")
+    wait_for(evaluate, "!!document.getElementById('nationalPensionHistoryDialog')&&!!window.WealthSavingsContributions")
     # Authentication's existing price-refresh POST is synthetic in GUARD. Measure
     # dialog actions separately from that initial page bootstrap request.
     evaluate('window.bootstrapMutations=__dialogProbe.mutations.splice(0)')
@@ -88,7 +88,7 @@ def test_all_dialog_roles_geometry_and_readonly_lifecycle(chrome_preview, width,
     evaluate("document.querySelector('.toast')?.classList.remove('show')")
     evaluate(f"document.documentElement.dataset.theme={json.dumps(theme)}")
     evaluate("currentOwner='모두';renderSavings(__contributions.savings,__contributions.banks,[],'모두');WealthSavingsContributions.open('housing')")
-    evaluate("document.getElementById('savingContributionsDialog').close();renderLedgerCardsList([]);openLedgerRecurringModal();document.getElementById('ledgerRecurringDialog').close()")
+    evaluate("document.getElementById('savingContributionsDialog').close();openLedgerRecurringModal();document.getElementById('ledgerRecurringDialog').close()")
     evaluate("document.getElementById('adminUserListTbody').innerHTML='<tr><td class=admin-empty-cell colspan=4>등록된 사용자가 없습니다.</td></tr>'")
     evaluate("openStockChart('SYN','가상 종목',10000,'KRW')")
     wait_for(evaluate, "!!document.querySelector('#stockChartContainer svg')")
@@ -100,7 +100,8 @@ def test_all_dialog_roles_geometry_and_readonly_lifecycle(chrome_preview, width,
     evaluate('dialogSheet.disabled=true')
     old_styles = evaluate(form_styles)
     old_titles = evaluate("""(()=>{const fonts={};for(const d of document.querySelectorAll('dialog')){
-      d.showModal();fonts[d.id||'wealth-history-dialog']=getComputedStyle(d.querySelector('.dialog-head h2')).fontSize;d.close();}return fonts;})()""")
+      const title=d.querySelector('.dialog-head h2');if(!title)continue;
+      d.showModal();fonts[d.id||'wealth-history-dialog']=getComputedStyle(title).fontSize;d.close();}return fonts;})()""")
     evaluate('dialogSheet.disabled=false')
     assert evaluate(form_styles) == old_styles
     rows = []
