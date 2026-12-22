@@ -118,7 +118,7 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
     assert evaluate('__qState.holdings.h1') == 'growth'
     assert evaluate("document.querySelectorAll('[aria-label=\"예수금은 현금 버킷으로 고정됩니다\"]').length") == 2
     assert evaluate("document.querySelector('[aria-label=\"예수금은 현금 버킷으로 고정됩니다\"]').tagName") == 'SMALL'
-    click(call, evaluate, '#wealthBucketEditor > summary')
+    click(call, evaluate, '[data-bucket-add-toggle]')
     evaluate("(()=>{const s=document.querySelector('#wealthAccountAssignments select[data-id=a]');s.value='growth';s.dispatchEvent(new Event('change',{bubbles:true}))})()")
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.accounts.a==='growth'")
@@ -138,7 +138,7 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
 @pytest.mark.parametrize('width', [1280, 390])
 def test_dirty_editor_blocks_inline_request_and_preserves_draft(chrome_preview, width):
     call, evaluate = prepare(chrome_preview, width)
-    click(call, evaluate, '#wealthBucketEditor > summary')
+    click(call, evaluate, '[data-bucket-add-toggle]')
     evaluate("(()=>{const n=document.querySelector('[name=bucketName]');n.value='미저장 이름';n.dispatchEvent(new Event('input',{bubbles:true}))})()")
     click(call, evaluate, '[data-assign-holding=h1]')
     assert evaluate('__qRequests') == []
@@ -153,7 +153,7 @@ def test_dirty_editor_blocks_inline_request_and_preserves_draft(chrome_preview, 
 def test_shared_color_picker_save_reload_rename_theme_and_density(chrome_preview, width, theme, tmp_path):
     call, evaluate = prepare(chrome_preview, width)
     evaluate(f"document.documentElement.dataset.theme='{theme}'")
-    click(call, evaluate, '#wealthBucketEditor > summary')
+    click(call, evaluate, '[data-bucket-add-toggle]')
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=core] .wealth-color-trigger')
     assert evaluate("document.querySelector('.wealth-color-palette:not([hidden]) .wealth-color-current').textContent") == '#A78BFA'
     assert evaluate("document.querySelectorAll('.wealth-color-palette:not([hidden]) [aria-pressed=true]').length") == 0
@@ -182,7 +182,7 @@ def test_shared_color_picker_save_reload_rename_theme_and_density(chrome_preview
     assert evaluate("getComputedStyle(document.querySelector('[aria-label=\"예수금은 현금 버킷으로 고정됩니다\"]')).getPropertyValue('--bucket-color').trim()") == '#FF5FA2'
     reload_page(call, evaluate)
     evaluate(f"document.documentElement.dataset.theme='{theme}';window.dispatchEvent(new CustomEvent('wealth:portfolio',{{detail:__qView}}))")
-    click(call, evaluate, '#wealthBucketEditor > summary')
+    click(call, evaluate, '[data-bucket-add-toggle]')
     assert evaluate("document.querySelector('.wealth-bucket-edit-row[data-id=core] .wealth-color-picker').dataset.color") == '#22C7B8'
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=core] .wealth-color-trigger')
     no_overflow(evaluate, width)
@@ -201,3 +201,4 @@ def test_shared_color_picker_save_reload_rename_theme_and_density(chrome_preview
     assert geometry['labelFont'] == '12px'
     tmp_path.joinpath(f'planning-{width}-{theme}.json').write_text(json.dumps(geometry, indent=2), encoding='utf-8')
     tmp_path.joinpath(f'planning-{width}-{theme}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot', {'format': 'png'})['data']))
+

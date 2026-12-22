@@ -21,7 +21,7 @@
     function publishChartRange(kind,range) {
       window.dispatchEvent(new CustomEvent('wealth:chart-range',{detail:{kind,range}}));
     }
-    const originalFor=mode=>[...(source?.querySelectorAll('button') || [])].find(b=>modeOf(b)===mode);
+    const originalFor=mode=>[...(source?.querySelectorAll('button') || [])].find(b=>modeOf(b)===(source?.id==='heatmapPeriodTabs'&&mode==='ALL'?'TOTAL':mode));
     function select(mode) {
       if(mode==='RANGE') { rangeOpen=!rangeOpen; signature=''; schedule(); return; }
       const original=originalFor(mode);
@@ -41,7 +41,7 @@
         if(matching && !matching.classList.contains('active')) matching.click();
       }
       const active=[...(source?.querySelectorAll('button') || [])].find(b=>b.classList.contains('active'));
-      const selected=chartRange && chartKind() ? 'RANGE' : active ? modeOf(active) : sharedMode;
+      const selected=chartRange && chartKind() ? 'RANGE' : active ? (modeOf(active)==='TOTAL'?'ALL':modeOf(active)) : sharedMode;
       if(!rangeOpen && selected && selected!=='RANGE') sharedMode=selected==='TOTAL'?'ALL':selected;
       const nextSignature=JSON.stringify([selected,rangeOpen,!!source,modes.map(([m])=>!!originalFor(m)),source?.id,scopeKind()]);
       header.hidden=false;
@@ -49,15 +49,14 @@
       signature=nextSignature;
       const group=document.createElement('div');
       group.className='heatmap-period-tabs';group.setAttribute('role','group');group.setAttribute('aria-label','기간');
-      const choices=source?.id==='heatmapPeriodTabs' ? [...modes.slice(0,5),['TOTAL','진입'],modes[5]] : modes;
+      const choices=modes;
       for(const [mode,label] of choices) {
         const button=document.createElement('button');
         button.type='button';button.className='heatmap-tab';button.textContent=label;
         const isActive=(rangeOpen?'RANGE':selected || sharedMode)===mode;
         button.classList.toggle('active',isActive);button.setAttribute('aria-pressed',String(isActive));
         // Arbitrary ranges require a date-scope reader on the current screen.
-        if(source && mode!=='RANGE' && !originalFor(mode) && !(mode==='ALL' && selected==='TOTAL')) button.disabled=true;
-        if(mode==='ALL' && selected==='TOTAL') button.disabled=true;
+        if(source && mode!=='RANGE' && !originalFor(mode)) button.disabled=true;
         button.addEventListener('click',()=>select(mode));group.append(button);
       }
       header.replaceChildren(group);
