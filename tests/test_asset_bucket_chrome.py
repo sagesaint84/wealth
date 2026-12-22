@@ -126,7 +126,7 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
     # Remove override, then changing the account default affects just inherited holdings.
     assignment(call, evaluate, '__inherit__')
     evaluate("document.querySelector('#wealthAccountAssignments select[data-id=a]').value='core';document.querySelector('#wealthAccountAssignments select[data-id=a]').dispatchEvent(new Event('change',{bubbles:true}))")
-    click(call, evaluate, '#wealthBucketForm button[type=submit]')
+    click(call, evaluate, '.wealth-bucket-account-section button[type=submit]')
     wait_for(evaluate, "__qState.accounts.a==='core'")
     assert evaluate("document.querySelector('[data-assign-holding=h1]').textContent.trim()") == '코어 ▾'
     assert evaluate("document.querySelector('[data-bucket-filter=cash]').title") == '1,100원'
@@ -168,12 +168,14 @@ def test_shared_color_picker_save_reload_rename_theme_and_density(chrome_preview
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=core] .wealth-color-palette [data-color="#22C7B8"]')
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.buckets[0].color==='#22C7B8'")
+    click(call, evaluate, '[data-bucket-add-toggle]')
     for selector in ('[data-bucket-filter=core]', '.wealth-bucket-legend-row[data-bucket-key=core]', '[data-assign-holding=h1]'):
         assert evaluate(f"getComputedStyle(document.querySelector({json.dumps(selector)})).getPropertyValue('--bucket-color').trim()") == '#22C7B8'
     assert '#22C7B8'.lower() in evaluate("document.querySelector('.wealth-bucket-donut[data-bucket-chart=current]').style.background").lower() or '34, 199, 184' in evaluate("document.querySelector('.wealth-bucket-donut[data-bucket-chart=current]').style.background")
     evaluate("(()=>{const n=document.querySelector('[name=bucketName]');n.value='새 이름';n.dispatchEvent(new Event('input',{bubbles:true}))})()")
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.buckets[0].name==='새 이름'")
+    click(call, evaluate, '[data-bucket-add-toggle]')
     assert evaluate('__qState.buckets[0].color') == '#22C7B8'
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=cash] .wealth-color-trigger')
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=cash] .wealth-color-palette [data-color="#FF5FA2"]')
