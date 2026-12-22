@@ -93,5 +93,40 @@
     };
   }
 
-  globalThis.WealthLedgerData = Object.freeze({ loadMonth, loadCards, mergeAnnualLedger, selectDay, selectRange });
+  async function loadSelection({ api, scope, isCurrent, setScopedData, window }) {
+    const { owner, year, month, annual } = scope;
+    let data;
+    if (scope.dateScope) {
+      const rows=[];
+      let parts=window.WealthDateScope.months(scope.dateScope);
+      if (parts.length>12) {
+        const available=await api(`/api/ledger/periods?owner=${encodeURIComponent(owner)}`);
+        if (!isCurrent()) return;
+        const wanted=new Set(parts.map(p=>`${p.year}-${p.month}`));
+        parts=available.filter(p=>wanted.has(`${p.year}-${p.month}`));
+        if (!parts.length) parts=[{year,month}];
+      }
+      for (const part of parts) {
+        const row=await loadMonth(api,part.year,part.month,owner);
+        if (!isCurrent()) return;
+        rows.push(row);
+      }
+      if (!rows.length) return;
+      data=rows.at(-1);
+      setScopedData(selectRange(rows,scope.dateScope,owner));
+    } else if (annual) {
+      const rows = [];
+      for (let monthIndex = 1; monthIndex <= 12; monthIndex++) {
+        const row = await loadMonth(api, year, monthIndex, owner);
+        if (!isCurrent()) return;
+        rows.push(row);
+      }
+      data = mergeAnnualLedger(rows, owner, year);
+    } else {
+      data = await loadMonth(api, year, month, owner);
+    }
+    return data;
+  }
+
+  globalThis.WealthLedgerData = Object.freeze({ loadSelection, loadMonth, loadCards, mergeAnnualLedger, selectDay, selectRange });
 })();

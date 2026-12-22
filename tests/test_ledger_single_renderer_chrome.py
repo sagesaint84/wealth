@@ -75,7 +75,8 @@ def start(preview, width, mode):
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#income'})
     wait_for(evaluate, "document.readyState==='complete' && !!window.WealthLedgerPeriodFilter")
     click(call, evaluate, '#incomeTabs [data-income="ledger"]')
-    wait_for(evaluate, '!!WealthLedgerFeature.getData()')
+    evaluate("WealthDateScope.setMode('ledger','1M')")
+    wait_for(evaluate, "!!WealthLedgerFeature.getData() && WealthDateScope.get('ledger')?.mode==='1M' && !!document.querySelector('.ledger-cat-row')")
     assert evaluate('window.loadLedger === WealthLedgerFeature.loadLedger') is True
     return call, evaluate
 
@@ -97,7 +98,7 @@ def test_ledger_renderer_load_contract(chrome_preview, width, mode):
         assert evaluate('WealthLedgerChartModule.state') == 'loading'
         assert evaluate("document.getElementById('ledgerTrendContainer').children.length") == 0
         assert_no_shadow(evaluate)
-        click(call, evaluate, '#ledgerPrevMonthBtn')
+        click(call, evaluate, '[data-date-scope=ledger] [data-step="-1"]')
         evaluate('loadLedger()')
         assert_no_shadow(evaluate)
         evaluate('__releaseUnified()')
@@ -119,10 +120,10 @@ def test_ledger_renderer_load_contract(chrome_preview, width, mode):
     wait_for(evaluate, "!!document.querySelector('#ledgerTrendContainer .wealth-unified-chart')")
     assert_no_shadow(evaluate)
     assert evaluate('__ledgerTrace.unifiedWrites') >= 1
-    for selector in ('#ledgerPrevMonthBtn', '#ledgerNextMonthBtn'):
+    for selector in ('[data-date-scope=ledger] [data-step="-1"]', '[data-date-scope=ledger] [data-step="1"]'):
         click(call, evaluate, selector)
         assert_no_shadow(evaluate)
-    evaluate("document.getElementById('ledgerMonthPicker').value='2025-02';document.getElementById('ledgerMonthPicker').dispatchEvent(new Event('change',{bubbles:true}))")
+    evaluate("WealthDateScope.setRange('ledger','2025-02-01','2025-02-28');WealthDateScope.setMode('ledger','1M')")
     wait_for(evaluate, """WealthLedgerFeature.getData()?.year===2025 &&
         WealthLedgerFeature.getData()?.month===2 &&
         document.getElementById('ledgerCurrentMonthText').textContent==='2025년 2월'""")
@@ -132,14 +133,13 @@ def test_ledger_renderer_load_contract(chrome_preview, width, mode):
     evaluate(FRAMES)
     assert_no_shadow(evaluate)
     # Annual filter must not overwrite the unified period title.
-    evaluate("document.getElementById('ledgerYearSelect').value='2024';document.getElementById('ledgerYearSelect').dispatchEvent(new Event('change',{bubbles:true}))")
-    wait_for(evaluate, """WealthLedgerFeature.getData()?.__ledger_annual_view &&
-        WealthLedgerFeature.getData()?.year===2024 &&
-        document.getElementById('ledgerCurrentMonthText').textContent==='2024년 전체'""")
+    evaluate("WealthDateScope.setRange('ledger','2024-01-01','2024-12-31');WealthDateScope.setMode('ledger','1Y')")
+    wait_for(evaluate, """WealthDateScope.get('ledger')?.mode==='1Y' &&
+        WealthLedgerFeature.getData()?.year===2024 && WealthLedgerFeature.getData()?.month===12""")
     evaluate(FRAMES)
-    assert evaluate("document.querySelector('#ledgerTrendContainer').closest('.ledger-sub-panel').querySelector('h3').textContent") == '월간 현금흐름 추이'
+    assert evaluate("document.querySelector('#ledgerTrendContainer').closest('.ledger-sub-panel').querySelector('h3').textContent") == '연간 현금흐름 추이'
     for mode_value, label in [('1D','일간'),('1W','주간'),('1M','월간'),('1Y','연간'),('ALL','전체')]:
-        click(call, evaluate, f'.wealth-unified-ledger-controls [data-unified-period="{mode_value}"]')
+        click(call, evaluate, f'#wealthPeriodHeader .heatmap-tab:nth-child({["1D","1W","1M","1Y","ALL"].index(mode_value)+1})')
         if mode_value == 'ALL':
             # ALL automatically resolves a supported bucket interval for the data span.
             assert evaluate('WealthUnifiedTimeseries.modes.ledger') == 'ALL'
@@ -150,7 +150,7 @@ def test_ledger_renderer_load_contract(chrome_preview, width, mode):
         assert_no_shadow(evaluate)
         no_overflow(evaluate, width)
         assert evaluate("document.querySelector('#ledgerTrendContainer .wealth-unified-flow-legend').textContent.includes('수입') && document.querySelector('#ledgerTrendContainer .wealth-unified-flow-legend').textContent.includes('지출')")
-    click(call, evaluate, '.wealth-unified-ledger-controls [data-unified-period="1M"]')
+    click(call, evaluate, '#wealthPeriodHeader .heatmap-tab:nth-child(3)')
     before = evaluate("document.querySelectorAll('#ledgerTrendContainer .wealth-unified-flow-bar').length")
     assert evaluate('WealthLedgerTimeseriesHistory.expandHistory()') is True
     after = evaluate("document.querySelectorAll('#ledgerTrendContainer .wealth-unified-flow-bar').length")
@@ -178,7 +178,7 @@ def test_ledger_renderer_load_contract(chrome_preview, width, mode):
         snapshot = Path('ledger-artifacts')
         snapshot.mkdir(exist_ok=True)
         (snapshot / f'ledger-{width}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot', {'format':'png'})['data']))
-    click(call, evaluate, '#ledgerNextMonthBtn')
+    click(call, evaluate, '[data-date-scope=ledger] [data-step="1"]')
     # Latest owner response wins, including a deliberately stale response.
     evaluate("currentOwner='synthetic-slow';void loadLedger()")
     wait_for(evaluate, "typeof __releaseSlow==='function'")
