@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class HighDividendWhatIfStaticTests(unittest.TestCase):
     def test_api_accepts_only_explicit_high_dividend_scenario_fields(self):
-        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        source = (ROOT / "app" / "routers" / "financial_income.py").read_text(encoding="utf-8")
         self.assertIn('"high_dividend_scenario"', source)
         self.assertIn('"special_dividend_income_krw"', source)
         self.assertIn('"high_dividend_company_confirmed"', source)

@@ -51,6 +51,8 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
       select.add(new Option('예시 연금계좌','rb-a'));select.value='rb-a';
       select.dispatchEvent(new Event('change',{bubbles:true}));})()""")
     wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
+    assert evaluate("document.querySelector('#rebalancingPanel [data-rb=account-label]').textContent === document.querySelector('#holdingAccount').selectedOptions[0].textContent.trim()")
+    assert not evaluate("document.querySelector('#rebalancingPanel [data-rb=account-label]').hidden")
     evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
       form.elements.deposit.value={json.dumps(str(deposit))};
       form.elements.deposit.dispatchEvent(new Event('input',{{bubbles:true}}));

@@ -29,8 +29,12 @@
       } finally { if (current(owner,version)) setBusy(false); }
     }
     function accountOptions() {
-      const account = document.getElementById('holdingAccount').value;
+      const select = document.getElementById('holdingAccount');
+      const account = select.value;
       view.node('account').value = account;
+      const label = view.node('account-label');
+      label.textContent = account ? (select.selectedOptions[0]?.textContent.trim() || '') : '';
+      label.hidden = !label.textContent;
       if (!account) view.message('보유종목에서 계좌를 선택하세요.');
     }
     async function execute(save) {
@@ -72,7 +76,7 @@
     // The holdings renderer may replace options after a portfolio refresh.
     const holdingAccount = document.getElementById('holdingAccount');
     new MutationObserver(()=>{
-      if (holdingAccount.value === selected()) return;
+      if (holdingAccount.value === selected()) { accountOptions(); return; }
       accountOptions();dirty=false;setBusy(false);
       if (active) void load();
     }).observe(holdingAccount,{childList:true,subtree:true});
@@ -84,6 +88,7 @@
       ++generation;snapshot=null;dirty=false;fingerprint='';setBusy(false);invalidate();
       view.clearSnapshot();view.message('');
       view.node('account').value='';
+      view.node('account-label').textContent='';view.node('account-label').hidden=true;
       view.form.reset();
     }
     function onPortfolio() {

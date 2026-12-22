@@ -6,7 +6,7 @@
     const panel = document.createElement('article');
     panel.id = 'rebalancingPanel';
     panel.className = 'panel wealth-rebalancing wealth-invest-hidden';
-    panel.innerHTML = `<div class="panel-head wealth-ui-section-header" data-ui="section-header"><h2>계좌 리밸런싱</h2><button type="button" class="button secondary" data-rb="reload">다시 불러오기</button></div>
+    panel.innerHTML = `<div class="panel-head wealth-ui-section-header" data-ui="section-header"><div class="wealth-rb-heading"><h2>계좌 리밸런싱</h2><span data-rb="account-label" class="wealth-rb-account-label" hidden></span></div><button type="button" class="button secondary" data-rb="reload">다시 불러오기</button></div>
       <form data-rb="form"><fieldset>
       <input type="hidden" data-rb="account">
       <div class="wealth-ui-summary-grid wealth-rb-summary" data-rb="summary">
