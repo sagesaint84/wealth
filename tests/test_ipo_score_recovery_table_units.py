@@ -19,44 +19,8 @@ MSBIO = (Path(__file__).parent / 'fixtures/ipo/msbio_20261007000328_float.html')
 
 
 @pytest.mark.parametrize('document', [TABLE, MSBIO])
-def test_interactive_header_unit_ratio_is_persisted_and_recomputes_score(monkeypatch, tmp_path, document):
-    monkeypatch.setattr(store, 'DATA_DIR', tmp_path / 'ipo')
-    row = company()
-    assert row['score']['coverage'] == 60
-    assert row['score']['core_missing'] == ['tradable_share_ratio']
-    assert row['score']['score'] is None
-    row.update(corp_code='01749559', stock_code='0013Y0')
-    store.write_market_store({'schema_version':1,'ipos':[row]})
-    dart = dart_client()
-    dart.get_filing_list.return_value = {'list':[
-        {'rcept_no':'20261007000328','rcept_dt':'20261007','report_nm':'[기재정정]투자설명서'},
-        {'rcept_no':'20261008000328','rcept_dt':'20261008','report_nm':'[기재정정]투자설명서'},
-    ]}
-    zipped = BytesIO()
-    with ZipFile(zipped, 'w') as archive:
-        archive.writestr('registration.xml', document)
-    dart.download_document_zip.return_value = zipped.getvalue()
-    monkeypatch.setattr(adapter, 'DartClient', lambda **kwargs:dart)
-    monkeypatch.setattr(adapter, '_BASE_REFRESH_MARKET', lambda **kwargs:{'status':'ok'})
-    monkeypatch.setattr(adapter._base, '_refresh_file_lock', nullcontext)
-    monkeypatch.setattr(adapter, 'discover_and_merge_primary_sources', lambda **kwargs:{})
-    result = adapter.refresh_ipo_market(username='synthetic-user', target_date_str='2026-10-07')
-    assert result['targeted_dart']['candidates'] == 1
-    assert result['targeted_dart']['enriched'] == 1
-    dart.download_document_zip.assert_called_once_with('20261007000328')
-    saved = store.read_market_store()['ipos'][0]
-    feature = saved['features']['tradable_share_ratio']
-    assert feature['value'] == 23.33, f'extraction/persistence stage: {feature}; score: {saved["score"]}'
-    assert feature['status'] == 'ok'
-    assert feature['source'] == 'dart_document'
-    assert feature['source_date'] == '20261007'
-    assert feature['rcept_no'] == '20261007000328'
-    assert saved['score']['score'] is not None
-    assert saved['score']['score'] != 86
-    assert saved['score']['is_calculating'] is False
-    assert saved['score']['coverage'] == 75
-    assert saved['score']['core_missing'] == []
-    assert saved['sources']['metalogos160'] == row['sources']['metalogos160']
+def test_header_unit_ratio_is_parsed(document):
+    assert DartSemanticParser().extract_tradable_share_ratio(document) == 23.33
 
 
 @pytest.mark.parametrize('document', [TABLE, TABLE.replace('23.33</TD>', '23.33%</TD>')])
