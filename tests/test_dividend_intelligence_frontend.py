@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -13,7 +15,7 @@ SNAPSHOTS = ROOT / "app" / "services" / "dividend_forecast_snapshots.py"
 class DividendIntelligenceFrontendStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
         cls.official = OFFICIAL.read_text(encoding="utf-8")
         cls.snapshots = SNAPSHOTS.read_text(encoding="utf-8")
 

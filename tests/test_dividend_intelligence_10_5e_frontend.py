@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -13,7 +15,7 @@ QUALIFICATION = ROOT / "app" / "services" / "high_dividend_qualification.py"
 class DividendIntelligence105EFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
         cls.official = OFFICIAL.read_text(encoding="utf-8")
         cls.qualification = QUALIFICATION.read_text(encoding="utf-8")
 

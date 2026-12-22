@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -11,7 +13,7 @@ JS = ROOT / "app" / "static" / "wealth-dividend-source.js"
 class DividendIntelligence105FFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
 
     def test_calculation_status_is_localized_for_detail_table(self) -> None:
         self.assertIn("function calculationStatusLabel", self.js)

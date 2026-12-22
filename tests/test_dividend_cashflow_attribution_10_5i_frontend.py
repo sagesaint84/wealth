@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -11,7 +13,7 @@ JS = ROOT / "app" / "static" / "wealth-dividend-source.js"
 class DividendCashflowAttribution105IFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
 
     def test_month_unknown_reasons_have_user_facing_labels(self) -> None:
         self.assertIn("function monthlyAttributionReasonLabel", self.js)

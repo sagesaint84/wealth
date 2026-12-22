@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from tests.dividend_source_contract import dividend_source_text
 from pathlib import Path
 
 
@@ -11,7 +13,7 @@ JS = ROOT / "app" / "static" / "wealth-dividend-source.js"
 class DividendCashflowGoalFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.js = JS.read_text(encoding="utf-8")
+        cls.js = dividend_source_text()
 
     def test_selected_year_cashflow_reuses_existing_monthly_schedule(self) -> None:
         self.assertIn("function scheduleMonths", self.js)
