@@ -2,11 +2,13 @@
 
 ## 현재 기준
 
+- [M184~M189](M184_189_PROGRESS.md)
+
 - [M178~M183 구현·검증](M178_183_PROGRESS.md)
 
 - [M172~M177 구현·검증](M172_177_PROGRESS.md)
 
-- [M172~M177 배당 모듈화 계획](M172_177_MODULARIZATION_PLAN.md)
+- [M172~M177 배당 모듈화 계획](archive/planning-history/M172_177_MODULARIZATION_PLAN.md)
 - [M166~M171 가계부 구현·검증](M166_171_PROGRESS.md)
 - [M160~M165 구현·검증](M160_165_PROGRESS.md)
 

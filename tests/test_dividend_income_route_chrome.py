@@ -1191,6 +1191,11 @@ class DividendBenefitPreview(StaticPreview):
               <script src="/static/wealth-format.js"></script>
               <script src="/static/wealth-dividend-presentation-model.js"></script>
               <script src="/static/wealth-dividend-preferences.js"></script>
+              <script src="/static/wealth-dividend-view-format.js"></script>
+              <script src="/static/wealth-dividend-source-view.js"></script>
+              <script src="/static/wealth-dividend-evidence-view.js"></script>
+              <script src="/static/wealth-dividend-cashflow-view.js"></script>
+              <script src="/static/wealth-dividend-after-tax-summary-view.js"></script>
               <script src="/static/wealth-dividend-intelligence-view.js"></script>
               <script src="/static/wealth-dividend-source.js"></script>
               <script src="/static/wealth-form-values.js"></script>
