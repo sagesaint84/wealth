@@ -30,7 +30,7 @@ def test_national_pension_history_edit_restore_missing_zero_and_mobile(chrome_pr
       };
       window.confirm=()=>true;
       location.hash='assets';window.dispatchEvent(new Event('hashchange'));
-      renderInsurance(__npData,'아빠');switchAccountCategory('insurance');
+      selectOwner(__npData[0].owner);renderInsurance(__npData,'아빠');switchAccountCategory('insurance');
     })()''')
     evaluate(FRAMES)
     assert '연금·보험' in evaluate("document.querySelector('#assetCategoryTabs [data-cat=insurance]').textContent")

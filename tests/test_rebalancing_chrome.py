@@ -30,7 +30,7 @@ window.fetch=async function(url,options={}){
       buy_quantity:Math.max(0,after[i]-h.quantity),sell_quantity:Math.max(0,h.quantity-after[i]),
       trade_amount:Math.abs(after[i]-h.quantity)*10000,before_weight:h.quantity,
       after_weight:after[i]*10000/total*100,target_weight:i===0?60:40})),
-    before_total:1000000,after_total:total,sell_amount:sell,buy_amount:deposit+sell,remaining_cash:0,estimated_cost:0,warnings:[]});
+    before_total:1000000,after_total:total,sell_amount:sell,buy_amount:deposit+sell,remaining_cash:0,estimated_cost:0,warnings:["verbose-warning-fixture"]});
  }
  throw Error('Unexpected rebalancing preview request');
 };
@@ -60,6 +60,12 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     wait_for(evaluate,'!document.querySelector("#rebalancingPanel [data-rb=result]").hidden')
     text=evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").textContent')
     for quantity in quantities:assert str(quantity)+'주' in text
+    assert 'verbose-warning-fixture' not in text
+    assert '모의 계산' not in text
+    assert evaluate("document.querySelector('#rebalancingPanel [data-rb=total]').hidden")
+    evaluate("(()=>{const e=document.querySelector('#rebalancingPanel [data-weight]');e.value='20';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+    assert not evaluate("document.querySelector('#rebalancingPanel [data-rb=total]').hidden")
+
     assert evaluate('__rb.requests.filter(r=>r.path.endsWith("/calculate")).at(-1).payload.deposit')==str(deposit)
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert evaluate('__tabs.errors')==[]

@@ -78,9 +78,9 @@
         container.innerHTML = rows.map(({ idx, yr, dep, ded, saved }) => {
         return `
           <div class="yu-yearly-row" data-index="${idx}" style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.25);border:1px solid rgba(234,179,8,0.25);padding:5px 8px;border-radius:6px;">
-            <input type="number" class="yu-yearly-year" value="${html(yr)}" placeholder="연도" style="width:68px;font-size:12px;padding:3px 6px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#f8fafc;" />
+            <input type="text" inputmode="numeric" maxlength="4" class="yu-yearly-year" value="${html(yr)}" placeholder="연도" style="width:68px;font-size:12px;padding:3px 6px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#f8fafc;" />
             <span style="font-size:11px;color:#94a3b8;">년</span>
-            <input type="number" class="yu-yearly-deposit" value="${dep || ''}" placeholder="납입액" style="flex:1;min-width:70px;font-size:12px;padding:3px 6px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#f8fafc;" min="0" step="any" />
+            <input type="number" class="yu-yearly-deposit" value="${dep ?? ''}" placeholder="납입액" style="flex:1;min-width:70px;font-size:12px;padding:3px 6px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#f8fafc;" min="0" step="any" />
             <span style="font-size:11px;color:#94a3b8;">원</span>
             <select class="yu-yearly-deductible" style="width:78px;font-size:11.5px;padding:3px 4px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:${ded ? '#facc15' : '#34d399'};font-weight:600;">
               <option value="true" ${ded ? "selected" : ""}>공제</option>
@@ -98,7 +98,19 @@
       if (cumEl) cumEl.textContent = `₩${number(cumulativeSaved, 0)}`;
     }
 
-    return Object.freeze({ render, renderYellowUmbrella, setTaxBenefitVisibility, renderTaxBenefit, renderYearlyButton });
+    function updateYellowTotals(form, rows, cumulativeSaved) {
+      const container = form?.querySelector("#yuYearlyList");
+      if (!container) return;
+      rows.forEach(({ idx, ded, saved }) => {
+        const badge = container.querySelector(`.yu-yearly-row[data-index="${idx}"] .yu-yearly-saved-badge`);
+        if (!badge) return;
+        badge.textContent = ded ? `+₩${number(saved, 0)}` : '비공제(₩0)';
+        badge.style.color = ded ? '#4ade80' : '#34d399';
+      });
+      const total = form.querySelector("#yuCumulativeSavedText");
+      if (total) total.textContent = `₩${number(cumulativeSaved, 0)}`;
+    }
+    return Object.freeze({ render, renderYellowUmbrella, updateYellowTotals, setTaxBenefitVisibility, renderTaxBenefit, renderYearlyButton });
   }
   window.WealthAccountYearlyView = Object.freeze({ create });
 })();

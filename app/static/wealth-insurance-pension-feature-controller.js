@@ -55,82 +55,9 @@
       if(!information.querySelector('article')){const empty=document.createElement('p');empty.textContent='등록된 연금·공제 상품이 없습니다.';information.append(empty);}
     }
 
-    function nationalPensionHistoryMarkup(ins) {
-      const records = Array.isArray(ins.yearly_contributions) ? ins.yearly_contributions : [];
-      const malformed = (ins.yearly_contributions != null && !Array.isArray(ins.yearly_contributions)) ||
-        records.some(row => !row || !/^\d{4}$/.test(String(row.year)) || Number(row.year) < 1988 || Number(row.year) > new Date().getFullYear() || !Number.isFinite(row.deposit) || row.deposit < 0) ||
-        new Set(records.map(row => String(row.year))).size !== records.length;
-      if (malformed) return '<p class="np-history">등록 납부 이력 형식을 확인해 주세요. 합계는 산정하지 않았습니다.</p>';
-      const byYear = new Map(records.map(row => [String(row.year), row.deposit]));
-      const currentYear = new Date().getFullYear();
-      const firstYear = Math.min(2013, ...records.map(row => Number(row.year)).filter(year => year >= 1988 && year <= currentYear));
-      const total = records.reduce((sum, row) => sum + (Number.isFinite(row.deposit) && row.deposit >= 0 ? row.deposit : 0), 0);
-      const paid = Number(ins.total_paid_amount);
-      const difference = Number.isFinite(paid) ? total - paid : null;
-      const rows = [];
-      for (let year = currentYear; year >= firstYear; year--) {
-        const amount = byYear.get(String(year));
-        const text = !byYear.has(String(year)) ? '미확인' : amount === 0 ? '납부 없음 (0원)' : `₩${app.number(amount, 0)}`;
-        rows.push(`<div class="np-history-line"><span>${year}년</span><span>${text}</span></div>`);
-      }
-      return `<div class="np-card-actions">
-    <button type="button" class="button secondary compact" data-national-history-id="${app.html(ins.id)}">납부 이력 편집</button>
-    <button type="button" class="button secondary compact" data-national-analysis-id="${app.html(ins.id)}">가입유형·세금·수익 분석</button>
-    <button type="button" class="button secondary compact" data-national-import-id="${app.html(ins.id)}">📄 국민연금 자료 가져오기 · PDF·사진</button>
-    </div><details class="np-history"><summary>연도별 실제 납부 이력 · ${records.length}건</summary>
-    <p>입력 이력 합계 ₩${app.number(total, 0)} · 기존 누적납입액 ₩${app.number(ins.total_paid_amount || 0, 0)}</p>
-    <p>${difference === null ? '기존 누적납입액 확인 필요' : difference === 0 ? '기존 누적납입액과 일치' : `입력 이력과 누적납입액 차이 ₩${app.number(difference, 0)} (자동 변경 없음)`}</p>
-    <p>미확인은 미입력 연도입니다. 첫해·당해연도 금액은 확인한 부분 납부액 그대로 기록합니다.</p>
-    <div class="np-history-list">${rows.join('')}</div></details>`;
-    }
-
-    let nationalPensionHistoryItem = null;
-    let nationalPensionHistoryOriginal = [];
-    let nationalPensionRowCounter = 0;
-    let nationalPensionHistorySaving = false;
-    function addNationalPensionHistoryRow(record = {}) {
-      const list = document.getElementById('nationalPensionYearlyList');
-      const id = ++nationalPensionRowCounter;
-      const row = document.createElement('div'); row.className = 'np-history-edit-row';
-      row.innerHTML = `<label for="npYear${id}">연도<input id="npYear${id}" data-np-year type="number" min="1988" max="${new Date().getFullYear()}" step="1" placeholder="2013"></label>
-    <label for="npAmount${id}">실제 납부액<input id="npAmount${id}" data-np-amount type="number" min="0" step="any" data-korean-currency placeholder="미확인: 비워 두기"></label>
-    <button type="button" class="button secondary compact" aria-label="납부 이력 행 삭제">삭제</button>`;
-      row.querySelector('[data-np-year]').value = record.year ?? '';
-      row.querySelector('[data-np-amount]').value = record.deposit ?? '';
-      row.querySelector('button').onclick = () => { if (confirm('이 연도의 납부 이력을 삭제할까요? 저장 전까지 실제 기록은 유지됩니다.')) row.remove(); };
-      list.append(row);
-      app.refreshDialogKoreanHints(document.getElementById('nationalPensionHistoryDialog'));
-    }
-    function openNationalPensionHistory(ins, { showImport = false } = {}) {
-      if (!ins?.id) { app.toast('상품을 먼저 저장해 주세요.'); return; }
-      if (nationalPensionHistorySaving) { app.toast('납부 이력 저장이 진행 중입니다. 잠시 후 다시 열어 주세요.'); return; }
-      nationalPensionHistoryItem = ins;
-      nationalPensionHistoryOriginal = structuredClone(ins.yearly_contributions || []);
-      nationalPensionRowCounter = 0;
-      document.getElementById('nationalPensionYearlyList').replaceChildren();
-      nationalPensionHistoryOriginal.forEach(addNationalPensionHistoryRow);
-      document.getElementById('nationalPensionHistoryNotice').textContent = `기존 누적납입액 ₩${app.number(ins.total_paid_amount || 0, 0)}는 이력 저장으로 변경되지 않습니다. 연금 개시일은 납부 종료일로 사용하지 않습니다.`;
-      document.getElementById('nationalPensionHistoryDialog').showModal();
-      window.WealthNationalPension?.open(ins);
-      window.WealthPensionImport?.open(ins, { showPanel: showImport });
-    }
-    function readNationalPensionHistoryRows() {
-      const result = [], years = new Set(), currentYear = new Date().getFullYear();
-      document.querySelectorAll('#nationalPensionYearlyList .np-history-edit-row').forEach(row => {
-        const year = row.querySelector('[data-np-year]').value.trim();
-        const raw = row.querySelector('[data-np-amount]').value.trim();
-        if (!year && !raw) return;
-        const amount = Number(raw);
-        if (!/^\d{4}$/.test(year) || Number(year) < 1988 || Number(year) > currentYear || years.has(year)) throw new Error('1988년부터 당해연도까지 중복 없는 연도를 입력하세요.');
-        if (!raw || !Number.isFinite(amount) || amount < 0) throw new Error('실제 납부액을 입력하세요. 납부 없음은 0원, 미확인은 행을 추가하지 않습니다.');
-        years.add(year); result.push({year, deposit: amount});
-      });
-      return result;
-    }
-
-    function hasUnsavedNationalPensionHistory() {
-      return JSON.stringify(readNationalPensionHistoryRows()) !== JSON.stringify(nationalPensionHistoryOriginal);
-    }
+    const history = window.WealthNationalPensionHistoryController.create(app, renderInsuranceWithOwner);
+    const { nationalPensionHistoryMarkup, addNationalPensionHistoryRow, openNationalPensionHistory,
+      readNationalPensionHistoryRows, hasUnsavedNationalPensionHistory, bindPensionHistory } = history;
 
     const insuranceView = window.WealthInsuranceView.create({ $: app.$, html: app.html, number: app.number });
 
@@ -353,20 +280,7 @@
 
       const bracket = form.querySelector("#yuIncomeBracket")?.value || "40m_to_100m";
       const rate = Number(form.querySelector("#yuMarginalRate")?.value) || 26.4;
-      const limits = { under_40m: 5000000, "40m_to_100m": 3000000, over_100m: 2000000 };
-      const maxLimit = limits[bracket] || 3000000;
-
-      let cumulativeSaved = 0;
-
-      const rows = yuCurrentYearlyList.map((yc, idx) => {
-        const yr = yc.year || (2024 - idx);
-        const dep = Number(yc.deposit || 0);
-        const ded = yc.is_deductible !== false && String(yc.is_deductible) !== "false";
-        const target = ded ? Math.min(dep, maxLimit) : 0;
-        const saved = ded ? Math.floor(target * (rate / 100)) : 0;
-        if (ded) cumulativeSaved += saved;
-        return { idx, yr, dep, ded, saved };
-      });
+      const { rows, cumulativeSaved } = window.WealthInsuranceFormModel.yellowYearRows(yuCurrentYearlyList, bracket, rate);
       app.accountYearlyView.renderYellowUmbrella(form, container, rows, cumulativeSaved);
     }
 
@@ -381,8 +295,7 @@
         const bracket = app.$("#yuIncomeBracket")?.value || "40m_to_100m";
         const rate = Number(app.$("#yuMarginalRate")?.value) || 26.4;
 
-        const limits = { under_40m: 5000000, "40m_to_100m": 3000000, over_100m: 2000000 };
-        const maxLimit = limits[bracket] || 3000000;
+        const maxLimit = window.WealthInsuranceFormModel.yellowLimit(bracket);
         const annualPaid = monthly * 12;
         const deduction = Math.min(annualPaid, maxLimit);
         const taxSaved = Math.floor(deduction * (rate / 100));
@@ -390,7 +303,8 @@
         if (app.$("#yuDeductionAmountText")) app.$("#yuDeductionAmountText").textContent = `₩${app.number(deduction, 0)} (한도 ₩${app.number(maxLimit, 0)})`;
         if (app.$("#yuTaxSavedText")) app.$("#yuTaxSavedText").textContent = `₩${app.number(taxSaved, 0)} (${rate}%)`;
 
-        renderYuYearlyFormRows(app.$("#insuranceAccountForm"));
+        const { rows, cumulativeSaved } = window.WealthInsuranceFormModel.yellowYearRows(yuCurrentYearlyList, bracket, rate);
+        app.accountYearlyView.updateYellowTotals(app.$("#insuranceAccountForm"), rows, cumulativeSaved);
       }
     }
 
@@ -452,11 +366,6 @@
         insForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(insForm);
-          const pType = fd.get("payout_type") || "lump_sum";
-          const mPayout = Number(fd.get("monthly_payout")) || 0;
-          const pYears = Number(fd.get("payout_duration_years")) || 20;
-          const convertedTotal = Math.round(mPayout * 12 * pYears);
-
           const yu_yearly_contributions = [];
           document.querySelectorAll("#yuYearlyList .yu-yearly-row").forEach(row => {
             const yr = (row.querySelector(".yu-yearly-year")?.value || "").trim();
@@ -467,27 +376,17 @@
             }
           });
 
-          const payload = {
-            id: fd.get("id") || undefined,
-            insurance_type: fd.get("insurance_type") || "protection",
-            owner: fd.get("owner") || "모두",
-            company_name: fd.get("company_name") || "",
-            product_name: fd.get("product_name") || "",
-            payment_status: fd.get("payment_status") || "paying",
-            income_bracket: fd.get("income_bracket") || "40m_to_100m",
-            marginal_tax_rate: Number(fd.get("marginal_tax_rate")) || 26.4,
-            monthly_premium: Number(fd.get("monthly_premium")) || 0,
-            total_paid_amount: Number(fd.get("total_paid_amount")) || 0,
-            expected_amount: pType === "monthly_pension" ? convertedTotal : (Number(fd.get("expected_amount")) || 0),
-            payout_type: pType,
-            monthly_payout: mPayout,
-            payout_duration_years: pYears,
-            converted_total_asset: pType === "monthly_pension" ? convertedTotal : (Number(fd.get("expected_amount")) || 0),
-            start_date: fd.get("start_date") || "",
-            maturity_date: fd.get("maturity_date") || "",
-            memo: fd.get("memo") || "",
-            yearly_contributions: yu_yearly_contributions,
-          };
+          let contributions = yu_yearly_contributions;
+          if (fd.get("insurance_type") === "yellow_umbrella") {
+            const rows = [...insForm.querySelectorAll("#yuYearlyList .yu-yearly-row")].map(row => ({
+              year: row.querySelector(".yu-yearly-year").value,
+              deposit: row.querySelector(".yu-yearly-deposit").value,
+              is_deductible: row.querySelector(".yu-yearly-deductible").value === "true",
+            }));
+            try { contributions = window.WealthInsuranceFormModel.validateYellowYears(rows); }
+            catch (error) { app.toast(error.message, true); return; }
+          }
+          const payload = window.WealthInsuranceFormModel.buildPayload(fd, contributions);
 
           await window.WealthOperationFeedback.saveJsonForm(app, payload, {
             endpoint: "/api/insurance-accounts",
@@ -501,23 +400,28 @@
 
         // 노란우산공제 연도별 이력 관리 이벤트
         document.getElementById("addYuYearlyBtn")?.addEventListener("click", () => {
-          const years = yuCurrentYearlyList.map(y => Number(y.year) || 2024);
-          const nextYr = years.length > 0 ? Math.min(...years) - 1 : 2024;
-          yuCurrentYearlyList.push({ year: nextYr, deposit: 2400000, is_deductible: true });
+          const nextYear = window.WealthInsuranceFormModel.nextYellowYear(yuCurrentYearlyList);
+          if (nextYear > 9999) { app.toast('연도를 4자리로 입력해 주세요.', true); return; }
+          const idx = yuCurrentYearlyList.push({ year: nextYear, deposit: 2400000, is_deductible: true }) - 1;
           renderYuYearlyFormRows();
+          document.querySelector(`.yu-yearly-row[data-index="${idx}"] .yu-yearly-year`)?.focus();
         });
 
-        const handleYuYearlyRowChange = (e) => {
-          const row = e.target.closest(".yu-yearly-row");
+        const handleYuYearlyRowChange = (event) => {
+          const row = event.target.closest(".yu-yearly-row");
           if (!row) return;
-          const idx = Number(row.dataset.index);
-          if (yuCurrentYearlyList[idx]) {
-            yuCurrentYearlyList[idx].year = row.querySelector(".yu-yearly-year")?.value || "";
-            yuCurrentYearlyList[idx].deposit = Number(row.querySelector(".yu-yearly-deposit")?.value) || 0;
-            yuCurrentYearlyList[idx].is_deductible = row.querySelector(".yu-yearly-deductible")?.value === "true";
-            renderYuYearlyFormRows();
-          }
+          const record = yuCurrentYearlyList[Number(row.dataset.index)];
+          if (!record) return;
+          record.year = row.querySelector(".yu-yearly-year").value;
+          record.deposit = row.querySelector(".yu-yearly-deposit").value;
+          record.is_deductible = row.querySelector(".yu-yearly-deductible").value === "true";
+          const form = document.getElementById("insuranceAccountForm");
+          const bracket = form.querySelector("#yuIncomeBracket")?.value || "40m_to_100m";
+          const rate = Number(form.querySelector("#yuMarginalRate")?.value) || 26.4;
+          const { rows, cumulativeSaved } = window.WealthInsuranceFormModel.yellowYearRows(yuCurrentYearlyList, bracket, rate);
+          app.accountYearlyView.updateYellowTotals(form, rows, cumulativeSaved);
         };
+        document.getElementById("yuYearlyList")?.addEventListener("input", handleYuYearlyRowChange);
         document.getElementById("yuYearlyList")?.addEventListener("change", handleYuYearlyRowChange);
 
         document.getElementById("yuYearlyList")?.addEventListener("click", (e) => {
@@ -530,36 +434,6 @@
           }
         });
       }
-    }
-
-    function bindPensionHistory() {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('addNationalPensionYear')?.addEventListener('click', () => addNationalPensionHistoryRow());
-        document.getElementById('nationalPensionHistoryForm')?.addEventListener('submit', async event => {
-          event.preventDefault();
-          if (nationalPensionHistorySaving) return;
-          const item = nationalPensionHistoryItem;
-          const notice = document.getElementById('nationalPensionHistoryNotice');
-          const button = event.target.querySelector('[type=submit]');
-          try {
-            const records = readNationalPensionHistoryRows();
-            window.WealthOperationFeedback.setButtonPending(button, true);
-            nationalPensionHistorySaving = true;
-            const result = await window.WealthOperationFeedback.requestJson(
-              app, `/api/insurance-accounts/${encodeURIComponent(item.id)}/yearly-contributions`, 'PUT',
-              { yearly_contributions: records, expected_history: nationalPensionHistoryOriginal },
-            );
-            // Apply only history; enriched valuation and the owner's original totals stay unchanged.
-            item.yearly_contributions = result.insurance.yearly_contributions;
-            renderInsuranceWithOwner(app.currentOwner);
-            app.closeDialog('nationalPensionHistoryDialog'); app.toast('국민연금 납부 이력이 저장되었습니다.');
-          } catch (error) { notice.textContent = error.message; app.toast(error.message, true); }
-          finally {
-            window.WealthOperationFeedback.setButtonPending(button, false);
-            nationalPensionHistorySaving = false;
-          }
-        });
-      });
     }
 
     function openNationalPensionTool(analysisButton, importButton) {
