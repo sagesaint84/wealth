@@ -579,11 +579,14 @@ const pnl=kind==='pnl', id='synthetic-delete', owner='합성 가족', year='2024
 const endpoint=pnl?'/api/realized-pnl':'/api/actual-dividends';
 const record={id,date:'2024-04-12',name:'합성 종목',pnl_krw:1200,amount_krw:1200,income_kind:'dividend'};
 const confirmMessage=`'2024-04-12 합성 종목 (${money(1200)})' ${pnl?'매도 실현손익':'배당'} 내역을 삭제할까요?`;
-const detail=document.getElementById(kind+'MonthlyDetail'), yearSelect=document.getElementById('pnlYearSelect');
-const detailChildren=[...detail.childNodes], detailStyle=detail.getAttribute('style');
+// Keep the scroll fixture outside the live income panel, which may redraw in
+// the background after navigation while this synthetic delete is running.
+const detail=document.createElement('div'), yearSelect=document.getElementById('pnlYearSelect');
+const scrollSelector=pnl?'#pnlMonthlyDetail .detail-table-wrap':'#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap';
 const yearChildren=[...yearSelect.childNodes], yearValue=yearSelect.value;
 const original={fetch:window.fetch,confirm:window.confirm,scroll:window.scrollTo,y:window.scrollY,
-  getDetail:WealthUnifiedTimeseries.getDetail,renderPnl:window.renderRealizedPnl,loadDividend:window.loadActualDividends};
+  querySelector:document.querySelector.bind(document),getDetail:WealthUnifiedTimeseries.getDetail,
+  renderPnl:window.renderRealizedPnl,loadDividend:window.loadActualDividends};
 const trace=[], blocked=[];
 let approved=false, failed=false, replacement;
 const successMessage='합성 삭제 완료', errorMessage='합성 삭제 실패';
@@ -601,6 +604,10 @@ function replaceTable(){
 const spacer=document.createElement('div');
 spacer.style.height='1600px';
 try {
+  document.body.append(detail);
+  document.querySelector=selector=>selector===scrollSelector
+    ? detail.querySelector(pnl?'.detail-table-wrap':'.div-detail-grid')
+    : original.querySelector(selector);
   document.body.append(spacer);
   detail.style.display='block';
   const initial=replaceTable();
@@ -689,10 +696,10 @@ try {
   return true;
 } finally {
   window.fetch=original.fetch;window.confirm=original.confirm;window.scrollTo=original.scroll;
+  document.querySelector=original.querySelector;
   WealthUnifiedTimeseries.getDetail=original.getDetail;
   window.renderRealizedPnl=original.renderPnl;window.loadActualDividends=original.loadDividend;
-  detail.replaceChildren(...detailChildren);
-  if(detailStyle===null)detail.removeAttribute('style');else detail.setAttribute('style',detailStyle);
+  detail.remove();
   if(pnl){yearSelect.replaceChildren(...yearChildren);yearSelect.value=yearValue;}
   spacer.remove();original.scroll.call(window,{top:original.y,behavior:'instant'});
 }
@@ -854,8 +861,9 @@ try {
 
 def test_securities_account_tax_toggle_request_boundary(chrome_preview):
     _, evaluate = start(chrome_preview, 1280, GUARD)
+    evaluate("location.hash='assets';switchAccountCategory('securities')")
     wait_for(evaluate, 'WealthStartup.canRead() && rawDashboard?.accounts?.length'
-                       ' && !loadAssetDataForUser.pending')
+                       ' && !loadAssetDataForUser.pending && WealthStartup.visible("catPanelSecurities")')
     assert evaluate(r'''(async()=>{
 const id='demo-stock-b', path='/api/accounts/'+id, owner='엄마', name='합성 전환 IRP';
 const account=data=>data.accounts.find(item=>item.id===id);
@@ -1190,10 +1198,13 @@ try {
 
   // Use the real controllers and API client without sharing the live ledger's chart/read state.
   const localWindow={addEventListener(){},WealthOperationFeedback:feedback,WealthLedgerData,WealthLedgerScreenController,
-    WealthLedgerTransactionsView,WealthLedgerCardsView,WealthLedgerRecurringView};
+    WealthLedgerTransactionsView,WealthLedgerCardsView,WealthLedgerRecurringView,
+    WealthLedgerReads,WealthLedgerWrites,WealthLedgerCardController,
+    WealthLedgerTransactionActions,WealthLedgerTransactionsModel,
+    WealthLedgerRecurringActions,WealthLedgerImportActions};
   const ledger=family?null:WealthLedgerFeatureController.create({window:localWindow,document,$,html,number,api:ledgerApi,
     toast,loadDashboard,setupAutoAdvancingDateInput(){},getKstYearMonth:()=>({year:2024,month:10}),
-    getOwner:()=>owner,getUsername:()=> 'DEMO',getReadEpoch:()=>0,
+    getOwner:()=>owner,getUsername:()=> 'DEMO',getReadEpoch:()=>0,invalidateStartupReads(){},
     getAccounts:()=>({rawBankAccounts:[{id:accountId,owner,bank_name:'합성은행',product_name:'합성통장',balance:500000}]})});
   ledger?.setData(structuredClone(month));
   ledger?.setPeriodRenderer(data=>{ledger.setData(data);trace.push('render');});

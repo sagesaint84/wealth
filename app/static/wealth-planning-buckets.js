@@ -239,7 +239,7 @@
           });
           button.replaceWith(form);form.elements.bucketName.focus();
         });
-        button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openBucketTarget(button.dataset.bucketTarget);}});
+        button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();button.click();}});
       });
       window.WealthIncomeTabsController.bindFilterButtons(summaryEl, '[data-bucket-filter]', {
         key: 'bucketFilter',

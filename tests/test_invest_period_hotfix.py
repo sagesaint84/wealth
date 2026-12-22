@@ -54,7 +54,7 @@ const sandbox={Date:Clock,Intl:input.intlFailure?{...Intl,DateTimeFormat:()=>{th
  insuranceFeature:{rawInsuranceAccounts:[]},realEstateFeature:{rawRealEstates:[]},
  $:selector=>elements[selector]||(elements[selector]=createElement()),
  CustomEvent:class{constructor(type,init){this.detail=init.detail;}},
- window:{dispatchEvent:e=>{sandbox.summary=e.detail;}}};
+ window:{addEventListener(){},dispatchEvent:e=>{sandbox.summary=e.detail;}}};
 vm.createContext(sandbox);
 for (const asset of ['wealth-date-helper.js', 'wealth-format.js', 'wealth-dashboard-owner-model.js', 'wealth-investment-summary-view.js', 'wealth-dashboard-controller.js']) {
   vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir, asset), 'utf8'), sandbox);
@@ -169,7 +169,8 @@ def test_legacy_summary_producers_and_fixed_dates_physically_absent():
 
 
 @pytest.mark.parametrize('stored,expected', [(None,'overview'), ('','overview'), ('unknown','overview'),
-    ('<img>','overview'), *[(tab,tab) for tab in ('overview','rebalancing','heatmap','records','buckets','tax_accounts','holdings')]])
+    ('<img>','overview'), ('rebalancing','holdings'),
+    *[(tab,tab) for tab in ('overview','heatmap','records','buckets','tax_accounts','holdings')]])
 def test_session_allowlist_before_parsing(stored, expected):
     script = r'''
 const fs=require('fs'),vm=require('vm'),root={dataset:{}},saved=[];

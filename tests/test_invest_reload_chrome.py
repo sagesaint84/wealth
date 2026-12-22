@@ -86,7 +86,7 @@ def test_invest_reload_first_visible_panel_and_no_legacy_flash(chrome_preview,wi
         assert evaluate('currentRecordView') == view
         assert evaluate("document.querySelector('#recordViewTabs .active').dataset.view") == view
         assert evaluate("document.getElementById('recordsHeadingText').textContent") == ('절세계좌' if view=='tax_accounts' else '주식기록')
-    assert evaluate("['totalValue','summaryKrwStockVal','summaryUsdStockValKrw','totalProfit','summaryRealizedPnl','summaryActualDividend'].map(id=>document.getElementById(id).textContent)") == ['—']*6
+    assert evaluate("['totalValue','summaryKrwStockVal','summaryUsdStockValUsd','totalProfit','summaryRealizedPnl','summaryActualDividend'].map(id=>document.getElementById(id).textContent)") == ['—']*6
     assert evaluate("document.querySelectorAll('#summaryPanel #netWorthRow,#summaryPanel #safeAssetRow,#summaryPanel #subAssetBreakdown').length") == 0
     assert evaluate("['wealthAssetNetWorth','wealthAssetInvest','wealthAssetExpected','wealthAssetRealized','wealthAssetSafe'].every(id=>!!document.getElementById(id))")
     assert not trace['errors'], trace['errors']
