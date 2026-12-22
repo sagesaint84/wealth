@@ -9,7 +9,7 @@ BOOT = r'''(() => {
   const nativeFetch = window.fetch;
   window.__ipoCalls = [];
   const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
-  const row = {ipo_id:'startup-fixture',company_name:'Startup synthetic IPO',
+  const row = {ipo_id:'startup-fixture',stock_code:'123456',company_name:'Startup synthetic IPO',
     subscription_start:day,subscription_end:day,presentation_sort_date:day,
     filter_group:'ACTIVE',lead_managers:['유진증권'],
     lead_manager_filters:[{key:'eugene',broker_id:'eugene',display_name:'유진투자증권'}]};

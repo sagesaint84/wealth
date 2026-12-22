@@ -27,6 +27,8 @@
 - 전략 버킷은 옛 편집 대화상자 검사 16건을 현재 인라인 편집 검사 5건으로 교체했다. 키보드도 같은 편집기를 사용하도록 연결했다. 5건 통과.
 - 화면 펼침 검사는 제거된 목록과 내부 히트맵 타이머 참조를 없애고 실제 DOM 변경을 검사한다. 17건 통과.
 - `test_income_bucket_drilldown.py`는 공통 날짜 범위가 선택된 버킷 동작을 바꾼 뒤 옛 상세 선택을 기대한다. 38건 중 상당수가 같은 이유로 실패하므로, 차트 기하 검사와 현재 기간 선택 계약을 분리해 다시 작성해야 한다.
+- `test_ipo_direct_refresh_startup.py`의 합성 일정에 공식 종목코드를 추가했다. 현재 공모주 화면은 공식 종목코드가 있는 일정을 기본 목록에 표시한다. 8건 통과.
+- `test_ipo_pre_subscription_score_recovery.py`와 `test_ipo_score_recovery_table_units.py`의 대화형 DART 점수 재계산 검사는 제거된 `refresh_adapter.DartClient`를 참조한다. 파서 단위 검사와 다른 파일의 공통 fixture 사용이 있어 일괄 삭제하지 않고, 현재 Npay 갱신 계약과 독립된 파서 검사로 분리할 예정이다.
 
 ## 삭제 판단
 
