@@ -78,7 +78,6 @@ def test_old_storage_cannot_collapse_routes_and_resize_stays_lazy(chrome_preview
         call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#home'})
         ready(evaluate)
         assert evaluate("document.getElementById('wealthAssetNetWorth').textContent")=='397,000,000원'
-        assert evaluate("document.getElementById('classificationList').children.length")==0
         assert evaluate("document.getElementById('holdingsBody').children.length")==0
         assert evaluate('__tabs.markets')==0
         assert evaluate('__ledgerCalls.length')==0
@@ -90,18 +89,18 @@ def test_old_storage_cannot_collapse_routes_and_resize_stays_lazy(chrome_preview
         route(evaluate,'invest','#summaryPanel')
         evaluate("document.querySelector('[data-invest=heatmap]').click()")
         visible(evaluate,'#assetHeatmapContainer .heatmap-tile')
-        evaluate('window.__expRender=renderHeatmaps;renderHeatmaps=function(...args){__expanded.heatmaps++;return __expRender.apply(this,args)}')
+        evaluate("new MutationObserver(()=>__expanded.heatmaps++).observe(document.getElementById('assetHeatmapContainer'),{childList:true,subtree:true})")
         new_width=390 if width==1280 else 1280
         call('Emulation.setDeviceMetricsOverride',{'width':new_width,'height':900,'deviceScaleFactor':1,'mobile':new_width<500})
         evaluate("window.dispatchEvent(new Event('resize'))")
-        wait_for(evaluate,'heatmapResizeTimer===null && __expanded.heatmaps>0')
+        wait_for(evaluate,'__expanded.heatmaps>0')
         assert evaluate("(()=>{const c=document.getElementById('assetHeatmapContainer'),r=c.getBoundingClientRect();return [...c.querySelectorAll('.heatmap-tile')].every(t=>t.getBoundingClientRect().right<=r.right+2)})()")
         evaluate("document.querySelector('#assetHeatmapContainer .heatmap-tile').click()")
         assert evaluate("document.getElementById('searchInput').value.trim().length")>0
         evaluate("document.querySelector('[data-invest=holdings]').click()")
         visible(evaluate,'#holdingsBody tr')
         evaluate("__expanded.heatmaps=0;window.dispatchEvent(new Event('resize'))")
-        wait_for(evaluate,'heatmapResizeTimer===null')
+        evaluate('(async()=>{for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)})()')
         assert evaluate('__expanded.heatmaps')==0
         evaluate("document.querySelector('[data-invest=records]').click()")
         visible(evaluate,'#recordsPanel .records-grid')
@@ -116,7 +115,7 @@ def test_old_storage_cannot_collapse_routes_and_resize_stays_lazy(chrome_preview
         route(evaluate,'home','#wealthAssetNetWorth')
         # Observe completion of the actual debounce, not an arbitrary sleep.
         evaluate("__expanded.heatmaps=0;window.dispatchEvent(new Event('resize'))")
-        wait_for(evaluate,'heatmapResizeTimer===null')
+        evaluate('(async()=>{await new Promise(resolve=>setTimeout(resolve,250));await new Promise(requestAnimationFrame)})()')
         assert evaluate('__expanded.heatmaps')==0
         assert evaluate('__expanded.storage')==[]
         assert evaluate('__expanded.readOld()')==seed

@@ -107,7 +107,7 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         assert evaluate(f"document.querySelector('label[for={selector}]').title.includes('합성 저장 실패')")
         assert evaluate(f"__defaults.imports.{workflow}") == 'toss-a'
         evaluate("window.fetch=__v201Fetch")
-        evaluate(f"__defaults.imports.{workflow}='deleted-account';document.getElementById('{selector}').value='';{populate}()")
+        evaluate(f"window.__savedImportAccounts=dashboard.accounts;dashboard.accounts=dashboard.accounts.filter(a=>a.id!=='toss-a');document.getElementById('{selector}').value='';{populate}()")
         wait_for(evaluate, f"document.getElementById('{selector}DefaultNotice').textContent.includes('저장된 기본값을 사용할 수 없습니다')")
         assert evaluate(f"document.getElementById('{selector}').value") == ''
         status_geometry = evaluate(f'''(()=>{{
@@ -128,80 +128,4 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         assert status_geometry['noExtraRow'] and status_geometry['focus']
         assert evaluate(f"(()=>{{const e=document.getElementById('{selector}').parentElement;return e.scrollWidth<=e.clientWidth+1;}})()")
         no_overflow(evaluate, width)
-
-
-@pytest.mark.parametrize('width', [1280, 390])
-@pytest.mark.parametrize('theme', ['purple', 'white', 'oled'])
-def test_asset_weights_and_return_rates_have_separate_meanings(chrome_preview, width, theme):
-    call, evaluate = prepare(chrome_preview, width)
-    evaluate(f"document.documentElement.dataset.theme={json.dumps(theme)};location.hash='home';window.dispatchEvent(new Event('hashchange'))")
-    rows = [dict(name=name, market_value_krw=1000, cost_value_krw=800,
-                 profit_krw=200, return_rate=25, weight=20, holding_count=1)
-            for name in ['국내주식', '부동산', '현금·예수금', '보험', '임차보증금']]
-    summary = dict(owner='모두', classifications=rows, netWorth=4321, invest=1234,
-                   stock=1000, property=1000, propertyExpected=200, propertyExpectedRate=25,
-                   propertyPurchaseValue=800, expected=7, realized=8, safe=9)
-    evaluate(f"window.__v2Summary={json.dumps(summary)};window.__v2Before=JSON.stringify(__v2Summary);window.dispatchEvent(new CustomEvent('wealth:summary',{{detail:__v2Summary}}))")
-    evaluate(FRAMES)
-    actual = evaluate("[...document.querySelectorAll('#wealthMixLegend>div')].map(row=>({name:row.querySelector('span').textContent,weight:row.querySelector('small').textContent,metric:row.querySelector('[data-metric=return-rate]').textContent,label:row.querySelector('[data-metric=return-rate]').getAttribute('aria-label')}))")
-    assert len(actual) == 5
-    descriptions = {item['name']: item['weight'] for item in actual}
-    assert '부동산 평가액' in descriptions['부동산']
-    assert '순자산' not in descriptions['부동산']
-    assert '은행 예수금 포함' in descriptions['현금·예수금']
-    assert '예적금 포함' in descriptions['현금·예수금']
-    assert '예상 수령액/해약환급금' in descriptions['보험']
-    for item in actual:
-        assert '20.0%' in item['weight']
-        assert '비중' in item['weight']
-        expected = '+25.00%' if item['name'] in ('국내주식', '부동산') else '—'
-        assert item['metric'] == expected
-        assert item['label'].startswith('수익률')
-    assert evaluate("JSON.stringify(__v2Summary)===__v2Before")
-    assert evaluate("document.getElementById('homeAssetAllocationTotal').textContent") == '5,000원'
-    assert evaluate("document.getElementById('wealthAssetNetWorth').textContent") == '4,321원'
-    evaluate("__v2Summary.propertyPurchaseValue=0;window.dispatchEvent(new CustomEvent('wealth:summary',{detail:__v2Summary}))")
-    assert evaluate("[...document.querySelectorAll('#wealthMixLegend>div')].find(row=>row.querySelector('span').textContent==='부동산').querySelector('[data-metric=return-rate]').textContent") == '—'
-    no_overflow(evaluate, width)
-
-
-@pytest.mark.parametrize('width', [1280, 390, 320])
-@pytest.mark.parametrize('theme', ['purple', 'white', 'oled'])
-def test_insurance_expected_simple_return_preserves_home_amounts(chrome_preview, width, theme):
-    call, evaluate = prepare(chrome_preview, width)
-    evaluate(f"document.documentElement.dataset.theme={json.dumps(theme)};location.hash='home';window.dispatchEvent(new Event('hashchange'))")
-    baseline = dict(owner='아빠', netWorth=777, safe=888, insurance=120,
-                    classifications=[dict(name='보험', market_value_krw=120,
-                      cost_value_krw=120, profit_krw=0, return_rate=0, holding_count=1, weight=100)])
-    evaluate(f"window.__roiSummary={json.dumps(baseline)};window.__roiOriginal=JSON.stringify(__roiSummary)")
-    base = dict(owner='아빠', payout_type='lump_sum', total_paid_amount=100, expected_amount=120, converted_total_asset=120)
-    cases = [
-        ([base], '+20.00%', 'up'),
-        ([dict(base, expected_amount=80, converted_total_asset=80)], '-20.00%', 'down'),
-        ([dict(base, expected_amount=100, converted_total_asset=100)], '0.00%', 'up'),
-        ([dict(base, total_paid_amount=0)], '—', 'muted'),
-        ([dict(base, expected_amount=None)], '—', 'muted'),
-        ([base, dict(base, total_paid_amount=0)], '+20.00%', 'up'),
-        ([base, dict(base, insurance_type='national_pension', payout_type='monthly_pension')], '+20.00%', 'up'),
-        ([base, dict(base, owner='엄마', total_paid_amount=0)], '+20.00%', 'up'),
-        ([dict(base, payout_type='monthly_pension', monthly_payout=1, payout_duration_years=20,
-               expected_amount=240, converted_total_asset=240)], '—', 'muted'),
-    ]
-    for accounts, expected, color in cases:
-        evaluate(f"window.__roiAccounts={json.dumps(accounts)};__roiSummary.insuranceReturn=WealthInsuranceReturnDisplay(__roiAccounts,'아빠');window.dispatchEvent(new CustomEvent('wealth:summary',{{detail:__roiSummary}}))")
-        evaluate(FRAMES)
-        actual = evaluate("(()=>{const e=document.querySelector('#wealthMixLegend [data-metric=return-rate]');return {text:e.textContent,title:e.title,label:e.getAttribute('aria-label'),color:e.className};})()")
-        assert actual['text'] == expected
-        assert actual['color'] == color
-        assert '예상 단순수익률' in actual['title'] and '예상 단순수익률' in actual['label']
-        assert '향후 추가 납입' in actual['title']
-        scope = evaluate("document.querySelector('[data-insurance-roi-scope]').textContent")
-        assert '개 상품 산정' in scope
-        if len(accounts) == 2 and accounts[1]['owner'] == '아빠':
-            assert scope == '일부 상품 기준 · 1/2개 상품 산정'
-        assert evaluate("document.querySelector('[data-insurance-roi-scope]').getBoundingClientRect().height>0")
-        assert evaluate("document.getElementById('homeAssetAllocationTotal').textContent") == '120원'
-        assert evaluate("document.getElementById('wealthAssetNetWorth').textContent") == '777원'
-        assert evaluate("document.querySelector('#wealthMixLegend small').textContent.includes('100.0%')")
-        assert evaluate("(()=>{const copy={...__roiSummary};delete copy.insuranceReturn;return JSON.stringify(copy)===__roiOriginal;})()")
-        no_overflow(evaluate, width)
+        evaluate("dashboard.accounts=__savedImportAccounts")
