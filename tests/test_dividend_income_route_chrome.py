@@ -1195,6 +1195,10 @@ class DividendBenefitPreview(StaticPreview):
               <script src="/static/wealth-dividend-source.js"></script>
               <script src="/static/wealth-form-values.js"></script>
               <script src="/static/wealth-financial-income-what-if-form-view.js"></script>
+              <script src="/static/wealth-financial-income-what-if-model.js"></script>
+              <script src="/static/wealth-financial-income-what-if-request.js"></script>
+              <script src="/static/wealth-financial-income-what-if-result-view.js"></script>
+              <script src="/static/wealth-financial-income-what-if-benefits.js"></script>
               <script src="/static/wealth-financial-income-what-if.js"></script></body></html>""").encode(), 'text/html; charset=utf-8')
             return
         if path.startswith('/static/'):

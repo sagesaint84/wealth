@@ -45,3 +45,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-summary { margin:16px 0; align-items:stretch; }
 .wealth-rb-summary label { display:block; color:var(--muted); font-size:var(--ui-text-body); margin-bottom:5px; }
 .wealth-rb-summary input { max-width:100%; }
+
+.wealth-rb-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; min-width:0; }
+.wealth-rb-account-label { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid var(--workspace-accent,#9075f5); border-radius:8px; color:var(--text,#e4dcff); background:color-mix(in srgb, var(--workspace-accent,#9075f5) 14%, var(--panel,#17243a)); font-size:var(--ui-text-body,.875rem); font-weight:600; overflow-wrap:anywhere; }
+.wealth-rb-account-label::before { content:""; width:7px; height:7px; flex:none; border-radius:50%; background:var(--workspace-accent,#9075f5); }

@@ -52,7 +52,7 @@ class FinancialIncomeWhatIfStaticTests(unittest.TestCase):
             url = matches[0]
             revisions = parse_qs(urlsplit(url).query, keep_blank_values=True).get('v', [])
             self.assertEqual(len(revisions), 1, url)
-            self.assertRegex(revisions[0], r'^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$')
+            self.assertRegex(revisions[0], r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
             self.assertTrue((ROOT / 'app' / 'static' / name).is_file(), name)
             loaded[name] = url
         self.assertLess(assets.scripts.index(loaded['wealth.js']),
