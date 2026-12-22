@@ -4,12 +4,12 @@
 
 ## main 완료
 
-M1~M144 기록은 [단계별 문서](modularization/README.md)에 보존한다. [M146~M159](M146_159_PROGRESS.md), [M160~M165](M160_165_PROGRESS.md), [M166~M171](M166_171_PROGRESS.md), [M172~M177](M172_177_PROGRESS.md), [M178~M183](M178_183_PROGRESS.md)을 main에 병합했다.
+M1~M144 기록은 [단계별 문서](modularization/README.md)에 보존한다. [M146~M159](M146_159_PROGRESS.md), [M160~M165](M160_165_PROGRESS.md), [M166~M171](M166_171_PROGRESS.md), [M172~M177](M172_177_PROGRESS.md), [M178~M183](M178_183_PROGRESS.md), [M184~M189](M184_189_PROGRESS.md)을 main에 병합했다.
 
-## 구현·검증 완료, 병합 대기
+## 변경 범위 검증 완료
 
-[M184~M189](M184_189_PROGRESS.md) 배당 세후 표시 모듈을 분리하고 관련 검사 51건을 통과했다.
+[M190~M195](M190_195_PROGRESS.md) 보험·연금 모듈화 구현 완료. 변경 범위 검사 56건 통과. 전체 테스트의 기존 실패는 별도 정리한다.
 
 ## 보류
 
-OCR 전체 후보·200행 저장 검증과 AI 계좌 상담은 보류한다. 매매일지 성능은 추가 지연이 확인되면 검토한다. 운영 업데이트는 사용자 담당이다.
+OCR 대량 저장과 AI 계좌 상담은 보류한다. 운영 업데이트는 사용자 담당이다.

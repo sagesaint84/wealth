@@ -64,7 +64,9 @@
       const inputs = [...panel.querySelectorAll('[data-weight]')];
       const total = inputs.reduce((sum,input) => sum + Number(input.value), Number(cashWeight()));
       const complete = inputs.length && [...inputs,...panel.querySelectorAll('[data-cash-weight]')].every(input => input.value !== '' && input.checkValidity());
-      node('total').textContent = `목표 합계 ${total.toFixed(2)}%` + (complete && Math.abs(total-100)<0.000001 ? '' : ' · 현금을 포함한 합계를 100%로 입력하세요.');
+      const valid = complete && Math.abs(total-100)<0.000001;
+      node('total').textContent = valid ? '' : '현금을 포함한 목표 비중 합계를 100%로 입력하세요.';
+      node('total').hidden = valid;
     }
     function result(data) {
       node('result').hidden = false;
