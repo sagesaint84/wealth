@@ -48,15 +48,15 @@ def test_relay_tab_lazy_states_sources_expiry_late_response_and_width(chrome_pre
         assert '갱신 지연' in evaluate("document.getElementById('marketFearGreed').textContent")
         assert evaluate('__tabs.markets')==1  # expiration makes no API call
         for status in ['source_error','stale','not_connected']:
-            evaluate(f"renderMarkets({{...marketOverviewData,fear_greed:{{...__cnnFixture,status:'{status}',score:null,rating:null}}}})")
+            evaluate(f"renderMarkets({{...marketView.getData(),fear_greed:{{...__cnnFixture,status:'{status}',score:null,rating:null}}}})")
             assert evaluate("document.querySelectorAll('[data-cnn-score]').length")==0
         for value in ['0','100']:
-            evaluate(f"renderMarkets({{...marketOverviewData,fear_greed:{{...__cnnFixture,score:{value}}}}})")
+            evaluate(f"renderMarkets({{...marketView.getData(),fear_greed:{{...__cnnFixture,score:{value}}}}})")
             assert evaluate("document.querySelectorAll('[data-cnn-score]').length")==1
         for value in ['true','null','NaN','Infinity','-1','101',"'<img src=x onerror=alert(1)>'"]:
-            evaluate(f"renderMarkets({{...marketOverviewData,fear_greed:{{...__cnnFixture,score:{value}}}}})")
+            evaluate(f"renderMarkets({{...marketView.getData(),fear_greed:{{...__cnnFixture,score:{value}}}}})")
             assert evaluate("document.querySelectorAll('[data-cnn-score]').length")==0
-        evaluate("renderMarkets({...marketOverviewData,fear_greed:{...__cnnFixture,rating:'<img src=x onerror=alert(1)>'}})")
+        evaluate("renderMarkets({...marketView.getData(),fear_greed:{...__cnnFixture,rating:'<img src=x onerror=alert(1)>'}})")
         assert evaluate("document.querySelectorAll('#marketFearGreed img,#marketFearGreed script').length")==0
         assert evaluate("document.querySelectorAll('[data-cnn-score]').length")==0
         choose(evaluate,'portfolio')

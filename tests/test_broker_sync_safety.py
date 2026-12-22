@@ -155,7 +155,7 @@ class AdapterContractTests(unittest.IsolatedAsyncioTestCase):
         client.app_key = "fixture-key"; client.app_secret = "fixture-secret"
         fake = FakeClient(gets=[
             FakeResponse({"rt_cd": "0", "output1": [], "output2": [{"dnca_tot_amt": "10"}], "ctx_area_fk100": "A", "ctx_area_nk100": "B"}, headers={"tr_cont": "M"}),
-            FakeResponse({"rt_cd": "0", "output1": [], "output2": []}),
+            FakeResponse({"rt_cd": "0", "output1": [], "output2": []}, headers={"tr_cont": "D"}),
         ])
         holdings, cash = await client.fetch_domestic_balance(fake, "fixture-token")
         self.assertEqual((holdings, cash), ([], 10.0))
@@ -241,7 +241,7 @@ class EndpointDataProtectionTests(unittest.IsolatedAsyncioTestCase):
         data = empty_portfolio(
             accounts=[{"id": "kb", "broker": "KB증권", "name": "KB", "source": "kb_api", "account_key": "kb_primary"}],
             holdings=[
-                {"id": "old-kb", "source": "kb_api", "account_id": "kb", "code": "000001"},
+                {"id": "old-kb", "source": "kb_api", "account_id": "kb", "code": "000001", "market": "KRX"},
                 {"id": "other", "source": "manual", "account_id": "other", "code": "QQQM"},
             ],
         )

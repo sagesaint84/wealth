@@ -30,7 +30,7 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
         controller = (static / 'wealth-insurance-pension-feature-controller.js').read_text(encoding="utf-8")
         core = (static / 'wealth.js').read_text(encoding="utf-8")
         renderer = controller[controller.index('function renderAssetTaxInformation() {'):
-                              controller.index('function nationalPensionHistoryMarkup(')]
+                              controller.index('const history = window.WealthNationalPensionHistoryController')]
         self.assertIn('if (category === \'tax\') renderAssetTaxInformation();', core)
         self.assertIn('} = insuranceFeature.publicActions;', core)
         self.assertIn("panel.querySelector('#assetTaxInformation')", renderer)

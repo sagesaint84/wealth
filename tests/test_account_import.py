@@ -144,7 +144,7 @@ class AccountImportTests(unittest.TestCase):
     def test_account_card_uses_mask_helper_without_full_number_interpolation(self):
         static = Path(__file__).resolve().parents[1] / "app" / "static"
         source = (static / "wealth.js").read_text(encoding="utf-8")
-        controller = (static / "wealth-account-feature-controller.js").read_text(encoding="utf-8")
+        controller = (static / "wealth-securities-account-list-controller.js").read_text(encoding="utf-8")
         card_region = (static / "wealth-securities-accounts-view.js").read_text(encoding="utf-8")
         self.assertIn("maskBrokerAccountNo: app.maskBrokerAccountNo", controller)
         self.assertIn("securitiesAccountsView.renderAccounts(container, displayGroups)", controller)

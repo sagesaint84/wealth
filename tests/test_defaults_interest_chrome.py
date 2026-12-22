@@ -122,13 +122,14 @@ def test_import_default_restore_clear_stale_and_manual_preserved(chrome_preview,
     wait_for(evaluate,f"__defaults.imports.{workflow}==='toss-a'")
     evaluate(f"document.getElementById('{selector}').value='';{populate}()")
     wait_for(evaluate,f"document.getElementById('{selector}').value==='toss-a'")
-    evaluate(f"__defaults.imports.{workflow}='deleted';document.getElementById('{selector}').value='';{populate}()")
+    evaluate(f"window.__savedAccounts=dashboard.accounts;dashboard.accounts=dashboard.accounts.filter(a=>a.id!=='toss-a');document.getElementById('{selector}').value='';{populate}()")
     wait_for(evaluate,f"document.getElementById('{selector}DefaultNotice').textContent.includes('사용할 수 없습니다')")
     assert evaluate(f"document.getElementById('{selector}').value") == ''
+    evaluate("dashboard.accounts=__savedAccounts")
     evaluate(f"document.getElementById('{selector}').value='toss-a';{populate}()")
     evaluate(FRAMES)
     assert evaluate(f"document.getElementById('{selector}').value") == 'toss-a'
-    evaluate(f"currentOwner='엄마';document.getElementById('{selector}').value='';__defaults.imports.{workflow}='toss-a';{populate}()")
+    evaluate(f"selectOwner('엄마');document.getElementById('{selector}').value='';__defaults.imports.{workflow}='toss-a';{populate}()")
     evaluate(FRAMES)
     assert evaluate(f"document.getElementById('{selector}').value") == ''
 
@@ -147,7 +148,7 @@ def test_provider_mapping_selects_authoritative_account_without_workflow_remap(c
 @pytest.mark.parametrize('width',[1280,390])
 def test_ledger_interest_badge_account_amount_owner_and_no_direct_controls(chrome_preview,width):
     call,evaluate = prepare(chrome_preview,width)
-    evaluate("currentOwner='모두';actualDividendData={year:'all',records:[],interest_records:[{id:'mirror',source:'ledger_interest',income_type:'account_interest',name:'생활비 이자',account_name:'생활비',owner:'아빠',date:'2026-10-10',currency:'KRW',amount:10000,amount_krw:10000}]};renderActualDividendDetail()")
+    evaluate("WealthDateScope.setRange('dividend','2026-10-10','2026-10-10');currentOwner='모두';actualDividendData={year:'all',records:[],interest_records:[{id:'mirror',source:'ledger_interest',income_type:'account_interest',name:'생활비 이자',account_name:'생활비',owner:'아빠',date:'2026-10-10',currency:'KRW',amount:10000,amount_krw:10000}]};renderActualDividendDetail()")
     text = evaluate("document.getElementById('dividendMonthlyDetail').textContent")
     for expected in ('가계부 연동','가계부에서 수정','생활비','아빠','2026-10-10','10,000'):
         assert expected in text
