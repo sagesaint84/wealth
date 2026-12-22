@@ -154,7 +154,7 @@ def test_bucket_color_dirty_failure_conflict_and_system_items(chrome_preview,wid
     assert_color(evaluate,'#22C7B8')
     assert evaluate('__qRequests.length') == 2
     click(call,evaluate,'.wealth-visualization-editor [data-color-cancel]')
-    click(call,evaluate,'#wealthBucketEditor > summary')
+    click(call,evaluate,'[data-bucket-add-toggle]')
     evaluate("(()=>{const i=document.querySelector('.wealth-bucket-edit-row[data-id=core] [name=bucketName]');i.value='미저장 이름';i.dispatchEvent(new Event('input',{bubbles:true}));})()")
     draft=evaluate("document.getElementById('wealthBucketRows').innerHTML")
     count=evaluate('__qRequests.length')
@@ -173,3 +173,4 @@ def test_bucket_color_dirty_failure_conflict_and_system_items(chrome_preview,wid
     assert evaluate("getComputedStyle(document.querySelector('.wealth-bucket-legend-row[data-bucket-key=__cash__]')).getPropertyValue('--bucket-color').trim()") == '#1D4ED8'
     assert evaluate('__colorRequests.length') == 0
     assert evaluate('__settingsProbe.errors') == []
+

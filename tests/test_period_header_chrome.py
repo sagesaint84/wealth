@@ -21,6 +21,10 @@ def test_header_controls_follow_visible_screen(chrome_preview):
         assert evaluate('document.querySelector("#wealthPeriodHeader button[aria-pressed=true]").textContent') == '주간'
         evaluate('document.querySelector("[data-invest=heatmap]").click()')
         wait_for(evaluate, 'document.querySelector("#heatmapPeriodTabs.wealth-period-source")')
+        assert evaluate('document.querySelectorAll("#wealthPeriodHeader button").length') == 6
+        evaluate('document.querySelector("#wealthPeriodHeader button:nth-child(5)").click()')
+        wait_for(evaluate, 'document.querySelector("#heatmapPeriodTabs [data-period=TOTAL]").classList.contains("active")')
+        assert evaluate('document.querySelector("#wealthPeriodHeader button:nth-child(5)").textContent') == '전체'
         evaluate('document.querySelector("#wealthPeriodHeader button:nth-child(3)").click()')
         wait_for(evaluate, 'document.querySelector("#heatmapPeriodTabs [data-period=\\"1M\\"]").classList.contains("active")')
         evaluate('document.querySelector("[data-wealth-view=income]").click()')

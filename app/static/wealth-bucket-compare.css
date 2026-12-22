@@ -1,21 +1,33 @@
 /* Strategy bucket comparison uses identical rows in both panels. */
 #wealthBucketSummary .wealth-bucket-comparison > section { padding:18px; }
 #wealthBucketSummary .wealth-bucket-comparison h4 { font-size:15px; margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.wealth-bucket-panel-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+#wealthBucketSummary .wealth-bucket-panel-heading h4 { border:0; margin:0; }
+.wealth-bucket-panel-heading > div { display:flex; gap:6px; }
+#wealthBucketForm[hidden] { display:none; }
+#wealthBucketAddSlot { margin-top:12px; }
+.wealth-bucket-account-section { margin-top:20px; }
 #wealthBucketSummary .wealth-bucket-chart-row { grid-template-columns:140px minmax(0,1fr); gap:16px; align-items:center; }
 #wealthBucketSummary .wealth-bucket-legend { display:grid; gap:0; }
 #wealthBucketSummary .wealth-bucket-legend-row {
   display:flex; flex-direction:column; justify-content:center; gap:3px;
-  min-width:0; height:54px; border-bottom:1px solid var(--line); font-size:13px;
+  min-width:0; width:100%; height:54px; border-bottom:1px solid var(--line); font-size:13px;
 }
 #wealthBucketSummary .wealth-bucket-legend-row::before { display:none; }
-#wealthBucketSummary .wealth-bucket-legend-line { display:flex; align-items:center; min-width:0; gap:5px; }
+#wealthBucketSummary .wealth-bucket-legend-line { display:flex; align-items:center; min-width:0; width:100%; gap:5px; }
 #wealthBucketSummary .wealth-bucket-static-dot { width:36px; height:36px; display:grid; place-items:center; flex:none; }
 #wealthBucketSummary .wealth-bucket-static-dot::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--bucket-color); }
-#wealthBucketSummary .wealth-bucket-legend-line button,
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-target-edit,
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-legend-filter,
 #wealthBucketSummary .wealth-bucket-static-label {
   display:flex; justify-content:space-between; align-items:center; flex:1; gap:6px;
   min-width:0; color:inherit; font:inherit; text-align:left;
 }
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-inline-color-control { flex:0 0 36px; width:36px; }
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-target-edit,
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-legend-filter { flex:1 1 auto; width:auto; }
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-target-edit span,
+#wealthBucketSummary .wealth-bucket-legend-line .wealth-bucket-legend-filter span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #wealthBucketSummary .wealth-bucket-legend-filter {
   background:transparent; border:0; padding:4px; border-radius:6px; cursor:pointer;
 }
@@ -24,7 +36,7 @@
 #wealthBucketSummary .wealth-bucket-inline-form { display:flex; align-items:center; gap:4px; min-width:0; flex:1; }
 #wealthBucketSummary .wealth-bucket-inline-form input[name="bucketName"] { min-width:0; flex:1; }
 #wealthBucketSummary .wealth-bucket-inline-form input[name="weight"] { width:60px; flex:none; }
-#wealthBucketSummary .wealth-bucket-inline-form button { flex:none; padding:4px; }
+#wealthBucketSummary .wealth-bucket-inline-form button { flex:none; width:auto; }
 #wealthBucketSummary .wealth-bucket-inline-form [role="status"] { position:absolute; margin-top:46px; background:var(--surface); z-index:2; }
 #wealthBucketSummary .wealth-bucket-share-track { height:4px; margin:0 0 6px 41px; background:var(--line); border-radius:8px; overflow:hidden; }
 #wealthBucketSummary .wealth-bucket-share-track i { display:block; height:100%; border-radius:inherit; background:var(--bucket-color); }

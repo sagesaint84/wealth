@@ -13,8 +13,8 @@ PALETTE = ['#FF5A5F', '#FF9F1C', '#FFD60A', '#2ECF73', '#22C7B8', '#4D96FF', '#7
 
 
 def open_picker(call, evaluate):
-    if not evaluate("document.querySelector('#wealthBucketEditor').open"):
-        click(call, evaluate, '#wealthBucketEditor > summary')
+    if not evaluate("!document.querySelector('#wealthBucketForm').hidden"):
+        click(call, evaluate, '[data-bucket-add-toggle]')
     click(call, evaluate, '.wealth-bucket-edit-row[data-id=core] .wealth-color-trigger')
     swatches = evaluate("""[...document.querySelectorAll('.wealth-bucket-edit-row[data-id=core] .wealth-color-choices button')].map(b=>{
       const r=b.getBoundingClientRect();return {color:b.dataset.color,x:r.x,y:r.y,width:r.width,height:r.height};})""")
@@ -149,3 +149,4 @@ def test_mobile_palette_focus_escape_and_responsive_mode(chrome_preview, theme, 
     assert evaluate(f"document.querySelector('{panel}').hidden")
     open_picker(call, evaluate)
     assert evaluate(f"document.querySelector('{panel}').dataset.mode") == 'advanced'
+
