@@ -556,12 +556,14 @@ const dataOperations = {
   get action() { return action; },
   get currentOwner() { return currentOwner; },
   get loadAssetRecords() { return loadAssetRecords; },
+  invalidateStartupReads,
   get loadDashboard() { return loadDashboard; },
   get loadLedger() { return loadLedger; },
   get loadMarkets() { return loadMarkets; },
   get toast() { return toast; },
 };
 dataActions.bindPortfolioRefresh(dataOperations);
+window.WealthFinancialRefresh.bindFocus(dataOperations);
 dataActions.bindDemo(dataOperations);
 investmentFeature.actions.bindInvestmentControls();
 dataActions.bindClear(dataOperations);

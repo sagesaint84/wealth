@@ -301,6 +301,9 @@
 
   window.addEventListener('wealth:assets-ready', syncTaxWorkspace);
   window.addEventListener('wealth:view', syncTaxWorkspace);
+  window.addEventListener('wealth:financial-data', () => {
+    if (taxWorkspaceActive()) void loadRisk({force: true});
+  });
 
   window.WealthTaxWorkspace = {
     isActive: taxWorkspaceActive,

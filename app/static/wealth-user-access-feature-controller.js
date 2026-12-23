@@ -158,7 +158,7 @@
           toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
         }
         try {
-          await loadDashboard(priceRefreshSucceeded);
+          await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: priceRefreshSucceeded, isCurrent: () => requestOwner === owner});
         } catch (e) {
           if (requestOwner !== owner) return;
           toast(e.message || "대시보드를 불러오지 못했습니다.", true);

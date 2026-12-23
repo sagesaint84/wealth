@@ -9,10 +9,29 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
     broker_router = APIRouter()
     all_accounts_router = APIRouter()
 
-    async def sync_broker(request, sync_for_user) -> dict:
+    async def attach_collection(result, username, provider=None):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from app.services.automation.mapped_realized import refresh_mapped_realized
+        from app.services.automation.financial_collection import summarize_collection
+
+        income = await refresh_mapped_realized(
+            username, datetime.now(ZoneInfo("Asia/Seoul")).date(), provider=provider)
+        result["mapped_realized"] = income
+        summary = summarize_collection(income.get("providers", {}))
+        pnl, dividends = summary["pnl"], summary["income"]
+        if pnl or dividends or income.get("status") in ("partial", "failed"):
+            detail = f"실현손익 신규 {pnl}건 · 배당·이자 신규 {dividends}건"
+            if income.get("status") in ("partial", "failed"):
+                detail += " · 일부 확인 필요"
+            result["message"] = (result.get("message") or "계좌 동기화 완료") + " · " + detail
+        return result
+
+    async def sync_broker(request, sync_for_user, provider=None) -> dict:
         # Keep the legacy default for direct Python calls without a request.
         username = runtime.get_current_username(request) if request else "sagesaint"
-        return await sync_for_user(username=username)
+        result = await sync_for_user(username=username)
+        return await attach_collection(result, username, provider) if provider else result
 
     @broker_router.post("/api/sync/kb")
     async def sync_kb(request: Request = None) -> dict:
@@ -54,15 +73,15 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
 
     @broker_router.post("/api/sync/toss")
     async def sync_toss(request: Request = None) -> dict:
-        return await sync_broker(request, runtime.sync_toss_for_user)
+        return await sync_broker(request, runtime.sync_toss_for_user, "toss")
 
     @broker_router.post("/api/sync/namoo")
     async def sync_namoo(request: Request = None) -> dict:
-        return await sync_broker(request, runtime.sync_namoo_for_user)
+        return await sync_broker(request, runtime.sync_namoo_for_user, "nh")
 
     @broker_router.post("/api/sync/kis")
     async def sync_kis(request: Request = None) -> dict:
-        return await sync_broker(request, runtime.sync_kis_for_user)
+        return await sync_broker(request, runtime.sync_kis_for_user, "kis")
 
     @broker_router.post("/api/sync/kiwoom")
     async def sync_kiwoom(request: Request = None) -> dict:
@@ -71,7 +90,8 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
     @all_accounts_router.post("/api/sync/all")
     async def sync_all_accounts(request: Request) -> dict:
         username = runtime.get_current_username(request)
-        return await runtime.sync_all_accounts_for_user(username=username)
+        result = await runtime.sync_all_accounts_for_user(username=username)
+        return await attach_collection(result, username)
 
     return broker_router, all_accounts_router
 
