@@ -61,7 +61,13 @@
     "wealth-visible-render-queue.js"
   ],
   "wealth-real-estate-feature-controller.js": [
-    "wealth-real-estate-data-model.js"
+    "wealth-real-estate-data-model.js",
+    "wealth-real-estate-screen-model.js",
+    "wealth-real-estate-card-renderer.js",
+    "wealth-real-estate-form-controller.js",
+    "wealth-real-estate-market-controller.js",
+    "wealth-real-estate-form-payload.js",
+    "wealth-real-estate-form-events.js"
   ],
   "wealth-planning.js": [
     "wealth-exit-simulation-model.js",
