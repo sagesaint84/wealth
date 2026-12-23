@@ -71,7 +71,7 @@ def ipo_ui_diagnostic(evaluate):
     return json.dumps(snapshot, ensure_ascii=False)
 
 
-def open_list(call, evaluate, port, width):
+def open_list(call, evaluate, port, width, expected_today="2026-10-19"):
     call('Emulation.setDeviceMetricsOverride', {'width':width,'height':900,'deviceScaleFactor':1,'mobile':False})
     call('Page.addScriptToEvaluateOnNewDocument', {'source':BOOT})
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#ipo'})
@@ -88,7 +88,7 @@ def open_list(call, evaluate, port, width):
       const today=window.WealthIpoDate.todayKst();
       const rules=window.WealthIpoDateRules;
       return {today, confirmed:rules.hasConfirmedListing(ipo,today), ...rules.classifySchedule(ipo,today)};
-    })()""") == {'today': '2026-10-19', 'confirmed': False, 'group': 'ACTIVE', 'status': 'DATE_UNKNOWN'}
+    })()""") == {'today': expected_today, 'confirmed': False, 'group': 'ACTIVE', 'status': 'DATE_UNKNOWN'}
 
     counts, cards, review = evaluate("""(()=>{
       const wrapper=document.querySelector('#ipoListWrapper');

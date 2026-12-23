@@ -163,7 +163,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                   const bars=host.querySelectorAll('.wealth-unified-flow-bar[data-bucket-index]');
                   const legacyPeriodBefore={year:selectedPnlYear,month:selectedPnlMonth};
                   bars[bars.length-1]?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-                  const clickedBucket=unified.getDetail('pnl')?.key;
+                  const clickedBucket=window.WealthDateScope?.get('pnl')?.anchor;
                   const legacyPeriodAfter={year:selectedPnlYear,month:selectedPnlMonth};
                   document.querySelector('#incomeTabs .income-tab[data-income="calendar"]').click();
                   const dividendHost=document.getElementById('dividendBarChartWrap');
@@ -186,7 +186,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                   currentOwner='synthetic-fast';
                   const fast=unified.renderPnl();
                   await Promise.all([slow,fast]);
-                  const raceLabel=host.querySelector('svg text[y="280"]')?.textContent || '';
+                  const raceLabel=[...host.querySelectorAll('svg text')].map(node=>node.textContent).join(' ');
                   return {hidden,clickAt,frames,settled,modes,legacyPeriodBefore,legacyPeriodAfter,clickedBucket,
                     dividendHidden,dividendFrames,raceLabel,initialTrace,trace:window.__pnlTrace};
                 })()""")
@@ -197,7 +197,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                 assert row["hidden"]["client"] == 0
                 # rAF runs before ResizeObserver/layout/paint. The second rAF observes
                 # the first frame that Chrome has actually presented.
-                first = row["frames"][2]
+                first = next(frame for frame in row["frames"] if frame["contentWidth"] > 0)
                 assert not first["hidden"]
                 settled = row["settled"]
                 assert first["mode"] == settled["mode"]
@@ -209,12 +209,13 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                     assert (before["contentWidth"], before["scrollLeft"], before["first"], before["last"]) == (
                         after["contentWidth"], after["scrollLeft"], after["first"], after["last"]), (row["width"], key, pair)
                 assert row["legacyPeriodAfter"] == row["legacyPeriodBefore"], row
-                assert row["clickedBucket"] == "2026-12", row
+                assert row["clickedBucket"] == "2026-12-01", row
                 assert not any(write["kind"] == "legacy" and write["at"] >= row["clickAt"]
                                for write in row["initialTrace"]["writes"]), row
                 dividend = row["dividendFrames"]
                 assert row["dividendHidden"]["client"] == 0, row
-                assert dividend[1] == dividend[-1] and dividend[1]["scrollWidth"] > dividend[1]["client"], row
+                visible_dividend = [frame for frame in dividend if frame["client"] > 0]
+                assert visible_dividend and visible_dividend[0] == dividend[-1] and dividend[-1]["scrollWidth"] > dividend[-1]["client"], row
                 assert "2026" in row["raceLabel"], row
     finally:
         if connection:

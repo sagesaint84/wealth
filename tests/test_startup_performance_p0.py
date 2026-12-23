@@ -33,7 +33,7 @@ def flow_coordinator_code(unified: str) -> str:
 
 def ledger_feature_source() -> str:
     """Load the actual classic scripts with synthetic app and screen dependencies."""
-    modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-card-controller.js", "wealth-ledger-feature-controller.js")
+    modules = ("wealth-period-filter-core.js", "wealth-ledger-data.js", "wealth-ledger-card-controller.js", "wealth-date-helper.js", "wealth-ledger-reads.js", "wealth-ledger-writes.js", "wealth-ledger-transaction-actions.js", "wealth-ledger-recurring-actions.js", "wealth-ledger-import-actions.js", "wealth-ledger-feature-controller.js")
     return "\n".join([
         "window = globalThis;",
         *(read_static_bundle(STATIC / name) for name in modules),
@@ -44,7 +44,7 @@ for (const name of ['WealthLedgerTransactionsView', 'WealthLedgerCardsView', 'We
   window[name] = {create: () => ({})};
 }
 window.ledger = window.WealthLedgerFeatureController.create({
-  window, document: window.document, api,
+  window, document: window.document, $: () => null, html: String, number: Number, toast: () => {}, api,
   getKstYearMonth: () => ({year: 2026, month: 10}),
   getOwner: () => currentOwner,
   getUsername: () => currentUserProfile?.username || '',
@@ -353,8 +353,11 @@ def test_privileged_or_forced_password_sessions_do_not_start_asset_work(role):
 
 
 def test_same_synthetic_scenario_compares_v212_request_counts_without_claiming_real_latency():
-    baseline = subprocess.run(['git','show',BASE+':app/static/wealth.js'],cwd=ROOT,
-        capture_output=True,text=True,encoding='utf-8',check=True).stdout
+    import subprocess
+    result = subprocess.run(['git','show',BASE+':app/static/wealth.js'],cwd=ROOT, capture_output=True,text=True,encoding='utf-8')
+    if result.returncode:
+        pytest.skip('Historical v2.1.2 git object is unavailable in this checkout')
+    baseline = result.stdout
     run(HARNESS + r"""
 (async()=>{
  const before=await scenario(process.argv[1],false),after=await scenario(process.argv[2],true);

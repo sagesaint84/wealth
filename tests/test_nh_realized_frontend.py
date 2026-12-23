@@ -20,7 +20,7 @@ class NhRealizedFrontendTests(unittest.TestCase):
     def test_nh_tab_card_and_explicit_controls_exist(self) -> None:
         for marker in (
             "btnTabBrokerNh", "nhRealizedCard", "nhMarketSelect", "nhFromDate",
-            "nhToDate", "nhSourceAccount", "btnCheckNhStatus", "btnFetchNhFeed",
+            "nhToDate", "btnCheckNhStatus", "btnFetchNhFeed",
             "nhTableBody", "nhSelectAll", "nhDestinationAccount", "btnNhImportSelected",
             "nhImportModalOverlay", "btnNhConfirmCommit",
         ):

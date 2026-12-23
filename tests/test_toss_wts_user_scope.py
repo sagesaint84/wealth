@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -245,6 +246,7 @@ class UserScopeSecurityTests(unittest.TestCase):
     # -----------------------------------------------------------------------
     # 6. A login blocks A extend, but does NOT block B login/extend
     # -----------------------------------------------------------------------
+    @unittest.skipUnless(sys.platform == "linux", "Durable Toss auth supervisor requires Linux")
     def test_a_login_blocks_a_extend_but_does_not_block_b_login_or_extend(self):
         import app.services.toss_wts_login as m
         import app.services.toss_wts_auth_guard as g

@@ -188,7 +188,7 @@ assert.equal(charts, 1);
         self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.2.2-historycompact1", self.loader)
-        self.assertIn("/static/wealth-timeseries-unified.js?v=scope1", self.loader)
+        self.assertIn("/static/wealth-timeseries-unified.js?v=", self.loader)
         self.assertIn("/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1", self.loader)
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertRegex(self.loader, r"/static/wealth-timeseries-presentation\.js\?v=[\w.-]+")

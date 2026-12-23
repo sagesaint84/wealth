@@ -90,6 +90,7 @@ globalThis.document={};
 window.WealthBankingView={create:()=>({})};
 window.WealthBankingListModel={prepareBankingLists:noPaint};
 window.WealthInsuranceView={create:()=>({})};
+window.WealthNationalPensionHistoryController={create:()=>({})};
 window.WealthRealEstateView={create:()=>({})};
 window.WealthRealEstateSaleController={create:()=>({})};
 const app={$:()=>null};

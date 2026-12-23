@@ -50,10 +50,10 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         estimated = HTML.index('data-div-mode="estimated"', tabs)
         self.assertLess(actual, estimated)
         self.assertIn('class="heatmap-tab active" data-div-mode="actual"', HTML)
-        self.assertIn("let currentDividendMode = 'actual'", APP)
+        self.assertIn("let currentDividendMode = 'actual'", (ROOT / "app/static/wealth-dividend-feature-controller.js").read_text(encoding="utf-8"))
         self.assertIn("incomeSection.style.display = getDividendMode() === 'actual' ? 'flex' : 'none';",
                       broker_function(JS, "initTossWtsIncomeUI"))
-        self.assertIn("getDividendMode: () => currentDividendMode", APP)
+        self.assertIn("getDividendMode: () => incomeFeature.legacyState.currentDividendMode", APP)
 
     def test_income_controls_table_and_confirmation_modal_exist(self):
         for value in (

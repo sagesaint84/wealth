@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from app.services.ipo.notifier import IpoTelegramNotifier
+from tests.ipo_schedule_fixture import confirm_npay_schedule
 
 
 class IpoNotifierTests(unittest.TestCase):
@@ -33,12 +34,12 @@ class IpoNotifierTests(unittest.TestCase):
             "score": {"score": 78.5, "grade": "B"},
         }]
 
-        sent = self.notifier.check_and_notify_events(ipos, target_date_str="2026-09-18")
+        sent = self.notifier.check_and_notify_events(confirm_npay_schedule(ipos), target_date_str="2026-09-18")
         self.assertEqual(len(sent), 2)  # sub_tomorrow + initial score
         self.notifier.send_message.assert_called()
 
         # Re-running with same target_date must deduplicate
-        sent_again = self.notifier.check_and_notify_events(ipos, target_date_str="2026-09-18")
+        sent_again = self.notifier.check_and_notify_events(confirm_npay_schedule(ipos), target_date_str="2026-09-18")
         self.assertEqual(len(sent_again), 0)
 
     def test_subscription_last_day_family_incomplete_warning(self):
@@ -61,7 +62,7 @@ class IpoNotifierTests(unittest.TestCase):
             }
         }
 
-        sent = self.notifier.check_and_notify_events(ipos, applications=apps, target_date_str="2026-09-18")
+        sent = self.notifier.check_and_notify_events(confirm_npay_schedule(ipos), applications=apps, target_date_str="2026-09-18")
         self.assertEqual(len(sent), 1)
 
         calls = self.notifier.send_message.call_args_list
@@ -91,7 +92,7 @@ class IpoNotifierTests(unittest.TestCase):
             }
         }
 
-        sent = self.notifier.check_and_notify_events(ipos, applications=apps, target_date_str="2026-09-18")
+        sent = self.notifier.check_and_notify_events(confirm_npay_schedule(ipos), applications=apps, target_date_str="2026-09-18")
         self.assertEqual(len(sent), 1)
 
         calls = self.notifier.send_message.call_args_list
@@ -110,7 +111,7 @@ class IpoNotifierTests(unittest.TestCase):
             "lead_managers": ["NH투자증권"],
         }]
 
-        sent = self.notifier.check_and_notify_events(ipos, target_date_str="2026-09-18")
+        sent = self.notifier.check_and_notify_events(confirm_npay_schedule(ipos), target_date_str="2026-09-18")
         self.assertEqual(len(sent), 1)
         self.assertIn("오늘 상장", self.notifier.send_message.call_args[0][0])
 
@@ -123,24 +124,24 @@ class IpoNotifierTests(unittest.TestCase):
             "subscription_end": "2026-09-26",
             "score": {"score": 70.0, "grade": "B"},
         }
-        sent1 = self.notifier.check_and_notify_events([ipo_base], target_date_str="2026-09-18")
+        sent1 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_base]), target_date_str="2026-09-18")
         self.assertEqual(len(sent1), 1)
         self.assertIn("산정 완료", self.notifier.send_message.call_args[0][0])
 
         # 2. Change +4.0 points (70.0 -> 74.0), grade still B -> MUST NOT notify!
         ipo_base["score"] = {"score": 74.0, "grade": "B"}
-        sent2 = self.notifier.check_and_notify_events([ipo_base], target_date_str="2026-09-18")
+        sent2 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_base]), target_date_str="2026-09-18")
         self.assertEqual(len(sent2), 0)
 
         # 3. Change +5.0 points from last recorded 70.0 (70.0 -> 75.0), grade still B -> MUST notify!
         ipo_base["score"] = {"score": 75.0, "grade": "B"}
-        sent3 = self.notifier.check_and_notify_events([ipo_base], target_date_str="2026-09-18")
+        sent3 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_base]), target_date_str="2026-09-18")
         self.assertEqual(len(sent3), 1)
         self.assertIn("변동", self.notifier.send_message.call_args[0][0])
 
         # 4. Grade change with small score difference (75.0 B -> 80.0 A) -> MUST notify!
         ipo_base["score"] = {"score": 80.0, "grade": "A"}
-        sent4 = self.notifier.check_and_notify_events([ipo_base], target_date_str="2026-09-18")
+        sent4 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_base]), target_date_str="2026-09-18")
         self.assertEqual(len(sent4), 1)
 
     def test_corrupted_state_file_raises_error(self):
@@ -161,7 +162,7 @@ class IpoNotifierTests(unittest.TestCase):
             "final_offer_price": 20000,
         }
         # Initial crawl establishes baseline snapshot, no change alert fired
-        sent1 = self.notifier.check_and_notify_events([ipo_initial], target_date_str="2026-09-18")
+        sent1 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_initial]), target_date_str="2026-09-18")
         change_alerts = [k for k in sent1 if ":schedule_change:" in k]
         self.assertEqual(len(change_alerts), 0)
 
@@ -170,14 +171,14 @@ class IpoNotifierTests(unittest.TestCase):
         ipo_modified["final_offer_price"] = 25000
         ipo_modified["expected_listing_date"] = "2026-10-15"
 
-        sent2 = self.notifier.check_and_notify_events([ipo_modified], target_date_str="2026-09-19")
+        sent2 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_modified]), target_date_str="2026-09-19")
         change_alerts2 = [k for k in sent2 if ":schedule_change:" in k]
-        self.assertEqual(len(change_alerts2), 2)
+        self.assertEqual(len(change_alerts2), 1)
         self.assertIn("test_change_ipo:schedule_change:final_offer_price:20000:25000", change_alerts2)
-        self.assertIn("test_change_ipo:schedule_change:expected_listing_date:2026-10-10:2026-10-15", change_alerts2)
+        self.assertFalse(any(":expected_listing_date:" in key for key in change_alerts2))
 
         # Deduplication check: same changed data on another run does not re-alert
-        sent3 = self.notifier.check_and_notify_events([ipo_modified], target_date_str="2026-09-19")
+        sent3 = self.notifier.check_and_notify_events(confirm_npay_schedule([ipo_modified]), target_date_str="2026-09-19")
         change_alerts3 = [k for k in sent3 if ":schedule_change:" in k]
         self.assertEqual(len(change_alerts3), 0)
 

@@ -17,7 +17,7 @@ LAYOUT_CSS = read_css((ROOT / "app" / "static" / "wealth-layout.css"))
 class KisRealizedFrontendTests(unittest.TestCase):
     def test_kis_uses_shared_control_selection_and_preview_structure(self) -> None:
         for marker in (
-            "kisSourceAccount", "kisMarketSelect", "kisFromDate", "kisToDate",
+            "kisMarketSelect", "kisFromDate", "kisToDate",
             "btnFetchKisFeed", "kisSelectAll", "kisDestinationAccount",
             "kisTableBody", "kisImportModalOverlay", "kisModalCountNew",
             "kisModalCountAlready", "kisModalCountDup", "kisModalCountInvalid",

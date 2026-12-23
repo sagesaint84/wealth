@@ -132,12 +132,12 @@ def test_home_detail_ratios_alignment_and_large_values(chrome_preview, width, tm
     geometry = evaluate(r'''[...document.querySelectorAll('#homeAssetPortfolioPanel .wealth-asset-kpi')].map(card=>{
       const content=card.querySelector(':scope>div'),title=content.querySelector(':scope>span:not(.wealth-asset-secondary-row)'),total=content.querySelector(':scope>strong');
       const rect=e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right});
-      return {content:rect(content),title:rect(title),total:rect(total),titleAlign:getComputedStyle(title).textAlign,totalAlign:getComputedStyle(total).textAlign,
+      return {content:{left:rect(card).left+parseFloat(getComputedStyle(card).paddingLeft)+parseFloat(getComputedStyle(card).borderLeftWidth),right:rect(card).right-parseFloat(getComputedStyle(card).paddingRight)-parseFloat(getComputedStyle(card).borderRightWidth)},icon:rect(card.querySelector('.wealth-asset-kpi-icon')),title:rect(title),total:rect(total),titleAlign:getComputedStyle(title).textAlign,totalAlign:getComputedStyle(total).textAlign,
         rows:[...card.querySelectorAll('.wealth-asset-secondary-row')].map(row=>({label:rect(row.querySelector('em')),value:rect(row.querySelector('small')),right:rect(row).right,align:getComputedStyle(row.querySelector('small')).textAlign}))};})''')
     for card in geometry:
-        assert abs(card['title']['left']-card['content']['left']) < 1
-        assert abs(card['total']['left']-card['content']['left']) < 1
-        assert card['titleAlign'] in ('start','left') and card['totalAlign'] in ('start','left')
+        assert card['title']['left'] >= card['icon']['right']
+        assert card['title']['right'] <= card['total']['left'] + 1
+        assert card['titleAlign'] in ('start','left') and card['totalAlign'] == 'right'
         for row in card['rows']:
             assert row['align'] == 'right'
             assert abs(row['right']-card['content']['right']) < 1

@@ -178,10 +178,12 @@ def test_registered_summary_rendering_escapes_identity_and_keeps_family_referenc
     root = Path(__file__).resolve().parents[1]
     script = r"""
 const assert = require('node:assert/strict');
-global.window = {addEventListener(){}};
-global.document = {readyState:'loading', addEventListener(){}};
-eval(require('./tests/static-asset-source.cjs').readFileSync(process.argv[1], 'utf8'));
-const render = window.WealthFinancialIncomeWhatIf.registeredThresholdHtml;
+global.window = {WealthFormValues:{boolValue:Boolean,numberValue:Number}};
+eval(require('node:fs').readFileSync(process.argv[1], 'utf8'));
+const escapeHtml = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const render = window.WealthFinancialIncomeWhatIfResultView.create({
+ money:value=>'₩'+Number(value).toLocaleString('ko-KR'),percent:String,escapeHtml
+}).registeredThresholdHtml;
 const summary = {total_gross_krw:35000000,capital_excluded_krw:8000000,
  high_dividend_excluded_krw:10000000,included_krw:17000000,remaining_krw:3000000,
  personal_threshold_applied:true,status:'기준 이내',exceeded:false};
@@ -195,7 +197,7 @@ assert(family.includes('가족 참고 합계'));
 assert(!family.includes('2천만원 기준까지 남은 금액'));
 assert(!family.includes('class="fi-result-card safe"'));
 """
-    subprocess.run(['node', '-e', script, str(root/'app/static/wealth-financial-income-what-if.js')],
+    subprocess.run(['node', '-e', script, str(root/'app/static/wealth-financial-income-what-if-result-view.js')],
         check=True, capture_output=True, text=True, encoding='utf-8')
     html = (root/'app/static/index.html').read_text(encoding="utf-8")
     assert '<option value="HIGH_DIVIDEND">고배당 분리과세 적용</option>' in html

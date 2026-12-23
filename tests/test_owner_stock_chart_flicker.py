@@ -19,7 +19,7 @@ const unified = require(require('node:path').resolve('tests/static-asset-source.
 const interaction = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir,'wealth-timeseries-interaction.js'), 'utf8');
 const part = (text, start, end) => start + text.split(start, 2)[1].split(end, 1)[0];
 const code = [
-  'const app = globalThis;',
+  'const app = globalThis; const inChartRange = () => true;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
   part(feature, 'async function loadAssetRecords(owner) {', '\n    function openImport'),
   part(unified, '  function renderStock() {', '\n  const readLegacyNetWorthRecords'),

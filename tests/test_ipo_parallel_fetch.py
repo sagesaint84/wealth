@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 
 from app.services.ipo import source_discovery as sd
+from app.services.ipo import source_discovery_providers as providers
 
 
 def test_dart_candidate_reads_bounded_ordered_isolated_and_master_loaded_once():
@@ -55,7 +56,7 @@ def test_dart_candidate_reads_bounded_ordered_isolated_and_master_loaded_once():
 
     dart = Dart()
     start, end = sd._month_window('2026-10-06')
-    with patch.object(sd, 'select_dart_schedule_filing', side_effect=lambda filings, raw: filings[0]):
+    with patch.object(providers, 'select_dart_schedule_filing', side_effect=lambda filings, raw: filings[0]):
         reads = sd._fetch_dart_schedules(market, dart=dart, target_date_str='2026-10-06', start=start, end=end)
     assert market == before
     assert len(master_calls) == 1

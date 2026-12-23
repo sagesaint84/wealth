@@ -94,7 +94,7 @@ def test_ocr_static_read_only_contract():
     assert "request('review',{rows:rows.map(payload)})" in js
     assert "request('commit',body)" in js
     assert 'request_id:crypto.randomUUID()' not in js and '!confirmed.checked' in js
-    assert 'if(busy || pending || !checked' in js
+    assert 'if(busy || analyzing || pending || !checked' in js
     assert '저장 내역 다시 조회' in js and '자동 재저장은 하지 않습니다' in js
 
 

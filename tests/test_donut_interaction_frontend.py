@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _hit_test(points: list[dict[str, float]]) -> list[str | None]:
-    source = (ROOT / "app" / "static" / "wealth-layout.js").read_text(encoding="utf-8")
+    source = (ROOT / "app" / "static" / "wealth-donut-chart.js").read_text(encoding="utf-8")
     script = f"""
 globalThis.window = {{}};
 globalThis.document = {{ getElementById: () => null }};

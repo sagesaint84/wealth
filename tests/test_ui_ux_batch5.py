@@ -79,7 +79,7 @@ class TestUIUXBatch5(unittest.TestCase):
     # ── 3. Strategy Bucket Card Visual Color Connection ────────────────────────
     def test_bucket_cards_receive_bucket_color_property(self) -> None:
         # Interactive card template binds --bucket-color via bucketColor(b.id)
-        self.assertIn('style="--bucket-color:${bucketColor(b.id)}"', self.planning_js)
+        self.assertIn('style="--bucket-color:${bucketColor(item.id)}"', (Path(__file__).resolve().parents[1] / "app/static/wealth-bucket-legend-view.js").read_text(encoding="utf-8"))
 
     def test_bucket_cards_css_restrained_accent_and_background(self) -> None:
         # Left accent border using bucket color

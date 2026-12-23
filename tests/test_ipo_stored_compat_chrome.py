@@ -11,6 +11,7 @@ from app.services.ipo.source_discovery import _apply_dart_schedules
 def test_legacy_list_calendar_and_alias_application_ids(chrome_preview):
     call, evaluate, port = chrome_preview
     legacy = market()
+    legacy["ipos"][0]["stock_code"] = "654321"
     legacy["ipos"].extend(aliases()["ipos"])
     stopped = deepcopy(legacy)
     reads = {"failed": 0, "candidates": [{"index": 0, "corp_code": "01000001", "master_row": {},
@@ -72,6 +73,7 @@ def test_user_exclusion_restore_in_real_list_and_calendar(chrome_preview):
     from app.services.ipo.store import get_ipo_calendar_events
     call, evaluate, port = chrome_preview
     original = market()
+    original["ipos"][0]["stock_code"] = "654321"
     changed = deepcopy(original)
     changed["ipos"][0].update(subscription_start="2026-10-21", subscription_end="2026-10-22")
     exclusions = {key: {"schedule": schedule_snapshot(original["ipos"][0])}

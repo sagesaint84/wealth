@@ -62,7 +62,9 @@ class MoneyLogNavigationTests(unittest.TestCase):
         ):
             with self.subTest(existing_action=existing_action):
                 self.assertIn(existing_action, self.js + self.html)
-        self.assertIn("function deleteLedgerTransaction(", self.ledger)
+        self.assertIn("deleteLedgerTransaction", self.ledger)
+        actions = Path(__file__).resolve().parents[1] / "app/static/wealth-ledger-transaction-actions.js"
+        self.assertIn("deleteLedgerTransaction", actions.read_text(encoding="utf-8"))
 
     def test_income_hashes_remain_compatible_and_distinct(self):
         self.assertIn("moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' }", self.html)

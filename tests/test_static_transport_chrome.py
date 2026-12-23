@@ -102,11 +102,13 @@ def measure(call,evaluate,port,width):
         evaluate.transport_instrumented=True
     previous_origin=evaluate('performance.timeOrigin')
     start_cpu=time.process_time()
-    if evaluate('location.origin') == f'http://127.0.0.1:{port}':
-        call('Page.reload',{'ignoreCache':True})
-    else:
-        call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#home'})
-    wait_for(evaluate,f"performance.timeOrigin!=={previous_origin!r} && location.origin==='http://127.0.0.1:{port}' && document.readyState==='complete' && __transport.visible!==null && __transport.pending===0 && document.querySelector('#wealthIpoEventMonthsScript')?.dataset.loaded==='true' && !!window.WealthUnifiedTimeseries")
+    call('Page.navigate',{'url':f'http://127.0.0.1:{port}/?sample={time.time_ns()}#home'})
+    ready = f"performance.timeOrigin!=={previous_origin!r} && location.origin==='http://127.0.0.1:{port}' && document.readyState==='complete' && window.__transport?.visible!=null && __transport.pending===0 && !!window.WealthUnifiedTimeseries"
+    deadline = time.monotonic() + 90
+    while not evaluate(ready):
+        if time.monotonic() >= deadline:
+            raise AssertionError("Static transport preview did not finish loading")
+        time.sleep(.2)
     info=evaluate("({visible:__transport.visible,ready:performance.now(),fcp:performance.getEntriesByType('paint').find(e=>e.name==='first-contentful-paint')?.startTime,summary:document.querySelector('#wealthAssetNetWorth').textContent,errors:__transport.errors,api:__transport.api,resources:performance.getEntriesByType('resource').filter(r=>/\\.(js|css)(\\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,bytes:r.encodedBodySize,decoded:r.decodedBodySize,duration:r.duration}))})")
     info['python_cpu_ms']=(time.process_time()-start_cpu)*1000
     info['metrics']={item['name']:item['value'] for item in call('Performance.getMetrics')['metrics'] if item['name'] in ['ScriptDuration','LayoutDuration','RecalcStyleDuration','TaskDuration','JSHeapUsedSize','Nodes','JSEventListeners']}

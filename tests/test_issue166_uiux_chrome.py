@@ -201,11 +201,11 @@ def test_issue166_mobile_tabs_history_ipo_and_krx(issue166_preview, width):
     assert_single_components(evaluate, chart=True)
     for period in ('1D','1W','1M','1Y','ALL'):
         before = evaluate('__issue166.chartRenders')
-        click(call, evaluate, f'.wealth-history [data-period="{period}"]')
+        click(call, evaluate, f'#wealthPeriodHeader button:nth-child({["1D","1W","1M","1Y","ALL"].index(period)+1})')
         wait_for(evaluate, f"document.querySelector('{headline}')?.textContent.includes('397,000,000원')")
         assert evaluate("document.querySelectorAll('#wealthHistoryPlot svg').length") == 1
         assert evaluate('__issue166.chartRenders') == before + 1
-    click(call, evaluate, '.wealth-history [data-period="1D"]')
+    click(call, evaluate, '#wealthPeriodHeader button:nth-child(1)')
     capture(call, evaluate, width, 'home')
     click(call, evaluate, '[data-history-action=wealthAddHistory]')
     wait_for(evaluate, "document.getElementById('wealthHistoryEditForm').closest('dialog').open")

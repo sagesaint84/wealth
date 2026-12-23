@@ -46,7 +46,8 @@ const context = {
   updateOverviewCardsAllTime() {},
   renderAssetRecords(records) { recordRenders.push(records[0]?.owner); },
   renderLedger(result) { ledgerRenders.push(result.owner); },
-  console,
+  CustomEvent: class { constructor(type, options) { this.type=type; this.detail=options?.detail; } },
+  dispatchEvent() {}, console,
   api(path) {
     requests.push(path);
     if (mode === 'race' && path !== '/api/dashboard') {

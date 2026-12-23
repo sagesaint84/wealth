@@ -12,6 +12,13 @@ from tests.ui_preview import DASHBOARD
 
 BOOT = r"""
 sessionStorage.setItem('wealth_invest_tab','holdings');
+let holdingModule;
+Object.defineProperty(window,'WealthHoldingSignals',{configurable:true,
+  get:()=>holdingModule,set:value=>{
+    holdingModule={...value,create:(...args)=>{
+      const instance=value.create(...args);window.__holdingSignals=instance;return instance;
+    }};
+  }});
 window.__signalsFixture={requests:[],writes:[],fail:false,holdSignals:false,pendingSignals:[],signalReads:[],marketReads:[],phase:'startup',assetsReady:false};
 window.addEventListener('wealth:assets-ready',()=>{
   __signalsFixture.assetsReady=true;
@@ -221,7 +228,10 @@ def test_accountinfo_empty_accounts_are_visible_by_category_and_owner(chrome_pre
     evaluate("document.querySelector('#assetCategoryTabs [data-cat=banking]').click();")
     assert evaluate("document.querySelector('#bankSectionFree').textContent.includes('AccountInfo 빈 은행')")
     evaluate("selectOwner('아빠');")
-    assert not evaluate("document.querySelector('#accountList').textContent.includes('AccountInfo 빈 증권')")
+
+    evaluate("document.querySelector('#assetCategoryTabs [data-cat=securities]').click()")
+    wait_for(evaluate, "!document.querySelector('#accountList').textContent.includes('AccountInfo 빈 증권')")
+    evaluate("document.querySelector('#assetCategoryTabs [data-cat=banking]').click()")
     assert not evaluate("document.querySelector('#bankSectionFree').textContent.includes('AccountInfo 빈 은행')")
     assert evaluate("rawDashboard.accounts.some(a=>a.id==='pdf-empty') && rawDashboard.bank_accounts.some(a=>a.id==='pdf-bank')")
     evaluate("selectOwner('엄마');")
@@ -243,21 +253,21 @@ def test_navigation_only_loads_signals_in_visible_holdings(chrome_preview, width
     wait_for(evaluate, "document.querySelector('.wealth-workspace').dataset.activeView==='invest'")
     assert evaluate("__signalsFixture.signalReads.length")==0
     evaluate("location.hash='#home/markets'")
-    wait_for(evaluate, "holdingSignalState.phase==='ready'")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready'")
     assert evaluate("__signalsFixture.signalReads.length")==1
     assert not evaluate("!!document.querySelector('#holdingsPanel .holding-signals')")
     assert evaluate("!!document.querySelector('#marketPanel .holding-signals')")
     evaluate("document.getElementById('homeTab-portfolio').click();selectOwner('엄마');")
     assert evaluate("__signalsFixture.signalReads.length")==1
     evaluate("document.getElementById('homeTab-markets').click()")
-    wait_for(evaluate, "holdingSignalState.phase==='ready' && __signalsFixture.signalReads.length===2")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length===2")
     assert len(writes_since(evaluate, before)) == 0
 
 
 @pytest.mark.parametrize("width", [360, 390, 768, 1280])
 def test_four_signal_sections_errors_and_existing_holdings_ui(chrome_preview, width):
     _, evaluate = start(chrome_preview, width, route="home/markets")
-    wait_for(evaluate, "holdingSignalState.phase==='ready'")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready'")
     before = checkpoint(evaluate, "signals-success")
     assert evaluate("__signalsFixture.signalReads.length") == 1
     assert evaluate("document.querySelectorAll('.holding-signals select,.holding-signals button').length") == 0
@@ -283,21 +293,21 @@ def test_four_signal_sections_errors_and_existing_holdings_ui(chrome_preview, wi
     evaluate("""__signalRows.push({code:'SHORT',name:'자료부족',status:'insufficient_data',events:[],available:{SMA20_BREAKDOWN:true}});
       __signalRows.push({code:'ERROR',name:'오류',status:'source_error',events:[]});
       for(const row of __signalRows)row.accounts=[{owner:'엄마'}];
-      holdingSignalState.cache.clear();loadHoldingSignals();""")
-    wait_for(evaluate, "holdingSignalState.phase==='ready' && __signalsFixture.signalReads.length===2")
+      __holdingSignals.state.cache.clear();__holdingSignals.loadHoldingSignals();""")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length===2")
     assert "자료 미확인 1종목" in evaluate("document.querySelector('[data-signal=SMA20_BREAKDOWN]').textContent")
     assert "자료 미확인 2종목" in evaluate("document.querySelector('[data-signal=SMA50_BREAKDOWN]').textContent")
     evaluate("""__signalRows.push({code:'CROSS',name:'추가신호',status:'ok',events:['SMA50_BREAKDOWN','GOLDEN_CROSS'],
       as_of:'2026-10-23',close:101,sma20:100,sma50:99,accounts:[{owner:'엄마'}]});
-      holdingSignalState.cache.clear();void loadHoldingSignals();""")
-    wait_for(evaluate, "holdingSignalState.phase==='ready' && __signalsFixture.signalReads.length===3")
+      __holdingSignals.state.cache.clear();void __holdingSignals.loadHoldingSignals();""")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length===3")
     for signal in ['SMA50_BREAKDOWN', 'GOLDEN_CROSS']:
         assert evaluate(f"document.querySelectorAll('[data-signal={signal}] .holding-signal-row').length") == 1
         assert '추가신호' in evaluate(f"document.querySelector('[data-signal={signal}] .holding-signal-row').textContent")
     assert '추가신호' not in evaluate("document.querySelector('[data-signal=SMA20_BREAKDOWN] .holding-signal-row').textContent")
     before_failure = checkpoint(evaluate, "signals-failure")
-    evaluate("holdingSignalState.cache.clear();__signalsFixture.fail=true;loadHoldingSignals();")
-    wait_for(evaluate, "holdingSignalState.phase==='error'")
+    evaluate("__holdingSignals.state.cache.clear();__signalsFixture.fail=true;__holdingSignals.loadHoldingSignals();")
+    wait_for(evaluate, "__holdingSignals.state.phase==='error'")
     assert evaluate("document.querySelector('#holdingSignalsStatus').textContent") == "자료 조회 불가"
     assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
     assert evaluate("document.querySelectorAll('.holding-signal-empty').length") == 4
@@ -307,9 +317,9 @@ def test_four_signal_sections_errors_and_existing_holdings_ui(chrome_preview, wi
 
 def test_signals_owner_holdings_and_late_responses_are_never_mixed(chrome_preview):
     _, evaluate = start(chrome_preview, 390, route="home/markets")
-    wait_for(evaluate, "holdingSignalState.phase==='ready'")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready'")
     before = checkpoint(evaluate, "signals-late-response")
-    evaluate("holdingSignalState.cache.clear();__signalsFixture.holdSignals=true;selectOwner('엄마');")
+    evaluate("__holdingSignals.state.cache.clear();__signalsFixture.holdSignals=true;selectOwner('엄마');")
     wait_for(evaluate, "__signalsFixture.pendingSignals.length===1")
     reads = evaluate("__signalsFixture.signalReads.length")
     evaluate("renderHoldings(dashboard);window.dispatchEvent(new CustomEvent('wealth:view',{detail:'invest'}));")
@@ -317,23 +327,23 @@ def test_signals_owner_holdings_and_late_responses_are_never_mixed(chrome_previe
     evaluate("selectOwner('아빠');")
     wait_for(evaluate, "__signalsFixture.pendingSignals.length===2")
     evaluate("__signalsFixture.holdSignals=false;__signalsFixture.pendingSignals.pop()();")
-    wait_for(evaluate, "holdingSignalState.phase==='ready'")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready'")
     assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
     evaluate("__signalsFixture.pendingSignals.shift()();")
-    wait_for(evaluate, "holdingSignalState.requests.size===0")
+    wait_for(evaluate, "__holdingSignals.state.requests.size===0")
     assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
     assert evaluate("new URL(__signalsFixture.signalReads.at(-1),location.origin).searchParams.get('owner')") == "아빠"
     # Same owner, changed account/quantity must invalidate the previous context.
     reads = evaluate("__signalsFixture.signalReads.length")
     evaluate("rawDashboard.holdings[0].quantity+=1;renderHoldings(dashboard);")
-    wait_for(evaluate, f"holdingSignalState.phase==='ready' && __signalsFixture.signalReads.length==={reads + 1}")
-    evaluate("""holdingSignalState.cache.clear();__signalsFixture.holdSignals=true;void loadHoldingSignals();""")
+    wait_for(evaluate, f"__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length==={reads + 1}")
+    evaluate("""__holdingSignals.state.cache.clear();__signalsFixture.holdSignals=true;void __holdingSignals.loadHoldingSignals();""")
     wait_for(evaluate, "__signalsFixture.pendingSignals.length===1")
     evaluate("document.querySelector('.wealth-nav a[href=\"#home\"]').click();")
     wait_for(evaluate, "document.querySelector('.wealth-workspace').dataset.activeView==='home'")
     reads = evaluate("__signalsFixture.signalReads.length")
     evaluate("__signalsFixture.pendingSignals.shift()();rawDashboard.holdings[0].quantity+=1;renderHoldings(dashboard);")
-    wait_for(evaluate, "holdingSignalState.requests.size===0")
+    wait_for(evaluate, "__holdingSignals.state.requests.size===0")
     assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
     assert evaluate("__signalsFixture.signalReads.length") == reads
     assert len(writes_since(evaluate, before)) == 0

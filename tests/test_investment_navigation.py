@@ -13,12 +13,10 @@ class InvestmentNavigationTests(unittest.TestCase):
 
     def test_flat_top_level_tabs_are_in_required_order(self):
         expected = ["overview", "heatmap", "records", "buckets", "tax_accounts", "holdings"]
-        start = self.js.index("nav.innerHTML = '")
-        markup = self.js[start:self.js.index("';", start)]
-        positions = [markup.index(f'data-invest="{tab}"') for tab in expected]
+        positions = [self.js.index(f"['{tab}',") for tab in expected]
         self.assertEqual(positions, sorted(positions))
         for label in ("포트폴리오", "히트맵", "주식기록", "전략 버킷", "절세계좌", "보유종목"):
-            self.assertIn(label, markup)
+            self.assertIn(label, self.js)
 
     def test_nested_record_switch_is_hidden_and_panels_are_individually_selected(self):
         self.assertIn("#recordViewTabs { display: none !important; }", self.css)

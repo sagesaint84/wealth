@@ -35,6 +35,7 @@ from app.services.action_v2 import (
 from app.services.ipo.actions import mark_ipo_owner_applied
 from app.services.ipo.notifier import IpoTelegramNotifier, KST
 from app.services.ipo.reminders import run_ipo_subscription_reminders
+from tests.ipo_schedule_fixture import confirm_npay_schedule
 
 
 def _make_market_data(ipo_id="test-ipo-1", start=None, end=None, name="알파로보틱스"):
@@ -43,7 +44,7 @@ def _make_market_data(ipo_id="test-ipo-1", start=None, end=None, name="알파로
     start_str = start or cur.isoformat()
     end_str = end or (cur + timedelta(days=2)).isoformat()
     return {
-        "ipos": [
+        "ipos": confirm_npay_schedule([
             {
                 "ipo_id": ipo_id,
                 "company_name": name,
@@ -52,7 +53,7 @@ def _make_market_data(ipo_id="test-ipo-1", start=None, end=None, name="알파로
                 "subscription_end": end_str,
                 "lead_managers": ["한국투자증권", "미래에셋증권"],
             }
-        ]
+        ])
     }
 
 

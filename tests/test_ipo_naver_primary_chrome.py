@@ -13,7 +13,9 @@ from app.services.ipo.store import get_ipo_calendar_events
 
 
 @pytest.mark.parametrize("width", [360, 390, 1280])
-def test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar(ui_chrome_preview, width):
+def test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar(ui_chrome_preview, width, monkeypatch):
+    import tests.test_ipo_calendar_ui_chrome as calendar_ui
+    monkeypatch.setattr(calendar_ui, "BOOT", calendar_ui.BOOT.replace("2026-10-19T03:00:00Z", "2026-10-23T03:00:00Z"))
     call, evaluate, port = ui_chrome_preview
     market = observed_market()
     with patch("app.services.ipo.presentation._read_portfolio_for_presentation", return_value={}), \
@@ -21,7 +23,7 @@ def test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar(ui_
          patch("app.services.ipo.store.read_market_store", return_value=market):
         row = present_market_store("synthetic", market, date(2026, 10, 23))["ipos"][0]
         events = get_ipo_calendar_events(None, "2026-10-01", "2026-11-30")
-    open_list(call, evaluate, port, width)
+    open_list(call, evaluate, port, width, expected_today="2026-10-23")
     evaluate("""(()=>{
       window.__uiRows = [""" + json.dumps(row, ensure_ascii=False) + """];
       WealthIpoState.setMarketIpos(__uiRows);

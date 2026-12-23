@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 from app.main import app
+from tests.ipo_schedule_fixture import confirm_npay_schedule
 from app.services.ipo import actions
 from app.services.ipo.notifier import IpoTelegramNotifier
 from app.services.ipo.reminders import run_ipo_subscription_reminders
@@ -112,7 +113,7 @@ class TelegramReminderAndMetadataTests(_IsolatedTelegramTestCase):
         p_act.start(); self.addCleanup(p_act.stop)
         p_act_v2 = patch("app.services.action_v2.get_action_v2_file_path", return_value=self.action_v2_path)
         p_act_v2.start(); self.addCleanup(p_act_v2.stop)
-        self.notifier=IpoTelegramNotifier(bot_token="x",chat_id="y",state_path=Path(self.tmp.name)/"state.json");self.market={"ipos":[{"ipo_id":"ipo","company_name":"회사","subscription_start":"2026-09-20","subscription_end":"2026-09-21","lead_managers":["증권사"]}]};self.apps={"family_members":["아빠","엄마"],"applications":{"ipo":{"applied_owners":[]}}}
+        self.notifier=IpoTelegramNotifier(bot_token="x",chat_id="y",state_path=Path(self.tmp.name)/"state.json");self.market={"ipos":[{"ipo_id":"ipo","company_name":"회사","subscription_start":"2026-09-20","subscription_end":"2026-09-21","lead_managers":["증권사"]}]};self.apps={"family_members":["아빠","엄마"],"applications":{"ipo":{"applied_owners":[]}}};confirm_npay_schedule(self.market["ipos"])
     def test_buttons_are_opaque_bounded_and_scoped(self):
         made=[];self.notifier.send_message=MagicMock(return_value=True)
         def create(username,ipo,owner,source,today):made.append((username,ipo,owner,source));return {"action_id":f"opaque_{len(made)}"}
