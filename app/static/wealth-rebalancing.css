@@ -66,3 +66,39 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #exitSimul
 .wealth-ex-positive { color:var(--red,#f43f5e); }
 .wealth-ex-negative { color:#38bdf8; }
 @media(max-width:760px) { .wealth-ex-results { grid-template-columns:1fr; } }
+
+/* Shared cost controls and compact result typography. */
+.wealth-layout :is(.wealth-rebalancing,.wealth-exit-simulation) .wealth-ui-details > summary {
+  font-size:var(--ui-text-body,12px); font-weight:600; color:var(--muted); cursor:pointer;
+}
+.wealth-layout .wealth-exit-simulation .wealth-ex-result h3 {
+  font-size:var(--ui-text-label,14px); font-weight:650; margin:0 0 10px;
+}
+.wealth-layout .wealth-ex-result .wealth-ui-summary-grid strong {
+  font-size:var(--ui-text-label,14px); font-weight:700;
+}
+.wealth-layout .wealth-ex-results { font-size:var(--ui-text-body,12px); }
+.wealth-layout .wealth-ex-results b { font-size:var(--ui-text-body,12px); font-weight:700; }
+.wealth-layout .wealth-exit-simulation [hidden] { display:none!important; }
+.wealth-ex-cost-note { display:block; color:var(--muted); font-size:var(--ui-text-compact,11.5px); margin:0 0 10px; }
+
+/* Gross realized P/L, scaled symmetrically around zero. */
+.wealth-ex-pnl-chart { margin:14px 0; padding:12px; border:1px solid var(--line); border-radius:10px; }
+.wealth-ex-chart-heading { display:flex; align-items:baseline; gap:8px; font-size:var(--ui-text-body,12px); }
+.wealth-ex-chart-heading small { color:var(--muted); font-size:var(--ui-text-compact,11.5px); }
+.wealth-ex-chart-axis { display:grid; grid-template-columns:1fr auto 1fr; margin:10px 0 2px; font-size:var(--ui-text-compact,11.5px); color:var(--muted); }
+.wealth-ex-chart-axis span:first-child { color:#38bdf8; }
+.wealth-ex-chart-axis span:last-child { text-align:right; color:var(--red,#f43f5e); }
+.wealth-ex-pnl-row { display:grid; grid-template-columns:minmax(90px,1fr) minmax(100px,2fr) minmax(90px,1fr); align-items:center; gap:10px; padding:7px 0; font-size:var(--ui-text-body,12px); }
+.wealth-ex-pnl-row > span { overflow-wrap:anywhere; }
+.wealth-ex-pnl-row > b { text-align:right; font-variant-numeric:tabular-nums; }
+.wealth-ex-pnl-track { position:relative; height:12px; border-radius:3px; background:var(--line); overflow:hidden; }
+.wealth-ex-pnl-track::after { content:""; position:absolute; top:0; bottom:0; left:50%; border-left:1px solid var(--muted); }
+.wealth-ex-pnl-fill { position:absolute; top:0; bottom:0; }
+.wealth-ex-pnl-fill.is-gain { left:50%; background:var(--red,#f43f5e); }
+.wealth-ex-pnl-fill.is-loss { right:50%; background:#38bdf8; }
+.wealth-ex-pnl-fill.is-flat { width:0!important; }
+@media(max-width:600px) {
+  .wealth-ex-pnl-row { grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
+  .wealth-ex-pnl-track { grid-column:1/-1; grid-row:2; }
+}

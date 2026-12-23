@@ -46,6 +46,9 @@
       else {
         payload.snapshot_token=snapshot.snapshot_token;
         Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit','buy_cost_percent','sell_cost_percent']));
+        const sellCost=Number(view.form.elements.sell_cost_percent.value)+Number(view.form.elements.sell_tax_percent.value);
+        if (sellCost>20) { view.message('매도 수수료율과 매도세율의 합계는 20% 이하여야 합니다.');return; }
+        payload.sell_cost_percent=String(Number(sellCost.toFixed(6)));
       }
       invalidate();setBusy(true);view.message(save?'목표 저장 중…':'계산 중…');
       try {

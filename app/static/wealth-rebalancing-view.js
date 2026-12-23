@@ -15,8 +15,9 @@
       <div><span>총 금액</span><strong data-rb="grand">—</strong></div></div>
       <p data-rb="fx" class="wealth-help" hidden></p>
       <details class="wealth-ui-details" data-ui="details"><summary>수수료·세금</summary><div class="wealth-rb-fields">
-      <label>매수 비용 (%)<input class="wealth-ui-input" data-ui="input" name="buy_cost_percent" type="number" min="0" max="20" step="0.001" value="0"></label>
-      <label>매도 비용 (%)<input class="wealth-ui-input" data-ui="input" name="sell_cost_percent" type="number" min="0" max="20" step="0.001" value="0"></label></div></details>
+      <label>매수 수수료율 (%)<input class="wealth-ui-input" data-ui="input" name="buy_cost_percent" type="number" min="0" max="20" step="0.001" value="0"></label>
+      <label>매도 수수료율 (%)<input class="wealth-ui-input" data-ui="input" name="sell_cost_percent" type="number" min="0" max="20" step="0.001" value="0"></label>
+      <label>매도세율 (%)<input class="wealth-ui-input" data-ui="input" name="sell_tax_percent" type="number" min="0" max="20" step="0.001" value="0"></label></div><small class="wealth-ex-cost-note">입력한 비율을 모든 종목에 적용합니다.</small></details>
       <div class="wealth-rb-table" data-rb="targets" role="region" aria-label="종목별 목표 비중 표" tabindex="0"></div><p data-rb="total" class="wealth-help" role="status"></p>
       <div class="wealth-editor-actions"><button type="button" class="button secondary" data-rb="save">목표 저장</button><button type="submit" class="button primary">리밸런싱 계산</button></div>
       </fieldset></form><p data-rb="status" class="wealth-help" role="status" aria-live="polite"></p><section data-rb="result" hidden></section>`;
