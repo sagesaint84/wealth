@@ -100,7 +100,7 @@ class TestStrategyBucketColors(unittest.TestCase):
 
     def test_bucket_color_semantics_and_fallbacks(self):
         self.assertIn("if(id === '__unclassified__') return '#697386';", self.planning_js)
-        self.assertIn("if(id === '__unallocated__') return '#35415b';", self.planning_js)
+        self.assertIn("if(id === '__unallocated__') return '#697386';", self.planning_js)
         self.assertIn("BUCKET_PRESET_COLORS[key]", self.planning_js)
         self.assertIn("BUCKET_COLORS[hash%BUCKET_COLORS.length]", self.planning_js)
 

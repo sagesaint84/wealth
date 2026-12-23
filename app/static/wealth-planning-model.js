@@ -57,7 +57,7 @@
       id: bucket.id, name: bucket.name, value: bucket.target,
     })) : [];
     if (targetConfigured && targetTotal < 100) {
-      target.push({ id: '__unallocated__', name: '미배정', value: 100 - targetTotal });
+      target.push({ id: '__unallocated__', name: '미분류', value: 100 - targetTotal });
     }
     const current = buckets.map(bucket => ({
       id: bucket.id,

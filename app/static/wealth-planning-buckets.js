@@ -46,13 +46,13 @@
     function bucketColor(id) {
       const { state } = data;
       if(id === '__unclassified__') return '#697386';
-      if(id === '__unallocated__') return '#35415b';
+      if(id === '__unallocated__') return '#697386';
       if(id === '__cash__') return '#1D4ED8';
       if(inlineBucketColor?.id===id)return inlineBucketColor.color;
       if(id && typeof id === 'object') {
         if(window.WealthColorPicker.valid(id.color)) return id.color.toUpperCase();
         if(id.id === '__unclassified__') return '#697386';
-        if(id.id === '__unallocated__') return '#35415b';
+        if(id.id === '__unallocated__') return '#697386';
         if(id.name && BUCKET_PRESET_COLORS[String(id.name).trim()]) return BUCKET_PRESET_COLORS[String(id.name).trim()];
         id = id.id || id.name || '';
       }
