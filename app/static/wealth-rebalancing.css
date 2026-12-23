@@ -49,3 +49,20 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; min-width:0; }
 .wealth-rb-account-label { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid var(--workspace-accent,#9075f5); border-radius:8px; color:var(--text,#e4dcff); background:color-mix(in srgb, var(--workspace-accent,#9075f5) 14%, var(--panel,#17243a)); font-size:var(--ui-text-body,.875rem); font-weight:600; overflow-wrap:anywhere; }
 .wealth-rb-account-label::before { content:""; width:7px; height:7px; flex:none; border-radius:50%; background:var(--workspace-accent,#9075f5); }
+
+html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #exitSimulationPanel { display:none!important; }
+.wealth-exit-simulation { min-width:0; }
+.wealth-exit-simulation .wealth-rb-heading { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.wealth-exit-simulation .wealth-rb-summary { margin:16px 0; }
+.wealth-ex-table { overflow-x:auto; margin:16px 0; }
+.wealth-ex-table table { width:100%; min-width:720px; border-collapse:collapse; }
+.wealth-ex-table :is(th,td) { text-align:right; padding:12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.wealth-ex-table :is(th,td):first-child { text-align:left; }
+.wealth-ex-table small { display:block; color:var(--muted); }
+.wealth-ex-table input { width:90px; text-align:right; }
+.wealth-ex-result { border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:18px; }
+.wealth-ex-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; }
+.wealth-ex-results > div { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+.wealth-ex-positive { color:var(--red,#f43f5e); }
+.wealth-ex-negative { color:#38bdf8; }
+@media(max-width:760px) { .wealth-ex-results { grid-template-columns:1fr; } }

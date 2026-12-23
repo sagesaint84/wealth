@@ -16,6 +16,7 @@
   document.querySelector('.wealth-owner-bar').after(syncStatus);
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
   const rebalancing = window.WealthRebalancingController.create({ invest, session, getPortfolio: () => data.portfolioView });
+  const exitSimulation = window.WealthExitSimulationController.create({getPortfolio:()=>data.portfolioView});
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
   const investmentTabs = [
@@ -33,6 +34,7 @@
     document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
     rebalancing.onTab(tab === 'holdings');
+    exitSimulation.onTab(tab === 'holdings');
     if (tab === 'records' || tab === 'tax_accounts') {
       const view = document.querySelector(`#recordViewTabs [data-view="${tab === 'tax_accounts' ? 'tax_accounts' : 'combo'}"]`);
       if (view && !view.classList.contains('active')) view.click();
@@ -97,6 +99,7 @@
     history.reset();
     buckets.reset();
     rebalancing.reset();
+    exitSimulation.reset();
   });
   let roleOwner = null;
   window.addEventListener('wealth:role', ({detail}) => {
@@ -120,6 +123,7 @@
     data.portfolioView = detail;
     buckets.onPortfolio(previousOwner);
     rebalancing.onPortfolio();
+    exitSimulation.onPortfolio();
   });
   window.addEventListener('wealth:sync', ({detail}) => {
     if (!session.capture()) return;

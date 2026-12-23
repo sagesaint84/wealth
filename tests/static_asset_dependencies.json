@@ -59,5 +59,9 @@
   ],
   "wealth-real-estate-feature-controller.js": [
     "wealth-real-estate-data-model.js"
+  ],
+  "wealth-planning.js": [
+    "wealth-exit-simulation-model.js",
+    "wealth-exit-simulation-controller.js"
   ]
 }
