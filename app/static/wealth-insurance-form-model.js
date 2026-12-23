@@ -63,6 +63,9 @@
       .map(Number);
     return years.length ? Math.max(...years) + 1 : currentYear;
   }
+  function sortYellowYearsForDisplay(records) {
+    return [...records].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+  }
   function validateYellowYears(records) {
     const seen = new Set();
     return records.map(row => {
@@ -90,5 +93,5 @@
     });
     return { rows, cumulativeSaved };
   }
-  window.WealthInsuranceFormModel = Object.freeze({ editValues, buildPayload, yellowLimit, yellowYearRows, nextYellowYear, validateYellowYears });
+  window.WealthInsuranceFormModel = Object.freeze({ editValues, buildPayload, yellowLimit, yellowYearRows, nextYellowYear, validateYellowYears, sortYellowYearsForDisplay });
 })();

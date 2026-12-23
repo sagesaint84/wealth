@@ -1,0 +1,37 @@
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+
+def test_dividend_screen_model_contract():
+    if not shutil.which("node"):
+        pytest.skip("Node is required")
+    model = Path(__file__).resolve().parents[1] / "app/static/wealth-dividend-screen-model.js"
+    script = r"""
+const assert = require('node:assert/strict');
+global.window = {};
+require(process.argv[1]);
+const m = window.WealthDividendScreenModel;
+assert.equal(m.scopeYear({from:'2025-12-01',to:'2026-01-01'}), 'all');
+assert.equal(m.scopeYear({from:'2026-01-01',to:'2026-12-31'}), '2026');
+assert.deepEqual(m.scopeAction({year:'2026', selectedYear:'2025', mode:'actual', hasActual:true}), {changed:true, action:'loadActual'});
+assert.equal(m.scopeAction({year:'2026', selectedYear:'2026', mode:'actual', hasActual:true}).action, 'renderActual');
+assert.equal(m.scopeAction({year:'2026', selectedYear:'2026', mode:'estimated', hasEstimated:false}).action, 'none');
+const estimate = m.estimatedSummary({monthly_schedule:[], holding_dividends:[{annual_payout_krw:120}], monthly_avg_dividend_krw:0}, [{owner:'A'},{owner:'B'}], 'A', 1200, [{total_krw:120}]);
+assert.equal(estimate.totalAnnual, 120);
+assert.equal(estimate.monthlyAvg, 10);
+assert.equal(estimate.payingCount, 1);
+assert.equal(estimate.totalHoldings, 1);
+assert.equal(m.estimatedDetail({holding_dividends:[{code:'A',annual_payout_krw:120}]}, [], null, String).items[0].payout_krw, 120);
+assert.deepEqual(m.estimatedDetail({}, [{month:2,items:[{code:'B'}],total_krw:30}], 2, String).items, [{code:'B'}]);
+const records = [{code:'A',amount_krw:90,tax_estimate:{gross_amount_krw:100,estimated:false}}, {code:'B',amount_krw:10}];
+const summary = m.actualSummary({records, filteredRecords:[records[0]], periodLabel:'2026년', monthLabel:'', money:String});
+assert.equal(summary.divTotalAnnual, '90');
+assert.equal(summary.divYield, '110');
+assert.equal(summary.divMonthlyAvg, '100');
+assert.equal(summary.divYieldSub, '일부 예상값 포함');
+assert.equal(summary.divTotalHoldings, '총 1건 입금');
+"""
+    subprocess.run(["node", "-e", script, str(model)], check=True)

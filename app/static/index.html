@@ -100,7 +100,7 @@
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.1-modules10" />
-    <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.2-historycompact1" />
+    <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.3-historyspace1" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.3-journal-left2" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
@@ -3577,6 +3577,7 @@
     <script src="/static/wealth-account-yearly-view.js?v=2.2.3-yellow-year-input1"></script>
     <script src="/static/wealth-investment-summary-view.js?v=2.2.1-portfolio-summary2"></script>
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
+    <script src="/static/wealth-asset-records-data-controller.js?v=2.2.3-m207"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-holdings-row-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-sector-view.js?v=2.2.1-portfolio-shared1"></script>
@@ -3585,6 +3586,7 @@
     <script src="/static/wealth-tax-accounts-view.js?v=2.1.25-sort-headings1"></script>
     <script src="/static/wealth-select-options-view.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-holding-account-options-view.js?v=2.1.25-shared-datalist1"></script>
+    <script src="/static/wealth-holding-form-controller.js?v=2.2.3-m213"></script>
     <script src="/static/wealth-holding-dialog-controller.js?v=2.2.1-shared-sector1"></script>
     <script src="/static/wealth-update-feedback-state.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-form-values.js?v=2.2.2-modules11"></script>
@@ -3610,7 +3612,7 @@
     <script src="/static/wealth-loan-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-savings-dialog-controller.js?v=2.1.23-banking-preview-input1"></script>
     <script src="/static/wealth-banking-view.js?v=2.1.23-banking-form1"></script>
-    <script src="/static/wealth-insurance-form-model.js?v=2.2.3-yellow-year-input1"></script>
+    <script src="/static/wealth-insurance-form-model.js?v=2.2.3-yellow-year-sort1"></script>
     <script src="/static/wealth-insurance-view.js?v=2.1.23-form-events1"></script>
     <script src="/static/wealth-real-estate-view.js?v=2.1.25-shared-empty1"></script>
     <script src="/static/wealth-operation-feedback.js?v=2.1.25-chart-style1"></script>
@@ -3649,18 +3651,19 @@
     <script src="/static/wealth-national-pension-history-model.js?v=2.2.3-m195"></script>
     <script src="/static/wealth-national-pension-history-view.js?v=2.2.3-m195"></script>
     <script src="/static/wealth-national-pension-history-controller.js?v=2.2.3-m195"></script>
-    <script src="/static/wealth-insurance-pension-feature-controller.js?v=2.2.3-yellow-year-input1"></script>
+    <script src="/static/wealth-insurance-pension-feature-controller.js?v=2.2.3-yellow-year-sort1"></script>
     <script src="/static/wealth-real-estate-calculation.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-sale-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-feature-controller.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-dividend-read.js?v=2.2.3-m159"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.3-m159"></script>
+    <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
+    <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-m201"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.3-m201"></script>
     <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.2.3-m159"></script>
     <script src="/static/wealth-income-feature-controller.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-investment-feature-controller.js?v=2.2.3-m159"></script>
+    <script src="/static/wealth-investment-feature-controller.js?v=2.2.3-m213"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-planning-ownership1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
@@ -3722,7 +3725,7 @@
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-planning-model.js?v=2.2.3-scope3"></script>
+    <script src="/static/wealth-planning-model.js?v=2.2.3-historyspace1"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-1"></script>
     <script src="/static/wealth-bucket-legend-view.js?v=2.2.3-1"></script>

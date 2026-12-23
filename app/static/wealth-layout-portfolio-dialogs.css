@@ -147,3 +147,45 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 .record-list > .wealth-compact-record .record-row-actions { margin-top:0; }
 .record-list > .wealth-compact-record { display:block; padding:9px 12px; }
 .wealth-history-record.wealth-compact-record { padding:9px 12px; }
+
+/* Use the available desktop workspace for the two history views. */
+@media (min-width: 1101px) {
+  .wealth-layout:has([data-wealth-page="home"]:not([hidden]) #wealthHistorySlot:not([hidden])),
+  .wealth-layout:has([data-wealth-page="invest"]:not([hidden]) #recordsPanel:not(.wealth-invest-hidden):not(.is-tax-view)) {
+    --history-chart-height: clamp(292px, calc(100dvh - 510px), 680px);
+  }
+  .wealth-layout:has([data-wealth-page="home"]:not([hidden]) #wealthHistorySlot:not([hidden])) .shell,
+  .wealth-layout:has([data-wealth-page="invest"]:not([hidden]) #recordsPanel:not(.wealth-invest-hidden):not(.is-tax-view)) .shell {
+    width: 100%;
+    max-width: none;
+    padding-inline: clamp(24px, 2.5vw, 56px);
+  }
+  .wealth-layout #wealthHistorySlot .wealth-history-main,
+  .wealth-layout #recordsPanel .records-grid {
+    align-items: stretch;
+  }
+  .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-content,
+  .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-chart,
+  .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-axis,
+  .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-content,
+  .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-chart,
+  .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-axis {
+    height: var(--history-chart-height, 292px);
+  }
+  .wealth-layout #wealthHistorySlot .wealth-history-record-list,
+  .wealth-layout #recordsPanel .record-list {
+    max-height: calc(var(--history-chart-height, 292px) + 72px);
+  }
+}
+
+/* Keep HTML date labels aligned with the scaled history SVG. */
+@media (min-width: 1101px) {
+  .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-timeseries-html-xlabel,
+  .wealth-layout #recordsPanel .wealth-visible-state .wealth-timeseries-html-xlabel {
+    top: calc(var(--history-chart-height, 292px) * 252 / 292);
+  }
+  .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-timeseries-html-year,
+  .wealth-layout #recordsPanel .wealth-visible-state .wealth-timeseries-html-year {
+    top: calc(var(--history-chart-height, 292px) * 271 / 292);
+  }
+}

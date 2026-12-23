@@ -7,7 +7,8 @@
     "wealth-income-record-currency.js",
     "wealth-dividend-record-form.js",
     "wealth-dividend-summary-view.js",
-    "wealth-dividend-read.js"
+    "wealth-dividend-read.js",
+    "wealth-dividend-screen-model.js"
   ],
   "wealth-realized-pnl-feature-controller.js": [
     "wealth-income-record-currency.js",
@@ -15,7 +16,9 @@
     "wealth-realized-pnl-view.js"
   ],
   "wealth-investment-feature-controller.js": [
-    "wealth-holding-account-model.js"
+    "wealth-holding-account-model.js",
+    "wealth-asset-records-data-controller.js",
+    "wealth-holding-form-controller.js"
   ],
   "wealth-system-update.js": [
     "wealth-update-feedback-state.js"

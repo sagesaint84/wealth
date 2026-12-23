@@ -19,9 +19,18 @@ def _run_owner_script(mode: str) -> None:
     code = ledger_feature_source() + "\n" + owner_model + "\nconst dashboardOwnerModel =" + inputs
     code += "\nObject.assign(globalThis, {dashboardOwnerModel, dashboardInputs});\n"
     code += dashboard_controller_source("selectOwner", "renderWithOwner", "loadDashboard")
-    feature = read_static_bundle(STATIC / "wealth-investment-feature-controller.js")
-    loader = "async function loadAssetRecords(owner) {"
-    code += "\nconst app = globalThis;\n" + loader + feature.split(loader, 1)[1].split("\n    function openImport", 1)[0]
+    feature = read_static_bundle(STATIC / "wealth-asset-records-data-controller.js")
+    code += "\n" + feature + """
+let assetReadController;
+async function loadAssetRecords(owner) {
+  assetReadController ||= window.WealthAssetRecordsDataController.create({
+    app: globalThis, getAllRecords: () => allAssetRecords,
+    setAllRecords: rows => { allAssetRecords = rows; }, renderAssetRecords
+  });
+  return assetReadController.loadAssetRecords(owner);
+}
+"""
+
     script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');

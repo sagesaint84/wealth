@@ -3,6 +3,7 @@
 
   function create(app) {
     const {holdingEligibleAccounts,fillHoldingAccountOptions,resolveHoldingDialogAccountSelection}=window.WealthHoldingAccountModel.create(app);
+    const holdingFormController = window.WealthHoldingFormController.create({app, fillHoldingAccountOptions});
     let allAssetRecords = [];
     let assetRecords = [];
     let currentRecordPeriod = 'ALL';
@@ -250,29 +251,11 @@
       classificationColorsDirty = false;
     }
 
-    async function loadAssetRecords(owner) {
-      const session = window.WealthAuthSession;
-      const requestOwner = session?.capture();
-      if (session && !requestOwner) return;
-      // Keep main's eager record source: DAY summary calculations share these
-      // records even when the stock page is hidden.
-      const generation = loadAssetRecords.generation = (loadAssetRecords.generation || 0) + 1;
-      const o = owner || app.currentOwner || '모두';
-      try {
-        const allRes = await app.api('/api/asset-records');
-        if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
-        allAssetRecords = allRes.records || [];
-      } catch (e) {}
-      if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) return;
-      let filtered = [];
-      if (o === '모두') {
-        const allOwnerRecs = allAssetRecords.filter(r => (r.owner || '모두') === '모두');
-        filtered = allOwnerRecs.length > 0 ? allOwnerRecs : allAssetRecords;
-      } else {
-        filtered = allAssetRecords.filter(r => (r.owner || '모두') === o);
-      }
-      renderAssetRecords(filtered);
-    }
+    const assetRecordsDataController = window.WealthAssetRecordsDataController.create({
+      app, getAllRecords: () => allAssetRecords,
+      setAllRecords: records => { allAssetRecords = records; }, renderAssetRecords,
+    });
+    const loadAssetRecords = assetRecordsDataController.loadAssetRecords;
 
     // ── 다이얼로그 열기 함수들 ───────────────────────────────────────────────────
     function openImport() { app.$("#importDialog")?.showModal(); }
@@ -468,132 +451,12 @@
         }
       });
 
-      // 보유종목 추가/수정 팝업 내 등록된 계좌 선택 시 자동 채움
-      app.$("#holdingAccountSelect")?.addEventListener("change", (e) => {
-        const sel = e.target;
-        const form = app.$("#holdingForm");
-        if (!form || !sel) return;
-        sel.setCustomValidity('');
-        const opt = sel.selectedOptions[0];
-        if (opt && opt.value) {
-          if (opt.dataset.broker) form.broker.value = opt.dataset.broker;
-          if (opt.dataset.name) form.account_name.value = opt.dataset.name;
-          if (opt.dataset.owner && form.owner) form.owner.value = opt.dataset.owner;
-        }
-      });
-
-      // Editing a linked identity explicitly switches to manual mode. The server
-      // also checks the selected ID against broker/name/owner before any write.
-      ['broker', 'account_name'].forEach(name => {
-        document.querySelector(`#holdingForm [name="${name}"]`)?.addEventListener('input', () => {
-          const select = app.$('#holdingAccountSelect');
-          if (select) { select.value = ''; select.setCustomValidity(''); }
-        });
-      });
-      document.querySelector('#holdingForm [name="owner"]')?.addEventListener('change', (event) => {
-        const selectedId = app.$('#holdingAccountSelect')?.value;
-        fillHoldingAccountOptions(event.target.value || '모두');
-        if (selectedId) app.$('#holdingAccountSelect')?.setCustomValidity('소유자에 맞는 등록 계좌를 다시 선택하거나 증권사·계좌명을 직접 입력하세요.');
-      });
+      holdingFormController.bindAccountFields();
     }
 
-    function bindHoldingForms() {
-      app.$("#holdingForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        if (!form.reportValidity()) return;
-        const payload = Object.fromEntries(new FormData(form));
-        if (form.dataset.sectorChanged !== 'true') delete payload.sector;
-        if (!payload.owner) payload.owner = "모두";
-        ["quantity", "avg_price", "current_price"].forEach(key => { payload[key] = Number(payload[key] || 0); });
+    function bindHoldingForms() { holdingFormController.bindForms(); }
 
-        // 종목코드가 없고 종목명만 있는 경우 자동 검색 보정
-        if (!payload.code && payload.name) {
-          try {
-            const searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(payload.name)}`);
-            if (searchRes && searchRes.code) {
-              payload.code = searchRes.code;
-              if (form.code) form.code.value = searchRes.code;
-              if (searchRes.currency && (!payload.currency || payload.currency === "KRW") && searchRes.currency === "USD") {
-                payload.currency = searchRes.currency;
-                if (form.currency) form.currency.value = searchRes.currency;
-              }
-            }
-          } catch (err) {}
-        }
-
-        try {
-          const id = form.dataset.recordId;
-          const result = await app.api(id ? `/api/holdings/${id}` : "/api/holdings", {
-            method: id ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          form.closest("dialog")?.close();
-          app.toast(result.message);
-          await app.loadDashboard();
-        } catch (error) {
-          app.toast(error.message, true);
-        }
-      });
-
-      app.$("#importForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const file = app.$("#importFile")?.files[0];
-        if (!file) return;
-        const formData = new FormData();
-        formData.append("file", file);
-        try {
-          const result = await app.api(`/api/import?broker=${encodeURIComponent(app.$("#importBroker")?.value || "기타 증권사")}`, {
-            method: "POST",
-            body: formData
-          });
-          form.closest("dialog")?.close();
-          app.toast(result.message);
-          await app.loadDashboard();
-        } catch (error) {
-          app.toast(error.message, true);
-        }
-      });
-    }
-
-    function bindAssetRecordForm() {
-      app.$("#assetRecordForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const payload = Object.fromEntries(new FormData(form));
-        const isPresent = v => v !== null && v !== undefined && String(v).trim() !== "" && !Number.isNaN(Number(String(v).replace(/,/g, "")));
-        if (!isPresent(payload.total_value_krw) && isPresent(payload.total_assets_krw)) {
-          payload.total_value_krw = payload.total_assets_krw;
-        }
-        if (!isPresent(payload.total_assets_krw) && isPresent(payload.total_value_krw)) {
-          payload.total_assets_krw = payload.total_value_krw;
-        }
-        if (!isPresent(payload.net_worth_krw)) {
-          payload.net_worth_krw = (Number(payload.total_assets_krw) || 0) - (Number(payload.total_debt_krw) || 0);
-        }
-        ["total_value_krw", "total_assets_krw", "total_debt_krw", "net_worth_krw", "total_cost_krw", "profit_krw", "return_rate", "day_profit_krw", "krw_value_krw", "usd_value_krw", "holding_count"].forEach(key => {
-          payload[key] = isPresent(payload[key]) ? Number(String(payload[key]).replace(/,/g, "")) : 0;
-        });
-        payload.memo = payload.memo || "";
-        payload.owner = payload.owner || app.currentOwner || "모두";
-        try {
-          const method = form.dataset.recordId ? "PUT" : "POST";
-          const url = form.dataset.recordId ? `/api/asset-records/${form.dataset.recordId}` : "/api/asset-records";
-          const result = await app.api(url, {
-            method,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          form.closest("dialog")?.close();
-          app.toast(result.message);
-          await loadAssetRecords(app.currentOwner);
-        } catch (error) {
-          app.toast(error.message, true);
-        }
-      });
-    }
+    function bindAssetRecordForm() { assetRecordsDataController.bindAssetRecordForm(); }
 
     function bindHeatmapResize() {
       const visible = () => app.dashboard && app.currentWealthView() === 'invest' &&

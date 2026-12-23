@@ -173,11 +173,7 @@
       if (generation === null) return;
       loadActualDividends.generation = generation;
       try {
-        const res = window.WealthDividendRead.preparedResponse(preparedDividend, {
-          owner, year, currentOwner: app.currentOwner, selectedYear: selectedDividendYear,
-          mode: currentDividendMode, epoch: app.startupReadEpoch,
-          scope: window.WealthUnifiedTimeseries?.dividendScopeKey()
-        })
+        const res = preparedActualDividendResponse(preparedDividend, owner, year)
           ?? await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${encodeURIComponent(year || '')}`);
         if (!isCurrentIncomeRead(loadActualDividends, generation, owner, 'dividendPanel',
           () => year === selectedDividendYear && currentDividendMode === 'actual')) return;
@@ -219,16 +215,8 @@
 
       // 1. 상단 4대 요약 카드
       const schedule = normalizeMonthlyDividendSchedule(data.monthly_schedule);
-      const scheduleTotal = schedule.reduce((sum, item) => sum + Number(item.total_krw || 0), 0);
-      const totalAnnual = Number(data.total_annual_dividend_krw ?? scheduleTotal ?? 0) || scheduleTotal;
-      const totalAnnualUsd = fxUsd > 0 ? (totalAnnual / fxUsd) : 0;
-      const yieldRate = Number(data.portfolio_yield || 0);
-      const monthlyAvg = Number(data.monthly_avg_dividend_krw ?? (totalAnnual / 12)) || (totalAnnual / 12);
-      const payingCount = Number(data.dividend_paying_count ?? (data.holding_dividends || []).filter(item => Number(item.annual_payout_krw || 0) > 0).length) || 0;
-      let totalHoldings = (app.dashboard?.holdings || []).length;
-      if (app.currentOwner !== '모두') {
-        totalHoldings = (app.dashboard?.holdings || []).filter(h => (h.owner || '모두') === app.currentOwner).length;
-      }
+      const {totalAnnual, totalAnnualUsd, yieldRate, monthlyAvg, payingCount, totalHoldings} =
+        window.WealthDividendScreenModel.estimatedSummary(data, app.dashboard?.holdings || [], app.currentOwner, fxUsd, schedule);
 
       app.$("#divTotalAnnual") && (app.$("#divTotalAnnual").textContent = app.money(totalAnnual));
       app.$("#divTotalAnnualUsd") && (app.$("#divTotalAnnualUsd").textContent = `$${app.number(totalAnnualUsd, 2)} 환산 포함`);
@@ -270,26 +258,7 @@
       const detailMoney = window.WealthFormat.createCurrencyFormatter('KRW', app.money);
 
       const schedule = normalizeMonthlyDividendSchedule(dividendData.monthly_schedule);
-      let title = "전체 배당 지급 종목 (연간 기준)";
-      let items = [];
-
-      if (month && month >= 1 && month <= 12) {
-        const monthData = schedule.find(s => s.month === month);
-        title = `📅 ${month}월 예상 배당 지급 종목 (${(monthData?.items || []).length}개 종목 · 합계 ${detailMoney(monthData?.total_krw || 0)})`;
-        items = monthData?.items || [];
-      } else {
-        title = `📅 전체 배당 지급 종목 (${(dividendData.holding_dividends || []).filter(h => h.annual_payout_krw > 0).length}개 종목 · 연간 합계 ${detailMoney(dividendData.total_annual_dividend_krw || 0)})`;
-        items = (dividendData.holding_dividends || []).filter(h => h.annual_payout_krw > 0).map(h => ({
-          code: h.code,
-          name: h.name,
-          quantity: h.quantity,
-          currency: h.currency,
-          payout_krw: h.annual_payout_krw,
-          payout_orig: h.annual_payout_orig,
-          div_yield: h.div_yield,
-          months: h.payout_months,
-        }));
-      }
+      const {title, items} = window.WealthDividendScreenModel.estimatedDetail(dividendData, schedule, month, detailMoney);
 
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month, html: app.html, money: detailMoney, number: app.number });
     }
@@ -309,21 +278,9 @@
       }
       const periodLabel = scope ? window.WealthDateScope.label(scope) : isAllYears ? '전체 기간' : `${selectedDividendYear}년`;
       const monthLabel = !scope && !isAllYears && selectedDividendMonth ? `${selectedDividendMonth}월` : '';
-      const totalActual = filteredRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
-      const annualActual = allRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
-      const grossAnnual = allRecords.reduce((sum, r) => sum + Number(r.tax_estimate?.gross_amount_krw ?? r.amount_krw ?? 0), 0);
-      const hasEstimates = allRecords.some(r => !r.tax_estimate || r.tax_estimate.estimated);
-      const texts = {
-        divCardLabel1: `${periodLabel} ${monthLabel} 실제 수령 배당금`,
-        divCardLabel2: `${periodLabel} 총 세전 배당금`,
-        divCardLabel3: `${periodLabel} 누적 실제 수령 배당금`,
-        divCardLabel4: `${monthLabel || periodLabel} 수령 종목 / 건수`,
-        divTotalAnnual: app.money(totalActual), divTotalAnnualUsd: '실제 입금액 기준',
-        divYield: app.money(grossAnnual), divYieldSub: hasEstimates ? '일부 예상값 포함' : '저장된 세전 금액 기준',
-        divMonthlyAvg: app.money(annualActual), divMonthlyAvgSub: `${periodLabel} 전체 입금 합계`,
-        divPayingCount: `${new Set(filteredRecords.map(r => r.code || r.name).filter(Boolean)).size}종목`,
-        divTotalHoldings: `총 ${filteredRecords.length}건 입금`,
-      };
+      const texts = window.WealthDividendScreenModel.actualSummary({
+        records: allRecords, filteredRecords, periodLabel, monthLabel, money: app.money,
+      });
       window.WealthDividendSummaryView.renderActual({ $: app.$, texts, periodLabel });
 
       renderActualDividendDetail(selectedDividendMonth, window.WealthUnifiedTimeseries?.getDetail('dividend') || null);
@@ -668,15 +625,18 @@
     }
 
     window.WealthDateScope?.register('dividend',document.querySelector('.dividend-month-control'),scope=>{
-      const year=scope.from.slice(0,4)===scope.to.slice(0,4)?scope.from.slice(0,4):'all';
-      const changed=selectedDividendYear!==year;
-      selectedDividendYear=year; selectedDividendMonth=null;
-      if (changed) actualDividendData=null;
-      window.WealthUnifiedTimeseries?.clearDetail('dividend',{render:false});
-      if (currentDividendMode==='estimated') {
-        if (dividendData) window.renderDividends(dividendData);
-      } else if (changed || !actualDividendData) void loadActualDividends(app.currentOwner,year);
-      else renderActualDividends(actualDividendData);
+      const year = window.WealthDividendScreenModel.scopeYear(scope);
+      const {changed, action} = window.WealthDividendScreenModel.scopeAction({
+        year, selectedYear: selectedDividendYear, mode: currentDividendMode,
+        hasActual: Boolean(actualDividendData), hasEstimated: Boolean(dividendData),
+      });
+      selectedDividendYear = year;
+      selectedDividendMonth = null;
+      if (changed) actualDividendData = null;
+      window.WealthUnifiedTimeseries?.clearDetail('dividend', {render:false});
+      if (action === 'renderEstimated') window.renderDividends(dividendData);
+      else if (action === 'loadActual') void loadActualDividends(app.currentOwner, year);
+      else if (action === 'renderActual') renderActualDividends(actualDividendData);
     });
     if (window.WealthDateScope?.get('dividend')) syncDividendMonthNavUI();
 
