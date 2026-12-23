@@ -37,7 +37,7 @@ def test_history_workspace_uses_available_screen(chrome_preview, width, height):
             })()""".replace("LOCATION", repr("#wealthHistoryPlot" if view == "home" else "#assetChart")))
             assert geometry["scroll"] <= width + 1, geometry
             if width > 1720:
-                assert geometry["shell"] >= width - 20 and geometry["chart"] > 500, geometry
+                assert 1700 <= geometry["shell"] <= 1721 and geometry["chart"] > 500, geometry
             if width < 800:
                 assert geometry["chart"] <= 293, geometry
             if os.environ.get("WEALTH_HISTORY_LAYOUT_PNG"):

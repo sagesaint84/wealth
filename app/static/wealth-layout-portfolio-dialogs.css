@@ -148,17 +148,11 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 .record-list > .wealth-compact-record { display:block; padding:9px 12px; }
 .wealth-history-record.wealth-compact-record { padding:9px 12px; }
 
-/* Use the available desktop workspace for the two history views. */
+/* Adapt history height within the shared desktop workspace width. */
 @media (min-width: 1101px) {
   .wealth-layout:has([data-wealth-page="home"]:not([hidden]) #wealthHistorySlot:not([hidden])),
   .wealth-layout:has([data-wealth-page="invest"]:not([hidden]) #recordsPanel:not(.wealth-invest-hidden):not(.is-tax-view)) {
     --history-chart-height: clamp(292px, calc(100dvh - 510px), 680px);
-  }
-  .wealth-layout:has([data-wealth-page="home"]:not([hidden]) #wealthHistorySlot:not([hidden])) .shell,
-  .wealth-layout:has([data-wealth-page="invest"]:not([hidden]) #recordsPanel:not(.wealth-invest-hidden):not(.is-tax-view)) .shell {
-    width: 100%;
-    max-width: none;
-    padding-inline: clamp(24px, 2.5vw, 56px);
   }
   .wealth-layout #wealthHistorySlot .wealth-history-main,
   .wealth-layout #recordsPanel .records-grid {
