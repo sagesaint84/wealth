@@ -6,7 +6,7 @@
     if(values.some(v=>!Number.isFinite(v)||v<0||v>100))return {valid:false,total:NaN,message:'각 목표 비중은 0% 이상 100% 이하로 입력하세요.'};
     const total=values.reduce((a,b)=>a+b,0);
     if(total>100.000001)return {valid:false,total,message:`목표 비중 합계가 ${total.toFixed(1)}%입니다. 100% 이하로 조정해주세요.`};
-    return {valid:true,total,message:total===100?'목표 비중 합계 100.0%입니다.':`목표 비중 합계 ${total.toFixed(1)}% · 미배정 ${(100-total).toFixed(1)}%`};
+    return {valid:true,total,message:total===100?'목표 비중 합계 100.0%입니다.':`목표 비중 합계 ${total.toFixed(1)}% · 미분류 ${(100-total).toFixed(1)}%`};
   }
   function validateEdit(state,id,name,target){
     if(!name||state.buckets.some(b=>b.id!==id&&b.name.trim()===name))return '고유한 이름을 입력하세요.';

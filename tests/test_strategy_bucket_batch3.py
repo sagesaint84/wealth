@@ -51,8 +51,8 @@ class StrategyBucketBatch3Tests(unittest.TestCase):
         ):
             self.assertIn(selector, self.css)
 
-    def test_unallocated_and_unclassified_are_not_merged(self):
-        self.assertIn("id: '__unallocated__', name: '미배정'", self.model)
+    def test_target_remainder_and_current_unclassified_share_label(self):
+        self.assertIn("id: '__unallocated__', name: '미분류'", self.model)
         self.assertIn("id: '__unclassified__'", self.model)
         self.assertIn("name: '미분류'", self.model)
         self.assertIn("totals.get('')", self.model)
