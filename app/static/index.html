@@ -941,6 +941,11 @@
                 <div class="toss-wts-account-head"><label for="wtsDestinationAccount" tabindex="0" aria-describedby="wtsDestinationAccountDefaultNotice">귀속 Wealth 계좌</label><div class="import-default-controls"><button id="wtsDestinationAccountRemember" type="button" class="button secondary compact" aria-describedby="wtsDestinationAccountDefaultNotice">기본계좌로 지정</button><button id="wtsDestinationAccountClear" type="button" class="button secondary compact" aria-label="실현손익 가져오기 기본계좌 해제" aria-describedby="wtsDestinationAccountDefaultNotice">해제</button></div></div>
                 <select id="wtsDestinationAccount" class="toss-wts-select" aria-label="귀속할 Wealth 계좌" aria-describedby="wtsDestinationAccountDefaultNotice"><option value="">토스증권 계좌를 선택하세요</option></select>
                 <small id="wtsDestinationAccountDefaultNotice" class="import-default-status" role="status" aria-live="polite"></small>
+                <div class="import-default-controls">
+                  <button type="button" id="tossWtsAutoLink" class="button secondary compact">실현손익·배당이자 자동 저장 연결</button>
+                  <button type="button" id="tossWtsAutoUnlink" class="button secondary compact">자동 저장 해제</button>
+                </div>
+                <small id="tossWtsAutoStatus" class="import-default-status" role="status" aria-live="polite"></small>
               </div>
               <div id="tossWtsImportBar" class="toss-wts-control-action toss-wts-import-actions">
                 <button type="button" id="btnFetchTossWtsFeed" class="button primary compact toss-wts-fetch-btn">WTS 조회</button>
@@ -3627,6 +3632,7 @@
     <script src="/static/wealth-ledger-recurring-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-import-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-feature-controller.js?v=2.2.3-m171"></script>
+    <script src="/static/wealth-toss-wts-auto-link.js?v=1"></script>
     <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.1-broker-state3"></script>
@@ -3673,16 +3679,17 @@
     <script src="/static/wealth-income-feature-controller.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-investment-feature-controller.js?v=m219-heatmap1"></script>
-    <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-planning-ownership1"></script>
+    <script src="/static/wealth-financial-refresh.js?v=3"></script>
+    <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-financial-refresh1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
-    <script src="/static/wealth-global-action-controller.js?v=2.1.25-single-journal1"></script>
+    <script src="/static/wealth-global-action-controller.js?v=2.1.25-financial-refresh2"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
     <script src="/static/wealth-api-client.js?v=2.1.13-api-startup1"></script>
     <script src="/static/wealth-startup-read-controller.js?v=2.1.23-api-loading-owner1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=2.2.2-historycompact2"></script>
     <script src="/static/wealth-market-controller.js?v=2.2.3-scope2"></script>
-    <script src="/static/wealth.js?v=2.2.3-scope2"></script>
+    <script src="/static/wealth.js?v=2.2.3-financial-refresh2"></script>
     <script src="/static/wealth-period-selection.js?v=2.2.3-1"></script>
     <script src="/static/wealth-period-header.js?v=2.2.3-header3"></script>
     <script src="/static/wealth-ledger-ocr.js?v=2.2.1-broker-state3"></script>
@@ -3706,7 +3713,7 @@
     <script src="/static/wealth-financial-income-what-if-result-view.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if-benefits.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if.js?v=2.2.3-m183"></script>
-    <script src="/static/wealth-family-financial-income-risk.js?v=2.2.2-dataflow2"></script>
+    <script src="/static/wealth-family-financial-income-risk.js?v=2.2.3-refresh1"></script>
     <!-- The extension loader reuses these parser-ordered scripts by ID. -->
     <script id="wealthLedgerPeriodFilterScript" data-loaded="true" src="/static/wealth-ledger-period-filter.js?v=2.1.25-financial-select1"></script>
     <script src="/static/wealth-family-financial-income-allocation.js?v=2.1.25-financial-select1"></script>
@@ -3744,13 +3751,13 @@
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-trade-journal-portfolio-today.js?v=2.2.2-daily1"></script>
-    <script src="/static/wealth-trade-journal.js?v=2.2.3-scope1"></script>
+    <script src="/static/wealth-trade-journal.js?v=2.2.3-journal-refresh2"></script>
     <script src="/static/wealth-trading-costs.js?v=shared-costs1"></script>
     <script src="/static/wealth-exit-simulation-model.js?v=shared-costs1"></script>
     <script src="/static/wealth-exit-simulation-controller.js?v=shared-costs1"></script>
     <script src="/static/wealth-rebalancing-view.js?v=shared-costs1"></script>
     <script src="/static/wealth-rebalancing-controller.js?v=shared-costs1"></script>
-    <script src="/static/wealth-planning.js?v=shared-costs1"></script>
+    <script src="/static/wealth-planning.js?v=financial-refresh2"></script>
   </body>
 </html>
 

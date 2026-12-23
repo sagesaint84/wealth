@@ -417,7 +417,14 @@
   $('tradePlans').onclick = () => managePlans();
 
 
-  window.WealthTradeJournal = Object.freeze({managePlans,afterAccounts,scope:() => scopeVersion});
+  window.WealthTradeJournal = Object.freeze({
+    managePlans, afterAccounts, scope:() => scopeVersion,
+    reloadVisible: () => {
+      if (fixture || !journalVisible() || busy ||
+          document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) return;
+      return load();
+    },
+  });
 
   panel.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -539,11 +546,6 @@
   window.addEventListener('wealth:portfolio', () => {
     if (revision && journalVisible()) render();
   });
-  // Holdings can be edited in another investment tab. Re-read the journal's
-  // current sector projection on return, without rewriting financial records.
-  window.addEventListener('focus', () => {
-    if (!fixture && journalVisible()) void load();
-  });
   function reset() {
     if (fixture) return;
     scopeVersion++;
@@ -563,8 +565,7 @@
     if (journalVisible()) void load();
   }
   window.addEventListener('wealth:income-view', () => {
-    if (journalVisible() && !fixture && !busy &&
-        !document.querySelector('#journalEditor[open],#journalPicker[open],#journalRemoval[open],#journalReview[open]')) void load();
+    void window.WealthTradeJournal.reloadVisible();
   });
   window.addEventListener('wealth:auth-session', reset);
   window.addEventListener('wealth:journal-owner-change', reset);

@@ -10,6 +10,44 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
     # Resolve app dependencies per request to preserve existing Python callers and patches.
     router = APIRouter()
 
+    @router.get("/api/toss-wts/auto-import-link")
+    async def toss_wts_auto_import_status(request: Request):
+        from app.services.automation.toss_income import read_link, toss_account
+        username = runtime.get_current_username(request)
+        user_id = getattr(request.state, "user_id", None)
+        link = read_link(username)
+        generation = runtime.get_current_runtime_generation_id_for_username(user_id, username) if user_id else None
+        same_user = bool(user_id and link.get("user_id") == str(user_id))
+        enabled = bool(same_user and generation and link.get("generation") == generation
+                       and toss_account(runtime, username, link.get("account_id")))
+        return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled},
+                            headers={"Cache-Control": "no-store"})
+
+    @router.post("/api/toss-wts/auto-import-link")
+    async def toss_wts_auto_import_link(request: Request):
+        from app.services.automation.toss_income import toss_account, write_link
+        username = runtime.get_current_username(request)
+        user_id = getattr(request.state, "user_id", None)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict) or type(body.get("enabled")) is not bool:
+                raise ValueError
+        except (ValueError, TypeError):
+            raise runtime.HTTPException(status_code=400, detail={"code": "INVALID_REQUEST"})
+        if not user_id:
+            raise runtime.HTTPException(status_code=401, detail={"code": "USER_ID_REQUIRED"})
+        if not body["enabled"]:
+            write_link(username)
+            return {"enabled": False}
+        generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+        if not generation or body.get("confirm_single_account") is not True:
+            raise runtime.HTTPException(status_code=409, detail={"code": "WTS_CONFIRMATION_REQUIRED"})
+        account_id = str(body.get("account_id") or "").strip()
+        if not account_id or not toss_account(runtime, username, account_id):
+            raise runtime.HTTPException(status_code=400, detail={"code": "INVALID_ACCOUNT"})
+        write_link(username, account_id, generation, user_id)
+        return {"enabled": True}
+
     # Session readiness and confirmation
     @router.get("/api/toss-wts/status")
     async def toss_wts_local_status(request: Request, response: Response = None) -> dict:

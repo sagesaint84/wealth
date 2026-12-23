@@ -434,7 +434,7 @@
           try {
             const result = await app.api("/api/sync/all", { method: "POST" });
             if (!isCurrent()) return;
-            await app.loadDashboard();
+            await window.WealthFinancialRefresh.refresh(app, {isCurrent});
             if (!isCurrent()) return;
             const hasPartial = result.brokers?.some(item => ['PARTIAL_SUCCESS', 'API_ERROR', 'PARSE_ERROR', 'INTERNAL_ERROR'].includes(item.status));
             window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
@@ -450,16 +450,31 @@
               message = '동기화 결과를 확인하지 못했습니다. 매매일지를 새로고침하세요.';
             }
             if (!isCurrent()) return;
+            await journal.reloadVisible?.();
+            if (!isCurrent()) return;
             return message && scope === journal.scope() ?
               {...result,message:(result.message || '계좌 동기화 완료') + '\n매매일지 · ' + message} : result;
           } catch (error) {
             if (isCurrent()) window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
             throw error;
           }
-        }, async () => { await app.loadMarkets(); }, owner);
+        }, async () => {
+          await window.WealthFinancialRefresh.refreshViews(app, {isCurrent});
+          if (isCurrent()) await app.loadMarkets();
+        }, owner);
       } finally { syncing = false; }
     });
-    const refreshPrices = (e) => app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => { await app.loadDashboard(); await app.loadMarkets(); });
+    const refreshPrices = (e) => {
+      const session = window.WealthAuthSession;
+      const owner = session?.capture();
+      if (session && !owner) return;
+      return app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => {
+        await window.WealthFinancialRefresh.refresh(app, {
+          recordStock: true, views: true, markets: true,
+          isCurrent: () => !session || session.isCurrent(owner),
+        });
+      }, owner);
+    };
     $("#refreshButton")?.addEventListener("click", refreshPrices);
     $("#refreshMarketButton")?.addEventListener("click", refreshPrices);
   }

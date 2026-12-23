@@ -42,7 +42,19 @@ def create_app_startup(runtime: ModuleType) -> dict[str, object]:
     async def app_lifespan(_app: FastAPI):
         """Run the existing startup contract once per application lifespan."""
         await runtime.ensure_data_dir()
-        yield
+        task = None
+        if not runtime.TESTING:
+            from app.services.automation.toss_wts_schedule import watch
+            task = runtime.asyncio.create_task(watch(runtime))
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                try:
+                    await task
+                except runtime.asyncio.CancelledError:
+                    pass
 
     return {
         "load_env_file": load_env_file,

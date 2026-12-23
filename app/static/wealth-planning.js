@@ -110,6 +110,10 @@
     buckets.closeTarget();
   });
   window.addEventListener('wealth:planning-refresh', () => load());
+  window.addEventListener('wealth:financial-data', () => {
+    if ((home.getClientRects().length || invest.getClientRects().length)
+        && !buckets.hasDraft() && !history.hasDraft()) void load();
+  });
   window.addEventListener('wealth:summary', ({detail}) => {
     const owner = session.capture();
     if (!owner || !detail) return;

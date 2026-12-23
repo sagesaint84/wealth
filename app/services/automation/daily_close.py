@@ -310,6 +310,10 @@ async def run_daily_close_for_user(
             "notification_status": "skipped",
         }
 
+    # Collect only previously linked, verified realized P/L. Failure must not stop close.
+    from app.services.automation.mapped_realized import refresh_mapped_realized
+    steps["mapped_realized"] = await refresh_mapped_realized(safe_user, current_dt.date())
+
     # 3. dashboard
     from app.main import get_full_dashboard_for_user
     try:

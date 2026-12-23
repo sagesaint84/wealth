@@ -11,6 +11,8 @@
 
 ## 다음
 
+[자동 갱신 통합 계획](FINANCIAL_REFRESH_INTEGRATION_PLAN.md)을 따른다. 관련 합성 및 가격 갱신 검증 18건이 통과했다. Git 통합을 진행하며 실제 증권사 연동과 운영 검증은 남아 있다.
+
 [M220~M239 실현손익 화면 모듈화](M220_239_REALIZED_PNL_PROGRESS.md)는 코드 분리와 정적 점검을 진행했다. 사용자 변경 범위 검사 33건과 합성 Chromium 검사 5건 통과를 확인했다.
 
 [M240~M249 부동산 모듈화](M240_249_REAL_ESTATE_PROGRESS.md)는 코드 분리와 변경 범위 검증을 완료했다. Git 통합은 대기 중이다.
