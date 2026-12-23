@@ -70,9 +70,23 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         evaluate(f"document.getElementById('{selector}Clear').click()")
         wait_for(evaluate, f"!__defaults.imports.{workflow}")
         assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 해제됨'
+        evaluate("window.__previousConfirm=window.confirm;window.confirm=()=>false")
         evaluate(f"document.getElementById('{selector}Remember').click()")
         wait_for(evaluate, f"__defaults.imports.{workflow}==='toss-a'")
-        assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 지정됨'
+        assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 지정됨 · 자동 저장 연결 확인 필요'
+        evaluate(r'''window.__linkRequests=[];window.__linkFetch=window.fetch;
+          window.confirm=()=>true;window.fetch=(url,opts)=>{
+            if(String(url).includes('/api/toss-wts/auto-import-link')){
+              if(opts?.method==='POST') __linkRequests.push(JSON.parse(opts.body));
+              return Promise.resolve(new Response(JSON.stringify({enabled:true}),{status:200,headers:{'Content-Type':'application/json'}}));
+            }
+            return __linkFetch(url,opts);
+          };''')
+        evaluate(f"document.getElementById('{selector}Remember').click()")
+        wait_for(evaluate, f"document.getElementById('{selector}DefaultNotice').textContent.includes('자동 저장 연결됨')")
+        assert evaluate("__linkRequests.at(-1)") == {
+            'enabled': True, 'account_id': 'toss-a', 'confirm_single_account': True}
+        evaluate("window.confirm=__previousConfirm;window.fetch=__linkFetch")
         evaluate(FRAMES)
         geometry = evaluate(f'''(()=>{{
           const select=document.getElementById('{selector}'),control=select.parentElement;
@@ -85,13 +99,13 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
             noClipping:[head,...buttons].every(e=>e.scrollWidth<=e.clientWidth+1),
             labelInside:label.getBoundingClientRect().right<=buttons[0].getBoundingClientRect().left+1,
             secondRow:s.top>=h.bottom-1,fullWidth:Math.abs(s.width-r.width)<=1,
-            twoRows:Math.abs(s.bottom-r.bottom)<=1,
+            selectContained:s.bottom<=r.bottom+1,
             described:select.getAttribute('aria-describedby'),
             status:document.getElementById('{selector}DefaultNotice').getAttribute('role')}};
         }})()''')
         assert geometry['inside'] and geometry['labelInside']
         assert geometry['buttonsApart'] and geometry['singleHeader'] and geometry['noClipping']
-        assert geometry['secondRow'] and geometry['fullWidth'] and geometry['twoRows']
+        assert geometry['secondRow'] and geometry['fullWidth'] and geometry['selectContained']
         assert geometry['described'] == selector + 'DefaultNotice'
         assert geometry['status'] == 'status'
         evaluate(f"document.getElementById('{selector}').value='';document.getElementById('{selector}Remember').click()")

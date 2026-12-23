@@ -24,15 +24,19 @@
       const response = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
       if (!response.ok) throw new Error('자동 저장 연결 실패 · WTS 상태와 계좌를 확인하세요');
       await refresh();
-    } catch (error) { status.textContent = error.message; }
+      return true;
+    } catch (error) { status.textContent = error.message; return false; }
     finally { link.disabled = unlink.disabled = false; }
   }
+  async function connectAccount(accountId, name) {
+    if (!accountId) { status.textContent = '토스 계좌를 먼저 선택하세요'; return false; }
+    if (!confirm('WTS의 실현손익과 배당·이자 전체가 선택한 단일 계좌에 속함을 확인합니다.\n' + name + '\n자동 저장을 연결할까요?')) return false;
+    return update({enabled:true, account_id:accountId, confirm_single_account:true});
+  }
+  window.WealthTossWtsAutoLink = {connectAccount};
   link.addEventListener('click', () => {
     const select = document.getElementById('wtsDestinationAccount');
-    if (!select?.value) { status.textContent = '토스 계좌를 먼저 선택하세요'; return; }
-    const name = select.selectedOptions[0]?.textContent || '';
-    if (!confirm('WTS의 실현손익과 배당·이자 전체가 선택한 단일 계좌에 속함을 확인합니다.\n' + name + '\n자동 저장을 연결할까요?')) return;
-    void update({enabled:true, account_id:select.value, confirm_single_account:true});
+    void connectAccount(select?.value, select?.selectedOptions[0]?.textContent || '');
   });
   unlink.addEventListener('click', () => void update({enabled:false}));
   window.addEventListener('wealth:auth-session', () => void refresh());
