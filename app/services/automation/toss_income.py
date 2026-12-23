@@ -29,6 +29,16 @@ def write_link(username, account_id=None, generation=None, user_id=None):
         atomic_write_private_json(_path(username), value)
 
 
+def clear_link_for_account(username, account_id, user_id):
+    """Clear only the link belonging to the specified user and account."""
+    with _lock:
+        link = read_link(username)
+        if not account_id or link.get("account_id") != account_id or link.get("user_id") != str(user_id):
+            return False
+        write_link(username)
+        return True
+
+
 def toss_account(runtime, username, account_id):
     accounts = runtime.read_portfolio(username=username).get("accounts", [])
     return next((a for a in accounts if str(a.get("id")) == account_id

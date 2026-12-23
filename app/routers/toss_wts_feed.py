@@ -27,7 +27,7 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
 
     @router.post("/api/toss-wts/auto-import-link")
     async def toss_wts_auto_import_link(request: Request):
-        from app.services.automation.toss_income import toss_account, write_link
+        from app.services.automation.toss_income import clear_link_for_account, toss_account, write_link
         username = runtime.get_current_username(request)
         user_id = getattr(request.state, "user_id", None)
         try:
@@ -39,6 +39,12 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
         if not user_id:
             raise runtime.HTTPException(status_code=401, detail={"code": "USER_ID_REQUIRED"})
         if not body["enabled"]:
+            if "account_id" in body:
+                account_id = body.get("account_id")
+                if not isinstance(account_id, str) or not account_id:
+                    raise runtime.HTTPException(status_code=400, detail={"code": "INVALID_ACCOUNT"})
+                cleared = clear_link_for_account(username, account_id, user_id)
+                return {"cleared": cleared}
             write_link(username)
             return {"enabled": False}
         generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
