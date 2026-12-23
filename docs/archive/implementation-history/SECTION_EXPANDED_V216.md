@@ -1,6 +1,6 @@
 # v2.1.6 — #180 섹션 접기/펼치기 제거
 
-> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](PROJECT_STATE.md), [M130~M144](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
+> **보존 이력/당시 설계**: 문서의 후보·실패·대기 표시는 작성 당시 상태다. 현재 완료/남은 작업은 [PROJECT_STATE](../../PROJECT_STATE.md), [M130~M144](../planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 기술 근거·링크 보존을 위해 기존 경로를 유지한다.
 
 
 ## 2026-10-27 — #186 검증기 통합 후보

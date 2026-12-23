@@ -4,7 +4,7 @@
 
 사용자 첨부 로그를 확인했다. 일반 검사는 **23 FAIL / 110 PASS / 21 subtests PASS**, 브라우저는 **13 FAIL / 12 PASS / 경고 2건**이다. 전체 저장소 테스트 결과는 아니다. 에이전트가 pytest·Node 동적 검사·Chrome를 실행한 결과가 아니다.
 
-[36개 실패 node ID와 실행 요약](validation/m130-144-first-run-failures.json)을 보존했다. 브라우저 로그는 공통 wait/evaluate helper 경로를 첫 스택으로 출력하므로 색상 8건은 실제 테스트 파일 `test_color_preferences_chrome.py`로 구분해 기록했다. 원본 로그는 사용자 첨부 일반 `37a556f3-8335-4ae8-9fe8-5ff6fd7acaa2`, 브라우저 `d3ff1fc0-c816-48a8-975d-5057151cb70f`가 근거다.
+[36개 실패 node ID와 실행 요약](../../validation/m130-144-first-run-failures.json)을 보존했다. 브라우저 로그는 공통 wait/evaluate helper 경로를 첫 스택으로 출력하므로 색상 8건은 실제 테스트 파일 `test_color_preferences_chrome.py`로 구분해 기록했다. 원본 로그는 사용자 첨부 일반 `37a556f3-8335-4ae8-9fe8-5ff6fd7acaa2`, 브라우저 `d3ff1fc0-c816-48a8-975d-5057151cb70f`가 근거다.
 
 ## 원인 분류와 수정
 
@@ -35,7 +35,7 @@
 
 후속 정적 결과: JS 17파일 `node --check` PASS, Python 13파일 AST PASS, 의존/실패 목록 JSON 2파일 파싱 PASS, 색상 BOOT/SETUP과 formatter fixture의 내장 JS 구문 PASS, `git diff --check` PASS. 이는 소스를 실행한 동적 테스트 PASS가 아니다.
 
-변경 JS/Python 구문·JSON·diff 검사는 에이전트가 정적으로 확인한다. 동적 재검증은 사용자가 [최종 PowerShell 묶음](SECURITIES_PERFORMANCE_REVIEW.md#최종-powershell-검증-묶음)을 실행한다. 재실행 로그 파일명은 `*-retest`로 구분해 첫 결과를 덮어쓰지 않는다. Commit·Push·Merge, CI·이미지 빌드·운영 배포는 진행하지 않았다.
+변경 JS/Python 구문·JSON·diff 검사는 에이전트가 정적으로 확인한다. 동적 재검증은 사용자가 [최종 PowerShell 묶음](../../SECURITIES_PERFORMANCE_REVIEW.md#최종-powershell-검증-묶음)을 실행한다. 재실행 로그 파일명은 `*-retest`로 구분해 첫 결과를 덮어쓰지 않는다. Commit·Push·Merge, CI·이미지 빌드·운영 배포는 진행하지 않았다.
 
 ## 2차 사용자 검증 및 수정
 

@@ -25,7 +25,7 @@
 
 ## 일반 회귀 두 번째 사용자 결과 — 325 PASS / 44 FAIL
 
-이전 62건에서 44건으로 줄었지만 전체 통과가 아니다. 369건 중 325 PASS·44 FAIL·하위 검사 144 PASS·경고 1건으로 기록한다. [이번 실패 ID 목록](modularization/115-129-user-failures-round2.json)을 별도 보존했다. 두 실행의 ID/실패 원인은 함께 보관하며 건수 감소만으로 모든 신규 회귀 해결을 주장하지 않는다.
+이전 62건에서 44건으로 줄었지만 전체 통과가 아니다. 369건 중 325 PASS·44 FAIL·하위 검사 144 PASS·경고 1건으로 기록한다. [이번 실패 ID 목록](../../modularization/115-129-user-failures-round2.json)을 별도 보존했다. 두 실행의 ID/실패 원인은 함께 보관하며 건수 감소만으로 모든 신규 회귀 해결을 주장하지 않는다.
 
 이번 보완은 VM window의 이벤트 API를 실제 등록/제거/전달이 가능한 합성 EventTarget으로 제공하고, window가 없는 소유자 fixture의 window를 같은 sandbox로 연결했다. 배당 진입 검사는 실제 revealIncomeTab의 의존 DOM과 API client read-epoch 인터페이스를 fixture에 연결했다. 단독 what-if 검사는 FormValues뿐 아니라 실제 WealthFormat도 로드한다. 실현손익은 실제 RealizedPnlView 의존성을 추가했다. 홈은 현재 수익률 소수점 인수·property 인수·renderPortfolio 루트/metric 계약을 검사한다. 제품 동작을 테스트에 맞춰 우회하지 않았다.
 
@@ -36,7 +36,7 @@
 
 Chrome은 사용자 보고로 기존 68 PASS에 재검증 10 PASS를 확인했다. 이번 일반 회귀 보완에서는 Chrome 제품 코드나 UI를 변경하지 않아 Chrome 전체 반복을 요구하지 않는다.
 
-일반 회귀 최초 결과 307 PASS·62 FAIL·하위 검사 144 PASS의 실패 ID 전부에 분류·근거·수정 내용을 [62건 목록](modularization/115-129-user-failures.json)에 추가했다. 분류에는 이번 분리 관련 fixture/함수 경계/캐시 계약, 신규 Node stdin UTF-8 문제, 기존 VM 브라우저 객체/화면 소유자·문구 계약의 정적 불일치 근거를 구분했다.
+일반 회귀 최초 결과 307 PASS·62 FAIL·하위 검사 144 PASS의 실패 ID 전부에 분류·근거·수정 내용을 [62건 목록](../../modularization/115-129-user-failures.json)에 추가했다. 분류에는 이번 분리 관련 fixture/함수 경계/캐시 계약, 신규 Node stdin UTF-8 문제, 기존 VM 브라우저 객체/화면 소유자·문구 계약의 정적 불일치 근거를 구분했다.
 
 특히 홈·IPO 검사가 이전 파일에서 현재 구현을 찾지 못했던 부분을 실제 소유자로 연결했다. 배당 진입의 반복 33건에는 실제 app-shell lifecycle 이벤트와 IncomeTabsController를 사용한다. 공통 Select를 사용하는 VM은 실제 SelectOptionsView와 options/ownerDocument/fragment/replaceChildren을 갖춘 합성 DOM을 사용한다. AbortController/AbortSignal은 실제 Node 제공 객체를 fixture에 주입했다. 제품에 테스트용 우회 구현을 넣지 않았다.
 
@@ -84,7 +84,7 @@ python -m pytest -q @chromeRetest --tb=short -rs --junitxml="$env:TEMP\wealth-m1
 
 ## 사용자 첫 검증 결과와 수정 기록
 
-사용자 실행은 **307 PASS / 62 FAIL / 하위 검사 144 PASS / 경고 2건**이다. 62건의 ID와 최초 원인은 [실패 원본 목록](modularization/115-129-user-failures.json)에 보존했다. 첨부에는 Chrome 명령까지만 있어 Chrome 완료 결과는 미확인이다.
+사용자 실행은 **307 PASS / 62 FAIL / 하위 검사 144 PASS / 경고 2건**이다. 62건의 ID와 최초 원인은 [실패 원본 목록](../../modularization/115-129-user-failures.json)에 보존했다. 첨부에는 Chrome 명령까지만 있어 Chrome 완료 결과는 미확인이다.
 
 확인 후 수정한 항목: 새 Node stdin fixture의 UTF-8 명시(Windows cp949 불일치), what-if 직접 소스 읽기의 FormValues 의존 로드, 이동된 PnL 함수 경계 검사, CSS 리비전 기대값, Node VM의 실제 AbortController/AbortSignal 제공, 이동된 lifecycle 이벤트의 실제 소유자 참조, 배당 SummaryView/SelectOptions 의존성 및 bootstrap bindEvents 검사 경로다. 제품에 테스트 전용 대체 구현을 넣지 않았다.
 
@@ -95,7 +95,7 @@ python -m pytest -q @chromeRetest --tb=short -rs --junitxml="$env:TEMP\wealth-m1
 
 M115~M129의 코드 수정·부품 연결·단계 문서를 연속 작성했다. **사용자 동적 테스트는 아직 실행 전**이며 금융 계산·전체 화면 PASS로 기록하지 않는다. M117의 운영 실계좌 인수 확인, M129의 승인된 Git 통합·배포는 사용자 검증 이후다. 이번 작업에서 Commit·Push·Merge·운영 서버 조작·CI/이미지 빌드 실행은 하지 않았다. 기존 미커밋 계획 문서도 보존했다.
 
-전체 단계: [단계별 기록](modularization/README.md)의 M115~M129. 각 파일에 이동 책임·이유·공통 호출자·유지 계약·검증 대기를 기록했다.
+전체 단계: [단계별 기록](../../modularization/README.md)의 M115~M129. 각 파일에 이동 책임·이유·공통 호출자·유지 계약·검증 대기를 기록했다.
 
 ## 리밸런싱 개선
 
@@ -103,10 +103,10 @@ M115~M129의 코드 수정·부품 연결·단계 문서를 연속 작성했다.
 
 두 상단 안내문과 확인 체크를 제거했고 서버에서도 확인 플래그를 요구하지 않는다. 모의 계산에만 해당하며 인증·계좌 범위·스냅샷·revision·금액·수량·목표 검증은 유지한다. 기존 추가 납입 유무에 따른 자동 매수/매도 선택과 실제 주문 없음도 유지한다. 예수금/가격 결측 시 요약 평가액을 임의 0원으로 표시하지 않는다. 계좌/가족 변경 시 이전 표와 요약도 지운다.
 
-- [PC·매수만](mockups/m117-rebalancing-polish/desktop.png)
-- [PC·납입 후 매도·매수](mockups/m117-rebalancing-polish/deposit-with-sales.png)
-- [412px](mockups/m117-rebalancing-polish/mobile-412.png), [750px](mockups/m117-rebalancing-polish/fold-750.png)
-- [White](mockups/m117-rebalancing-polish/white.png), [OLED](mockups/m117-rebalancing-polish/oled.png)
+- [PC·매수만](../../mockups/m117-rebalancing-polish/desktop.png)
+- [PC·납입 후 매도·매수](../../mockups/m117-rebalancing-polish/deposit-with-sales.png)
+- [412px](../../mockups/m117-rebalancing-polish/mobile-412.png), [750px](../../mockups/m117-rebalancing-polish/fold-750.png)
+- [White](../../mockups/m117-rebalancing-polish/white.png), [OLED](../../mockups/m117-rebalancing-polish/oled.png)
 
 모든 자료는 합성 잔고다. 412/750/1280px에서 PNG 렌더링 시 본문 폭이 viewport를 넘지 않는 것을 확인했다. 목표 표는 가로 스크롤을 사용한다. 이 결과는 실제 로그인 앱의 동적 회귀 통과나 사용자 디자인 승인을 대신하지 않는다.
 
@@ -114,8 +114,8 @@ M115~M129의 코드 수정·부품 연결·단계 문서를 연속 작성했다.
 
 권한 조회 오류는 permission, 설치/조회 작업 오류는 operation, 로그인 오류는 session 채널로 관리한다. 권한 재조회 성공 시 해당 permission 오류만 지운다. 권한 조회 실패 중에는 설치 버튼을 차단하며 상태 조회와 권한 재시도를 통해 토큰/권한을 다시 확인한다. 401과 사용자 변경은 재로그인 경로를 유지한다. 정리 작업이 succeeded가 아닌 상태를 정리 완료로 표시하지 않는다. Host updater 구현·서비스·이미지 보존 정책은 변경하지 않았다.
 
-- [복구 후 화면](mockups/m115-update-feedback/recovered.png)
-- [재연결 중 화면](mockups/m115-update-feedback/reconnecting.png)
+- [복구 후 화면](../../mockups/m115-update-feedback/recovered.png)
+- [재연결 중 화면](../../mockups/m115-update-feedback/reconnecting.png)
 
 운영 `/api/auth/me` 실패의 구체적인 HTTP/네트워크 원인은 아직 미확인이다. PNG는 실제 Dialog 마크업/CSS와 오류 상태 부품을 사용한 합성 표현이며 서버 업데이트를 실행한 결과가 아니다.
 

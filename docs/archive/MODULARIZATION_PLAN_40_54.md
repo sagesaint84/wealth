@@ -8,7 +8,7 @@
 - 앱 버전 v2.2.1, 정적 자산 리비전 `2.2.1-modules5`. 13~39단계의 코드와 문서는 main에 포함되어 있다.
 - 39단계 정적 구문·코드 이동 비교·CSS 순서 검증은 PASS. 실제 금융·브라우저·운영 검증은 PENDING이다.
 - [Docker Build #544](https://github.com/sagesaint84/wealth/actions/runs/50573654263)는 마지막 도구 확인 당시 Build and push image 실행 중이었다. 최종 결과와 이미지 digest, Oracle 적용은 사용자가 확인한다. 이 문서에서 빌드 성공으로 확정하지 않는다.
-- [01~39단계 기록](../modularization/README.md) 및 [이전 검토](../IMPLEMENTATION_REVIEW.md)를 현재 코드와 대조했다. 이 문서는 다음 작업의 우선순위를 관리한다.
+- [01~39단계 기록](../modularization/README.md) 및 [이전 검토](implementation-history/IMPLEMENTATION_REVIEW.md)를 현재 코드와 대조했다. 이 문서는 다음 작업의 우선순위를 관리한다.
 
 ## 2. 먼저 점검해야 할 개선 사항
 

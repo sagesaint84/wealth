@@ -13,7 +13,10 @@
   "wealth-realized-pnl-feature-controller.js": [
     "wealth-income-record-currency.js",
     "wealth-pnl-asset-form.js",
-    "wealth-realized-pnl-view.js"
+    "wealth-realized-pnl-view.js",
+    "wealth-realized-pnl-payload.js",
+    "wealth-realized-pnl-model.js",
+    "wealth-realized-pnl-form-controller.js"
   ],
   "wealth-investment-feature-controller.js": [
     "wealth-holding-account-model.js",

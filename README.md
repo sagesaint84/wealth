@@ -71,7 +71,7 @@ Wealth를 처음 사용하는 경우 아래 순서대로 진행하면 됩니다.
 
 국내외 시장 지수와 제공되는 금리·시장 지표를 확인합니다. 출처·기준 시점·조회 실패 상태를 확인하세요. 일부 시장 데이터는 실시간 체결가가 아닐 수 있습니다.
 
-**홈 3탭 출시 대상:** 기존 섹션·데이터·렌더러를 사용합니다. 순자산 추이는 `#home/history`, 주요지수는 `#home/markets` 주소로 직접 열 수 있습니다. 공포탐욕지수 수치 연동은 별도 후속 개발입니다. [개발 요청 #176](https://github.com/sagesaint84/wealth/issues/176) · [릴리스 상태·성능 예외 기록](docs/PR177_RELEASE.md)
+**홈 3탭 출시 대상:** 기존 섹션·데이터·렌더러를 사용합니다. 순자산 추이는 `#home/history`, 주요지수는 `#home/markets` 주소로 직접 열 수 있습니다. 공포탐욕지수 수치 연동은 별도 후속 개발입니다. [개발 요청 #176](https://github.com/sagesaint84/wealth/issues/176) · [릴리스 상태·성능 예외 기록](docs/archive/implementation-history/PR177_RELEASE.md)
 
 ## 4. 종합 자산 — 계좌와 자산 등록하기
 
@@ -311,7 +311,7 @@ A. 운영자가 홈 3탭 변경을 배포했는지 확인하세요. 적용 전 �
 
 ## 이전 안내 기록
 
-과거 **Wealth v2.1.9 후보** 표기는 출시 전 검토 이력입니다. 당시 후보·미배포 판단은 [기술 기록](docs/UI_UX_V219.md)과 [과거 프로젝트 기록](docs/PROJECT_STATE.md)에 보존하며 현재 운영 상태와 구분합니다.
+과거 **Wealth v2.1.9 후보** 표기는 출시 전 검토 이력입니다. 당시 후보·미배포 판단은 [기술 기록](docs/archive/implementation-history/UI_UX_V219.md)과 [과거 프로젝트 기록](docs/PROJECT_STATE.md)에 보존하며 현재 운영 상태와 구분합니다.
 
 ## 개발 상태와 문서 안내
 

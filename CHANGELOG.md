@@ -5,18 +5,18 @@
 - 금융소득 시나리오 입력·검증·요청·결과·혜택 연결을 분리했다.
 - 계좌 리밸런싱 제목 옆에 선택 계좌를 표시한다.
 - 정적 검사 37건·하위 검사 11건과 Chrome 검사 16건 통과 후 main `132a2d9`에 병합했다.
-- [구현 기록](docs/M178_183_PROGRESS.md). [main 빌드](https://github.com/sagesaint84/wealth/actions/runs/50990152806)는 성공했고 운영 설치는 사용자 확인 대상이다.
+- [구현 기록](docs/archive/implementation-history/M178_183_PROGRESS.md). [main 빌드](https://github.com/sagesaint84/wealth/actions/runs/50990152806)는 성공했고 운영 설치는 사용자 확인 대상이다.
 
 ## M172~M177 배당 모듈화 — PR #513
 
 - 배당 출처·세후 현금흐름 표시와 목표·알림 연결을 분리했다.
-- [구현 기록](docs/M172_177_PROGRESS.md)
+- [구현 기록](docs/archive/implementation-history/M172_177_PROGRESS.md)
 
 ## M166~M171 가계부 모듈화 — PR #512
 
 - 가계부 조회, 거래 검증·저장, 반복 거래와 가져오기 흐름을 분리했다.
 - 관련 회귀 250건 통과 후 main `b6cd303`에 병합했다. Docker 빌드·게시가 성공했으며 운영 설치는 사용자 담당이다.
-- [구현 기록](docs/M166_171_PROGRESS.md)
+- [구현 기록](docs/archive/implementation-history/M166_171_PROGRESS.md)
 
 
 ## Wealth v2.2.3 — 화면 배치 및 계좌 연동
@@ -32,7 +32,7 @@
 - 리밸런싱 공통 입력·간소화된 비용 설정·결과 카드/비중 막대를 적용하고 불필요한 안내와 확인 체크를 제거했다.
 - 매매일지·배당/실현손익·계좌 범위/선택·시계열·공급자 호환 파서를 책임별 부품으로 분리했다.
 - 사용자 회귀 369건·하위 검사 144건·Chrome 78건 통과 후 `9a2528f904687aae57acefa14d3b1693d41e2a73`로 main 병합. 정적 리비전 `2.2.2-modules11`, 앱 버전 2.2.2 유지.
-- CI·이미지 빌드·운영 배포는 사용자 확인 대상이다. [구현/검증/PNG 기록](docs/MODULARIZATION_115_129_IMPLEMENTATION.md).
+- CI·이미지 빌드·운영 배포는 사용자 확인 대상이다. [구현/검증/PNG 기록](docs/archive/implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md).
 
 ## 계좌 리밸런싱 기능 통합 — PR #491
 
@@ -225,7 +225,7 @@
 - 홈·주식투자 설명 간소화, 순자산/주식기록 금액 위계, 평가손익과 시장 일 가격손익 구분을 유지합니다. 일 수익률은 동일 조회의 현재 총 주식자산을 분모로 소수점 둘째 자리까지 표시하며 기록 대비 변화율을 재사용하지 않습니다. 결측/부분 데이터에서는 `—`입니다.
 - CNN 비공식 중계는 카드·출처 상세를 사용합니다. 표시 카드 선택은 **현재 브라우저·로그인 계정별 localStorage**이며 서버/다른 브라우저로 동기화하지 않습니다. 새 카드는 기본 표시합니다. 신호는 홈 주요지수 한 곳에서만 조회하며 수식/TTL/가족·늦은 응답 방어를 유지합니다.
 - 목표 버킷만 기존 revision/API로 직접 편집합니다. 현재 비중/분류/자산/금융 기록은 읽기 전용입니다. 캘린더 공모주는 기존 상세의 계좌·배정·매도 연결 렌더러와 검증 API를 공유합니다. **사용자 요구는 기존 배정수량 저장이며 신청수량 필드는 추가하지 않습니다.** 실현손익 원본을 중복 저장하거나 자동 생성하지 않습니다.
-- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](docs/UI_UX_V218.md).
+- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](docs/archive/implementation-history/UI_UX_V218.md).
 - COMMIT/PUSH=NOT_RUN, PR=NOT_CREATED, 새 Linux CI=NOT_RUN, MERGE=HOLD, Git 태그/GHCR 발행/Oracle 설치=NOT_RUN. 실제 운영 v2.1.7·호스트 updater·금융/Toss/Compose/state/pin/IPC는 변경하지 않습니다. 아래 버전별 상태 문구는 당시 이력입니다.
 
 ## 2026-10-28 — v2.1.7 통합 후보 최종 정리 / 운영 미배포
@@ -254,7 +254,7 @@
 - #187에 #188의 #186 GHCR config blob HTTPS 307 검증기 수정과 합성 테스트를 원본 그대로 통합한다. 인증 헤더 미전달·최대 1회·실제 바이트 Digest·OCI·양쪽 플랫폼 검증을 유지한다.
 - 앱 버전 2.1.6 및 기존 UI·권한·Toss·금융 기능 유지. 별도 추가 정적 자산 변경 없음. 호스트 Docker 제어·IPC·Compose·롤백·정리 로직 변경 없음.
 - 각 PR의 사전 CI/Windows PASS는 사용자 제공 근거이며, 통합 후보의 PowerShell·새 HEAD CI·운영 검증은 대기다. Codex 테스트 재실행 없음. 사용자 PASS 전 커밋·푸시하지 않고, 승인 전 병합·Oracle 작업·worker 재시작·이미지 정리는 금지한다. #188 Draft는 보존한다.
-- [통합 범위·검증 대기 상태](docs/SECTION_EXPANDED_V216.md). 아래 항목은 통합 전 이력이다.
+- [통합 범위·검증 대기 상태](docs/archive/implementation-history/SECTION_EXPANDED_V216.md). 아래 항목은 통합 전 이력이다.
 
 ## Wealth v2.1.6 — 섹션 접기/펼치기 제거 후보 (2026-10-26)
 
@@ -262,7 +262,7 @@
 - 선택한 탭의 내용을 항상 펼친다. 홈 3탭·투자/자산/머니 로그 탭, 목적별 상세 입력·OCR·위험 삭제 확인, lazy loading과 금융 렌더러를 유지한다. 히트맵 resize는 기존 debounce를 유지하고 실제 패널에 맞게 활성 투자 화면에서만 실행한다.
 - APP_VERSION·화면 표시·계약 2.1.6. 변경 core JS 및 layout/overrides CSS만 cache revision 2.1.6-expand1. worker/IPC/Compose 변경 없음.
 - 별도 Draft·사용자 승인 대기. Oracle v2.1.5 앱 배포 PASS는 사용자 제공 상태이며, #186 RELEASE_UNAVAILABLE 해결 전 v2.1.6 운영 원클릭 설치 금지. CI 결과는 웹 ChatGPT가 확인한다. CNN 미국 공포탐욕은 v2.1.7 별도 작업.
-- [구현·검증 기록](docs/SECTION_EXPANDED_V216.md). 아래 항목은 당시 이력이다.
+- [구현·검증 기록](docs/archive/implementation-history/SECTION_EXPANDED_V216.md). 아래 항목은 당시 이력이다.
 
 ## Wealth v2.1.5 — 관리자 updater 접근·권한 위임 후보 (2026-10-26)
 
@@ -286,7 +286,7 @@
 - 자산 포트폴리오 / 순자산 추이 / 주요지수의 기존 화면·ID·렌더러를 재사용한다. 숨긴 순자산 geometry 조회와 opt-in OFF 계측 조회를 피하는 최소 가드, 관련 캐시 계약·회귀 테스트를 포함한다. APP_VERSION 2.1.3 유지.
 - PERFORMANCE_GATE=FAIL/HOLD, RELEASE_EXCEPTION=USER_APPROVED_PR177_ONLY. 사용자가 이번 릴리스에 한해 명시적으로 승인했다. 성능 PASS·기준 완화·다른 PR 예외 승계가 아니다.
 - 새 HEAD 기능/회귀/CI 성공 후에만 #177 Squash Merge 및 정확한 Merge SHA의 GHCR 이미지 검증을 진행한다. #179 병합은 제외한다. Oracle 실행·운영 브라우저 검증은 별도 기록하며 미실행을 PASS로 표시하지 않는다.
-- [릴리스 범위·성능 실측·D-E 비교·검증 절차](docs/PR177_RELEASE.md). 기존 실패 기록과 로컬 원본 자료는 보존한다.
+- [릴리스 범위·성능 실측·D-E 비교·검증 절차](docs/archive/implementation-history/PR177_RELEASE.md). 기존 실패 기록과 로컬 원본 자료는 보존한다.
 
 ## 2026-10-25 — PR #177 로컬 후보 조사, 미출시·성능 HOLD
 

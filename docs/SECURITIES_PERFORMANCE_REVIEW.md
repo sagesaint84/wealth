@@ -29,7 +29,7 @@
 
 ## 구현 내용 — 사용자 검증 대기
 
-최신 구현은 [M130~M144 데이터·계산·출력 모듈화 기록](MODULARIZATION_130_144_IMPLEMENTATION.md)을 기준으로 한다. 앞선 성능 수정을 보존하면서 snapshot 발행, 명시적 feature 데이터 교체, 세 곳의 공통 렌더 queue까지 확장했다. 계좌 요약의 DOM 감시는 제거했다. 아래 표는 첫 성능 수정의 동작 설명이며 최종 호출 경계는 해당 구현 기록에 정리했다.
+최신 구현은 [M130~M144 데이터·계산·출력 모듈화 기록](archive/implementation-history/MODULARIZATION_130_144_IMPLEMENTATION.md)을 기준으로 한다. 앞선 성능 수정을 보존하면서 snapshot 발행, 명시적 feature 데이터 교체, 세 곳의 공통 렌더 queue까지 확장했다. 계좌 요약의 DOM 감시는 제거했다. 아래 표는 첫 성능 수정의 동작 설명이며 최종 호출 경계는 해당 구현 기록에 정리했다.
 
 작업 브랜치는 `codex/securities-render-performance`다. Commit·Push·Merge와 CI·이미지 빌드는 아직 하지 않았다. 앱 버전은 2.2.2를 유지하고 수정된 정적 파일과 SW 캐시 리비전만 `2.2.2-dataflow2`로 갱신했다.
 
@@ -47,7 +47,7 @@
 
 ## 검증 현황과 범위
 
-1차 사용자 결과와 실패 수정은 [재검증 기록](MODULARIZATION_130_144_RETEST.md)에 남겼다. 일반 23 FAIL/110 PASS/21 subtests PASS, 브라우저 13 FAIL/12 PASS/경고 2건이며 수정 후 결과는 PENDING이다.
+1차 사용자 결과와 실패 수정은 [재검증 기록](archive/implementation-history/MODULARIZATION_130_144_RETEST.md)에 남겼다. 일반 23 FAIL/110 PASS/21 subtests PASS, 브라우저 13 FAIL/12 PASS/경고 2건이며 수정 후 결과는 PENDING이다.
 
 - 정적 확인: 수정 JS/SW의 `node --check`, 수정/신규 Python 테스트의 AST 파싱, `git diff --check`를 실행한다. 최종 실행 결과는 현재 상태 문서에 기록한다.
 - `test_securities_render_scheduling.py`: 실제 컨트롤러를 로드해 숨겨진 원본 갱신, 최신 소유자/자료 반영, 변경 없는 재진입의 무출력, 세금 갱신, 인증 세션/로그아웃 보호를 검증한다.

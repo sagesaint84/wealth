@@ -9,12 +9,12 @@
 
 ## 최신 상태 — M115~M129 main 병합 완료
 
-PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../../MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
+PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
 
 
 ## 최신 실행 상태 — M115~M129 최종 검증
 
-리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../../MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
+리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
 
 
 ## 최신 계획 — 리밸런싱 이후 M115~M129

@@ -4,6 +4,6 @@
 
 전략 버킷의 안내문, 평가액 안내와 목표 비중 제목을 제거했다. 목표 도넛과 편집 기능, 현재 비중 및 구성 내역은 유지한다. 화면 이동 시 문구 표시 여부는 공통 경로에서 관리한다.
 
-[화면 목업](mockups/compact-page-heads/desktop.png) · [원본](mockups/compact-page-heads/layout.html)
+[화면 목업](../../mockups/compact-page-heads/desktop.png) · [원본](../../mockups/compact-page-heads/layout.html)
 
 PR #505로 main에 병합했다. Chrome 화면 검사 11건, 머니 로그 및 정보 구조 검사 14건과 하위 검사 13건이 통과했다. Windows 테스트 서버의 종료 지연을 재현해 테스트 서버 설정을 조정했다. 운영 화면 적용 여부는 아직 확인되지 않았다.
