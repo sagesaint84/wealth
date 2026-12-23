@@ -26,7 +26,7 @@
 - UI 정리 Chrome 검사는 삭제된 `wealthMixLegend` 전용 2개 시나리오를 제거했다. 보험 수익률 계산은 `test_v2_ui_cleanup.py`, 현재 포트폴리오 UI는 `test_color_preferences_chrome.py` 등에서 별도로 검사한다. 남은 9건 통과.
 - 전략 버킷은 옛 편집 대화상자 검사 16건을 현재 인라인 편집 검사 5건으로 교체했다. 키보드도 같은 편집기를 사용하도록 연결했다. 5건 통과.
 - 화면 펼침 검사는 제거된 목록과 내부 히트맵 타이머 참조를 없애고 실제 DOM 변경을 검사한다. 17건 통과.
-- `test_income_bucket_drilldown.py`는 공통 날짜 범위가 선택된 버킷 동작을 바꾼 뒤 옛 상세 선택을 기대한다. 38건 중 상당수가 같은 이유로 실패하므로, 차트 기하 검사와 현재 기간 선택 계약을 분리해 다시 작성해야 한다.
+- `test_income_bucket_drilldown.py`의 옛 상세 선택·개별 기간 이동 검사를 공통 월간 범위 검사로 교체했다. 날짜별 소속 판정, 배당·이자 누적 막대와 축 검사는 유지했다. 기존 포인터·확대 화면 시나리오는 공통 범위 적용 후 재작성 대상으로 남는다. 현재 파일 4건 통과.
 - `test_ipo_direct_refresh_startup.py`의 합성 일정에 공식 종목코드를 추가했다. 현재 공모주 화면은 공식 종목코드가 있는 일정을 기본 목록에 표시한다. 8건 통과.
 - `test_ipo_pre_subscription_score_recovery.py`와 `test_ipo_score_recovery_table_units.py`에서 제거된 대화형 DART 점수 갱신과 후보 선택 검사를 정리했다. 문서 파싱과 참조 데이터 검사는 유지했다. Npay 및 참조 화면 검사를 포함한 32건 통과.
 
