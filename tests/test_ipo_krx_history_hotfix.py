@@ -209,12 +209,12 @@ def test_krx_openapi_uses_connected_badge_design():
     html = (root / "app/static/wealth-settings-surface.js").read_text(
         encoding="utf-8"
     )
-    js = (root / "app/static/wealth.js").read_text(
+    js = (root / "app/static/wealth-user-credentials-feature-controller.js").read_text(
         encoding="utf-8"
     )
 
     assert (
-        'id="openapiKrxSection" class="openapi-broker-card"'
+        'id="openapiKrxSection"'
         in html
     )
     assert (

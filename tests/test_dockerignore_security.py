@@ -84,7 +84,6 @@ class DockerIgnoreSecurityTests(unittest.TestCase):
         patterns = dockerignore_patterns()
         included_paths = (
             "Dockerfile",
-            "README.md",
             "requirements.txt",
             "app/main.py",
             "app/static/app.js",

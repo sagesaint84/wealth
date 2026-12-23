@@ -13,7 +13,7 @@ class FamilyFinancialIncomeAllocationStaticTests(unittest.TestCase):
         js = (
             ROOT / "app/static/wealth-family-financial-income-allocation.js"
         ).read_text(encoding="utf-8")
-        main = (ROOT / "app/main.py").read_text(encoding="utf-8")
+        main = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "app/routers").glob("*.py"))
 
         self.assertIn("wealth-family-financial-income-allocation", index)
         self.assertIn(
@@ -27,7 +27,7 @@ class FamilyFinancialIncomeAllocationStaticTests(unittest.TestCase):
         self.assertNotIn("localStorage", js)
         self.assertNotIn("sessionStorage", js)
         self.assertIn(
-            '@app.post("/api/dividends/financial-income-family-allocation-simulation")',
+            '@router.post("/api/dividends/financial-income-family-allocation-simulation")',
             main,
         )
         self.assertIn('headers={"Cache-Control": "no-store"}', main)

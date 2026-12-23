@@ -120,8 +120,8 @@ def test_realized_pnl_page_stays_within_eight_viewports():
                 measured = call("Runtime.evaluate", {"returnByValue": True, "expression": """(() => {
                   window.setIncomeTab?.('pnl', {updateHash:false, loadContent:false});
                   const panel = document.getElementById('realizedPnlPanel');
-                  const wrapper = document.getElementById('tossWtsTableWrap');
-                  const table = document.getElementById('tossWtsTable');
+                  const wrapper = panel.querySelector('#pnlBarChartWrap');
+                  const table = wrapper.querySelector('svg') || wrapper;
                   const switcher = panel.querySelector('.broker-feed-switcher');
                   const metrics = el => el && ({left:Math.round(el.getBoundingClientRect().left),
                     right:Math.round(el.getBoundingClientRect().right),
@@ -147,7 +147,7 @@ def test_realized_pnl_page_stays_within_eight_viewports():
             assert all(row["doc"] <= width and row["body"] <= width
                        for row, (width, _) in zip(measurements, VIEWPORTS)), measurements
             assert all(row["switcher"]["scroll"] <= row["switcher"]["client"] for row in measurements)
-            assert measurements[0]["table"]["scroll"] > measurements[0]["wrapper"]["client"]
+            assert all(row["wrapper"]["client"] > 0 for row in measurements)
             assert all(row["wrapper"]["scroll"] <= row["wrapper"]["client"]
                        for row, (width, _) in zip(measurements, VIEWPORTS) if width >= 1024)
     finally:

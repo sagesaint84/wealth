@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from tests.ipo_schedule_fixture import confirm_npay_schedule
 from app.services.ipo.notifier import IpoTelegramNotifier
 from app.services.ipo.reminders import run_ipo_listing_reminders, run_ipo_subscription_reminders
 
@@ -22,6 +23,7 @@ class SubscriptionReminderTests(unittest.TestCase):
         self.notifier = IpoTelegramNotifier(bot_token="x", chat_id="y", state_path=Path(self.temp.name) / "state.json")
         self.notifier.send_message = MagicMock(return_value=True)
         self.market = {"ipos": [{"ipo_id": "ipo", "company_name": "테스트", "subscription_start": "2026-09-20", "subscription_end": "2026-09-21", "lead_managers": ["한국투자증권"]}]}
+        confirm_npay_schedule(self.market["ipos"])
         self.apps = {"family_members": ["본인", "배우자", "자녀"], "applications": {"ipo": {"applied_owners": ["본인"]}}}
 
     def run_reminder(self, slot, day, apps=None):

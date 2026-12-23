@@ -9,7 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
 STATIC = ROOT / "app" / "static"
-APP = (STATIC / "wealth.js").read_text(encoding="utf-8")
+APP = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in (
+    "wealth.js", "wealth-app-shell-controller.js", "wealth-broker-import-feature-controller.js",
+    "wealth-user-credentials-feature-controller.js",
+))
 FEATURE = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in (
     "wealth-broker-import-feature-controller.js",
     "wealth-toss-wts-income-controller.js",

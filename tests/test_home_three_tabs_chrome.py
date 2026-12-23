@@ -246,7 +246,7 @@ __planning.history=Array.from({length:60},(_,i)=>({date:new Date(Date.UTC(2026,7
         assert evaluate('document.querySelector("#wealthHistoryPlot .wealth-unified-content").clientWidth')>before
         evaluate('document.querySelector("#wealthHistoryPlot .wealth-unified-viewport").scrollLeft=0')
         assert evaluate('document.querySelector("#wealthHistoryPlot .wealth-unified-viewport").scrollLeft')==0
-        evaluate('document.querySelector(".wealth-history [data-period=\\\"1M\\\"]").click()')
+        evaluate("document.querySelector('#wealthPeriodHeader button:nth-child(3)').click()")
         wait_for(evaluate,'WealthUnifiedTimeseries.modes.networth==="1M"')
         choose(evaluate,'portfolio')
         evaluate('selectOwner("아빠")')

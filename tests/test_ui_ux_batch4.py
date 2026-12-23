@@ -22,7 +22,8 @@ class WealthBatch4PolishTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.wealth_js = WEALTH_JS.read_text(encoding="utf-8")
-        cls.account_feature = WEALTH_JS.with_name("wealth-account-feature-controller.js").read_text(encoding="utf-8")
+        cls.account_feature = WEALTH_JS.with_name("wealth-securities-account-list-controller.js").read_text(encoding="utf-8")
+        cls.account_model = WEALTH_JS.with_name("wealth-securities-account-list-model.js").read_text(encoding="utf-8")
         cls.securities_view = WEALTH_JS.with_name("wealth-securities-accounts-view.js").read_text(encoding="utf-8")
         cls.layout_js = WEALTH_LAYOUT_JS.read_text(encoding="utf-8")
         cls.planning_js = WEALTH_PLANNING_JS.read_text(encoding="utf-8")
@@ -51,18 +52,15 @@ class WealthBatch4PolishTests(unittest.TestCase):
         self.assertNotIn("오늘의 자산 관리", self.layout_js)
         # historyPanel attaches cleanly without referencing wealth-home-secondary
         self.assertNotIn("wealth-home-secondary", self.planning_js)
-        self.assertIn("(home.querySelector('#wealthMarketSlot') || home).before(historyPanel)", self.planning_js)
+        self.assertIn("home.querySelector('#wealthHistorySlot').append(historyPanel)", self.planning_js)
 
     # ── 3. Net Worth History Chart Responsiveness ──────────────────────────────
     def test_net_worth_history_uses_responsive_width_and_adaptive_padding(self) -> None:
-        self.assertIn("containerWidth = plot.clientWidth || 800", self.planning_js)
-        self.assertIn("width = containerWidth", self.planning_js)
-        self.assertNotIn("records.length * minSpacing", self.planning_js)
-        self.assertIn("pad = Math.max(48, Math.min(64, Math.round(width * 0.06)))", self.planning_js)
-        self.assertIn("left = pad, right = width - pad", self.planning_js)
-        # Old hardcoded 150px spacing and fixed 92px padding are removed
-        self.assertNotIn("records.length*150", self.planning_js)
-        self.assertNotIn("left=92, right=width-92", self.planning_js)
+        unified = WEALTH_JS.with_name("wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        self.assertIn('wealthHistoryPlot', unified)
+        self.assertIn('max-width: 100%', unified)
+        self.assertIn('overflow-x: auto', unified)
+        self.assertIn('viewBox=', self.planning_js)
 
     # ── 4. P0: Per-Account Cumulative Tax-Saving Display Regression Fix ───────
     def run_tax_helpers(self, accounts: list[dict]) -> dict:
@@ -128,7 +126,7 @@ process.stdout.write(JSON.stringify(out));
             res["ownerBenefits"]["cumulative"]["byOwner"]["홍길동"]["taxSaved"],
         )
         self.assertNotIn("function calcSingleAccountCumulativeTaxSaved", self.wealth_js)
-        self.assertIn("accountTaxBenefits.cumulative.byAccount[accountKey]?.taxSaved", self.account_feature)
+        self.assertIn("accountTaxBenefits.cumulative.byAccount[accountKey]?.taxSaved", self.account_model)
 
     def test_non_deductible_account_shows_zero_cumulative_tax_savings(self) -> None:
         """P0 Regression Test: Non-deductible accounts must show 0 and not fabricate tax savings."""
@@ -170,20 +168,15 @@ process.stdout.write(JSON.stringify(out));
 
     # ── 5. Standardized Major Page-Header Styling ─────────────────────────────
     def test_comprehensive_assets_page_header_displays_eyebrow(self) -> None:
-        # Verify wealth-eyebrow is NOT suppressed in CSS for assets view
-        self.assertNotIn(
-            '.wealth-workspace[data-active-view="assets"] .wealth-page-head .wealth-eyebrow { display: none; }',
-            self.layout_css,
-        )
-        # Verify the global page head contains the standard eyebrow
-        self.assertIn('<p class="wealth-eyebrow">YOUR FINANCIAL OVERVIEW</p>', WEALTH_HTML.read_text(encoding="utf-8"))
-        self.assertIn('<h2 id="wealthPageTitle"', WEALTH_HTML.read_text(encoding="utf-8"))
-        self.assertIn('<p id="wealthPageDescription"', WEALTH_HTML.read_text(encoding="utf-8"))
+        html = WEALTH_HTML.read_text(encoding="utf-8")
+        self.assertIn('class="wealth-page-head" hidden', html)
+        self.assertIn('<h2 id="wealthPageTitle"', html)
+        self.assertNotIn('YOUR FINANCIAL OVERVIEW', html)
 
     # ── 6. Standardized Secondary Tab Navigation ──────────────────────────────
     def test_secondary_tab_navigation_styling_is_standardized(self) -> None:
         # .wealth-section-tabs matches .wealth-invest-tabs flex layout and spacing
-        self.assertIn(".wealth-layout .wealth-section-tabs { display: flex; flex-wrap: nowrap; width: 100%;", self.layout_css)
+        self.assertIn(".wealth-layout .wealth-section-tabs { display: flex; flex-wrap: nowrap;", self.layout_css)
         self.assertIn(".wealth-layout .wealth-section-tabs > button { flex: 1 1 0;", self.layout_css)
         self.assertIn("min-height: 38px;", self.layout_css)
         self.assertIn("padding: 9px 13px;", self.layout_css)
@@ -192,19 +185,10 @@ process.stdout.write(JSON.stringify(out));
 
     # ── 7. Small Semantic Icons/Emojis in Secondary Tabs ──────────────────────
     def test_stock_investment_and_money_log_tabs_have_semantic_icons(self) -> None:
-        # Stock Investment tabs
-        stock_tabs = ["📊 포트폴리오", "🗺️ 히트맵", "🗓️ 주식기록", "🎯 전략 버킷", "🧾 절세계좌", "📋 보유종목"]
-        for tab in stock_tabs:
-            self.assertIn(tab, self.planning_js)
-
-        # Money Log tabs
-        income_tabs = ["📈 실현손익", "💰 배당·이자", "🧾 가계부"]
-        for tab in income_tabs:
-            self.assertIn(tab, self.layout_js)
-
-        # Comprehensive Assets tabs (already present)
-        asset_tabs = ["📈 증권", "🏦 은행", "🛡️ 연금·보험", "🏠 부동산"]
-        for tab in asset_tabs:
+        for label in ("포트폴리오", "히트맵", "주식기록", "전략 버킷", "절세계좌", "보유종목"):
+            self.assertIn(label, self.planning_js)
+        self.assertIn('class="wealth-ui-icon" data-icon=', self.planning_js)
+        for tab in ("📈 실현손익", "💰 배당·이자", "🧾 가계부", "🏦 은행"):
             self.assertIn(tab, self.layout_js)
 
 

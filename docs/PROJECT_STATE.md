@@ -9,7 +9,9 @@
 
 ## 작업 중
 
-[M190~M195](M190_195_PROGRESS.md)는 [PR #516](https://github.com/sagesaint84/wealth/pull/516)으로 병합했다. 관련 검사 56건을 53.68초에 통과했다. [테스트 정리 기록](TEST_MAINTENANCE_2026_12_22.md)에 전체 검사 실패를 분류하고 있다.
+[테스트 정리](NEXT_TEST_MAINTENANCE_PLAN.md)를 완료했다. 전체 검사 5,332건 통과, 18건 건너뜀, 실패 0건이다.
+
+[M190~M195](M190_195_PROGRESS.md)는 [PR #516](https://github.com/sagesaint84/wealth/pull/516)으로 병합했다. 관련 검사 56건을 53.68초에 통과했다. [테스트 정리 기록](TEST_MAINTENANCE_2026_12_22.md)에 전체 검사 결과를 기록했다.
 
 ## 보류
 

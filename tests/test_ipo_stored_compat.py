@@ -66,7 +66,7 @@ def test_reference_schedule_does_not_expire_at_midnight():
     data["ipos"][0]["sources"]["dart_schedule_verification"] = {"status": "verified", "checked_date": "2026-10-19"}
     assert presented(data)[0]["market_state"] == "SUBSCRIPTION_OPEN"
     # Projection is date-injected and does not mutate the persisted verification.
-    row = display_records(data["ipos"], "2026-10-20")[0]
+    row = display_records(data["ipos"], date.fromisoformat("2026-10-20"))[0]
     assert row["sources"]["dart_schedule_verification"] == data["ipos"][0]["sources"]["dart_schedule_verification"]
     assert data["ipos"][0]["sources"]["dart_schedule_verification"]["status"] == "verified"
 
@@ -99,8 +99,8 @@ def test_official_identifiers_deduplicate_only_display_with_application_ids_and_
     result = events(data)
     assert len([r for r in result if r["type"] == "ipo_listing"]) == 1
     assert data == original and applications == original_applications
-    once = display_records(data["ipos"], "2026-10-19")
-    assert display_records(once, "2026-10-19") == once
+    once = display_records(data["ipos"], date.fromisoformat("2026-10-19"))
+    assert display_records(once, date.fromisoformat("2026-10-19")) == once
 
 
 def test_name_suffix_alone_or_conflicting_official_ids_are_not_merged():
@@ -113,8 +113,8 @@ def test_name_suffix_alone_or_conflicting_official_ids_are_not_merged():
             data["ipos"][1]["corp_code"] = "99999999"
         else:
             data["ipos"][1]["subscription_start"] = "2027-10-01"
-        assert len(display_records(data["ipos"], "2026-10-19")) == 2
-        assert {r["ipo_id"] for r in display_records(data["ipos"], "2026-10-19")} == {"old-elice", "official-elice"}
+        assert len(display_records(data["ipos"], date.fromisoformat("2026-10-19"))) == 2
+        assert {r["ipo_id"] for r in display_records(data["ipos"], date.fromisoformat("2026-10-19"))} == {"old-elice", "official-elice"}
 
 
 @pytest.mark.parametrize("proof", ["kind", "receipt"])
@@ -126,7 +126,7 @@ def test_provider_identifier_groups_but_receipt_alone_does_not(proof):
             row["kind_bz_procs_no"] = "synthetic-official-202610"
         else:
             row["sources"]["dart"] = {"rcept_no": "20261001000002"}
-    assert len(display_records(data["ipos"], "2026-10-19")) == (1 if proof == "kind" else 2)
+    assert len(display_records(data["ipos"], date.fromisoformat("2026-10-19"))) == (1 if proof == "kind" else 2)
 
 
 def test_family_checks_from_both_ids_survive_calendar_projection_without_writes():

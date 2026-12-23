@@ -419,7 +419,14 @@ class IpoSourceDiscoveryTests(unittest.TestCase):
         store = {"ipos": [ipo]}
         incoming = self._davio_npay_update()
         incoming["subscription_start"] = "2026-12-03"
-        _, review = _apply_observation(store, incoming, source_name="npay")
+        from datetime import datetime, timezone, timedelta
+        from unittest.mock import patch
+        class ObservationClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 11, 10, 12, tzinfo=timezone(timedelta(hours=9))).astimezone(tz)
+        with patch("app.services.ipo.source_observation.datetime", ObservationClock):
+            _, review = _apply_observation(store, incoming, source_name="npay")
         self.assertTrue(review)
         self.assertEqual(ipo["subscription_start"], "2026-11-10")
         self.assertEqual(ipo["subscription_end"], "2026-12-02")

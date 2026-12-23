@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from tests.static_asset_source import read_static_bundle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,9 +53,9 @@ class LedgerPeriodFilterAndKftcRetirementFrontendTests(unittest.TestCase):
         self.assertIn("ensureLedgerYearFilter();", self.ledger_js)
 
     def test_ledger_annual_view_reads_twelve_months_without_mutating_data(self) -> None:
-        read = self.feature_js.split("async function loadLedger()", 1)[1].split("function renderScreen", 1)[0]
+        read = read_static_bundle(Path(__file__).resolve().parents[1] / "app/static/wealth-ledger-data.js")
         self.assertIn("for (let monthIndex = 1; monthIndex <= 12; monthIndex++)", read)
-        self.assertIn("WealthLedgerData.loadMonth(api, year, monthIndex, owner)", read)
+        self.assertIn("loadMonth(api, year, monthIndex, owner)", read)
         self.assertIn("if (!isCurrent())", read)
         self.assertIn("/api/ledger?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}&owner=${encodeURIComponent(owner)}", self.data_js)
         for source in (self.ledger_js, self.data_js, read):

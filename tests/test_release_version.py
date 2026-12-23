@@ -91,8 +91,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("## Wealth v2.1.9 —", changelog)
         for name in ("ROADMAP.md", "PROJECT_STATE.md"):
             current = (ROOT / "docs" / name).read_text(encoding="utf-8")
-            self.assertIn('POST_M129_MODULARIZATION_PLAN.md', current)
-            self.assertIn(f'archive/planning-history/{name}', current)
+            self.assertIn('NEXT_MODULARIZATION_PLAN.md', current)
             # Historical release assertions belong to the preserved full history.
             current = (ROOT / 'docs/archive/planning-history' / name).read_text(encoding='utf-8')
             self.assertIn("## v2.2.1 개발 후보", current)

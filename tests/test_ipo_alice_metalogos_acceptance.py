@@ -161,31 +161,26 @@ def test_missing_provenance_or_missing_page_price_never_uses_band_high():
     assert 'final_offer_price' not in no_price['sources']
 
 
-def test_discovery_recalculates_alice_score_without_dart_and_reuses_reference_rows():
+def test_primary_discovery_preserves_reference_without_requesting_optional_sources():
     target = alice()
     target['score'] = calculate_wealth_ipo_score(target, [])
     kind, npay, naver, metalogos, dart = (Mock() for _ in range(5))
-    kind.fetch_pubofr_schedule_items.return_value = []
     npay.fetch_upcoming_ipos.return_value = []
-    naver.fetch_ipo_discovery_items.return_value = []
-    metalogos.fetch_company_items.return_value = [parsed()]
-    dart.is_configured.return_value = False
+    npay.fetch_completed_ipos.return_value = []
+    naver.fetch_completed_listings.return_value = []
     with patch.object(source_discovery, 'read_market_store', return_value={'ipos': [target]}), \
          patch.object(source_discovery, 'write_market_store') as write:
         result = source_discovery.discover_and_merge_primary_sources(
             username=None, target_date_str='2026-10-06', kind_client=kind, npay_client=npay,
             naver_client=naver, metalogos_client=metalogos, dart_client=dart)
-    saved = write.call_args.args[0]['ipos'][0]
-    assert saved['score']['coverage'] == 67
-    assert saved['score']['core_missing'] == ['pricing_discipline']
-    assert saved['score']['score'] == calculate_wealth_ipo_score(saved, [saved])['score']
-    assert saved['score']['score'] != 79
-    assert result['metalogos_rows'][0]['sources']['metalogos160']['url'] == ALICE_URL
-    with patch('app.services.ipo.metalogos_reference_refresh.read_market_store', return_value={'ipos': [saved]}):
+    assert write.called
+    assert result['statuses']['metalogos160'] == 'not_requested (npay_only_policy)'
+    metalogos.fetch_company_items.assert_not_called()
+    dart.is_configured.assert_not_called()
+    with patch('app.services.ipo.metalogos_reference_refresh.read_market_store', return_value={'ipos': [target]}):
         fallback = refresh_missing_metalogos_references(target_date_str='2026-10-06',
-                      client=metalogos, prefetched_rows=result['metalogos_rows'])
-    assert fallback['status'] == 'not_needed'
-    metalogos.fetch_calendar_items.assert_not_called()
+                    client=metalogos, prefetched_rows=[parsed()])
+    assert fallback['status'] == 'ok'
 
 
 def test_schedule_contract_and_ambiguous_names_fail_closed():

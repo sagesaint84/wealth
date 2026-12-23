@@ -58,7 +58,7 @@ class DividendOfficialUserScopeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(enrich.await_args.kwargs["username"], "user_a")
 
     def test_user_scoped_callers_pass_username(self):
-        main_source = open("app/main.py", encoding="utf-8").read()
+        main_source = open("app/services/dividend_overview.py", encoding="utf-8").read()
         tax_source = open("app/services/tax/financial_income.py", encoding="utf-8").read()
         self.assertIn(
             "get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username)",

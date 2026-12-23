@@ -83,7 +83,7 @@ vm.runInContext(source, context);
 
 def test_hidden_invest_heatmap_does_not_render_during_home_bootstrap():
     source = read_static_bundle(STATIC / "wealth-investment-feature-controller.js")
-    heatmap_source = source[source.index("    const heatmapView = "):source.index("    function openHeatmapHolding")]
+    heatmap_source = source[source.index("    function renderHeatmaps("):source.index("    function openHeatmapHolding")]
     modules = [
         read_static_bundle(STATIC / name)
         for name in ("wealth-operation-feedback.js", "wealth-heatmap-view.js")
@@ -114,7 +114,7 @@ assert.equal(children[0].tagName, 'div');
 assert.equal(children[0].className, 'empty');
 assert.equal(children[0].textContent, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.');
 """
-    functions = "\n".join([*modules, "const app = globalThis;", heatmap_source])
+    functions = "\n".join([*modules, "const app = globalThis; const heatmapView = window.WealthHeatmapView.create({document});", heatmap_source, "globalThis.renderHeatmaps = renderHeatmaps;"])
     result = subprocess.run(["node", "-e", script, functions], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 

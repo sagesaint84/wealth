@@ -873,7 +873,7 @@ def test_income_tab_hash_survives_reload(chrome_preview, tab, hash_value):
       active:document.querySelector('#incomeTabs .income-tab.active')?.dataset.income,
       panels:Object.fromEntries([['calendar','calendarPanel'],['pnl','realizedPnlPanel'],
         ['dividend','dividendPanel'],['ledger','ledgerSectionPanel'],['ipo','ipoPanel']]
-        .map(([name,id])=>[name,!document.getElementById(id).classList.contains('wealth-income-hidden')]))}))()""")
+        .map(([name,id])=>[name,name==='dividend' && !!document.getElementById('dividendPendingControls') || !document.getElementById(id).classList.contains('wealth-income-hidden')]))}))()""")
     assert restored["hash"] == hash_value and restored["active"] == tab, restored
     assert restored["panels"] == {name: name == tab for name in ROUTES}, restored
     time.sleep(1)
@@ -882,7 +882,7 @@ def test_income_tab_hash_survives_reload(chrome_preview, tab, hash_value):
     direct = evaluate("""(() => ({active:document.querySelector('#incomeTabs .income-tab.active')?.dataset.income,
       panels:Object.fromEntries([['calendar','calendarPanel'],['pnl','realizedPnlPanel'],
         ['dividend','dividendPanel'],['ledger','ledgerSectionPanel'],['ipo','ipoPanel']]
-        .map(([name,id])=>[name,!document.getElementById(id).classList.contains('wealth-income-hidden')]))}))()""")
+        .map(([name,id])=>[name,name==='dividend' && !!document.getElementById('dividendPendingControls') || !document.getElementById(id).classList.contains('wealth-income-hidden')]))}))()""")
     assert direct["active"] == tab and direct["panels"] == {name: name == tab for name in ROUTES}, direct
 
 

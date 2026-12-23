@@ -20,7 +20,7 @@ class KiwoomRealizedFrontendTests(unittest.TestCase):
     def test_kiwoom_tab_card_and_explicit_controls_exist(self) -> None:
         for marker in (
             "btnTabBrokerKiwoom", "kiwoomRealizedCard", "kiwoomMarketSelect", "kiwoomFromDate",
-            "kiwoomToDate", "kiwoomSourceAccount", "btnCheckKiwoomStatus", "btnFetchKiwoomFeed",
+            "kiwoomToDate", "btnCheckKiwoomStatus", "btnFetchKiwoomFeed",
             "kiwoomTableBody", "kiwoomSelectAll", "kiwoomDestinationAccount", "btnKiwoomImportSelected",
             "kiwoomImportModalOverlay", "btnKiwoomConfirmCommit", "kiwoomExpenseColumn",
             "kiwoomModalCountNew", "kiwoomModalCountAlready", "kiwoomModalCountDup",
@@ -86,8 +86,8 @@ class KiwoomRealizedFrontendTests(unittest.TestCase):
         self.assertIn('<select id="kiwoomDestinationAccount" class="toss-wts-select" aria-label="귀속할 Wealth 계좌"><option value="">계좌 선택...</option></select>', HTML)
         populate = broker_function(UI, "populateBrokerDestinationAccountSelect")
         self.assertIn("WealthSelectOptionsView.replace(select, entries, '귀속 계좌 선택...')", populate)
-        self.assertIn("if (current && hasOption(current))", populate)
-        self.assertIn("else if (preferred && hasOption(String(preferred)))", populate)
+        self.assertIn("current && restoreExistingValue(select, current)", populate)
+        self.assertIn("preferred && restoreExistingValue(select, String(preferred))", populate)
         self.assertNotIn("selectedIndex", populate)
         self.assertNotIn("accounts.length === 1", populate)
 

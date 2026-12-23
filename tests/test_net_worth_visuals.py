@@ -12,7 +12,7 @@ class NetWorthVisualTests(unittest.TestCase):
         cls.planning_js = (root / "app/static/wealth-planning-history.js").read_text(encoding="utf-8")
 
     def test_records_heading_changes_for_tax_scope(self):
-        self.assertIn("recordsEyebrow.textContent = taxView ? 'TAX-ADVANTAGED ACCOUNTS' : 'STOCK RECORDS'", self.records_screen_js)
+        self.assertNotIn("recordsEyebrow", self.records_screen_js)
         self.assertIn("recordsHeading.textContent = taxView ? '절세계좌' : '주식기록'", self.records_screen_js)
 
     def test_net_worth_chart_uses_derived_previous_record_delta_bars(self):
@@ -46,7 +46,7 @@ class NetWorthVisualTests(unittest.TestCase):
     def test_zero_record_history_uses_the_common_bottom_action_row(self):
         self.assertIn('id="wealthHistoryDetails" class="wealth-history-details"', self.planning_js)
         self.assertIn('function renderHistoryDetails(details, records, allRecords)', self.planning_js)
-        self.assertIn('if(!records.length) { summaryBox.replaceChildren(); plot.replaceChildren(); renderHistoryDetails(details, records, allRecords); return; }', self.planning_js)
+        self.assertIn("document.getElementById('wealthHistoryPlot').replaceChildren()", self.planning_js)
         self.assertNotIn('class="wealth-history-actions"', self.planning_js)
         self.assertNotIn('id="wealthAddHistory"', self.planning_js)
 

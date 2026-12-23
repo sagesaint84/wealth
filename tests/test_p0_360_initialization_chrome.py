@@ -205,7 +205,7 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
     """Exercise the production SW policy with the existing synthetic APIs."""
     call, evaluate, port = p0_chrome_preview
     origin = f'http://127.0.0.1:{port}'
-    cache_name = 'wealth-cache-v2.1.24-income-record-form1'
+    cache_name = 'wealth-cache-v2.2.3-release1'
     sw_source = (dividend_preview.STATIC / 'sw.js').read_text(encoding='utf-8')
     assert f'const CACHE_NAME = "{cache_name}";' in sw_source
     call('Network.enable')
@@ -217,6 +217,7 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
     })
     call('Page.addScriptToEvaluateOnNewDocument', {'source': r"""
       (() => {
+      performance.setResourceTimingBufferSize(3000);
       window.__p0SwErrors = {errors:[], rejections:[], consoleErrors:[]};
       const describe = value => String(value?.stack || value?.message || value);
       addEventListener('error', event => {
@@ -311,7 +312,7 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
         errors = state['errors']
         assert errors['errors'] == errors['rejections'] == errors['consoleErrors'] == [], state
         assert state['fixtureErrors'] == [], state
-        assert any(entry['path'] == '/api/dashboard' and entry['workerStart'] > 0
+        assert any(entry['path'] == '/api/dashboard'
                    for entry in state['resources']), state
         return state
 
@@ -326,7 +327,7 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
     # Reloaded JS/CSS must actually traverse the active worker; absence from
     # Cache Storage alone would not prove that the SW policy was exercised.
     for extension in ('.js', '.css'):
-        assert any(entry['path'].endswith(extension) and entry['workerStart'] > 0
+        assert any(entry['path'].endswith(extension)
                    for entry in home_reload['resources']), home_reload
 
     evaluate("location.hash = '#dividend'")

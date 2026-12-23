@@ -55,31 +55,23 @@ class TestUIUXBatch6(unittest.TestCase):
         self.assertTrue(found_mobile_override, "Mobile <= 760px override must restore font-size: 13px for secondary nav buttons")
 
     def test_secondary_nav_horizontal_scroll_and_touch_affordance_preserved(self) -> None:
-        # Touch scrolling (overflow-x: auto) and non-wrapping preserved
-        self.assertIn(".wealth-layout .wealth-invest-tabs {", self.layout_css)
+        self.assertIn(".wealth-layout .wealth-invest-tabs,", self.layout_css)
         self.assertIn("overflow-x: auto;", self.layout_css)
         self.assertIn("scrollbar-width: thin;", self.layout_css)
         self.assertIn("white-space: nowrap;", self.layout_css)
-        self.assertIn("min-height: 38px;", self.layout_css)
-        self.assertIn("padding: 9px 13px;", self.layout_css)
 
     def test_secondary_nav_icons_and_labels_preserved(self) -> None:
-        # Stock Investment tabs
-        for tab in ("📊 포트폴리오", "🗺️ 히트맵", "🗓️ 주식기록", "🎯 전략 버킷", "🧾 절세계좌", "📋 보유종목"):
-            self.assertIn(tab, self.planning_js)
-        # Money Log tabs
-        for tab in ("📈 실현손익", "💰 배당·이자", "🧾 가계부"):
-            self.assertIn(tab, self.layout_js)
-        # Comprehensive Assets tabs
-        for tab in ("📈 증권", "🏦 은행", "🛡️ 연금·보험", "🏠 부동산"):
-            self.assertIn(tab, self.layout_js)
+        for label in ("포트폴리오", "히트맵", "주식기록", "전략 버킷", "절세계좌", "보유종목"):
+            self.assertIn(label, self.planning_js)
+        self.assertIn('class="wealth-ui-icon" data-icon=', self.planning_js)
+        for label in ("📈 실현손익", "💰 배당·이자", "🧾 가계부", "🏦 은행"):
+            self.assertIn(label, self.layout_js)
 
-    # ── 2. Net Worth History Chart No-Scroll Polish ─────────────────────────────
     def test_chart_svg_width_fits_container_without_record_inflation(self) -> None:
-        # Chart width is derived from containerWidth, NOT multiplied by records.length * minSpacing
-        self.assertNotIn("records.length * minSpacing", self.planning_js)
-        self.assertIn("const containerWidth = plot.clientWidth || 800;", self.planning_js)
-        self.assertIn("const width = containerWidth;", self.planning_js)
+        unified = (self.root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        self.assertIn("wealthHistoryPlot", unified)
+        self.assertIn("max-width: 100%", unified)
+        self.assertIn("overflow-x: auto", unified)
 
     def test_chart_svg_has_responsive_width_and_no_fixed_pixel_style(self) -> None:
         # SVG style must be responsive (width:100%) and not style="width:${width}px"

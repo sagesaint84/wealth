@@ -41,9 +41,9 @@ class SectionNavigationTests(unittest.TestCase):
         self.assertIn('data-income="pnl"', self.layout_js)
         self.assertIn('data-income="dividend"', self.layout_js)
         self.assertIn('data-income="ledger"', self.layout_js)
-        self.assertIn("realizedPnlPanel", self.js)
-        self.assertIn("dividendPanel", self.js)
-        self.assertIn("ledgerSectionPanel", self.js)
+        self.assertIn("realizedPnlPanel", self.html + self.js)
+        self.assertIn("dividendPanel", self.html + self.js)
+        self.assertIn("ledgerSectionPanel", self.html + self.js)
         self.assertIn("wealth-income-hidden", self.css)
 
     def test_shared_section_tab_visual_language_and_mobile_overflow(self):

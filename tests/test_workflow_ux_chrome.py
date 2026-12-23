@@ -23,7 +23,13 @@ window.fetch=async function(url,options){
 
 def start(preview, width, route):
     call, evaluate, port = preview
-    call('Page.addScriptToEvaluateOnNewDocument', {'source':BOOT})
+    call('Page.addScriptToEvaluateOnNewDocument', {'source':BOOT + (r'''
+      const NativeDate=Date;
+      window.Date=class extends NativeDate {
+        constructor(...args){super(...(args.length?args:['2026-10-09T12:00:00+09:00']));}
+        static now(){return new NativeDate('2026-10-09T12:00:00+09:00').valueOf();}
+      };
+    ''' if route=='ipo' else '')})
     call('Emulation.setDeviceMetricsOverride', {'width':width,'height':900,'deviceScaleFactor':1,'mobile':width==390})
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#{route}'})
     wait_for(evaluate, "document.readyState==='complete'&&!!window.WealthIpoState&&!!document.getElementById('wealthBucketSummary')")
@@ -46,7 +52,8 @@ def no_overflow(evaluate, width):
 def attach_broker_metadata(evaluate, variable):
     """Use the real presentation helper for synthetic browser response fixtures."""
     rows = evaluate(variable)
-    for row in rows:
+    for index,row in enumerate(rows):
+        row.setdefault('stock_code', f'{index+100000:06d}')
         row['lead_manager_filters'] = derive_lead_manager_filters(row.get('lead_managers'))
     evaluate(f'{variable}={json.dumps(rows, ensure_ascii=False)};WealthIpoState.setMarketIpos({variable});WealthIpoState.renderIpoList()')
 
@@ -63,7 +70,7 @@ def test_ipo_manager_month_status_and_snapshot(chrome_preview,width):
     attach_broker_metadata(evaluate, '__ipos')
     evaluate("__chooseBroker('미래에셋증권')")
     assert evaluate('__cards()') == ['mira','multi','next']
-    assert evaluate("document.querySelector('[data-filter-group=ACTIVE]').textContent") == '진행중 3'
+    assert evaluate("document.querySelector('[data-filter-group=ACTIVE]').textContent") == '진행 중 3'
     assert evaluate("document.querySelector('[data-filter-group=LISTED]').textContent") == '상장완료 1'
     click(call,evaluate,'[data-filter-group="LISTED"]')
     assert evaluate('__cards()') == ['past']
@@ -153,7 +160,7 @@ def test_wts_controls_type_preferences_and_preview_contract(chrome_preview,width
     })()''')
     for ids in [['tossWtsBasisSelect','tossWtsFromDate','tossWtsToDate','wtsDestinationAccount','btnFetchTossWtsFeed','btnWtsImportSelected'],['tossWtsIncomeFromDate','tossWtsIncomeToDate','wtsIncomeDestinationAccount','btnFetchTossWtsIncome','btnWtsIncomeImportSelected']]:
         assert evaluate(f"(()=>{{const es={ids!r}.map(id=>document.getElementById(id));return es.every(e=>e.closest('.toss-wts-controls')===es[0].closest('.toss-wts-controls'))&&es.every((e,i)=>!i||!!(es[i-1].compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))}})()")
-    assert evaluate("[...document.querySelectorAll('#tossWtsTable th')].slice(1,5).map(e=>e.textContent)") == ['거래일자','시장','유형','종목명 (코드)']
+    assert evaluate("[...document.querySelectorAll('#tossWtsTable th')].slice(1,5).map(e=>e.textContent)") == ['거래일자','종목명(코드)','시장/통화','거래/가져오기 유형']
     evaluate("const type=document.querySelector('#tossWtsTableBody select');type.value='ipo';type.dispatchEvent(new Event('change',{bubbles:true}));renderTossWtsFeedTable(tossWtsState.rows)")
     assert evaluate("document.querySelector('#tossWtsTableBody select').value") == 'ipo'
     click(call,evaluate,'.wts-row-cb[data-index="0"]')

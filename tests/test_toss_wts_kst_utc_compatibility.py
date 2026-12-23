@@ -242,7 +242,7 @@ sandbox.fetchTossWtsRealizedFeed().then(() => process.stdout.write(JSON.stringif
         self.assertNotIn("세션 확인 완료", js)
 
     def test_backend_keeps_requested_and_effective_ranges_distinct(self) -> None:
-        source = MAIN_PY.read_text(encoding="utf-8")
+        source = (MAIN_PY.parents[1] / "app/routers/toss_wts_feed.py").read_text(encoding="utf-8")
         self.assertIn('feed_response["provider_effective"]', source)
         self.assertIn('feed_response["date_compatibility"]', source)
         self.assertIn('raw_result.get("effective_to_date")', source)

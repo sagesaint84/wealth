@@ -115,7 +115,9 @@ async function run(scenario) {
     assert.equal(await original.text(), 'fresh network body');
     if (scenario !== 'openFailure') assert.equal(settled, false);
     assert.equal(event.calls[1][0], 'open');
-    assert.equal(event.calls[1][1], 'wealth-cache-v2.1.24-income-record-form1');
+    const html = fs.readFileSync(require('node:path').join(require('node:path').dirname(process.argv[2]), 'index.html'), 'utf8');
+    const revision = html.match(/<meta name="application-assets-revision" content="([^"]+)"/)[1];
+    assert.equal(event.calls[1][1], 'wealth-cache-v' + revision);
     const putCall = event.calls.find(call => call[0] === 'put');
     if (scenario === 'openFailure') {
       assert.equal(putCall, undefined);

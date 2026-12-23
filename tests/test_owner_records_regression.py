@@ -129,9 +129,9 @@ class OwnerRecordRegressionTests(IsolatedDataTestCase):
         self.assertEqual(result["real_estates"][0]["net_equity"], 1000)
 
     def test_frontend_joint_owner_filter_uses_ownership_ratio(self) -> None:
-        source = (PROJECT_ROOT / "app" / "static" / "wealth.js").read_text(encoding="utf-8")
+        source = (PROJECT_ROOT / "app" / "static" / "wealth-dashboard-account-scope.js").read_text(encoding="utf-8")
 
-        self.assertIn("let matched = ownerships.find(x => x.owner === o);", source)
+        self.assertIn("let matched = ownerships.find(x => x.owner === owner);", source)
         self.assertIn("share = (matched.ratio || 100) / 100;", source)
 
 

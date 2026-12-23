@@ -12,9 +12,9 @@ def test_toss_wts_stale_kis_source_account_control_is_hidden_as_a_whole() -> Non
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = WEALTH_CSS.read_text(encoding="utf-8")
 
-    assert 'id="kisSourceAccount"' in html
-    assert 'for="kisSourceAccount">한투 원본 계좌</label>' in html
-    assert ".toss-wts-control-item:has(#kisSourceAccount){display:none!important}" in css
+    # The stale KIS control was removed, so no hiding rule is necessary.
+    assert 'id="kisSourceAccount"' not in html
+    assert 'for="kisSourceAccount"' not in html
 
 
 def test_toss_wts_source_account_fix_does_not_hide_destination_account_controls() -> None:

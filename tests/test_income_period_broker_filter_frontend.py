@@ -146,7 +146,7 @@ class IncomePeriodBrokerFilterFrontendTests(unittest.TestCase):
             self.assertIn(marker, self.pnl_js)
         self.assertIn("buildBucket(records, 'month', idx + 1)", self.pnl_js)
         self.assertIn("buildBucket(records, 'year', availableYear)", self.pnl_js)
-        self.assertIn("period.filterRecords(records, scope)", self.pnl_js)
+        self.assertIn("filterNewestRecords(records, scope)", self.pnl_js)
 
     def test_broker_selection_is_reapplied_after_existing_render_flow(self) -> None:
         self.assertIn("window.renderRealizedPnl = function wealthRenderRealizedPnlWithBroker", self.pnl_js)
