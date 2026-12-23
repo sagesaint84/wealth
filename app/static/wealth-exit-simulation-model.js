@@ -34,7 +34,7 @@
       unrealized+=h.quantity*(h.price-h.average)*h.rate;
       remaining+=(h.quantity-qty)*(h.price-h.average)*h.rate;
       proceeds+=value; gain+=Math.max(0,raw); loss+=Math.min(0,raw); costs+=cost;
-      return {id:h.id, quantity:qty, realized:raw, cost, net:raw-cost};
+      return {id:h.id, quantity:qty, realized:raw, cost, net:raw-cost, beforeValue:h.quantity*h.price*h.rate, afterValue:(h.quantity-qty)*h.price*h.rate};
     });
     const cashKnown=snapshot.cash != null && Number.isFinite(snapshot.cash);
     return {rows, complete, gain, loss, costs, proceeds, net:gain+loss-costs,

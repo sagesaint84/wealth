@@ -32,9 +32,17 @@ __rbRows[0].avg_price=8000;__rbRows[1].avg_price=12000;
       inputs[1].value=5;inputs[1].dispatchEvent(new Event('input',{bubbles:true}));})()""")
     assert evaluate("document.querySelector('#exitSimulationPanel [data-ex=gain]').textContent")=='+20,000원'
     assert evaluate("document.querySelector('#exitSimulationPanel [data-ex=loss]').textContent")=='−10,000원'
+    assert not evaluate("document.querySelector('#exitSimulationPanel [data-ex=comparison]').hidden")
+    assert evaluate("document.querySelectorAll('#exitSimulationPanel .wealth-ex-pnl-row').length")==2
+    assert evaluate("document.querySelectorAll('#exitSimulationPanel .wealth-ex-pnl-fill.is-gain').length")==1
+    assert evaluate("document.querySelectorAll('#exitSimulationPanel .wealth-ex-pnl-fill.is-loss').length")==1
+    assert evaluate("document.querySelector('#exitSimulationPanel .wealth-ex-pnl-fill.is-gain').style.width")=='50%'
+    assert evaluate("""(()=>{const a=document.querySelector('#rebalancingPanel details summary'),b=document.querySelector('#exitSimulationPanel details summary');return getComputedStyle(a).fontSize===getComputedStyle(b).fontSize;})()""")
+    evaluate("""(()=>{const e=document.querySelector('#exitSimulationPanel [data-ex=tax]');e.value='1';e.dispatchEvent(new Event('input',{bubbles:true}));})()""")
+    assert evaluate("document.querySelector('#exitSimulationPanel [data-ex=cost]').textContent")=='1,500원'
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     if os.environ.get("WEALTH_EXIT_PREVIEW"):
-        out=Path("docs/mockups/exit-simulation");out.mkdir(parents=True,exist_ok=True)
+        out=Path(os.environ["WEALTH_EXIT_PREVIEW"]);out.mkdir(parents=True,exist_ok=True)
         evaluate("document.querySelector('#exitSimulationPanel').scrollIntoView({block:'start'})")
         data=call("Page.captureScreenshot",{"format":"png"})["data"]
         (out/f"screen-{width}.png").write_bytes(base64.b64decode(data))
