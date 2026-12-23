@@ -1,5 +1,7 @@
 # 다음 진행 계획
 
+[자동 갱신 후속 진행 계획](FINANCIAL_REFRESH_NEXT_PLAN.md)에서 운영 확인과 증권사별 수집 확대 순서를 관리한다.
+
 ## 최근 통합
 
 [M220~M239 실현손익 모듈화](M220_239_REALIZED_PNL_PROGRESS.md)는 변경 범위 33건과 합성 Chromium 5건을 통과했다. 문서 아카이브와 함께 PR #528로 병합했다.
