@@ -198,7 +198,7 @@
           let yuCumulativeSaved = 0;
 
           if (yuYearlyList.length > 0) {
-            const rows = yuYearlyList.map(yc => {
+            const rows = window.WealthInsuranceFormModel.sortYellowYearsForDisplay(yuYearlyList).map(yc => {
               const yYear = String(yc.year || '').trim();
               const yDep = Number(yc.deposit || 0);
               const yDeductible = yc.is_deductible !== false && String(yc.is_deductible) !== 'false';

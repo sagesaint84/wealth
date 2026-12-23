@@ -45,11 +45,12 @@
     });
   }
 
-  function axisHtml(range, { top, height, count = 5 } = {}) {
+  function axisHtml(range, { top, height, count = 5, proportional = false } = {}) {
     const labels = ticks(range, count)
       .map(value => `<span class="wealth-unified-axis-label">${compactWon(value)}</span>`)
       .join('');
-    return `<div class="wealth-unified-axis-section" style="top:${top}px;height:${height}px">${labels}</div>`;
+    const position = proportional ? `top:${top / 292 * 100}%;height:${height / 292 * 100}%` : `top:${top}px;height:${height}px`;
+    return `<div class="wealth-unified-axis-section" style="${position}">${labels}</div>`;
   }
 
   function injectStyles() {
@@ -178,11 +179,13 @@
         top: lineTop,
         height: lineBottom - lineTop,
         count: 4,
+        proportional: true,
       });
       rightAxis.innerHTML = axisHtml(changeRange, {
         top: barTop,
         height: barBottom - barTop,
         count: 3,
+        proportional: true,
       });
       thinXAxisLabels(shell, viewport, buckets.length, aggregated.mode, bounds);
     };

@@ -107,7 +107,7 @@ class TestStockRecordDialog(unittest.TestCase):
         # Submit handler creates safe fallbacks for legacy consumers using zero-safe checks
         self.assertIn("!isPresent(payload.total_value_krw) && isPresent(payload.total_assets_krw)", self.investment_js)
         self.assertIn("!isPresent(payload.total_assets_krw) && isPresent(payload.total_value_krw)", self.investment_js)
-        self.assertIn('payload.owner = payload.owner || app.currentOwner || "모두";', self.investment_js)
+        self.assertIn('payload.owner = payload.owner || owner || "모두";', self.investment_js)
 
     def test_zero_safe_compatibility_fallback_preserves_zero(self):
         import json
@@ -123,13 +123,9 @@ class TestStockRecordDialog(unittest.TestCase):
         if node_path:
             node_script = """
             const fs = require('fs');
-            const js = require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync('app/static/wealth-investment-feature-controller.js', 'utf8');
-            const match = js.match(/(const isPresent = [\\s\\S]*?payload\\.owner = payload\\.owner[\\s\\S]*?;)/);
-            if (!match) {
-                console.error("Snippet not found");
-                process.exit(1);
-            }
-            const fn = new Function('payload', 'currentOwner', 'const app = { currentOwner }; ' + match[1] + '\\nreturn payload;');
+            global.window = {};
+            require(require('node:path').resolve('app/static/wealth-asset-records-data-controller.js'));
+            const fn = payload => window.WealthAssetRecordsDataController.buildPayload(payload, '모두');
 
             // Case 1: total_value_krw is explicitly 0, total_assets_krw is positive -> 0 must be preserved
             const c1 = fn({ total_value_krw: 0, total_assets_krw: 500000 });

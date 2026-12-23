@@ -185,7 +185,7 @@ assert.equal(charts, 1);
 
     def test_loader_orders_period_core_visible_range_label_layout_renderer_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=2.2.2-historycompact1", self.loader)
-        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.1.25-chart-style1", self.loader)
+        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.2.3-historyspace1", self.loader)
         self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1", self.loader)
         self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.2.2-historycompact1", self.loader)
         self.assertIn("/static/wealth-timeseries-unified.js?v=", self.loader)
