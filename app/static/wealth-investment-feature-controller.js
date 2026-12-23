@@ -79,10 +79,10 @@
       "1W": "주간 (7일 전 대비)",
       "1M": "월간 (1개월 전 대비)",
       "1Y": "연간 (1년 전 대비)",
-      "TOTAL": "진입 (매입단가 대비)",
+      "TOTAL": "전체 (매입단가 대비)",
     };
 
-    const PERIOD_CAPS = window.WealthHeatmapModel.PERIOD_CAPS;
+    const selectedRate = window.WealthHeatmapModel.selectedRate;
 
     function getEffectiveCap(period, capSetting, items = []) { return window.WealthHeatmapModel.getEffectiveCap(period, capSetting, items); }
 
@@ -103,7 +103,7 @@
     });
 
     const renderTreemapContainer = heatmapView.createTreemapRenderer({
-      getEffectiveCap, getHeatmapColor, squarify, updateHeatmapLegendUI, bindHeatmapInteractions
+      getEffectiveCap, getHeatmapColor, squarify, selectedRate, updateHeatmapLegendUI, bindHeatmapInteractions
     });
 
     function renderHeatmaps(data) {
@@ -124,19 +124,15 @@
         updateHeatmapLegendUI(heatmapPeriod, heatmapTheme, heatmapMaxCap, items);
 
         const cards = items.map((it) => {
-          const periodRates = it.period_changes || {};
-          let selectedRate = 0;
-          if (heatmapPeriod === 'TOTAL') selectedRate = it.rate;
-          else if (periodRates[heatmapPeriod] != null) selectedRate = Number(periodRates[heatmapPeriod]);
-          else selectedRate = Number(it.day_change_rate || 0);
+          const rate = selectedRate(it, heatmapPeriod);
 
           return {
             name: it.name,
             sector: it.sector,
             weight: it.weight,
             value: it.value,
-            selectedRate,
-            backgroundColor: getHeatmapColor(selectedRate, maxCap, heatmapTheme),
+            selectedRate:rate,
+            backgroundColor: getHeatmapColor(rate, maxCap, heatmapTheme),
           };
         });
         heatmapView.renderHoldingCards(container, cards, openHeatmapHolding);
@@ -164,7 +160,7 @@
       heatmapView.bindInteractions(container, {
         onSelect: openHeatmapHolding,
         getPeriod: () => heatmapPeriod,
-        getSelectedRate: (info, period) => Number(info.selected_rate != null ? info.selected_rate : (period === "TOTAL" ? info.rate : (info.period_changes?.[period] || info.day_change_rate || 0))),
+        getSelectedRate: selectedRate,
         periodLabels: PERIOD_LABELS,
         money: value => app.money(value),
         number: (value, digits) => app.number(value, digits),

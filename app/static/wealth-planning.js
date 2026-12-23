@@ -15,8 +15,9 @@
   syncStatus.className = 'wealth-help wealth-sync-status'; syncStatus.setAttribute('role', 'status');
   document.querySelector('.wealth-owner-bar').after(syncStatus);
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
-  const rebalancing = window.WealthRebalancingController.create({ invest, session, getPortfolio: () => data.portfolioView });
-  const exitSimulation = window.WealthExitSimulationController.create({getPortfolio:()=>data.portfolioView});
+  const costs = window.WealthTradingCosts.create({session,getPortfolio:()=>data.portfolioView});
+  const rebalancing = window.WealthRebalancingController.create({ invest, session, costs, getPortfolio: () => data.portfolioView });
+  const exitSimulation = window.WealthExitSimulationController.create({costs,getPortfolio:()=>data.portfolioView});
   const nav = document.createElement('div'); nav.className = 'wealth-invest-tabs';
   nav.setAttribute('aria-label','투자 화면 선택');
   const investmentTabs = [
@@ -98,6 +99,7 @@
     syncStatus.textContent = '';
     history.reset();
     buckets.reset();
+    costs.reset();
     rebalancing.reset();
     exitSimulation.reset();
   });
@@ -122,6 +124,7 @@
     const previousOwner = data.portfolioView?.owner;
     data.portfolioView = detail;
     buckets.onPortfolio(previousOwner);
+    void costs.load().catch(()=>{});
     rebalancing.onPortfolio();
     exitSimulation.onPortfolio();
   });

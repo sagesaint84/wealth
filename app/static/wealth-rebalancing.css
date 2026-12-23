@@ -102,3 +102,15 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #exitSimul
   .wealth-ex-pnl-row { grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
   .wealth-ex-pnl-track { grid-column:1/-1; grid-row:2; }
 }
+
+/* Shared trading cost assumptions editor. */
+.wealth-cost-control { margin:10px 0; }
+.wealth-cost-dialog { width:min(620px,calc(100% - 24px)); max-height:85vh; overflow:auto; color:var(--text,#e2e8f0); background:var(--panel,#111b2d); border:1px solid var(--line,#29394f); border-radius:14px; padding:20px; }
+.wealth-cost-dialog::backdrop { background:rgba(0,0,0,.55); }
+.wealth-cost-dialog h3,.wealth-cost-dialog h4 { margin:10px 0; }
+.wealth-cost-dialog > form > label { display:grid; gap:6px; }
+.wealth-cost-dialog section { border-top:1px solid var(--line,#29394f); padding:8px 0; }
+.wealth-cost-dialog .wealth-rb-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.wealth-cost-dialog [hidden] { display:none!important; }
+.wealth-cost-dialog [data-cost="status"] { color:var(--muted); }
+@media(max-width:420px) { .wealth-cost-dialog .wealth-rb-fields { grid-template-columns:1fr; } }

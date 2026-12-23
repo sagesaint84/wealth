@@ -37,8 +37,17 @@ __rbRows[0].avg_price=8000;__rbRows[1].avg_price=12000;
     assert evaluate("document.querySelectorAll('#exitSimulationPanel .wealth-ex-pnl-fill.is-gain').length")==1
     assert evaluate("document.querySelectorAll('#exitSimulationPanel .wealth-ex-pnl-fill.is-loss').length")==1
     assert evaluate("document.querySelector('#exitSimulationPanel .wealth-ex-pnl-fill.is-gain').style.width")=='50%'
-    assert evaluate("""(()=>{const a=document.querySelector('#rebalancingPanel details summary'),b=document.querySelector('#exitSimulationPanel details summary');return getComputedStyle(a).fontSize===getComputedStyle(b).fontSize;})()""")
-    evaluate("""(()=>{const e=document.querySelector('#exitSimulationPanel [data-ex=tax]');e.value='1';e.dispatchEvent(new Event('input',{bubbles:true}));})()""")
+    assert evaluate("""getComputedStyle(document.querySelector('#rebalancingPanel [data-rb=costs]')).fontSize===getComputedStyle(document.querySelector('#exitSimulationPanel [data-ex=costs]')).fontSize""")
+    evaluate("""document.querySelector('#exitSimulationPanel [data-ex=costs]').click()""")
+    wait_for(evaluate,"document.querySelector('.wealth-cost-dialog').open")
+    if os.environ.get("WEALTH_COST_PREVIEW") and width==1280:
+        out=Path(os.environ["WEALTH_COST_PREVIEW"]);out.mkdir(parents=True,exist_ok=True)
+        (out/"settings-1280.png").write_bytes(base64.b64decode(call("Page.captureScreenshot",{"format":"png"})["data"]))
+
+    evaluate("""(()=>{const d=document.querySelector('.wealth-cost-dialog');
+      const tax=d.querySelector('[data-defaults] [data-rate=tax]');tax.value='1';
+      d.querySelector('form').requestSubmit();})()""")
+    wait_for(evaluate,"!document.querySelector('.wealth-cost-dialog').open")
     assert evaluate("document.querySelector('#exitSimulationPanel [data-ex=cost]').textContent")=='1,500원'
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     if os.environ.get("WEALTH_EXIT_PREVIEW"):

@@ -10,6 +10,23 @@ def create_planning_routers(runtime: ModuleType) -> tuple[APIRouter, APIRouter]:
     read_router = APIRouter()
     write_router = APIRouter()
 
+    @read_router.get('/api/trading-costs')
+    async def get_trading_costs(request: Request) -> dict:
+        from app.services.trading_costs import read
+        return await run_in_threadpool(read, runtime._require_authenticated_username(request))
+
+    @write_router.post('/api/trading-costs')
+    async def save_trading_costs(request: Request) -> dict:
+        from app.services.trading_costs import save
+        username = runtime._require_authenticated_username(request)
+        try:
+            payload = await request.json()
+            if not isinstance(payload, dict):
+                raise ValueError('입력 형식을 확인하세요.')
+            return await run_in_threadpool(save, username, payload)
+        except (ValueError, TypeError, KeyError) as exc:
+            raise runtime.HTTPException(400, str(exc)) from exc
+
     @read_router.get('/api/rebalancing/{account_id}')
     async def get_rebalancing(account_id: str, request: Request) -> dict:
         from app.services.account_rebalancing import read_config, snapshot
@@ -35,7 +52,9 @@ def create_planning_routers(runtime: ModuleType) -> tuple[APIRouter, APIRouter]:
                 return await run_in_threadpool(save_targets, username, payload)
             if operation == 'calculate':
                 data = await run_in_threadpool(runtime.get_full_dashboard_for_user, username=username, record_snapshots=False)
-                return await run_in_threadpool(simulate, data, payload)
+                from app.services.trading_costs import read
+                costs = await run_in_threadpool(read, username) if payload.get('use_saved_costs') is True else None
+                return await run_in_threadpool(simulate, data, payload, costs)
             raise runtime.HTTPException(404, '지원하지 않는 작업입니다.')
         except RebalancingConflict as exc:
             raise runtime.HTTPException(409, str(exc)) from exc

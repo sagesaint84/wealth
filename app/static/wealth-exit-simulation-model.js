@@ -29,7 +29,8 @@
       if (!h.valid) { complete=false; return {id:h.id, quantity:0, realized:null}; }
       const qty=Math.min(h.limit, Math.max(0, Number(quantities[h.id]) || 0));
       const value=qty*h.price*h.rate, raw=qty*(h.price-h.average)*h.rate;
-      const cost=value*(rate(feePercent)+rate(taxPercent));
+      const profile=typeof feePercent==='function' ? feePercent(h.id) : {sell:feePercent,tax:taxPercent};
+      const cost=value*(rate(profile.sell)+rate(profile.tax));
       market+=h.quantity*h.price*h.rate;
       unrealized+=h.quantity*(h.price-h.average)*h.rate;
       remaining+=(h.quantity-qty)*(h.price-h.average)*h.rate;

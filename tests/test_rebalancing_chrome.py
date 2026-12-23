@@ -12,9 +12,14 @@ window.__rb={requests:[],stale:false};
 window.__rbAccount={id:'rb-a',name:'연금저축 A',broker:'예시',owner:'아빠',cash_krw:0,cash_usd:0};
 window.__rbRows=[{id:'one',account_id:'rb-a',name:'1번',quantity:70,current_price:10000,price_krw:10000,market_value_krw:700000,currency:'KRW'},
  {id:'two',account_id:'rb-a',name:'2번',quantity:30,current_price:10000,price_krw:10000,market_value_krw:300000,currency:'KRW'}];
+window.__costConfig={revision:0,accounts:{},holdings:{}};
 const previousRbFetch=window.fetch;
 window.fetch=async function(url,options={}){
  const path=new URL(String(url),location.href).pathname;
+ if(path==='/api/trading-costs'){
+   if(options.method==='POST'){__costConfig=JSON.parse(options.body);__costConfig.revision++;}
+   return Response.json(__costConfig);
+ }
  if(!path.startsWith('/api/rebalancing/'))return previousRbFetch.apply(this,arguments);
  const payload=options.body?JSON.parse(options.body):null;
  __rb.requests.push({path,payload});
@@ -73,6 +78,7 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     assert not evaluate('document.querySelector("#rebalancingPanel").textContent.includes("조회 시각")')
     assert evaluate("[...document.querySelectorAll('#rebalancingPanel input[type=number]')].every(input=>input.matches('.wealth-ui-input[data-ui=input]'))")
     assert evaluate("getComputedStyle(document.querySelector('#rebalancingPanel input[name=deposit]')).backgroundColor===getComputedStyle(document.querySelector('#holdingAccount')).backgroundColor")
-    assert evaluate("parseFloat(getComputedStyle(document.querySelector('#rebalancingPanel details summary')).fontSize)<=14")
+    assert evaluate("!!document.querySelector('#rebalancingPanel [data-rb=costs]')")
+    assert evaluate('__rb.requests.filter(r=>r.path.endsWith("/calculate")).at(-1).payload.use_saved_costs===true')
     evaluate("document.querySelector('#rebalancingPanel [data-weight]').dispatchEvent(new Event('input',{bubbles:true}))")
     assert evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").hidden')

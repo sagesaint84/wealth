@@ -35,7 +35,7 @@ def clean_targets(rows, keys, cash_weight=0):
 
 
 def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_cash=0,
-               buy_cost_percent=0, sell_cost_percent=0, cash_weight=0, buy_only=False):
+               buy_cost_percent=0, sell_cost_percent=0, cash_weight=0, buy_only=False, cost_profiles=None):
     if not holdings or len(holdings) > 40:
         raise ValueError('원화 보유종목 1~40개가 있는 계좌를 선택하세요.')
     rows = []
@@ -56,6 +56,18 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
     reserve = max(number(minimum_cash, '최소 유지 현금'), cash - available)
     buy_rate = number(buy_cost_percent, '매수 비용', maximum=D(20)) / 100
     sell_rate = number(sell_cost_percent, '매도 비용', maximum=D(20)) / 100
+    rates_by_row = []
+    for row in rows:
+        profile = (cost_profiles or {}).get(str(row['id']))
+        if profile is None:
+            rates_by_row.append((buy_rate, sell_rate))
+        else:
+            rates_by_row.append((number(profile['buy'], '매수 비용', maximum=D(20))/100,
+                                 (number(profile['sell'], '매도 수수료', maximum=D(20)) +
+                                  number(profile['tax'], '매도세율', maximum=D(20)))/100))
+    if any(sell > D('0.20') for _, sell in rates_by_row):
+        raise ValueError('매도 비용 합계는 20% 이하여야 합니다.')
+    max_sell_rate = max(sell for _, sell in rates_by_row)
     original = [row['quantity'] for row in rows]
     prices = [row['price'] for row in rows]
     values = [D(q) * p for q, p in zip(original, prices)]
@@ -71,7 +83,9 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
         buys = sum(D(max(q - old, 0)) * p for q, old, p in zip(qs, original, prices))
         sells = sum(D(max(old - q, 0)) * p for q, old, p in zip(qs, original, prices))
         # Explicit estimated costs, rounded upward to whole KRW per side.
-        costs = (buys * buy_rate).to_integral_value(rounding=ROUND_CEILING) + (sells * sell_rate).to_integral_value(rounding=ROUND_CEILING)
+        buy_cost = sum(D(max(q-old, 0))*p*r[0] for q, old, p, r in zip(qs, original, prices, rates_by_row))
+        sell_cost = sum(D(max(old-q, 0))*p*r[1] for q, old, p, r in zip(qs, original, prices, rates_by_row))
+        costs = buy_cost.to_integral_value(rounding=ROUND_CEILING) + sell_cost.to_integral_value(rounding=ROUND_CEILING)
         return cash + deposit + sells - buys - costs, costs, buys, sells
 
     def score(qs):
@@ -93,7 +107,7 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
         for i, p in enumerate(prices):
             if qs[i] <= lower[i]:
                 continue
-            count = min(qs[i] - lower[i], max(1, int(((reserve - remaining) / (p * (1 - sell_rate))).to_integral_value(rounding=ROUND_CEILING))))
+            count = min(qs[i] - lower[i], max(1, int(((reserve - remaining) / (p * (1 - max_sell_rate))).to_integral_value(rounding=ROUND_CEILING))))
             trial = qs[:]; trial[i] -= count
             candidates.append((score(trial), i, trial))
         if not candidates:
@@ -136,7 +150,7 @@ def _calculate(holdings, targets, *, cash, available_cash, deposit=0, minimum_ca
                        'trade_amount': str(abs(new - old) * row['price'])})
     exact = all(abs(D(row['after_weight']) - D(row['target_weight'])) < D('0.000001') for row in output) and abs(remaining / after_total - cash_weight) < D('0.00000001')
     warnings = []
-    if buy_rate == 0 and sell_rate == 0:
+    if all(buy == 0 and sell == 0 for buy, sell in rates_by_row):
         warnings.append('수수료·세금 미반영 추정입니다.')
     if not exact:
         warnings.append('정수 주수·사용 가능 자금·비용 조건으로 목표와 편차가 남습니다.')
