@@ -118,12 +118,17 @@
   async function saveImport(workflow, selectId, clear) {
     const select = document.getElementById(selectId);
     if (!clear && !select.value) { importNotice(select, '계좌를 먼저 선택해 주세요.', true, true); return; }
+    const previousAccountId = clear ? importDefaults[workflow] : '';
     const accountId = clear ? '' : select.value;
     const accountName = select.selectedOptions[0]?.textContent || '';
     try {
       importDefaults = (await api('/api/import-destination-defaults', {method: 'PUT', headers: {'Content-Type':'application/json'},
         body: JSON.stringify({workflow, account_id: accountId, owner: currentOwner || '모두'})})).defaults;
       importNotice(select, clear ? '기본계좌 해제됨' : '기본계좌 지정됨', true);
+      if (clear && previousAccountId && ['toss_wts_realized', 'toss_wts_income'].includes(workflow)) {
+        const disconnected = await window.WealthTossWtsAutoLink?.disconnectAccount(previousAccountId);
+        if (!disconnected) importNotice(select, '기본계좌 해제됨 · 자동 저장 상태 확인 필요');
+      }
       if (!clear && ['toss_wts_realized', 'toss_wts_income'].includes(workflow)) {
         const connected = await window.WealthTossWtsAutoLink?.connectAccount(
           accountId, accountName);

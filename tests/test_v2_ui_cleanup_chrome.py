@@ -67,8 +67,19 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         assert evaluate(f"document.querySelector('label[for={selector}]').textContent") == '귀속 Wealth 계좌'
         assert evaluate(f"document.getElementById('{selector}Remember').textContent") == '기본계좌로 지정'
         assert evaluate(f"document.getElementById('{selector}Clear').textContent") == '해제'
+        evaluate(r'''window.__originalAutoFetch=window.fetch;window.__clearRequests=[];
+          window.fetch=(url,opts)=>{
+            if(String(url).includes('/api/toss-wts/auto-import-link')){
+              if(opts?.method==='POST') __clearRequests.push(JSON.parse(opts.body));
+              return Promise.resolve(new Response(JSON.stringify({cleared:true,enabled:false}),{status:200,headers:{'Content-Type':'application/json'}}));
+            }
+            return __originalAutoFetch(url,opts);
+          };''')
+        assert evaluate("!document.getElementById('tossWtsAutoLink')&&!document.getElementById('tossWtsAutoUnlink')")
         evaluate(f"document.getElementById('{selector}Clear').click()")
         wait_for(evaluate, f"!__defaults.imports.{workflow}")
+        wait_for(evaluate, "__clearRequests.length>0")
+        assert evaluate("__clearRequests.at(-1)") == {"enabled": False, "account_id": "toss-a"}
         assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 해제됨'
         evaluate("window.__previousConfirm=window.confirm;window.confirm=()=>false")
         evaluate(f"document.getElementById('{selector}Remember').click()")
@@ -142,4 +153,4 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         assert status_geometry['noExtraRow'] and status_geometry['focus']
         assert evaluate(f"(()=>{{const e=document.getElementById('{selector}').parentElement;return e.scrollWidth<=e.clientWidth+1;}})()")
         no_overflow(evaluate, width)
-        evaluate("dashboard.accounts=__savedImportAccounts")
+        evaluate("window.fetch=__originalAutoFetch;dashboard.accounts=__savedImportAccounts")

@@ -101,3 +101,14 @@ def test_scheduled_status_handles_corrupt_state(monkeypatch):
 
     monkeypatch.setattr(execution_state, "load_execution_state", broken)
     assert last_scheduled_result("u") == {"status": "UNAVAILABLE"}
+
+
+def test_clear_link_only_for_matching_user_and_account(monkeypatch):
+    link = {"account_id": "a", "user_id": "u", "generation": "g"}
+    monkeypatch.setattr(worker, "read_link", lambda _: dict(link))
+    monkeypatch.setattr(worker, "write_link", lambda _: link.clear())
+    assert not worker.clear_link_for_account("user", "other", "u")
+    assert not worker.clear_link_for_account("user", "a", "other")
+    assert link
+    assert worker.clear_link_for_account("user", "a", "u")
+    assert not link
