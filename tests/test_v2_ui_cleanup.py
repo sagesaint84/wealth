@@ -99,7 +99,8 @@ def test_import_default_controls_keep_existing_ids_and_explicit_actions():
         assert 'class="toss-wts-account-head"' in block
         assert block.index(f'for="{selector}"') < block.index(f'id="{selector}Remember"') < block.index(f'id="{selector}"')
         assert f'aria-describedby="{selector}DefaultNotice"' in block
-    assert "account_id: clear ? '' : select.value" in js
+    assert "account_id: accountId" in js
+    assert "WealthTossWtsAutoLink?.connectAccount" in js
     assert "'기본계좌 해제됨' : '기본계좌 지정됨'" in js
     assert '저장된 기본값을 사용할 수 없습니다. 직접 선택해 주세요.' in js
 
