@@ -55,3 +55,42 @@ async def watch(runtime):
         except Exception as exc:
             logger.warning("Toss WTS schedule check failed: %s", type(exc).__name__)
         await asyncio.sleep(60)
+
+
+def last_scheduled_result(user_id):
+    """Return only this user's bounded WTS schedule metadata, never raw state."""
+    from app.services.automation.execution_state import (
+        ExecutionStateError, load_execution_state, parse_execution_key,
+    )
+    if not user_id:
+        return None
+    try:
+        records = load_execution_state()["executions"]
+    except (ExecutionStateError, OSError):
+        return {"status": "UNAVAILABLE"}
+    matches = []
+    for key, record in records.items():
+        try:
+            identity = parse_execution_key(key)
+        except (ValueError, AttributeError):
+            continue
+        if (identity.get("scope") == "user" and identity.get("username") == str(user_id)
+                and identity.get("job") == "toss_wts_auto_import" and isinstance(record, dict)):
+            matches.append((identity["scheduled_date"], identity["time_hhmm"], record))
+    if not matches:
+        return None
+    _, _, record = max(matches, key=lambda item: (item[0], item[1]))
+    status = record.get("status")
+    if status not in ("RUNNING", "SUCCESS", "FAILED"):
+        status = "UNKNOWN"
+    stamp = record.get("completed_at") or record.get("last_attempt_at")
+    try:
+        parsed = datetime.fromisoformat(stamp)
+        stamp = parsed.astimezone(KST).isoformat() if parsed.tzinfo else None
+    except (TypeError, ValueError):
+        stamp = None
+    raw = record.get("details")
+    raw = raw if isinstance(raw, dict) else {}
+    counts = {key: raw[key] for key in ("pnl", "income", "review")
+              if type(raw.get(key)) is int and raw[key] >= 0}
+    return {"status": status, "at": stamp, "counts": counts}

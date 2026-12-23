@@ -70,3 +70,34 @@ def test_changed_session_never_fetches(monkeypatch):
         get_current_runtime_generation_id_for_username=lambda *_: "new")
     result = asyncio.run(worker.collect_toss_wts(runtime, "user", "u", date(2026, 1, 1)))
     assert result == {"status": "skipped", "pnl": 0, "income": 0, "review": 0}
+
+
+def test_scheduled_status_is_scoped_and_redacted(monkeypatch):
+    from app.services.automation import execution_state
+    from app.services.automation.toss_wts_schedule import last_scheduled_result
+
+    records = {
+        "user:u:toss_wts_auto_import:2026-01-02:1800": {
+            "status": "SUCCESS", "completed_at": "2026-01-02T18:01:00+09:00",
+            "details": {"pnl": 2, "income": 3, "review": 0, "secret": "private"},
+        },
+        "user:other:toss_wts_auto_import:2026-01-03:1800": {
+            "status": "FAILED", "details": {"pnl": 99},
+        },
+    }
+    monkeypatch.setattr(execution_state, "load_execution_state", lambda: {"executions": records})
+    result = last_scheduled_result("u")
+    assert result == {"status": "SUCCESS", "at": "2026-01-02T18:01:00+09:00",
+                      "counts": {"pnl": 2, "income": 3, "review": 0}}
+    assert last_scheduled_result("missing") is None
+
+
+def test_scheduled_status_handles_corrupt_state(monkeypatch):
+    from app.services.automation import execution_state
+    from app.services.automation.toss_wts_schedule import last_scheduled_result
+
+    def broken():
+        raise execution_state.ExecutionStateCorruptError("private path")
+
+    monkeypatch.setattr(execution_state, "load_execution_state", broken)
+    assert last_scheduled_result("u") == {"status": "UNAVAILABLE"}
