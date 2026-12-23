@@ -9,7 +9,13 @@
       const response = await fetch(endpoint, {cache: 'no-store'});
       if (!response.ok) return;
       const data = await response.json();
-      status.textContent = data.enabled ? '자동 저장 연결됨' : data.needs_relink ? 'WTS 세션 변경 · 다시 연결하세요' : '자동 저장 연결 안 됨';
+      const connection = data.enabled ? '자동 저장 연결됨' : data.needs_relink ? 'WTS 세션 변경 · 다시 연결하세요' : '자동 저장 연결 안 됨';
+      const last = data.last_scheduled;
+      const labels = {SUCCESS:'완료', FAILED:'실패 또는 검토 필요', RUNNING:'실행 중', UNKNOWN:'상태 확인 필요', UNAVAILABLE:'기록 조회 실패'};
+      const counts = last?.counts;
+      const detail = last ? ' · 최근 예약 ' + (last.at ? new Date(last.at).toLocaleString('ko-KR', {timeZone:'Asia/Seoul'}) + ' ' : '') +
+        (labels[last.status] || '상태 확인 필요') + (counts ? ' · 실현 ' + (counts.pnl ?? 0) + '건 · 배당·이자 ' + (counts.income ?? 0) + '건' : '') : '';
+      status.textContent = connection + detail;
     } catch { status.textContent = '자동 저장 상태 확인 실패'; }
   }
   async function update(body) {

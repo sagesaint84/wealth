@@ -20,7 +20,9 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
         same_user = bool(user_id and link.get("user_id") == str(user_id))
         enabled = bool(same_user and generation and link.get("generation") == generation
                        and toss_account(runtime, username, link.get("account_id")))
-        return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled},
+        from app.services.automation.toss_wts_schedule import last_scheduled_result
+        return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled,
+                             "last_scheduled": last_scheduled_result(user_id)},
                             headers={"Cache-Control": "no-store"})
 
     @router.post("/api/toss-wts/auto-import-link")
