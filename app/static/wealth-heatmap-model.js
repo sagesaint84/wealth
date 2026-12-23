@@ -11,6 +11,13 @@ const PERIOD_CAPS = {
   "TOTAL": 30,
 };
 
+function selectedRate(item, period) {
+  if (item.selected_rate != null) return Number(item.selected_rate);
+  if (period === "TOTAL") return Number(item.rate ?? item.return_rate ?? 0);
+  const value = item.period_changes?.[period];
+  return Number(value != null ? value : (item.day_change_rate || 0));
+}
+
 function getEffectiveCap(period, capSetting, items = []) {
   if (capSetting && capSetting !== "auto" && !isNaN(Number(capSetting)) && Number(capSetting) > 0) {
     return Number(capSetting);
@@ -19,17 +26,7 @@ function getEffectiveCap(period, capSetting, items = []) {
   if (items && items.length > 0) {
     let maxAbs = 0;
     items.forEach((it) => {
-      let r = 0;
-      const periodRates = it.period_changes || {};
-      if (period === "TOTAL") {
-        r = Math.abs(Number(it.rate != null ? it.rate : (it.return_rate || 0)));
-      } else if (periodRates[period] != null) {
-        r = Math.abs(Number(periodRates[period]));
-      } else if (period === "1D") {
-        r = Math.abs(Number(it.day_change_rate || 0));
-      } else {
-        r = Math.abs(Number(it.rate || it.day_change_rate || 0));
-      }
+      const r = Math.abs(selectedRate(it, period));
       if (!isNaN(r) && r > maxAbs) maxAbs = r;
     });
 
@@ -231,5 +228,5 @@ function squarify(items, x, y, width, height) {
     return items;
   }
 
-  window.WealthHeatmapModel = Object.freeze({ groupHoldings, PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
+  window.WealthHeatmapModel = Object.freeze({ groupHoldings, selectedRate, PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
 })();

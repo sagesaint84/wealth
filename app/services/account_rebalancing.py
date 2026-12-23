@@ -95,7 +95,7 @@ def save_targets(username, payload):
         return deepcopy(config)
 
 
-def simulate(data, payload):
+def simulate(data, payload, cost_config=None):
     account, rows = account_rows(data, payload.get('account_id'))
     rate, usd_cash = conversion(data, account, rows)
     if payload.get('snapshot_token') != snapshot_token(account,rows,rate):
@@ -105,11 +105,14 @@ def simulate(data, payload):
         raise ValueError('계좌 예수금이 미확인 상태입니다. 계좌 동기화 후 다시 계산하세요.')
     converted = [{**h, 'currency':'KRW', 'current_price':number(h.get('current_price'), '기준가격') * number(rate if h['currency'] == 'USD' else 1, '환율')} for h in rows]
     cash = number(account['cash_krw'], '계좌 예수금') + usd_cash * number(rate or 1, '환율')
+    from app.services.trading_costs import resolve
     result = calculate(converted, payload.get('targets'), cash=cash, cash_weight=payload.get('cash_weight', 0),
                        available_cash=payload.get('available_cash'), deposit=deposit,
                        minimum_cash=payload.get('minimum_cash', 0),
                        buy_cost_percent=payload.get('buy_cost_percent', 0),
-                       sell_cost_percent=payload.get('sell_cost_percent', 0))
+                       sell_cost_percent=payload.get('sell_cost_percent', 0),
+                       cost_profiles=({str(h['id']): resolve(cost_config, account['id'], h['id']) for h in rows}
+                                      if cost_config is not None else None))
     result.update(account_id=str(account['id']), snapshot_at=datetime.now(timezone.utc).isoformat(),
                   usd_krw_rate=rate, price_times={str(h['id']): h.get('price_updated_at') for h in rows})
     sold_ids = {row['holding_id'] for row in result['rows'] if row['after_quantity'] < row['before_quantity']}

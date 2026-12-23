@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  function create({getPortfolio}) {
+  function create({getPortfolio,costs}) {
     const model=window.WealthExitSimulationModel, esc=window.WealthFormat.escapeHtml;
     const won=n=>n==null?'—':Math.round(n).toLocaleString('ko-KR')+'원';
     const signed=n=>n==null?'—':(n>0?'+':n<0?'−':'')+won(Math.abs(n));
@@ -9,7 +9,7 @@
     panel.innerHTML=`<div class="panel-head wealth-ui-section-header" data-ui="section-header"><div class="wealth-rb-heading"><h2>손절·익절 계산기</h2><span class="wealth-rb-account-label" data-ex="account"></span></div><button class="button secondary" type="button" data-ex="reset">수량 초기화</button></div>
       <div class="wealth-ui-summary-grid wealth-rb-summary"><div><span>현재 계좌 평가액</span><strong data-ex="equity">—</strong></div><div><span>보유 평가손익</span><strong data-ex="unreal">—</strong></div><div><span>현재 현금</span><strong data-ex="cash">—</strong></div></div>
       <div class="wealth-ex-table"><table><thead><tr><th>종목</th><th>보유수량</th><th>평균매입가</th><th>현재가</th><th>평가손익</th><th>매도 수량</th><th>예상 실현손익</th></tr></thead><tbody data-ex="rows"></tbody></table></div>
-      <details class="wealth-ui-details"><summary>수수료·세금</summary><div class="wealth-rb-fields"><label>매도 수수료율 (%)<input class="wealth-ui-input" data-ui="input" data-ex="fee" type="number" min="0" max="100" step="any" value="0"></label><label>매도세율 (%)<input class="wealth-ui-input" data-ui="input" data-ex="tax" type="number" min="0" max="100" step="any" value="0"></label></div><small class="wealth-ex-cost-note">입력한 비율을 모든 종목에 적용합니다.</small></details>
+      <div class="wealth-cost-control"><button type="button" class="button secondary" data-ex="costs">수수료·세금 설정</button></div>
       <section class="wealth-ex-result"><h3>계산 결과</h3><div class="wealth-ui-summary-grid wealth-rb-summary"><div><span>실현 이익</span><strong data-ex="gain"></strong></div><div><span>실현 손실</span><strong data-ex="loss"></strong></div><div><span>순 실현손익 · 비용 차감</span><strong data-ex="net"></strong></div></div>
       <div class="wealth-ex-pnl-chart" data-ex="comparison" hidden>
         <div class="wealth-ex-chart-heading"><strong>종목별 실현손익</strong><small>비용 차감 전</small></div>
@@ -26,10 +26,10 @@
     const fmtQty=n=>n==null?'—':Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8})+'주';
     const native=(n,c)=>n==null?'—':c==='USD'?'$'+n.toLocaleString('en-US',{maximumFractionDigits:4}):won(n);
     function paint(el,n) { el.textContent=signed(n);el.classList.toggle('wealth-ex-positive',n>0);el.classList.toggle('wealth-ex-negative',n<0); }
-    function rate(k) { const el=node(k);return el.checkValidity()?Number(el.value)||0:0; }
     function update() {
       if (!snapshot) return;
-      const result=model.calculate(snapshot,quantities,rate('fee'),rate('tax'));
+      if (!costs.ready()) { node('status').textContent='수수료·세금 설정을 불러오세요.'; return; }
+      const result=model.calculate(snapshot,quantities,id=>costs.resolve(account,id));
       node('equity').textContent=won(result.equity);paint(node('unreal'),result.unrealized);
       node('cash').textContent=won(snapshot.cash);
       ['gain','loss','net'].forEach(k=>paint(node(k),result.complete?result[k]:null));
@@ -51,7 +51,7 @@
         }).join('');
       } else node('pnlBars').replaceChildren();
       result.rows.forEach(r=>{ const el=[...panel.querySelectorAll('[data-ex-result]')].find(e=>e.dataset.exResult===r.id);if(el)paint(el,r.net??null); });
-      node('status').textContent=!result.complete?'매입가·현재가·환율이 없는 종목은 계산에서 제외됩니다.':snapshot.cash==null?'예수금 미확인으로 계좌 평가액을 표시할 수 없습니다.':(!node('fee').checkValidity()||!node('tax').checkValidity())?'비용률을 0~100%로 입력하세요.':'';
+      node('status').textContent=!result.complete?'매입가·현재가·환율이 없는 종목은 계산에서 제외됩니다.':snapshot.cash==null?'예수금 미확인으로 계좌 평가액을 표시할 수 없습니다.':'';
     }
     function render() {
       const portfolio=getPortfolio();
@@ -77,10 +77,12 @@
       update();
     });
     panel.addEventListener('change',e=>{if(e.target.matches('[data-ex-qty]'))e.target.value=quantities[e.target.dataset.exQty]||0;});
+    node('costs').onclick=()=>void costs.open(account);
+    window.addEventListener('wealth:trading-costs',update);
     node('reset').onclick=()=>{quantities={};render();};
     select.addEventListener('change',render);
     new MutationObserver(render).observe(select,{childList:true,subtree:true});
-    function reset(){node('comparison').hidden=true;snapshot=null;account='';portfolioOwner=null;quantities={};node('fee').value=node('tax').value='0';node('rows').replaceChildren();node('account').textContent='';node('status').textContent='';['equity','unreal','cash','gain','loss','net','proceeds','cost','afterCash','remaining','afterEquity','delta'].forEach(k=>node(k).textContent='—');}
+    function reset(){node('comparison').hidden=true;snapshot=null;account='';portfolioOwner=null;quantities={};node('rows').replaceChildren();node('account').textContent='';node('status').textContent='';['equity','unreal','cash','gain','loss','net','proceeds','cost','afterCash','remaining','afterEquity','delta'].forEach(k=>node(k).textContent='—');}
     return {onTab(show){panel.classList.toggle('wealth-invest-hidden',!show);if(show)render();},onPortfolio:render,reset};
   }
   window.WealthExitSimulationController=Object.freeze({create});

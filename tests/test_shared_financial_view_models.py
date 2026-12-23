@@ -31,5 +31,16 @@ def test_shared_financial_view_models():
     assert.strictEqual(tax.tax, null);
     assert.ok(window.WealthCalendarModel.groupByDate([{date:'2026-01-01'}])['2026-01-01'].length === 1);
     assert.ok(typeof window.WealthHeatmapModel.groupHoldings === 'function');
+    const heat = window.WealthHeatmapModel;
+    const item = {rate:12, day_change_rate:3, period_changes:{'1W':0,'1M':-8}};
+    assert.strictEqual(heat.selectedRate(item,'1W'), 0);
+    assert.strictEqual(heat.selectedRate(item,'1M'), -8);
+    assert.strictEqual(heat.selectedRate(item,'1Y'), 3);
+    assert.strictEqual(heat.selectedRate(item,'TOTAL'), 12);
+    assert.strictEqual(heat.getEffectiveCap('1W','auto',[item]), 15);
+    assert.strictEqual(heat.getEffectiveCap('1M','auto',[item]), 8);
+    assert.strictEqual(heat.getEffectiveCap('1M',25,[item]), 25);
+    assert.strictEqual(heat.selectedRate({selected_rate:0,rate:12},'TOTAL'), 0);
+
     """.replace("FILES", json.dumps(files))
     subprocess.run(["node"], input=script, text=True, check=True, capture_output=True)

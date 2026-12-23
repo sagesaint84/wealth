@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  function create({invest,session,getPortfolio}) {
+  function create({invest,session,getPortfolio,costs}) {
     const view = window.WealthRebalancingView.create(invest);
     let active=false, generation=0, snapshot=null, dirty=false, fingerprint='';
     const selected = () => view.node('account').value;
@@ -45,10 +45,9 @@
       if (save) payload.revision=snapshot.config.revision;
       else {
         payload.snapshot_token=snapshot.snapshot_token;
-        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit','buy_cost_percent','sell_cost_percent']));
-        const sellCost=Number(view.form.elements.sell_cost_percent.value)+Number(view.form.elements.sell_tax_percent.value);
-        if (sellCost>20) { view.message('매도 수수료율과 매도세율의 합계는 20% 이하여야 합니다.');return; }
-        payload.sell_cost_percent=String(Number(sellCost.toFixed(6)));
+        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit']));
+        if (!costs.ready()) { view.message('수수료·세금 설정을 먼저 불러오세요.'); return; }
+        payload.use_saved_costs=true;
       }
       invalidate();setBusy(true);view.message(save?'목표 저장 중…':'계산 중…');
       try {
@@ -62,6 +61,8 @@
       } catch(error) { if (current(owner,version)) view.message(error.message); }
       finally { if (current(owner,version)) setBusy(false); }
     }
+    view.node('costs').onclick=()=>void costs.open(selected());
+    window.addEventListener('wealth:trading-costs',invalidate);
     view.form.addEventListener('submit',event=>{event.preventDefault();void execute(false);});
     view.node('save').addEventListener('click',()=>void execute(true));
     view.node('reload').addEventListener('click',()=>{
