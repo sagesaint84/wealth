@@ -166,6 +166,7 @@ ALLOWED.update({
     'wealth-broker-import-feature-controller.js',
     'wealth-dividend-feature-controller.js',
     'wealth-realized-pnl-feature-controller.js',
+    'wealth-realized-pnl-payload.js', 'wealth-realized-pnl-model.js', 'wealth-realized-pnl-form-controller.js',
     'wealth-income-feature-controller.js',
     'wealth-tax-account-holdings-controller.js',
     'wealth-investment-feature-controller.js',

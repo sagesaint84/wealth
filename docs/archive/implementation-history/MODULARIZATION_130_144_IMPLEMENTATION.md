@@ -4,7 +4,7 @@
 
 기준 main `d74e9ff`, 작업 브랜치 `codex/securities-render-performance`. 앞서 진행한 성능 수정과 미커밋 변경을 보존해 확장했다. 구현과 정적 검사는 완료했고 사용자 동적 테스트·성능 실측은 PENDING이다. Commit·Push·Merge, CI·이미지 빌드·운영 배포는 하지 않았다. 앱 2.2.2 유지, 후보 정적 리비전 `2.2.2-dataflow2`.
 
-문제는 파일 수 자체보다 데이터 갱신이 렌더러에 묶이고, 다른 부품이 렌더된 DOM을 감시해 다시 계산하는 연결이었다. 원본 갱신과 계산은 유지하면서 출력 시점을 분리했다. 원래 M130~M144의 금융 정책 과제를 몰래 완료 처리하지 않고 [개정 계획과 번호 대응표](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)에 후속 범위로 남겼다.
+문제는 파일 수 자체보다 데이터 갱신이 렌더러에 묶이고, 다른 부품이 렌더된 DOM을 감시해 다시 계산하는 연결이었다. 원본 갱신과 계산은 유지하면서 출력 시점을 분리했다. 원래 M130~M144의 금융 정책 과제를 몰래 완료 처리하지 않고 [개정 계획과 번호 대응표](../planning-history/POST_M129_MODULARIZATION_PLAN.md)에 후속 범위로 남겼다.
 
 ```mermaid
 flowchart TD
@@ -68,4 +68,4 @@ flowchart TD
 - 신규 Node fixture는 긴 소스를 `-e` 인자가 아닌 stdin으로 전달해 Windows 명령줄 길이 제한을 피한다. 숫자 형식 helper의 기존 검사는 view 초기화까지 잘라 실행하지 않도록 추출 범위만 좁혔고 계산 assertion은 유지했다.
 - Chrome는 기존 합성 서버만 사용한다. 계좌 DOM 변경 35회에 전역 색상 탐색·accountsPanel 전체 탐색·숨겨진 홈 출력이 없는지와 최신 자료의 지연 출력, 변경 없는 재진입을 검증하고 settleMs를 기록한다. 시간 임계값으로 임의 통과시키지 않는다.
 
-**최종 PowerShell 명령과 실제 Performance 측정 순서는 [성능 점검 문서](SECURITIES_PERFORMANCE_REVIEW.md#최종-powershell-검증-묶음)에 한 묶음으로 관리한다.** 이번 구현 결과와 과거 369 PASS/144 subtests는 별개다. 사용자 결과 확인 후 실패 원인별로 수정하고 승인된 Git 통합을 진행한다.
+**최종 PowerShell 명령과 실제 Performance 측정 순서는 [성능 점검 문서](../../SECURITIES_PERFORMANCE_REVIEW.md#최종-powershell-검증-묶음)에 한 묶음으로 관리한다.** 이번 구현 결과와 과거 369 PASS/144 subtests는 별개다. 사용자 결과 확인 후 실패 원인별로 수정하고 승인된 Git 통합을 진행한다.

@@ -2,7 +2,7 @@
 
 ## M130~M144 데이터·계산·출력 정리
 
-[개정 계획과 원본 번호 대응표](../archive/planning-history/POST_M129_MODULARIZATION_PLAN.md), [실제 변경과 이유](../MODULARIZATION_130_144_IMPLEMENTATION.md). 코드 구현/정적 검사 완료, 사용자 동적 검증과 Git 통합은 대기다. 원본 금융 정책 과제는 M145~M159 후속 범위로 보존했다.
+[개정 계획과 원본 번호 대응표](../archive/planning-history/POST_M129_MODULARIZATION_PLAN.md), [실제 변경과 이유](../archive/implementation-history/MODULARIZATION_130_144_IMPLEMENTATION.md). 코드 구현/정적 검사 완료, 사용자 동적 검증과 Git 통합은 대기다. 원본 금융 정책 과제는 M145~M159 후속 범위로 보존했다.
 
 ## 100~114단계 작업 기록
 

@@ -109,7 +109,7 @@ process.stdout.write(JSON.stringify(buildRealizedPnlDisplaySummary(input.summary
         self.assertIn("realizedView.completenessNote", view)
         feature = read_static_bundle(WEALTH_JS.with_name("wealth-realized-pnl-feature-controller.js"))
         monthly_start = feature.index("function renderPnlMonthlyDetail")
-        monthly_end = feature.index("\n    async function openPnlRecordDialog", monthly_start)
+        monthly_end = feature.index("\n    function initPnlMonthNavListeners", monthly_start)
         monthly_body = feature[monthly_start:monthly_end]
         self.assertIn("WealthRealizedPnlView.renderMonthlyDetail", monthly_body)
         monthly_body += (WEALTH_JS.with_name("wealth-realized-pnl-view.js")).read_text(encoding="utf-8")

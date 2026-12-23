@@ -9,7 +9,7 @@ main `8dd6963` 기준 작업 트리 정리 전 상태가 깨끗했으며 `a168db
 
 ## 최신 상태 — M115~M129 main 병합 완료
 
-PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../../MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
+PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
 
 
 ## 최신 사용자 검증 — 366 PASS / 3 FAIL
@@ -19,12 +19,12 @@ PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병
 
 ## 최신 검증 상태
 
-일반 회귀 실패 62건의 모든 ID에 원인 분류·수정 기록을 남기고 확인된 fixture·소스 계약 수정을 반영했다. 사용자 재실행 대기다. Chrome은 기존 68건과 추가 재검증 10건 통과를 사용자 보고로 확인했다. baseline 동적 미실행이므로 기존 실패 재현이나 신규 회귀 0건을 확정하지 않는다. [구현 기록](../../MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다.
+일반 회귀 실패 62건의 모든 ID에 원인 분류·수정 기록을 남기고 확인된 fixture·소스 계약 수정을 반영했다. 사용자 재실행 대기다. Chrome은 기존 68건과 추가 재검증 10건 통과를 사용자 보고로 확인했다. baseline 동적 미실행이므로 기존 실패 재현이나 신규 회귀 0건을 확정하지 않는다. [구현 기록](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다.
 
 
 ## 현재 작업 — M115~M129 구현·사용자 검증 대기
 
-리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../../MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
+리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
 
 
 ## 최신 운영 보고·브랜치 정리·다음 계획
@@ -156,7 +156,7 @@ CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금�
 
 ## 구현 검토 및 대형 파일 분리 후보
 
-[구현 검토](../../IMPLEMENTATION_REVIEW.md)에 기존 변경의 이유와 우선 개선 사항을 기록했다. [08단계](../../modularization/08.md)에서 가계부 문서 검증과 매매일지 체결값 비교를 별도 모듈로 분리했다. 금융 회귀와 운영 확인은 PENDING이다.
+[구현 검토](../implementation-history/IMPLEMENTATION_REVIEW.md)에 기존 변경의 이유와 우선 개선 사항을 기록했다. [08단계](../../modularization/08.md)에서 가계부 문서 검증과 매매일지 체결값 비교를 별도 모듈로 분리했다. 금융 회귀와 운영 확인은 PENDING이다.
 
 ## 버전 및 정리 상태
 
@@ -690,7 +690,7 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 - 홈·주식투자 설명 간소화, 순자산/주식기록 금액 위계, 평가손익과 시장 일 가격손익 구분을 유지합니다. 일 수익률은 동일 조회의 현재 총 주식자산을 분모로 소수점 둘째 자리까지 표시하며 기록 대비 변화율을 재사용하지 않습니다. 결측/부분 데이터에서는 `—`입니다.
 - CNN 비공식 중계는 카드·출처 상세를 사용합니다. 표시 카드 선택은 **현재 브라우저·로그인 계정별 localStorage**이며 서버/다른 브라우저로 동기화하지 않습니다. 새 카드는 기본 표시합니다. 신호는 홈 주요지수 한 곳에서만 조회하며 수식/TTL/가족·늦은 응답 방어를 유지합니다.
 - 목표 버킷만 기존 revision/API로 직접 편집합니다. 현재 비중/분류/자산/금융 기록은 읽기 전용입니다. 캘린더 공모주는 기존 상세의 계좌·배정·매도 연결 렌더러와 검증 API를 공유합니다. **사용자 요구는 기존 배정수량 저장이며 신청수량 필드는 추가하지 않습니다.** 실현손익 원본을 중복 저장하거나 자동 생성하지 않습니다.
-- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](../../UI_UX_V218.md).
+- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](../implementation-history/UI_UX_V218.md).
 - COMMIT/PUSH=NOT_RUN, PR=NOT_CREATED, 새 Linux CI=NOT_RUN, MERGE=HOLD, Git 태그/GHCR 발행/Oracle 설치=NOT_RUN. 실제 운영 v2.1.7·호스트 updater·금융/Toss/Compose/state/pin/IPC는 변경하지 않습니다. 아래 버전별 상태 문구는 당시 이력입니다.
 
 ## 2026-10-28 — v2.1.7 통합 후보 최종 정리 / 운영 미배포
@@ -718,7 +718,7 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 - #187 기준 `ca471ca6d0dd2226ff3464a8dd7f780ad9f28b8a`에 #188 커밋 `56b10d874d3638f0aab52e69b30646d7eb7de435`를 커밋 없이 cherry-pick했다. 검증기·합성 테스트 2개 파일을 원본 그대로 재사용한다. APP_VERSION=2.1.6 및 기존 UI·권한·Toss·금융 코드는 유지한다.
 - 사용자 제공 사전 결과는 #187 필수 CI 4개 PASS, #188 Linux IPC·Docker 안전성 CI PASS, Windows PASS다. 통합 후보의 PowerShell 검증 및 새 HEAD CI는 별도 대기이며 Codex 테스트 실행은 NOT_RUN이다.
 - 사용자 통합 PASS 전 커밋·푸시 보류. #187/#188 Draft 유지, main 병합·Oracle 배포·worker 재설치/재시작·이미지 정리 금지. #186 운영 검증 대기이며 소스 통합을 운영 해결 완료로 표시하지 않는다.
-- 최종 통합 main 병합 후 #188은 반영 이력을 기록해 중복 병합 없이 정리한다. [상세 통합 기록](../../SECTION_EXPANDED_V216.md). 아래 내용은 통합 전 이력이다.
+- 최종 통합 main 병합 후 #188은 반영 이력을 기록해 중복 병합 없이 정리한다. [상세 통합 기록](../implementation-history/SECTION_EXPANDED_V216.md). 아래 내용은 통합 전 이력이다.
 
 ## 2026-10-26 — v2.1.6 #180 독립 개발 후보
 
@@ -726,7 +726,7 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 - 변경 정적 자산만 revision 갱신. 기존 updater 권한·worker/IPC/Compose 및 금융 데이터 경로 변경 없음. 보호 worktree·성능 원본 자료 보존.
 - Oracle v2.1.5 앱 배포 PASS는 사용자 제공 상태. **#186 RELEASE_UNAVAILABLE 진단 중으로 v2.1.6 운영 원클릭 설치 금지.** 이번 작업에서 운영 연결/배포/worker 재설치하지 않는다.
 - 별도 Draft PR, CI 결과는 웹 ChatGPT 검토. 사용자 승인 전 병합·배포 HOLD. CNN은 v2.1.7 별도.
-- [로컬 검증·잔여 확인](../../SECTION_EXPANDED_V216.md). 아래 상태는 당시 이력이다.
+- [로컬 검증·잔여 확인](../implementation-history/SECTION_EXPANDED_V216.md). 아래 상태는 당시 이력이다.
 
 ## 2026-10-26 — v2.1.5 #184 접근·위임 hotfix
 
@@ -750,7 +750,7 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 
 - APP_VERSION=2.1.3. 기존 홈 3탭 및 두 geometry/telemetry 가드 후보를 사용자 승인으로 출시 절차에 올린다. PERFORMANCE_GATE=FAIL/HOLD, RELEASE_EXCEPTION=USER_APPROVED_PR177_ONLY. 아래 과거 HOLD는 수치상 유지하며 사용자 승인에 따라 이번 PR의 출시 차단만 한정 해제한다.
 - 로컬 확대 270개 범위를 재검증하고 새 PR HEAD의 Static/IPO/Toss AMD64·ARM64 SUCCESS 후에만 Ready/Squash Merge한다. 과거 HEAD의 CI 성공을 재사용하지 않는다. 정확한 커밋·CI·Merge·GHCR 상태는 PR #177/Actions와 최종 실행 보고를 따른다.
-- Oracle SSH 경로가 없으면 실제 배포를 주장하지 않고 서버 preflight·Digest 배포·검증·rollback 명령을 제공한다. #179 병합, 금융 데이터·Toss 설정·기존 두 Compose·다른 컨테이너 변경 및 광범위 prune은 금지한다. [릴리스 기록](../../PR177_RELEASE.md).
+- Oracle SSH 경로가 없으면 실제 배포를 주장하지 않고 서버 preflight·Digest 배포·검증·rollback 명령을 제공한다. #179 병합, 금융 데이터·Toss 설정·기존 두 Compose·다른 컨테이너 변경 및 광범위 prune은 금지한다. [릴리스 기록](../implementation-history/PR177_RELEASE.md).
 
 ## 2026-10-25 — PR #177 로컬 후보, 성능 HOLD
 

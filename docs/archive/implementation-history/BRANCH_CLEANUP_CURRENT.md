@@ -2,7 +2,7 @@
 
 ## 최신 정리 결과
 
-PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 로컬·원격 브랜치 삭제 완료. 현재 main만 남는다. detached worktree는 보존했다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md), 다음 단계는 [M130~M144](archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 아래 Oracle/이전 PR 미병합 문구는 당시 이력이다.
+PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 로컬·원격 브랜치 삭제 완료. 현재 main만 남는다. detached worktree는 보존했다. 현재 상태는 [PROJECT_STATE](../../PROJECT_STATE.md), 다음 단계는 [M130~M144](../planning-history/POST_M129_MODULARIZATION_PLAN.md)를 따른다. 아래 Oracle/이전 PR 미병합 문구는 당시 이력이다.
 
 
 ## 최신 상태 — Oracle 이미지 1개 정책 적용 후
@@ -12,7 +12,7 @@ PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 
 - 이번에는 `codex/updater-single-image`의 main 포함을 merge-base로 확인하고 로컬·원격 브랜치를 일반 삭제했다.
 - 남은 로컬·원격 작업 브랜치는 없고 `main`만 유지한다(`origin/HEAD`는 main 별칭).
 - 작업 전 main은 clean이었다. detached worktree 폴더·파일은 삭제하거나 수정하지 않았다.
-- Oracle 운영 결과는 [이미지 1개 보존 정책](ORACLE_SINGLE_IMAGE_POLICY.md)의 적용 완료 기록을 따른다. 아래 내용은 이전 정리 시점의 이력이다.
+- Oracle 운영 결과는 [이미지 1개 보존 정책](../../ORACLE_SINGLE_IMAGE_POLICY.md)의 적용 완료 기록을 따른다. 아래 내용은 이전 정리 시점의 이력이다.
 
 기준 원격 main: `5cf5d4619c9cc3e86f9d9a64d2402b3dafc2ea0c`.
 

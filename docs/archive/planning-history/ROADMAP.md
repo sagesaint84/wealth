@@ -9,12 +9,12 @@ M115~M129은 PR #492로 통합 완료다. 다음은 사용자 운영 인수 → 
 
 ## 최신 상태 — M115~M129 main 병합 완료
 
-PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../../MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
+PR [#492](https://github.com/sagesaint84/wealth/pull/492), 구현 `a168dba`, 병합 `9a2528f904687aae57acefa14d3b1693d41e2a73`. 사용자 일반 회귀 369건·하위 검사 144건·Chrome 78건 통과를 근거로 Commit·Push·Merge를 완료했다. CI·이미지 빌드 결과는 사용자 확인 대기이며 조회하지 않았다. 운영 배포는 수행하지 않았고 Host updater 변경도 없다. 다음은 이미지 게시 사용자 확인 → Wealth 앱 업데이트 → 리밸런싱/업데이트 상태 실화면 확인이다. [상세 결과](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md). 아래 미통합/실패/재검증 대기 문구는 당시 이력이다.
 
 
 ## 현재 우선순위 — 구현 묶음 사용자 검증
 
-리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../../MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
+리밸런싱 안내/확인 체크 제거·실제 공통 입력 적용·결과 카드 개선과 업데이트 권한 오류 잔류 수정을 반영하고 M115~M129 부품 분리를 연결했다. [구현·PNG·최종 PowerShell 묶음](../implementation-history/MODULARIZATION_115_129_IMPLEMENTATION.md)을 따른다. 동적 테스트·실계좌 확인·커밋/병합/배포는 대기다. 아래 계획 및 미수정 문구는 이전 이력이다.
 
 
 ## 최신 우선순위 — 업데이트 오류 상태 확인 후 M115~M129
@@ -120,7 +120,7 @@ PR #491로 main 병합 완료(`c9d92b7`). 사용자 회귀 68건·하위 검사 
 
 ### 추가 검토와 모듈 분리
 
-[구현 검토](../../IMPLEMENTATION_REVIEW.md)의 높은 우선순위부터 검증한다. 08단계에서 분리한 문서 검증·체결값 비교를 바탕으로 대형 서비스의 읽기·검증·저장 책임을 단계적으로 분리한다.
+[구현 검토](../implementation-history/IMPLEMENTATION_REVIEW.md)의 높은 우선순위부터 검증한다. 08단계에서 분리한 문서 검증·체결값 비교를 바탕으로 대형 서비스의 읽기·검증·저장 책임을 단계적으로 분리한다.
 
 ### 권장 진행 순서
 
@@ -278,7 +278,7 @@ PR #491로 main 병합 완료(`c9d92b7`). 사용자 회귀 68건·하위 검사 
 - 홈·주식투자 설명 간소화, 순자산/주식기록 금액 위계, 평가손익과 시장 일 가격손익 구분을 유지합니다. 일 수익률은 동일 조회의 현재 총 주식자산을 분모로 소수점 둘째 자리까지 표시하며 기록 대비 변화율을 재사용하지 않습니다. 결측/부분 데이터에서는 `—`입니다.
 - CNN 비공식 중계는 카드·출처 상세를 사용합니다. 표시 카드 선택은 **현재 브라우저·로그인 계정별 localStorage**이며 서버/다른 브라우저로 동기화하지 않습니다. 새 카드는 기본 표시합니다. 신호는 홈 주요지수 한 곳에서만 조회하며 수식/TTL/가족·늦은 응답 방어를 유지합니다.
 - 목표 버킷만 기존 revision/API로 직접 편집합니다. 현재 비중/분류/자산/금융 기록은 읽기 전용입니다. 캘린더 공모주는 기존 상세의 계좌·배정·매도 연결 렌더러와 검증 API를 공유합니다. **사용자 요구는 기존 배정수량 저장이며 신청수량 필드는 추가하지 않습니다.** 실현손익 원본을 중복 저장하거나 자동 생성하지 않습니다.
-- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](../../UI_UX_V218.md).
+- APP_VERSION/표시/계약은 **2.1.8**, wealth.js는 **2.1.8-ui2**, 나머지 변경 정적 자산 9개는 **2.1.8-ui1**입니다. Service Worker 및 미변경 자산 revision은 유지합니다. [단계별 구현·검증 및 잔여 위험](../implementation-history/UI_UX_V218.md).
 - COMMIT/PUSH=NOT_RUN, PR=NOT_CREATED, 새 Linux CI=NOT_RUN, MERGE=HOLD, Git 태그/GHCR 발행/Oracle 설치=NOT_RUN. 실제 운영 v2.1.7·호스트 updater·금융/Toss/Compose/state/pin/IPC는 변경하지 않습니다. 아래 버전별 상태 문구는 당시 이력입니다.
 
 ## 2026-10-28 — v2.1.7 통합 후보 최종 정리 / 운영 미배포
@@ -305,7 +305,7 @@ PR #491로 main 병합 완료(`c9d92b7`). 사용자 회귀 68건·하위 검사 
 
 - v2.1.6 #187은 섹션 접기 제거와 #188의 #186 GHCR 검증기 수정을 통합한 후보로 진행한다. 기존 보안·Digest 검증을 유지하며 버전은 2.1.6이다. 통합 PowerShell PASS 후 커밋·푸시, 새 HEAD CI는 웹 ChatGPT 검증, 최종 승인·운영 확인은 사용자 담당이다.
 - #187/#188 Draft 유지. 사용자 승인 전 병합·운영 배포 금지. #186 운영 검증 전 원클릭 설치 보류. worker 재설치/재시작·이미지 정리 없음. 통합 main 병합 후 #188은 중복 병합하지 않고 이력을 기록해 정리한다.
-- CNN 미국 공포탐욕은 여전히 v2.1.7 별도 작업이다. [통합 상태](../../SECTION_EXPANDED_V216.md). 아래 일정은 통합 전 이력이다.
+- CNN 미국 공포탐욕은 여전히 v2.1.7 별도 작업이다. [통합 상태](../implementation-history/SECTION_EXPANDED_V216.md). 아래 일정은 통합 전 이력이다.
 
 ## 2026-10-26 — v2.1.6 #180 구현 후보와 운영 게이트
 
@@ -313,7 +313,7 @@ PR #491로 main 병합 완료(`c9d92b7`). 사용자 회귀 68건·하위 검사 
 2. **v2.1.6 #180:** 섹션 전체 접기/펼치기 실제 제거. 독립 worktree·Draft 검토 대상. CI 판단은 웹 ChatGPT, 실제 화면·최종 승인은 사용자 담당. 사용자 승인 전 병합·배포 금지. **#186 RELEASE_UNAVAILABLE 해결 전 운영 원클릭 설치 금지.**
 3. **v2.1.7 #178:** 미국 CNN 공포탐욕 별도 작업. 이번 변경에 포함하지 않는다. 이후 사용자와 재상담한다.
 
-[구현·검증 기록](../../SECTION_EXPANDED_V216.md). 아래 일정은 당시 이력이며 이 항목이 현재 우선한다.
+[구현·검증 기록](../implementation-history/SECTION_EXPANDED_V216.md). 아래 일정은 당시 이력이며 이 항목이 현재 우선한다.
 
 ## 2026-10-26 — #184에 따른 최신 출시 순서
 
@@ -335,7 +335,7 @@ PR #491로 main 병합 완료(`c9d92b7`). 사용자 회귀 68건·하위 검사 
 
 ## 2026-10-26 — PR #177 한정 사용자 출시 승인
 
-PERFORMANCE_GATE=FAIL/HOLD를 유지한 채 RELEASE_EXCEPTION=USER_APPROVED_PR177_ONLY로 출시 절차를 진행한다. 이전 HOLD 기록은 당시 판단이다. 새 HEAD 필수 CI 전부 SUCCESS, 정확한 Squash Merge 및 GHCR 검증이 선행되어야 하며 Oracle 배포·운영 smoke는 실제 실행 여부를 별도로 기록한다. [릴리스 기록](../../PR177_RELEASE.md). PR #179는 병합하지 않는다.
+PERFORMANCE_GATE=FAIL/HOLD를 유지한 채 RELEASE_EXCEPTION=USER_APPROVED_PR177_ONLY로 출시 절차를 진행한다. 이전 HOLD 기록은 당시 판단이다. 새 HEAD 필수 CI 전부 SUCCESS, 정확한 Squash Merge 및 GHCR 검증이 선행되어야 하며 Oracle 배포·운영 smoke는 실제 실행 여부를 별도로 기록한다. [릴리스 기록](../implementation-history/PR177_RELEASE.md). PR #179는 병합하지 않는다.
 
 ## 현재 사용자 요구 우선순위 — 2026-10-25 (계획, 미배포)
 
