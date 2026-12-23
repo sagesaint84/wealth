@@ -41,6 +41,7 @@ ALLOWED = {
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
 ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal-summary.js', 'wealth-trade-journal-portfolio-today.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})
 ALLOWED.update({'wealth-ledger-ocr.js', 'wealth-ledger-ocr.css'})
+ALLOWED.update({'wealth-exit-simulation-model.js', 'wealth-exit-simulation-controller.js'})
 ALLOWED.update({'wealth-rebalancing-view.js', 'wealth-rebalancing-controller.js', 'wealth-rebalancing.css'})
 ALLOWED.update({'wealth-date-scope.js', 'wealth-date-scope.css'})
 ALLOWED.add('wealth-bucket-compare.css')

@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>손절·익절 계산기 목업</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101c;color:#e9efff;font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}main{max-width:1380px;margin:auto;padding:28px}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:17px}small,.muted{color:#91a4c8}header,.between{display:flex;align-items:center;justify-content:space-between;gap:12px}.badge{border:1px solid #6656a9;color:#c0aeff;border-radius:8px;padding:5px 10px}section{background:#101829;border:1px solid #293b5c;border-radius:16px;padding:20px;margin-top:18px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.card{background:#152037;border:1px solid #293b5c;border-radius:10px;padding:14px}.card strong{display:block;font-size:22px;margin-top:5px}.pos{color:#ff6680}.neg{color:#40b8ff}.purple{color:#b29aff}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:12px}th,td{text-align:right;padding:13px 9px;border-bottom:1px solid #293b5c}th:first-child,td:first-child{text-align:left}th{color:#91a4c8;font-size:12px;font-weight:600}button,input,select{font:inherit;color:inherit;background:#17223a;border:1px solid #34496c;border-radius:8px;padding:8px 11px}button{cursor:pointer}input[type=number]{width:85px;text-align:right}input[type=range]{width:100%;accent-color:#9274ff;padding:0}.primary{background:#6846d9;border-color:#8064ed}.bar{height:9px;background:#293b5c;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#9c82ff}.line{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #293b5c}.options{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.foot{margin-top:14px;color:#91a4c8;font-size:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){main{padding:12px}.cards,.split{grid-template-columns:1fr}section{padding:14px}.card strong{font-size:19px}}
+</style></head><body><main>
+<header><h1>손절·익절 계산기</h1><span class="badge">예시 계좌 · ISA</span></header>
+<section><div class="between"><h2>계좌 선택</h2><button id="reset">수량 초기화</button></div>
+<div class="options"><select aria-label="계좌"><option>예시 증권 · ISA · 아빠</option></select></div>
+<div class="cards"><div class="card"><small>현재 계좌 평가액</small><strong id="equity"></strong></div><div class="card"><small>현재 보유 평가손익</small><strong id="unreal"></strong></div><div class="card"><small>현재 현금</small><strong id="cash"></strong></div></div></section>
+<section><div class="between"><h2>매도 수량 설정</h2><small>수량을 직접 입력하세요</small></div>
+<div class="scroll"><table><thead><tr><th>종목</th><th>보유</th><th>평균매입가</th><th>현재가</th><th>평가손익</th><th>매도 수량</th><th>예상 실현손익</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="options"><small>수수료율 (%)</small><input id="fee" type="number" min="0" max="100" step=".01" value="0.015"><small>매도세율 (%)</small><input id="tax" type="number" min="0" max="100" step=".01" value="0"></div>
+<p class="foot">예시 비용률입니다. 실제 수수료와 세금은 계좌·상품에 따라 달라집니다.</p></section>
+<section><div class="between"><h2>계산 결과</h2><span class="badge">실시간 반영</span></div>
+<div class="cards"><div class="card"><small>실현 이익</small><strong class="pos" id="gain"></strong></div><div class="card"><small>실현 손실</small><strong class="neg" id="loss"></strong></div><div class="card"><small>순 실현손익 (비용 차감)</small><strong id="net"></strong></div></div>
+<div class="split"><div><div class="line"><span>매도 대금</span><b id="proceeds"></b></div><div class="line"><span>예상 비용</span><b id="cost"></b></div><div class="line"><span>매도 후 현금</span><b id="afterCash"></b></div></div>
+<div><div class="line"><span>매도 후 보유 평가손익</span><b id="afterUnreal"></b></div><div class="line"><span>매도 후 계좌 평가액</span><b id="afterEquity"></b></div><div class="line"><span>계좌 평가액 변화</span><b id="equityDelta"></b></div></div></div>
+<p class="foot">현재가 체결 가정입니다. 실현손익은 매입가와의 차이이며 계좌 평가액은 비용만큼 감소합니다. 세금 정산 방식과 환율 변동은 별도입니다.</p></section>
+</main><script>
+const items=[{name:'KODEX 미국나스닥100',qty:1400,avg:22000,price:24500,sell:100},{name:'KoAct 미국나스닥성장기업액티브',qty:1829,avg:15500,price:14700,sell:100},{name:'TIGER 미국나스닥100레버리지',qty:114,avg:35000,price:32000,sell:20}];
+const $=id=>document.getElementById(id), won=n=>Math.round(n).toLocaleString('ko-KR')+'원', signed=n=>(n>0?'+':n<0?'−':'')+won(Math.abs(n));
+function paint(id,n){const el=$(id);el.textContent=signed(n);el.className=n>0?'pos':n<0?'neg':''}
+function rate(id){return Math.min(100,Math.max(0,Number($(id).value)||0))/100}
+function calculate(){let proceeds=0,gain=0,loss=0,unreal=0,remaining=0,equity=1000000;
+items.forEach((x,i)=>{const p=x.sell*x.price, raw=x.sell*(x.price-x.avg), costs=p*(rate('fee')+rate('tax')), r=raw-costs;
+proceeds+=p;gain+=Math.max(raw,0);loss+=Math.min(raw,0);equity+=x.qty*x.price;unreal+=x.qty*(x.price-x.avg);remaining+=(x.qty-x.sell)*(x.price-x.avg);
+const el=$('result'+i);el.textContent=signed(r);el.className=r>=0?'pos':'neg';});
+const cost=proceeds*(rate('fee')+rate('tax'));$('equity').textContent=won(equity);paint('unreal',unreal);$('cash').textContent=won(1000000);
+paint('gain',gain);paint('loss',loss);paint('net',gain+loss-cost);$('proceeds').textContent=won(proceeds);$('cost').textContent=won(cost);$('afterCash').textContent=won(1000000+proceeds-cost);paint('afterUnreal',remaining);$('afterEquity').textContent=won(equity-cost);paint('equityDelta',-cost);}
+function render(){ $('rows').innerHTML=items.map((x,i)=>'<tr><td>'+x.name+'</td><td>'+x.qty.toLocaleString()+'주</td><td>'+won(x.avg)+'</td><td>'+won(x.price)+'</td><td class="'+(x.price>=x.avg?'pos':'neg')+'">'+signed(x.qty*(x.price-x.avg))+'</td><td><input aria-label="'+x.name+' 매도 수량" type="number" min="0" max="'+x.qty+'" step="1" value="'+x.sell+'" data-i="'+i+'"></td><td id="result'+i+'"></td></tr>').join('');
+document.querySelectorAll('[data-i]').forEach(el=>{el.oninput=()=>{const x=items[+el.dataset.i];x.sell=Math.min(x.qty,Math.max(0,Math.floor(Number(el.value)||0)));calculate()};el.onchange=()=>el.value=items[+el.dataset.i].sell});calculate();}
+$('fee').oninput=$('tax').oninput=calculate;$('reset').onclick=()=>{items.forEach(x=>x.sell=0);render()};render();
+</script></body></html>
