@@ -106,7 +106,7 @@
     let actualDividendData = null;
     const _initDivKst = getKstYearMonth();
     let selectedDividendMonth = null;
-    let includeDividendEstimates = false;
+    let includeDividendEstimates = true;
     const forecastSchedule = data => window.WealthDividendForecastModel.futureSchedule(
       data, undefined, {includeEstimates:includeDividendEstimates}
     );
@@ -308,7 +308,7 @@
       else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
       }
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
-      const windows = window.WealthDividendForecastModel.paymentWindowItems(data).filter(item =>
+      const windows = (includeDividendEstimates ? [] : window.WealthDividendForecastModel.paymentWindowItems(data)).filter(item =>
         buckets.some(bucket => bucket.period === item.period));
       const rights = (data.holding_dividends || []).flatMap(holding =>
         (holding.forecast_source?.stock_rights_events || []).map(event => ({holding, event})))
