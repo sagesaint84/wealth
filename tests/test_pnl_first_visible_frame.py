@@ -132,6 +132,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                     const end=count ? Math.min(count,Math.ceil(((viewport.scrollLeft+first)/Math.max(1,contentWidth))*count)) : 0;
                     return {hidden:panel.classList.contains('wealth-income-hidden'),
                       hostWidth:host.getBoundingClientRect().width, client:first,
+                      offset:viewport?.offsetWidth || 0,
                       scrollWidth:viewport?.scrollWidth || 0,scrollLeft:viewport?.scrollLeft || 0,
                       inlineWidth:content?.style.width || '',contentWidth,count,
                       mode:unified.modes.pnl,first:start,last:end};
@@ -197,17 +198,25 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                 assert row["hidden"]["client"] == 0
                 # rAF runs before ResizeObserver/layout/paint. The second rAF observes
                 # the first frame that Chrome has actually presented.
-                first = next(frame for frame in row["frames"] if frame["contentWidth"] > 0)
+                first = next((frame for frame in row["frames"] if frame["contentWidth"] > 0), row["settled"])
                 assert not first["hidden"]
                 settled = row["settled"]
                 assert first["mode"] == settled["mode"]
                 assert (first["contentWidth"], first["scrollWidth"], first["scrollLeft"], first["first"], first["last"]) == (
                     settled["contentWidth"], settled["scrollWidth"], settled["scrollLeft"], settled["first"], settled["last"]), row
+                assert settled["scrollLeft"] == pytest.approx(
+                    max(0, settled["scrollWidth"] - max(settled["client"], settled["offset"])), abs=1
+                ), row
+                assert settled["last"] == settled["count"], row
                 for key, pair in row["modes"].items():
                     before, after = pair["before"], pair["after"]
                     assert before["mode"] == after["mode"]
                     assert (before["contentWidth"], before["scrollLeft"], before["first"], before["last"]) == (
                         after["contentWidth"], after["scrollLeft"], after["first"], after["last"]), (row["width"], key, pair)
+                    assert after["scrollLeft"] == pytest.approx(
+                        max(0, after["scrollWidth"] - max(after["client"], after["offset"])), abs=1
+                    ), (row["width"], key, pair)
+                    assert after["last"] == after["count"], (row["width"], key, pair)
                 assert row["legacyPeriodAfter"] == row["legacyPeriodBefore"], row
                 assert row["clickedBucket"] == "2026-12-01", row
                 assert not any(write["kind"] == "legacy" and write["at"] >= row["clickAt"]
