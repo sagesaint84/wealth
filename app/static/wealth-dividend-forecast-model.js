@@ -20,12 +20,6 @@
           receipt:decision.receipt_no, url:decision.viewer_url, source:'opendart_confirmed_disclosure'});
       }
     }
-    for (const event of source.kind_etf_distributions || []) {
-      if (event.confirmed_amount !== true || event.confirmed_payment_date !== true) continue;
-      events.push({date:event.payment_date, record:event.record_date, amount:event.amount_per_unit_krw,
-        receipt:event.receipt_no, url:event.viewer_url || event.source_url || source.kind_reference_url,
-        source:'kind_etf_distribution'});
-    }
     const seen = new Set();
     return events.flatMap(event => {
       if (typeof event.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(event.date) || !(Number(event.amount) > 0)) return [];
@@ -82,7 +76,7 @@
         const source = holdings.get(key(item))?.forecast_source || {};
         const numeric = item.forecast_source || source.numeric_source || 'unknown';
         const labels = {
-          kind_etf_distribution:'KIND ETF 분배금', opendart_confirmed_disclosure:'OpenDART 공시',
+          opendart_confirmed_disclosure:'OpenDART 공시',
           opendart_historical_fill:'OpenDART 과거 배당 이력', yahoo_history:'Yahoo 배당 이력',
           naver:'네이버 시장 자료', legacy_fallback:'기존 배당 추정', unknown:'근거 확인 불가'
         };
@@ -91,8 +85,7 @@
           : numeric === 'yahoo_history' && item.code
             ? 'https://finance.yahoo.com/quote/' + encodeURIComponent(item.code) + '/history/'
             : source.structured_decision_disclosure?.viewer_url || null);
-        const stale = (numeric === 'opendart_confirmed_disclosure' && source.cache_stale)
-          || (numeric === 'kind_etf_distribution' && source.kind_etf_cache_stale);
+        const stale = (numeric === 'opendart_confirmed_disclosure' && source.cache_stale);
         return {...item, basis_label:(labels[numeric] || numeric) + (stale ? ' · 갱신 실패' : ''),
           basis_url:typeof url === 'string' && url.startsWith('https://') ? url : null,
           dated:Boolean(item.payment_date), period,

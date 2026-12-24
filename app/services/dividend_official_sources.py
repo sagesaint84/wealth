@@ -401,7 +401,6 @@ async def get_official_dividend_evidence(
         "network_allowed": network_allowed,
         "opendart_configured": bool(key),
         "opendart_credential_source": credential_source,
-        "kind_reference_url": KIND_DIVIDEND_INFO_URL,
         "opendart_guide_url": OPENDART_GUIDE_URL,
         "confirmed_amount_requires_structured_verification": True,
         "confirmed_numeric_override_requires_safe_payment_month": True,
@@ -819,7 +818,6 @@ async def enrich_dividend_summary_with_official_sources(
             "additional_structured_decisions": evidence.get("additional_structured_decisions") or [],
             "confirmed_amount": bool(structured and structured.get("confirmed_amount") is True),
             "confirmed_numeric_override": False,
-            "kind_reference_url": KIND_DIVIDEND_INFO_URL,
             "opendart_reference_url": OPENDART_GUIDE_URL,
             "safe_fill_only": True,
         }
@@ -827,23 +825,6 @@ async def enrich_dividend_summary_with_official_sources(
     if changed:
         _rebuild_summary_from_holdings(summary, holdings, fx_rate=fx_rate)
     _apply_confirmed_future_overrides(summary, holdings, fx_rate=fx_rate, as_of=day)
-    try:
-        from app.services.etf_kind_distributions import (
-            enrich_dividend_summary_with_kind_etf_distributions,
-        )
-
-        summary = await enrich_dividend_summary_with_kind_etf_distributions(
-            summary,
-            holdings,
-            as_of=day,
-            fx_rate=fx_rate,
-            client=client,
-            username=username,
-            force_refresh=force_refresh, full_scan=full_scan,
-        )
-    except Exception:
-        policy = summary.setdefault("forecast_source_policy", {})
-        policy["kind_etf_status"] = "kind_enrichment_failed"
     from app.services.dividend_stock_rights import enrich_stock_rights_context
     await enrich_stock_rights_context(summary, username=username, as_of=day, force_refresh=force_refresh)
     _attach_portfolio_after_tax(summary, holdings)

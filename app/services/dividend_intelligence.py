@@ -57,12 +57,8 @@ def _source_evidence(row: dict[str, Any]) -> dict[str, Any]:
     source = row.get("forecast_source")
     source = source if isinstance(source, dict) else {}
     numeric = str(source.get("numeric_source") or "legacy_fallback").strip()
-    kind_applied = int(_number(source.get("kind_etf_numeric_override_count")))
-    confirmed_applied = source.get("confirmed_numeric_override") is True or kind_applied > 0
-    confirmed_evidence = (
-        source.get("confirmed_amount") is True
-        or int(_number(source.get("kind_etf_confirmed_event_count"))) > 0
-    )
+    confirmed_applied = source.get("confirmed_numeric_override") is True
+    confirmed_evidence = source.get("confirmed_amount") is True
     official_available = source.get("official_data_available") is True
 
     if confirmed_applied:
@@ -92,23 +88,8 @@ def _source_evidence(row: dict[str, Any]) -> dict[str, Any]:
             url = _https_url(candidate.get("viewer_url"))
         receipt_no = receipt_no or str(candidate.get("receipt_no") or "").strip() or None
 
-    distributions = source.get("kind_etf_distributions")
-    if url is None and isinstance(distributions, list):
-        for event in distributions:
-            if not isinstance(event, dict):
-                continue
-            url = (
-                _https_url(event.get("viewer_url"))
-                or _https_url(event.get("source_url"))
-                or _https_url(event.get("document_url"))
-            )
-            if url:
-                receipt_no = str(event.get("receipt_no") or "").strip() or receipt_no
-                break
     if url is None:
-        url = _https_url(source.get("kind_reference_url")) or _https_url(
-            source.get("opendart_reference_url")
-        )
+        url = _https_url(source.get("opendart_reference_url"))
 
     return {
         "level": level,
