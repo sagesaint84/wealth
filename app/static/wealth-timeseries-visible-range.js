@@ -90,9 +90,10 @@
     `);
   }
 
-  function visibleBounds(viewport, count) {
+  function visibleBounds(viewport, count, dailyFlow = false) {
     if (!count) return { start: 0, end: -1 };
-    return boundsForWidth(viewport, count, Math.max(viewport.scrollWidth, viewport.clientWidth, 1));
+    const width = Math.max(viewport.scrollWidth, viewport.clientWidth, 1);
+    return dailyFlow ? boundsForWidth(viewport, count, width, 0, VIEWBOX_WIDTH) : boundsForWidth(viewport, count, width);
   }
 
   function thinXAxisLabels(shell, viewport, count, mode, bounds) {
@@ -208,9 +209,10 @@
     const zeroLine = svg.querySelector('line');
     const valueKeys = Object.keys(buckets.find(bucket => bucket?.values)?.values || {});
     const stacked = shell.dataset.flowStacked === 'true';
+    const dailyFlow = aggregated.mode === '1D' && ['pnl', 'dividend'].includes(shell.dataset.unifiedKind);
 
     const update = () => {
-      const bounds = visibleBounds(viewport, buckets.length);
+      const bounds = visibleBounds(viewport, buckets.length, dailyFlow);
       const visible = buckets.slice(bounds.start, bounds.end + 1);
       const visibleValues = [];
       visible.forEach(bucket => {

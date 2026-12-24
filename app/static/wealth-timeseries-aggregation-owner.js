@@ -71,20 +71,20 @@
   const PLOT_LEFT = 20;
   const PLOT_RIGHT = 980;
 
-  function bucketCenterPx(contentWidth, index, count) {
-    const x = PLOT_LEFT + ((PLOT_RIGHT - PLOT_LEFT) * (index + 0.5)) / Math.max(1, count);
+  function bucketCenterPx(contentWidth, index, count, left = PLOT_LEFT, right = PLOT_RIGHT) {
+    const x = left + ((right - left) * (index + 0.5)) / Math.max(1, count);
     return contentWidth * x / VIEWBOX_WIDTH;
   }
 
-  function boundsForWidth(viewport, count, contentWidth) {
+  function boundsForWidth(viewport, count, contentWidth, left = PLOT_LEFT, right = PLOT_RIGHT) {
     if (!count) return { start: 0, end: -1 };
     const startPx = viewport.scrollLeft;
     const endPx = startPx + Math.max(viewport.clientWidth, 1);
-    const slotPx = contentWidth * (PLOT_RIGHT - PLOT_LEFT) / VIEWBOX_WIDTH / Math.max(1, count);
+    const slotPx = contentWidth * (right - left) / VIEWBOX_WIDTH / Math.max(1, count);
     let start = 0;
     let end = count - 1;
-    while (start < count - 1 && bucketCenterPx(contentWidth, start, count) + slotPx / 2 < startPx) start += 1;
-    while (end > start && bucketCenterPx(contentWidth, end, count) - slotPx / 2 > endPx) end -= 1;
+    while (start < count - 1 && bucketCenterPx(contentWidth, start, count, left, right) + slotPx / 2 < startPx) start += 1;
+    while (end > start && bucketCenterPx(contentWidth, end, count, left, right) - slotPx / 2 > endPx) end -= 1;
     return { start, end };
   }
 
