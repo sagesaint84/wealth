@@ -85,10 +85,41 @@
     }
 
     function installPanZoom(viewport, content, state, onNeedOlder = null) {
+      // A full daily SVG can exceed the browser's raster surface limit. Keep
+      // its drawing surface in the viewport while the content still scrolls.
+      const kind = viewport.closest('.wealth-unified-chart-shell')?.dataset.unifiedKind;
+      const svg = state.mode === MODES.DAY && ['pnl', 'dividend'].includes(kind)
+        ? content.querySelector('svg') : null;
+      let labelScale = 0;
+      const syncViewportSvg = () => {
+        if (!svg || !viewport.clientWidth) return;
+        const contentWidth = Math.max(viewport.clientWidth, parseFloat(content.style.width) || 0);
+        const scaleX = contentWidth / 1000;
+        svg.style.position = 'sticky';
+        svg.style.left = '0';
+        svg.style.width = `${viewport.clientWidth}px`;
+        svg.style.overflow = 'hidden';
+        svg.setAttribute('viewBox', `${viewport.scrollLeft / scaleX} 0 ${viewport.clientWidth / scaleX} 292`);
+        if (scaleX !== labelScale) {
+          labelScale = scaleX;
+          svg.querySelectorAll('text').forEach(label => {
+            const x = Number(label.getAttribute('x')) || 0;
+            label.setAttribute('transform', `translate(${x} 0) scale(${1 / scaleX} 1) translate(${-x} 0)`);
+          });
+        }
+      };
       const apply = () => {
         const width = Math.max(1, viewport.clientWidth) * state.scale;
         content.style.width = `${Math.max(1, width)}px`;
       };
+      if (svg) {
+        viewport.addEventListener('scroll', syncViewportSvg, { passive: true });
+        const resize = new ResizeObserver(() => {
+          if (!viewport.isConnected) { resize.disconnect(); return; }
+          if (viewport.clientWidth) { apply(); syncViewportSvg(); }
+        });
+        resize.observe(viewport);
+      }
 
       const setScale = (next, clientX = null) => {
         const previous = state.scale;
@@ -109,6 +140,7 @@
           0,
           Math.min(newWidth - viewport.clientWidth, ratio * newWidth - anchor),
         );
+        syncViewportSvg();
         viewport.dispatchEvent(new Event('wealth-timeseries-geometrychange'));
         return true;
       };
@@ -117,6 +149,7 @@
         if (!viewport.clientWidth) return false;
         apply();
         viewport.scrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+        syncViewportSvg();
         return true;
       };
       if (viewport.clientWidth) {
@@ -397,8 +430,11 @@
       const range = niceRange(Math.min(0, ...values), Math.max(0, ...values), true);
       const width = 1000;
       const height = 292;
-      const left = 20;
-      const right = 980;
+      const dailyFlow = aggregated.mode === MODES.DAY && ['pnl', 'dividend'].includes(options.kind);
+      // Percentage margins grow with the full scrollable history and can hide
+      // the latest day beyond the initial viewport.
+      const left = dailyFlow ? 0 : 20;
+      const right = dailyFlow ? width : 980;
       const top = 18;
       const bottom = 244;
       const y = value => bottom - ((value - range.min) / (range.max - range.min)) * (bottom - top);
