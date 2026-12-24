@@ -38,7 +38,7 @@
   }
 
   function renderEstimatedChart({
-    $, html, money, chartBars, w, h, pad, hBarArea, barWidth, axisEndX, monthLabelY, countLabelY,
+    $, html, money, chartBars, w, h, pad, hBarArea, barWidth, axisEndX, monthLabelY, countLabelY, periods = [],
   }) {
     const bars = chartBars.map(({ m, idx, val, x, y, barH, isSelected, itemCount, labelX, valueLabelY }) => {
       const topText = val > 0 ? money(val) : "-";
@@ -53,7 +53,7 @@
             ${topText}
           </text>
           <text x="${labelX.toFixed(1)}" y="${monthLabelY.toFixed(1)}" fill="${isSelected ? '#c4b5fd' : '#94a3b8'}" font-size="11" font-weight="${isSelected ? '700' : '600'}" text-anchor="middle">
-            ${m}월
+            ${periods[idx] ? periods[idx].slice(2).replace('-', '.') : m + '월'}
           </text>
           <text x="${labelX.toFixed(1)}" y="${countLabelY.toFixed(1)}" fill="${itemCount > 0 ? '#8e70fa' : '#475569'}" font-size="9" font-weight="600" text-anchor="middle">
             ${itemCount > 0 ? itemCount + '종목' : '-'}
