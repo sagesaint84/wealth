@@ -207,6 +207,15 @@ async def _fetch_recent_decision(
                         candidates[candidate["receipt_no"]] = candidate
                 selected["older_decision_candidates"] = sorted(candidates.values(),
                     key=lambda r: (r["receipt_date"], r["receipt_no"]), reverse=True)[:3]
+                candidate_count = len(candidates)
+            else:
+                candidate_count = None
+            selected["scan_diagnostics"] = {
+                "list_rows": len(rows), "total_count": payload.get("total_count"),
+                "older_candidate_count": candidate_count,
+                "older_search_blocked": "correction_or_withdrawal" if ambiguous else None,
+                "scope": "first_page_100",
+            }
     return selected
 
 
@@ -450,6 +459,10 @@ async def get_official_dividend_evidence(
                     evidence[code] = {**previous, "cache_stale": True, "refresh_error": lookup_error.reason}
                     continue
                 structured = None
+                scan_diagnostics = recent.pop("scan_diagnostics", {}) if recent else {}
+                if full_scan and not recent:
+                    scan_diagnostics = {"status": "lookup_failed" if lookup_error else "no_matching_decision",
+                                        "scope": "first_page_100"}
                 older_candidates = recent.pop("older_decision_candidates", []) if recent else []
                 revision = recent.pop('capital_dividend_revision', None) if recent else None
                 capital = _capital_evidence(None, recent, as_of=day,
@@ -482,6 +495,13 @@ async def get_official_dividend_evidence(
                 additional = []
                 extra_failed = False
                 latest_record = (structured or {}).get("record_date")
+                excluded = {}
+                if full_scan:
+                    scan_diagnostics["latest_parse_reason"] = (structured or {}).get("reason")
+                    scan_diagnostics["latest_record_date_found"] = bool(latest_record)
+                    scan_diagnostics["candidates_to_review"] = len(older_candidates)
+                    if older_candidates and not latest_record:
+                        excluded["latest_record_date_missing"] = len(older_candidates)
                 seen_records = {latest_record} if latest_record else set()
                 for candidate in older_candidates if latest_record else []:
                     try:
@@ -498,8 +518,21 @@ async def get_official_dividend_evidence(
                             and isinstance(payment, str) and payment >= day.isoformat()):
                             seen_records.add(record)
                             additional.append(parsed)
+                        else:
+                            reason = ("unverified_document" if not parsed.get("structured_verification")
+                                else "amount_unconfirmed" if not parsed.get("confirmed_amount")
+                                else "payment_date_unconfirmed" if not parsed.get("confirmed_payment_date")
+                                else "record_date_missing" if not record
+                                else "duplicate_record_date" if record in seen_records
+                                else "payment_not_future")
+                            excluded[reason] = excluded.get(reason, 0) + 1
                     except Exception:
                         extra_failed = True
+                        excluded["document_request_failed"] = excluded.get("document_request_failed", 0) + 1
+                if full_scan:
+                    scan_diagnostics["accepted_older_count"] = len(additional)
+                    scan_diagnostics["excluded_older_reasons"] = excluded
+                    evidence[code]["scan_diagnostics"] = scan_diagnostics
                 if additional:
                     evidence[code]["additional_structured_decisions"] = additional
                 elif since and recent and recent.get("receipt_no") == (previous.get("recent_decision_disclosure") or {}).get("receipt_no"):
