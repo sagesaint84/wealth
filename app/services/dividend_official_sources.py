@@ -321,6 +321,7 @@ async def get_official_dividend_evidence(
     api_key: str | None = None,
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Return official evidence keyed by domestic stock code.
 
@@ -388,7 +389,7 @@ async def get_official_dividend_evidence(
             previous = entry.get("value", {})
             if not isinstance(previous, dict) or previous.get("corp_code") != corp_code:
                 entry, previous = {}, {}
-            fresh, since = cache.refresh_window(entry, day)
+            fresh, since = cache.refresh_window(entry, day, force_refresh=force_refresh)
             if fresh and previous.get("historical", {}).get("business_year") == business_year:
                 evidence[code] = previous
                 continue
@@ -588,6 +589,7 @@ async def enrich_dividend_summary_with_official_sources(
     api_key: str | None = None,
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Attach official evidence and fill only missing domestic DPS estimates."""
     if not isinstance(summary, dict):
@@ -598,6 +600,7 @@ async def enrich_dividend_summary_with_official_sources(
         api_key=api_key,
         as_of=as_of,
         client=client,
+        force_refresh=force_refresh,
     )
     summary["forecast_source_policy"] = {
         **evidence_result.get("policy", {}),
@@ -693,6 +696,7 @@ async def enrich_dividend_summary_with_official_sources(
             fx_rate=fx_rate,
             client=client,
             username=username,
+            force_refresh=force_refresh,
         )
     except Exception:
         policy = summary.setdefault("forecast_source_policy", {})

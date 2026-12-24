@@ -355,6 +355,7 @@ async def fetch_kind_etf_distribution_events(
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
     since: date | None = None,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Fetch official KIND distribution events for one ETF."""
     clean_code = _stock_code(code)
@@ -367,7 +368,7 @@ async def fetch_kind_etf_distribution_events(
     cache_key = (clean_code, day.year)
     cached = _KIND_EVENT_CACHE.get(cache_key)
     now = time.monotonic()
-    if since is None and cached and now - cached[0] < KIND_EVENT_CACHE_TTL_SECONDS:
+    if not force_refresh and since is None and cached and now - cached[0] < KIND_EVENT_CACHE_TTL_SECONDS:
         payload = cached[1]
         return {
             **payload,
@@ -607,6 +608,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
     fx_rate: float = 1385.0,
     client: httpx.AsyncClient | None = None,
     username: str | None = None,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Overlay structurally verified KIND ETF distribution events."""
     if not isinstance(summary, dict):
@@ -649,10 +651,10 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
             code = _stock_code(row.get("code"))
             entry = cache.load_entry(username, "kind", code)
             previous = entry.get("value") or {}
-            fresh, since = cache.refresh_window(entry, day)
+            fresh, since = cache.refresh_window(entry, day, force_refresh=force_refresh)
             if fresh and isinstance(previous.get("events"), list):
                 return previous
-            result = await fetch_kind_etf_distribution_events(code, as_of=day, client=http, since=since)
+            result = await fetch_kind_etf_distribution_events(code, as_of=day, client=http, since=since, force_refresh=force_refresh)
             if result.get("status") not in ("ok", "no_official_filing", "no_structured_distribution"):
                 return {**previous, "cache_stale": True, "refresh_status": result.get("status")} if previous else result
             if since:
@@ -671,15 +673,19 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
         total_delta = 0.0
         total_applied = 0
         structured_count = 0
+        failed_count = 0
         for row, result in zip(etf_rows, results):
             source = row.setdefault("forecast_source", {})
             if isinstance(result, Exception) or not isinstance(result, dict):
+                failed_count += 1
                 source["kind_etf_status"] = "kind_unavailable"
                 source["kind_etf_distributions"] = []
                 continue
             events = result.get("events") if isinstance(result.get("events"), list) else []
             source["kind_etf_status"] = result.get("refresh_status") or result.get("status")
             source["kind_etf_cache_stale"] = bool(result.get("cache_stale"))
+            if source["kind_etf_status"] == "kind_unavailable":
+                failed_count += 1
             source["kind_etf_distributions"] = events
             source["kind_etf_confirmed_event_count"] = len(events)
             if events:
@@ -740,6 +746,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
             rows.sort(key=lambda value: value.get("annual_payout_krw") or 0, reverse=True)
 
         policy["kind_etf_status"] = "ok"
+        policy["kind_etf_failed_code_count"] = failed_count
         policy["kind_etf_structured_event_count"] = structured_count
         policy["kind_etf_numeric_override_count"] = total_applied
         return summary
