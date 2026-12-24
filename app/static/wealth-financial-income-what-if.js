@@ -69,7 +69,7 @@
     syncHighDividendFields();
     syncInvestmentFields();
     syncVisibility();
-    if (estimatedModeActive()) window.setTimeout(() => runSimulation(), 0);
+
   }
 
   function syncHighDividendFields() {
@@ -90,16 +90,9 @@
   function syncVisibility() {
     const panel = document.getElementById('financialIncomeWhatIfPanel');
     if (!panel) return;
-    const taxBody = document.getElementById('taxWorkspaceBody');
-    const accounts = document.getElementById('accountsPanel');
-    const taxActive = Boolean(taxBody && accounts?.getClientRects().length &&
-      window.WealthTaxWorkspace?.isActive?.());
-    const summary = document.querySelector('#dividendPanel .dividend-summary-cards');
-    if (taxActive && panel.parentElement !== taxBody) taxBody.appendChild(panel);
-    else if (!taxActive && summary && panel.parentElement !== summary.parentElement) {
-      summary.insertAdjacentElement('afterend', panel);
-    }
-    const context = taxActive ? 'tax' : (estimatedModeActive() ? 'estimated' : 'actual');
+    const taxBody = window.WealthTaxWorkspace?.ensure?.();
+    if (taxBody && panel.parentElement !== taxBody) taxBody.appendChild(panel);
+    const context = window.WealthTaxWorkspace?.isActive?.() ? 'tax' : 'actual';
     const owner = currentOwnerValue();
     if (context !== visibilityContext || owner !== visibilityOwner) {
       visibilityContext = context;
@@ -166,19 +159,13 @@
 
   function attachGlobalListeners() {
     document.addEventListener('click', event => {
-      const modeTab = event.target.closest?.('#dividendModeTabs .heatmap-tab');
-      if (modeTab) {
-        syncVisibility();
-        window.setTimeout(() => {
-          syncVisibility();
-          if (estimatedModeActive()) runSimulation();
-        }, 0);
-        return;
+      if (event.target.closest?.('.account-cat-tab')) {
+        window.setTimeout(() => { syncVisibility(); if (visibilityContext === 'tax') void runSimulation(); }, 0);
       }
       const ownerTab = event.target.closest?.('.family-tabs .family-tab');
       if (ownerTab) {
         syncVisibility();
-        if (estimatedModeActive()) window.setTimeout(() => runSimulation(), 0);
+        if (visibilityContext === 'tax') window.setTimeout(() => runSimulation(), 0);
       }
     });
   }
@@ -195,7 +182,7 @@
       if (tabs) observer.observe(tabs, {subtree: true, attributes: true, attributeFilter: ['class']});
     }
     window.addEventListener('wealth:view', syncVisibility);
-    const loadEstimated = () => { syncVisibility(); if (visibilityContext === 'estimated') void runSimulation(); };
+    const loadEstimated = () => { syncVisibility(); if (visibilityContext === 'tax') void runSimulation(); };
     window.addEventListener('wealth:assets-ready', loadEstimated);
     window.addEventListener('wealth:view', loadEstimated);
   }

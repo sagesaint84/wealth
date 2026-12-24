@@ -421,23 +421,19 @@ def test_dividend_mode_dashboard_visibility_and_tax_restore(chrome_preview, widt
             importVisible:!!document.getElementById('importDividendBtn')?.getClientRects().length};
         })()""")
 
-    def assert_actual():
+    def assert_income_mode(mode):
         wait_for(evaluate, "document.getElementById('financialIncomeWhatIfPanel').hidden")
         value = state()
-        assert value['mode'] == value['tab'] == 'actual', value
+        assert value['mode'] == value['tab'] == mode, value
         assert value['hidden'] and value['display'] == 'none', value
-        assert value['inDividend'] and value['count'] == 1, value
-        assert value['importVisible'] and not value['overflow'], value
+        assert not value['inDividend'] and value['count'] == 1 and not value['overflow'], value
 
-    assert_actual()
+    assert_income_mode('actual')
     for _ in range(3):
         evaluate("document.querySelector('#dividendModeTabs [data-div-mode=estimated]').click()")
-        wait_for(evaluate, "!document.getElementById('financialIncomeWhatIfPanel').hidden")
-        value = state()
-        assert value['mode'] == value['tab'] == 'estimated', value
-        assert value['inDividend'] and value['count'] == 1 and not value['overflow'], value
+        assert_income_mode('estimated')
         evaluate("document.querySelector('#dividendModeTabs [data-div-mode=actual]').click()")
-        assert_actual()
+        assert_income_mode('actual')
     evaluate("location.hash='#assets'")
     wait_for(evaluate, "!document.querySelector('[data-wealth-page=assets]').hidden")
     evaluate("document.querySelector('.account-cat-tab[data-cat=tax]').click()")
@@ -481,14 +477,14 @@ def test_dividend_mode_dashboard_visibility_and_tax_restore(chrome_preview, widt
     assert evaluate("currentDividendMode==='actual' && document.querySelector('#dividendModeTabs .active').dataset.divMode==='actual'")
     evaluate("location.hash='#dividend'")
     wait_for(evaluate, "!document.querySelector('[data-wealth-page=income]').hidden")
-    assert_actual()
+    assert_income_mode('actual')
     previous = evaluate('performance.timeOrigin')
     call('Page.reload', {'ignoreCache': False})
     wait_for(evaluate, f'performance.timeOrigin>{previous} && ({ready})')
-    assert_actual()
+    assert_income_mode('actual')
     call('Emulation.setDeviceMetricsOverride', {'width': 1280, 'height': 900,
          'screenWidth': 1280, 'screenHeight': 900, 'deviceScaleFactor': 1, 'mobile': False})
-    assert_actual()
+    assert_income_mode('actual')
 
 
 @pytest.mark.parametrize('width,height', [(320, 568), (390, 844), (1280, 900)])

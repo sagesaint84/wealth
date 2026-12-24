@@ -35,10 +35,11 @@ class PortfolioDividendAfterTaxFrontendTests(unittest.TestCase):
         self.assertIn("현재환율", self.js)
         self.assertIn("현금·예수금은 제외", self.js)
 
-    def test_actual_mode_hides_forecast_only_panel(self):
-        self.assertIn("estimatedModeActive", self.js)
-        self.assertIn("#dividendModeTabs [data-div-mode]", self.js)
-        self.assertIn("panel.hidden = !estimatedModeActive()", self.js)
+    def test_tax_panel_loads_only_in_tax_workspace(self):
+        self.assertIn("async function loadTaxDividend", self.js)
+        self.assertIn("if (!window.WealthTaxWorkspace?.isActive?.()) return", self.js)
+        self.assertIn("owner !== (document.querySelector", self.js)
+        self.assertIn("current !== revision", self.js)
 
     def test_frontend_does_not_reimplement_tax_rates(self):
         self.assertNotIn("* 0.154", self.js)

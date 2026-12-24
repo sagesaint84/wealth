@@ -78,10 +78,7 @@
       cards.parentElement.insertBefore(banner, cards);
     }
 
-    const afterTax = document.getElementById('portfolioAfterTaxDividendPanel');
-    if (afterTax && cards.nextElementSibling !== afterTax) {
-      cards.insertAdjacentElement('afterend', afterTax);
-    }
+
   }
 
   function relocateTaxTools() {

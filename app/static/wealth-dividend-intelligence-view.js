@@ -6,43 +6,27 @@
   const { summaryHtml } = window.WealthDividendAfterTaxSummaryView;
   const { cashflowDecisionHtml } = window.WealthDividendCashflowView;
   const { loadAlertSetting, bindCashflowGoal } = window.WealthDividendPreferences;
-  function estimatedModeActive() {
-    const active = document.querySelector('#dividendModeTabs .heatmap-tab.active');
-    return !active || active?.dataset?.divMode === 'estimated';
-  }
-
   function ensureAfterTaxPanel() {
-    const dividendPanel = document.getElementById('dividendPanel')
-      || document.getElementById('dividendModeTabs')?.closest('section');
-    const cards = document.getElementById('dividendSummaryCards')
-      || dividendPanel?.querySelector('.dividend-summary-cards')
-      || document.querySelector('[data-dividend-summary-cards]');
-    if (!cards) return null;
+    const body = window.WealthTaxWorkspace?.ensure?.();
+    if (!body) return null;
     let panel = document.getElementById('portfolioAfterTaxDividendPanel');
-    if (panel) return panel;
-    panel = document.createElement('section');
-    panel.id = 'portfolioAfterTaxDividendPanel';
-    panel.setAttribute('aria-label', '포트폴리오 배당 현금흐름 및 Dividend Intelligence');
-    panel.style.cssText = [
-      'margin:14px 0',
-      'padding:14px',
-      'border:1px solid rgba(99,102,241,.28)',
-      'border-radius:12px',
-      'background:linear-gradient(180deg,rgba(15,23,42,.52),rgba(15,23,42,.34))',
-      'font-size:12px',
-    ].join(';');
-    cards.insertAdjacentElement('afterend', panel);
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'portfolioAfterTaxDividendPanel';
+      panel.className = 'fi-what-if-panel';
+      panel.setAttribute('aria-label', '배당 세금 및 금융소득');
+      body.appendChild(panel);
+    }
     return panel;
   }
 
   function renderAfterTaxPanel(data) {
     const panel = ensureAfterTaxPanel();
     if (!panel) return;
-    panel.hidden = !estimatedModeActive();
-    if (panel.hidden) return;
 
     const view = data?.portfolio_after_tax;
     const intelligence = data?.dividend_intelligence || {};
+    panel.hidden = false;
     if (!view || view.calculation_status === 'unavailable') {
       panel.innerHTML = `<div style="font-weight:750;font-size:14px;">Dividend Intelligence</div><div style="margin-top:5px;font-size:12px;color:#94a3b8;">배당 forecast 또는 알려진 세금 기준을 확인할 수 없어 계산하지 않았습니다.</div>`;
       return;
@@ -106,7 +90,7 @@
 
   function syncAfterTaxVisibility() {
     const panel = document.getElementById('portfolioAfterTaxDividendPanel');
-    if (panel) panel.hidden = !estimatedModeActive();
+    if (panel) panel.hidden = false;
   }
 
   window.WealthDividendIntelligenceView = Object.freeze({ renderSourceStatus, renderAfterTaxPanel, syncAfterTaxVisibility });
