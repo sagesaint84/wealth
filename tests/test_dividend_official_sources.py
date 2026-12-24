@@ -226,6 +226,10 @@ class CapitalDividendOfficialEvidenceTests(unittest.IsolatedAsyncioTestCase):
                 result = await official.get_official_dividend_evidence(
                     self.holdings, api_key="SYNTHETIC_KEY", as_of=self.day, client=client, full_scan=True)
         self.assertEqual(result["evidence"]["005930"]["additional_structured_decisions"], [older])
+        diagnostics = result["evidence"]["005930"]["scan_diagnostics"]
+        self.assertEqual(diagnostics["accepted_older_count"], 1)
+        self.assertEqual(diagnostics["candidates_to_review"], 1)
+        self.assertEqual(diagnostics["excluded_older_reasons"], {})
 
     def document(self, regular='60', capital='40'):
         return ('<table><tr><td>제1차 배당</td></tr>'
