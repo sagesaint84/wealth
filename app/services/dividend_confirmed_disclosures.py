@@ -8,6 +8,7 @@ when they are explicitly present in the filing; no payment date is inferred.
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date
 from decimal import Decimal, InvalidOperation, localcontext
 from html import unescape
@@ -16,7 +17,7 @@ import math
 import re
 from typing import Any
 
-PARSER_VERSION = "2026-09-26-a43-v1"
+PARSER_VERSION = "2026-12-payment-window-v2"
 
 
 class _DisclosureTableParser(HTMLParser):
@@ -184,6 +185,21 @@ def _date_after_label(rows: list[list[str]], labels: tuple[str, ...]) -> str | N
     return None
 
 
+def _payment_window(markup: str, record_date: str | None) -> dict[str, str] | None:
+    """Recognize an explicitly stated one-month payment window."""
+    if not record_date:
+        return None
+    text = _normalize(unescape(re.sub(r"<[^>]+>", " ", markup)))
+    phrase = re.search(r"배당기준일로부터(?:의)?1개월(?:이내|내)", text)
+    if not phrase or not re.search(r"(?:배당금지급예정일자|지급시기|지급예정)",
+                                   text[max(0, phrase.start()-160):phrase.end()+100]):
+        return None
+    start = date.fromisoformat(record_date)
+    year, month = (start.year + 1, 1) if start.month == 12 else (start.year, start.month + 1)
+    end = date(year, month, min(start.day, monthrange(year, month)[1]))
+    return {"start": start.isoformat(), "end": end.isoformat(), "label": "배당기준일로부터 1개월 내"}
+
+
 def parse_dividend_decision_document(
     document_text: str,
     *,
@@ -207,6 +223,7 @@ def parse_dividend_decision_document(
         "ordinary_cash_dps_krw": None,
         "record_date": None,
         "payment_date": None,
+        "payment_window": None,
         "future_payment": None,
     }
     if "배당" not in normalized_report or "결정" not in normalized_report:
@@ -221,11 +238,13 @@ def parse_dividend_decision_document(
         rows,
         ("배당금지급예정일자", "배당금 지급 예정일자", "지급예정일자"),
     )
+    window = None if payment_date else _payment_window(document_text, record_date)
     if dps is None:
         return {
             **base,
             "record_date": record_date,
             "payment_date": payment_date,
+            "payment_window": window,
             "confirmed_payment_date": payment_date is not None,
             "reason": "ordinary_cash_dps_not_structurally_verified",
         }
@@ -242,6 +261,7 @@ def parse_dividend_decision_document(
         "ordinary_cash_dps_krw": dps,
         "record_date": record_date,
         "payment_date": payment_date,
+        "payment_window": window,
         "future_payment": future_payment,
         "reason": None,
     }

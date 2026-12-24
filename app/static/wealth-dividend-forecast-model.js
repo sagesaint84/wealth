@@ -39,6 +39,25 @@
         source_url:event.url, per_share_orig:amount}];
     });
   }
+  function paymentWindowItems(data, today = kstToday()) {
+    return (data?.holding_dividends || []).flatMap(holding => {
+      if (String(holding.currency || 'KRW').toUpperCase() !== 'KRW' || !(Number(holding.quantity) > 0)) return [];
+      const source = holding.forecast_source || {};
+      const seen = new Set();
+      return [source.structured_decision_disclosure, ...(source.additional_structured_decisions || [])].flatMap(d => {
+        const w = d?.payment_window;
+        if (d?.structured_verification !== true || d.confirmed_amount !== true || d.confirmed_payment_date === true
+            || !w || !/^\d{4}-\d{2}-\d{2}$/.test(w.start) || !/^\d{4}-\d{2}-\d{2}$/.test(w.end)
+            || w.end < today || !d.record_date || seen.has(d.record_date) || !(Number(d.ordinary_cash_dps_krw) > 0)) return [];
+        seen.add(d.record_date);
+        const amount = Number(d.ordinary_cash_dps_krw);
+        return [{code:holding.code, name:holding.name, quantity:Number(holding.quantity), currency:'KRW',
+          payout_krw:Math.round(Number(holding.quantity) * amount), per_share_orig:amount,
+          timing_label:`${w.start} ~ ${w.end} 이내`, period:w.end.slice(0, 7),
+          basis_label:'OpenDART 지급기간 공시', basis_url:d.viewer_url}];
+      });
+    });
+  }
   function futureSchedule(data, today = kstToday(), {includeEstimates = false} = {}) {
     const [year, month] = today.split('-').map(Number);
     if (!year || !month || month > 12) return [];
@@ -82,5 +101,5 @@
       return {year:y, month:m, period, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0)};
     });
   }
-  window.WealthDividendForecastModel = Object.freeze({kstToday, futureSchedule, confirmedItems});
+  window.WealthDividendForecastModel = Object.freeze({kstToday, futureSchedule, confirmedItems, paymentWindowItems});
 })();

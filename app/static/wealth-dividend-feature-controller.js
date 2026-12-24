@@ -306,6 +306,15 @@
           emptyMessage += ' · KIND 조회 권한 또는 서버의 외부 접속 상태를 확인해 주세요.';
       }
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
+      const windows = window.WealthDividendForecastModel.paymentWindowItems(data).filter(item =>
+        buckets.some(bucket => bucket.period === item.period));
+      if (windows.length) {
+        const section = document.createElement('section');
+        window.WealthActualDividendDetailView.renderEstimated({ container:section,
+          title:'지급기간 공시 · 정확한 지급일 미정 · 합계 제외', items:windows,
+          html:app.html, money:detailMoney, number:app.number, clearable:false });
+        container.append(section);
+      }
       if (!includeDividendEstimates && items.length && disclosureStatus(policy)) {
         const status = document.createElement('p');
         status.className = 'muted';
@@ -521,10 +530,11 @@
         if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
         const policy = result.forecast_source_policy || {};
         const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.length, 0);
+        const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
         const issues = disclosureStatus(policy);
         const message = issues
-          ? `향후 공시 ${count}건 · ${issues}`
-          : `배당 공시 조회 완료 · 향후 공시 ${count}건`;
+          ? `지급일 확인 ${count}건 · 지급기간 공시 ${windowCount}건 · ${issues}`
+          : `배당 공시 조회 완료 · 지급일 확인 ${count}건 · 지급기간 공시 ${windowCount}건`;
         return {message};
       });
     }

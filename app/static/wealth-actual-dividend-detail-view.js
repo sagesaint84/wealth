@@ -64,7 +64,7 @@
     `;
   }
 
-  function renderEstimated({ container, title, items, month, html, money, number, emptyMessage }) {
+  function renderEstimated({ container, title, items, month, html, money, number, emptyMessage, clearable = true }) {
     if (!items.length) {
       const emptyMsg = emptyMessage || (month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`);
       const header = window.WealthSortableTableView.detailHeader(title);
@@ -79,7 +79,7 @@
       const link = item.basis_url ? ` <a href="${html(item.basis_url)}" title="${basis}" aria-label="출처: ${basis}" target="_blank" rel="noopener noreferrer">↗</a>` : '';
       const unit = Number.isFinite(item.per_share_orig) && item.per_share_orig > 0
         ? ` · 주당 ${isUsd ? '$' : '₩'}${number(item.per_share_orig, 2)}` : '';
-      const timing = item.dated ? html(item.payment_date) : html(String(item.period || '').replace('-', ' - '));
+      const timing = item.timing_label ? html(item.timing_label) : item.dated ? html(item.payment_date) : html(String(item.period || '').replace('-', ' - '));
 
       return `
         <div class="div-item-card">
@@ -97,7 +97,7 @@
     }).join('');
 
     container.innerHTML = `
-      ${window.WealthSortableTableView.detailHeader(title, { clearId: 'clearDivMonthBtn', month })}
+      ${window.WealthSortableTableView.detailHeader(title, { clearId: clearable ? 'clearDivMonthBtn' : undefined, month })}
       <div class="div-detail-grid div-forecast-detail-grid">
         ${cardsHtml}
       </div>
