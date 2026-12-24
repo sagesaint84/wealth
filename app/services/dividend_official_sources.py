@@ -187,6 +187,27 @@ async def _fetch_recent_decision(
         raise _DecisionLookupError('source_unavailable', status)
     if not isinstance(payload.get("list"), list) or any(not isinstance(row, dict) for row in payload['list']):
         raise _DecisionLookupError('invalid_response')
+    if lookback_days > FULL_LOOKBACK_DAYS and since is None:
+        # Full scans must include later pages before resolving corrections or
+        # selecting decisions. A failed page leaves the scan unconfirmed.
+        try:
+            page_count = int(payload.get("total_page") or 1)
+        except (TypeError, ValueError):
+            raise _DecisionLookupError('invalid_response') from None
+        for page in range(2, page_count + 1):
+            next_response = await client.get(OPENDART_LIST_URL, params={
+                "crtfc_key": api_key, "corp_code": corp_code,
+                "bgn_de": begin.strftime("%Y%m%d"), "end_de": as_of.strftime("%Y%m%d"),
+                "page_count": "100", "page_no": str(page), "sort": "date", "sort_mth": "desc",
+            }, timeout=7.0)
+            next_response.raise_for_status()
+            try:
+                next_payload = next_response.json()
+            except ValueError:
+                raise _DecisionLookupError('invalid_response') from None
+            if not isinstance(next_payload, dict) or next_payload.get('status') != '000' or not isinstance(next_payload.get('list'), list) or any(not isinstance(row, dict) for row in next_payload['list']):
+                raise _DecisionLookupError('incomplete_page')
+            payload['list'].extend(next_payload['list'])
     selected = _latest_dividend_decision(payload.get("list"))
     if selected is not None:
         # Supplemental metadata only. Keep the legacy selection and HTTP query.
@@ -206,7 +227,7 @@ async def _fetch_recent_decision(
                     if candidate and candidate["receipt_no"] != selected["receipt_no"]:
                         candidates[candidate["receipt_no"]] = candidate
                 selected["older_decision_candidates"] = sorted(candidates.values(),
-                    key=lambda r: (r["receipt_date"], r["receipt_no"]), reverse=True)[:3]
+                    key=lambda r: (r["receipt_date"], r["receipt_no"]), reverse=True)
                 candidate_count = len(candidates)
             else:
                 candidate_count = None
@@ -214,7 +235,7 @@ async def _fetch_recent_decision(
                 "list_rows": len(rows), "total_count": payload.get("total_count"),
                 "older_candidate_count": candidate_count,
                 "older_search_blocked": "correction_or_withdrawal" if ambiguous else None,
-                "scope": "first_page_100",
+                "scope": "all_pages",
             }
     return selected
 
@@ -240,7 +261,7 @@ def _capital_revision_context(rows: object, selected: dict[str, Any], *, lookbac
         'later_correction_indicated': '정' in remarks,
         'withdrawal_in_search_results': withdrawal,
         'selected_metadata_conflict': len(identities) > 1,
-        'search_scope': f'{lookback_days}_days_first_page_100',
+        'search_scope': f'{lookback_days}_days_' + ('all_pages' if lookback_days > FULL_LOOKBACK_DAYS else 'first_page_100'),
     }
 
 
@@ -462,7 +483,7 @@ async def get_official_dividend_evidence(
                 scan_diagnostics = recent.pop("scan_diagnostics", {}) if recent else {}
                 if full_scan and not recent:
                     scan_diagnostics = {"status": "lookup_failed" if lookup_error else "no_matching_decision",
-                                        "scope": "first_page_100"}
+                                        "scope": "all_pages"}
                 older_candidates = recent.pop("older_decision_candidates", []) if recent else []
                 revision = recent.pop('capital_dividend_revision', None) if recent else None
                 capital = _capital_evidence(None, recent, as_of=day,
@@ -495,15 +516,18 @@ async def get_official_dividend_evidence(
                 additional = []
                 extra_failed = False
                 latest_record = (structured or {}).get("record_date")
+                # An unverified latest document cannot contribute a confirmed
+                # event. Older independently verified events may still qualify.
+                review_older = bool(latest_record or not (structured or {}).get("confirmed_amount"))
                 excluded = {}
                 if full_scan:
                     scan_diagnostics["latest_parse_reason"] = (structured or {}).get("reason")
                     scan_diagnostics["latest_record_date_found"] = bool(latest_record)
                     scan_diagnostics["candidates_to_review"] = len(older_candidates)
-                    if older_candidates and not latest_record:
+                    if older_candidates and not review_older:
                         excluded["latest_record_date_missing"] = len(older_candidates)
                 seen_records = {latest_record} if latest_record else set()
-                for candidate in older_candidates if latest_record else []:
+                for candidate in older_candidates if review_older else []:
                     try:
                         parsed = await _fetch_structured_decision(http, key, candidate, as_of=day)
                         if not isinstance(parsed, dict):
