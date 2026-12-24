@@ -326,16 +326,21 @@
       const body = document.getElementById('tossApiShadowTableBody');
       const summary = document.getElementById('tossApiShadowSummary');
       if (!body || !summary) return;
+      const linkStatus = document.getElementById('tossApiShadowLinkStatus');
       const labels = { matched: '일치', different: '차이 있음', quantity_mismatch: '수량 불일치',
         missing_api: 'API 자료 없음', missing_wts: 'WTS 자료 없음' };
       const rows = Array.isArray(data?.comparisons) ? data.comparisons : [];
       if (data?.status === 'not_linked') {
+        if (linkStatus) linkStatus.textContent = '선택 계좌의 WTS 자동 저장 연결이 필요합니다.';
         summary.textContent = '토스 자동 저장 계좌 연결을 확인할 수 없습니다.';
       } else if (data?.status === 'not_seeded') {
+        if (linkStatus) linkStatus.textContent = '대조 계좌 연결이 확인되었습니다.';
         summary.textContent = '기준 잔고가 아직 없습니다. 토스 매매일지와 WTS 자동 저장이 한 차례 정상 동기화된 뒤 조회하세요.';
       } else if (data?.status === 'seeded') {
+        if (linkStatus) linkStatus.textContent = '대조 계좌 연결이 확인되었습니다.';
         summary.textContent = '기준 잔고를 만들었습니다. 이후 토스 API 매매일지와 WTS 자동 저장이 동기화되면 대조 결과가 표시됩니다.';
       } else {
+        if (linkStatus) linkStatus.textContent = '대조 계좌 연결이 확인되었습니다.';
         const unavailable = rows.filter(row => ['missing_api','missing_wts','quantity_mismatch'].includes(row.status)).length;
         summary.textContent = `비교 ${data.compared || 0}건 · 차이 ${(data.different || 0) + rows.filter(row => row.status === 'quantity_mismatch').length}건 · 확인 불가 ${unavailable + (data.incomplete_api_rows || 0)}건` +
           (data.evaluated_through ? ` · 기준 시각 ${new Date(data.evaluated_through).toLocaleString('ko-KR')}` : '');
