@@ -64,9 +64,9 @@
     `;
   }
 
-  function renderEstimated({ container, title, items, month, html, money, number }) {
+  function renderEstimated({ container, title, items, month, html, money, number, emptyMessage }) {
     if (!items.length) {
-      const emptyMsg = month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`;
+      const emptyMsg = emptyMessage || (month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`);
       const header = window.WealthSortableTableView.detailHeader(title);
       window.WealthSortableTableView.renderEmptyDetail(container, header, { message: emptyMsg });
       return;

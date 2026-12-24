@@ -70,7 +70,9 @@
           : numeric === 'yahoo_history' && item.code
             ? 'https://finance.yahoo.com/quote/' + encodeURIComponent(item.code) + '/history/'
             : source.structured_decision_disclosure?.viewer_url || null);
-        return {...item, basis_label:labels[numeric] || numeric,
+        const stale = (numeric === 'opendart_confirmed_disclosure' && source.cache_stale)
+          || (numeric === 'kind_etf_distribution' && source.kind_etf_cache_stale);
+        return {...item, basis_label:(labels[numeric] || numeric) + (stale ? ' · 갱신 실패' : ''),
           basis_url:typeof url === 'string' && url.startsWith('https://') ? url : null,
           dated:Boolean(item.payment_date), period,
           per_share_orig:item.per_share_orig ?? (Number(item.quantity) > 0 ? Number(item.payout_orig) / Number(item.quantity) : null)};

@@ -27,6 +27,7 @@ import zipfile
 import httpx
 
 from app.services.network_policy import external_network_allowed
+from app.services.dividend_disclosure_cache import FULL_LOOKBACK_DAYS
 from app.services.dividend_confirmed_disclosures import (
     COMPONENT_PARSER_VERSION, parse_dividend_decision_document,
     parse_dividend_payment_components,
@@ -125,7 +126,7 @@ async def _fetch_periodic_dividend(
     payload = response.json()
     status = str(payload.get("status") or "")
     if status not in {"", "000"}:
-        return {"available": False, "status": status}
+        return {"available": False, "status": status, "business_year": business_year}
     dps = _extract_ordinary_cash_dps(payload.get("list"))
     return {
         "available": dps is not None,
@@ -152,8 +153,9 @@ async def _fetch_recent_decision(
     corp_code: str,
     *,
     as_of: date,
+    since: date | None = None,
 ) -> dict[str, Any] | None:
-    begin = as_of - timedelta(days=370)
+    begin = since or (as_of - timedelta(days=FULL_LOOKBACK_DAYS))
     response = await client.get(
         OPENDART_LIST_URL,
         params={
@@ -211,7 +213,7 @@ def _capital_revision_context(rows: object, selected: dict[str, Any]) -> dict[st
         'later_correction_indicated': '정' in remarks,
         'withdrawal_in_search_results': withdrawal,
         'selected_metadata_conflict': len(identities) > 1,
-        'search_scope': '370_days_first_page_100',
+        'search_scope': '30_days_first_page_100',
     }
 
 
@@ -381,17 +383,39 @@ async def get_official_dividend_evidence(
                     "reason": "corp_code_not_found",
                 }
                 continue
+            from app.services import dividend_disclosure_cache as cache
+            entry = cache.load_entry(username, "opendart", code)
+            previous = entry.get("value", {})
+            if not isinstance(previous, dict) or previous.get("corp_code") != corp_code:
+                entry, previous = {}, {}
+            fresh, since = cache.refresh_window(entry, day)
+            if fresh and previous.get("historical", {}).get("business_year") == business_year:
+                evidence[code] = previous
+                continue
             try:
-                periodic = await _fetch_periodic_dividend(http, key, corp_code, business_year)
+                old_periodic = previous.get("historical") or {}
+                periodic = (old_periodic if since and old_periodic.get("business_year") == business_year
+                    else await _fetch_periodic_dividend(http, key, corp_code, business_year))
                 lookup_error = None
                 try:
-                    recent = await _fetch_recent_decision(http, key, corp_code, as_of=day)
+                    recent = (await _fetch_recent_decision(http, key, corp_code, as_of=day, since=since)
+                        if since else await _fetch_recent_decision(http, key, corp_code, as_of=day))
+                    old_payment = (previous.get("structured_decision_disclosure") or {}).get("payment_date")
+                    if not recent and (since or (isinstance(old_payment, str) and old_payment >= day.isoformat())):
+                        recent = previous.get("recent_decision_disclosure")
+                    elif since and recent and previous.get("recent_decision_disclosure"):
+                        old_recent = previous["recent_decision_disclosure"]
+                        if (old_recent.get("receipt_date", ""), old_recent.get("receipt_no", "")) > (recent.get("receipt_date", ""), recent.get("receipt_no", "")):
+                            recent = old_recent
                 except _DecisionLookupError as exc:
                     if exc.request_failed:
                         # Keep the legacy transport/JSON failure fallback.
                         raise
                     recent = None
                     lookup_error = exc
+                if lookup_error and previous:
+                    evidence[code] = {**previous, "cache_stale": True, "refresh_error": lookup_error.reason}
+                    continue
                 structured = None
                 revision = recent.pop('capital_dividend_revision', None) if recent else None
                 capital = _capital_evidence(None, recent, as_of=day,
@@ -400,8 +424,13 @@ async def get_official_dividend_evidence(
                     capital['api_status'] = lookup_error.api_status
                 if recent:
                     try:
-                        structured = await _fetch_structured_decision(http, key, recent,
-                            as_of=day, revision_context=revision)
+                        old_recent = previous.get("recent_decision_disclosure") or {}
+                        old_structured = previous.get("structured_decision_disclosure")
+                        if recent.get("receipt_no") == old_recent.get("receipt_no") and isinstance(old_structured, dict):
+                            structured = dict(old_structured)
+                        else:
+                            structured = await _fetch_structured_decision(http, key, recent,
+                                as_of=day, revision_context=revision)
                         if isinstance(structured, dict):
                             capital = structured.pop('capital_dividend_evidence', capital)
                     except Exception:
@@ -416,7 +445,12 @@ async def get_official_dividend_evidence(
                     "structured_decision_disclosure": structured,
                     "capital_dividend_evidence": capital,
                 }
+                if lookup_error is None and periodic.get("status", "000") in ("000", "013", "") and (not recent or (isinstance(structured, dict) and structured.get("reason") not in ("document_parse_failed", "document_request_failed"))):
+                    cache.save_entry(username, "opendart", code, evidence[code], day, full_refresh=since is None)
             except Exception as exc:
+                if previous:
+                    evidence[code] = {**previous, "cache_stale": True, "refresh_error": "opendart_request_failed"}
+                    continue
                 evidence[code] = {
                     "official_data_available": False,
                     "corp_code": corp_code,
@@ -572,6 +606,10 @@ async def enrich_dividend_summary_with_official_sources(
     evidence_map = evidence_result.get("evidence")
     if not isinstance(evidence_map, dict):
         evidence_map = {}
+    summary["forecast_source_policy"]["opendart_failed_code_count"] = sum(
+        1 for item in evidence_map.values()
+        if isinstance(item, dict) and item.get("reason") == "opendart_request_failed"
+    )
     # A response-only sibling: forecast_source is persisted by snapshots. Do not
     # add raw source excerpts to that contract, monthly items, or financial data.
     summary['capital_dividend_evidence'] = {
@@ -628,6 +666,7 @@ async def enrich_dividend_summary_with_official_sources(
         row["forecast_source"] = {
             "numeric_source": numeric_source,
             "official_data_available": bool(evidence.get("official_data_available")),
+            "cache_stale": bool(evidence.get("cache_stale")),
             "official_historical_annual_div_per_share_krw": official_dps,
             "official_business_year": historical.get("business_year"),
             "recent_decision_disclosure": evidence.get("recent_decision_disclosure"),
@@ -653,6 +692,7 @@ async def enrich_dividend_summary_with_official_sources(
             as_of=day,
             fx_rate=fx_rate,
             client=client,
+            username=username,
         )
     except Exception:
         policy = summary.setdefault("forecast_source_policy", {})

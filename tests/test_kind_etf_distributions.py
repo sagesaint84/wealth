@@ -77,6 +77,15 @@ def make_summary(*, is_etf: bool = True, annual: float = 1_000) -> dict:
 
 
 class KindEtfParserTests(unittest.TestCase):
+    def test_live_viewer_document_paths(self):
+        viewer = """<select id="mainDoc"><option value='20261028001589|Y'>Report</option></select>"""
+        self.assertEqual(kind.extract_kind_viewer_document_number(viewer), "20261028001589")
+        script = """parent.setPath('','https://kind.krx.co.kr/external/2026/10/28/68659.htm','/external/x','04','30');
+        parent.setPath('','https://example.com/external/unsafe.htm','','','');"""
+        self.assertEqual(kind.extract_kind_setpath_document_paths(script),
+                         ["/external/2026/10/28/68659.htm"])
+        self.assertIsNone(kind.extract_kind_viewer_document_number("<select id='other'></select>"))
+
     def test_short_code_from_numeric_and_alphanumeric_isin(self):
         self.assertEqual(kind.short_code_from_isin("KR7379800006"), "379800")
         self.assertEqual(kind.short_code_from_isin("KR70005G0001"), "0005G0")

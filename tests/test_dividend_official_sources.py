@@ -280,7 +280,7 @@ class CapitalDividendOfficialEvidenceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(requests), 3)
         query = next(r.url.params for r in requests if r.url.path.endswith('/list.json'))
         self.assertEqual(query['page_count'], '100')
-        self.assertEqual(query['bgn_de'], '20251012')
+        self.assertEqual(query['bgn_de'], '20260917')
         self.assertEqual(query['end_de'], '20261017')
         self.assertEqual(item['structured_decision_disclosure'], parse_dividend_decision_document(
             self.document(), report_name='현금ㆍ현물배당 결정', receipt_no=self.receipt,
@@ -488,7 +488,7 @@ class CapitalDividendOfficialEvidenceTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(correction['title_has_correction_marker'])
         self.assertIsNone(correction['original_receipt_no'])
         self.assertIsNone(correction['supersedes_receipt_no'])
-        self.assertEqual(correction['search_scope'], '370_days_first_page_100')
+        self.assertEqual(correction['search_scope'], '30_days_first_page_100')
 
     async def test_withdrawal_later_correction_and_conflict_block_components_only(self):
         cases = ([self.filing(rm='철')], [self.filing(rm='정')],

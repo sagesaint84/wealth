@@ -276,7 +276,15 @@
       const buckets = hasMonth ? schedule.filter(row => row.month === selectedMonth) : schedule;
       const items = buckets.flatMap(row => row.items);
       const title = hasMonth && buckets.length ? `${buckets[0].period} 배당 근거` : includeDividendEstimates ? '향후 12개월 배당 근거' : '향후 12개월 공시 배당';
-      window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number });
+      const policy = data.forecast_source_policy || {};
+      let emptyMessage;
+      if (!includeDividendEstimates && !items.length) {
+        if (policy.network_allowed === false) emptyMessage = '외부 공시 조회가 비활성화되어 있습니다.';
+        else if (policy.status === 'missing_api_key') emptyMessage = 'OpenDART API 키가 설정되지 않았습니다. KIND에서 확인된 향후 공시도 없습니다.';
+        else if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0) emptyMessage = '일부 공시 조회에 실패했습니다. 다시 조회해 주세요.';
+        else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
+      }
+      window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
     }
 
     function renderActualDividends(data) {
