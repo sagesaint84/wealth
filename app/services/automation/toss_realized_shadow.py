@@ -13,7 +13,7 @@ import json
 import hashlib
 
 from app.services import trade_journal_store
-from app.services.financial_json import financial_user_locks
+from app.services.financial_json import financial_lock
 from app.services.secure_files import atomic_write_private_json
 from app.services.user_manager import get_user_data_dir
 
@@ -138,7 +138,10 @@ def refresh_shadow(username, account_id, *, now=None):
         return {"status": "skipped"}
     now = now or datetime.now(_KST)
     path = _path(username, account_id)
-    with financial_user_locks(username, path.name):
+    # Shadow reports use a per-account dynamic filename, so they are not part
+    # of the canonical financial_user_locks filename registry. Lock the exact
+    # private file path directly for cross-process read/modify/write safety.
+    with financial_lock(path):
         state = _read(username, account_id)
         if not state.get("seeded_at"):
             state = _seed(username, account_id, now)
@@ -221,7 +224,7 @@ def read_shadow(username, account_id):
     if not isinstance(account_id, str) or not account_id:
         return {"status": "not_linked", "comparisons": []}
     path = _path(username, account_id)
-    with financial_user_locks(username, path.name):
+    with financial_lock(path):
         state = _read(username, account_id)
     if not state.get("seeded_at"):
         return {"status": "not_seeded", "comparisons": []}
