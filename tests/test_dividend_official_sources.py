@@ -231,6 +231,33 @@ class CapitalDividendOfficialEvidenceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(diagnostics["candidates_to_review"], 1)
         self.assertEqual(diagnostics["excluded_older_reasons"], {})
 
+    async def test_full_scan_reads_later_pages_and_reviews_unverified_latest(self):
+        first = self.filing()
+        older = self.filing(rcept_no="20261015000001", rcept_dt="20261015")
+        pages = []
+
+        async def respond(request):
+            if request.url.path.endswith('/list.json'):
+                page = int(request.url.params.get('page_no', '1'))
+                pages.append(page)
+                return httpx.Response(200, json={'status': '000', 'total_page': 2,
+                    'list': [first] if page == 1 else [older]})
+            if request.url.path.endswith('/alotMatter.json'):
+                return httpx.Response(200, json={'status': '013'})
+            raise AssertionError(request.url.path)
+
+        latest = {'structured_verification': False, 'confirmed_amount': False, 'record_date': None}
+        verified = {'structured_verification': True, 'confirmed_amount': True,
+            'confirmed_payment_date': True, 'record_date': '2026-06-30', 'payment_date': '2026-11-20'}
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client, self.source_context():
+            with patch.object(official, '_fetch_structured_decision', new=AsyncMock(side_effect=[latest, verified])):
+                result = await official.get_official_dividend_evidence(
+                    self.holdings, api_key='SYNTHETIC_KEY', as_of=self.day, client=client, full_scan=True)
+        item = result['evidence']['005930']
+        self.assertEqual(pages, [1, 2])
+        self.assertEqual(item['additional_structured_decisions'], [verified])
+        self.assertEqual(item['scan_diagnostics']['scope'], 'all_pages')
+
     def document(self, regular='60', capital='40'):
         return ('<table><tr><td>제1차 배당</td></tr>'
             '<tr><td>1주당 배당금(원)</td><td>보통주식</td><td>100</td></tr>'
