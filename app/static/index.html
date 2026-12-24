@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.1-modules10" />
+    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.3-forecast1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.3-historywidth2" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.3-journal-left2" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
@@ -1377,6 +1377,9 @@
               <option value="all">전체 기간</option>
             </select>
           </div>
+          <label id="dividendForecastEstimateOption" class="wealth-ui-checkbox" style="display:none;">
+            <input id="dividendIncludeEstimates" type="checkbox"> 추정 포함
+          </label>
           <div class="toolbar wealth-ui-section-header__actions">
             <button id="refreshDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="배당 정보 재조회" style="display:none;">↻ 조회</button>
             <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
@@ -3596,7 +3599,7 @@
     <script src="/static/wealth-sortable-table-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-realized-pnl-view.js?v=2.2.3-m159"></script>
     <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
-    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.3-dividend-read1"></script>
+    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.3-official1"></script>
     <script src="/static/wealth-stock-records-view.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm1"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
@@ -3700,8 +3703,8 @@
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-dividend-read1"></script>
-    <script src="/static/wealth-dividend-forecast-model.js?v=2.2.3-future1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.3-dividend-read1"></script>
+    <script src="/static/wealth-dividend-forecast-model.js?v=2.2.3-official1"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.3-official1"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=m239"></script>
     <script src="/static/wealth-realized-pnl-form-controller.js?v=m239"></script>
@@ -3771,7 +3774,7 @@
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-planning-model.js?v=2.2.4-dividend-read1"></script>
+    <script src="/static/wealth-planning-model.js?v=2.2.4-forecast-chart1"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-unclassified1"></script>
     <script src="/static/wealth-bucket-legend-view.js?v=2.2.3-1"></script>

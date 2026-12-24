@@ -768,7 +768,7 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
       }
       const actualModeWrites=[...window.__divTrace.writes];
       document.querySelector('#dividendModeTabs [data-div-mode="estimated"]').click();
-      for(let i=0;i<600 && !host.querySelector('svg.record-chart');i++) await new Promise(requestAnimationFrame);
+      for(let i=0;i<600 && !host.querySelector('.wealth-unified-chart-shell[data-unified-kind=dividend-forecast]');i++) await new Promise(requestAnimationFrame);
       const estimated=sample();
       const actualReturnWriteStart=window.__divTrace.writes.length;
       document.querySelector('#dividendModeTabs [data-div-mode="actual"]').click();
@@ -1056,8 +1056,8 @@ def test_startup_request_dedupe_and_estimated_lazy_load(chrome_preview):
         && calls(scope).every(event=>event.delivered)
         && screen().amount===amounts.get(scope) && screen().displayed===String(amounts.get(scope))
         && document.getElementById('dividendPanel').getClientRects().length
-        && document.querySelector('#dividendBarChartWrap svg.record-chart')
-        && !document.querySelector('#dividendBarChartWrap .wealth-unified-chart-shell');
+        && document.querySelector('#dividendBarChartWrap .wealth-unified-chart-shell[data-unified-kind=dividend-forecast]')
+        ;
       window.fetch=async function(input,options){
         const url=new URL(String(input),location.origin);
         const scope=url.searchParams.get('owner');
@@ -1073,7 +1073,12 @@ def test_startup_request_dedupe_and_estimated_lazy_load(chrome_preview):
         if(scope===slowOwner)await slowPending;
         const amount=amounts.get(scope);
         event.delivered=true;
+        const next=new Date();next.setUTCDate(1);next.setUTCMonth(next.getUTCMonth()+1);
+        const payment=next.toISOString().slice(0,10);
         return Response.json({...data,total_annual_dividend_krw:amount,
+          holding_dividends:[{code:'TEST',name:'TEST',currency:'KRW',quantity:1,forecast_source:{
+            structured_decision_disclosure:{structured_verification:true,confirmed_amount:true,confirmed_payment_date:true,
+              payment_date:payment,ordinary_cash_dps_krw:amount,receipt_no:'TEST'}}}],
           monthly_schedule:[{month:(new Date().getMonth()+1)%12+1,total_krw:amount,items:[{code:'TEST',currency:'KRW',quantity:1,payout_krw:amount,payout_orig:amount}]}]});
       };
       try{
@@ -1302,3 +1307,61 @@ def test_b2_benefit_missing_amount_failure_draft_and_stale_user_response(chrome_
     assert evaluate("document.getElementById('fiBenefitOwner').value") == '엄마'
     assert evaluate("document.querySelectorAll('.fi-benefit-card').length") == 0
     assert not evaluate("document.documentElement.scrollWidth>innerWidth")
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_dividend_forecast_shared_chart_and_typography(chrome_preview, width):
+    import base64
+    import os
+    from pathlib import Path
+
+    call, evaluate, port = chrome_preview
+    call('Emulation.setDeviceMetricsOverride', {'width':width, 'height':900, 'deviceScaleFactor':1, 'mobile':width < 500})
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#dividend'})
+    wait_for(evaluate, "!!window.WealthUnifiedTimeseries && currentIncomeTab==='dividend' && !setIncomeTab.pendingTarget")
+    evaluate("document.querySelector('#dividendModeTabs [data-div-mode=estimated]').click()")
+    wait_for(evaluate, "currentDividendMode==='estimated' && !!window.renderDividends")
+    evaluate("loadDividends(currentOwner)")
+    evaluate("""(() => {
+      const schedule=Array.from({length:12},(_,i)=>({month:i+1,items:[{
+        code:'DEMO'+i,name:'예시 배당 ETF '+(i+1),currency:'KRW',quantity:100,
+        payout_krw:(i+1)*12000,payout_orig:(i+1)*12000,forecast_source:'naver'
+      }]}));
+      const now=window.WealthDividendForecastModel.kstToday();
+      const holdings=schedule.map(row=>{
+        const [year,month]=now.split('-').map(Number);
+        const date=new Date(Date.UTC(year,month-1+((row.month-month+12)%12 || 12),1));
+        return {code:row.items[0].code,name:row.items[0].name,currency:'KRW',quantity:100,
+          forecast_source:{structured_decision_disclosure:{structured_verification:true,confirmed_amount:true,
+            confirmed_payment_date:true,payment_date:date.toISOString().slice(0,10),
+            ordinary_cash_dps_krw:row.items[0].payout_orig/100,receipt_no:'DEMO'}}};
+      });
+      window.renderDividends({monthly_schedule:schedule,holding_dividends:holdings,total_annual_dividend_krw:936000});
+    })()""")
+    wait_for(evaluate, "!!document.querySelector('.div-forecast-detail-grid .div-item-card')")
+    result=evaluate("""(() => {
+      const host=document.querySelector('#dividendBarChartWrap');
+      const card=document.querySelector('.div-forecast-detail-grid .div-item-card');
+      const small=card?.querySelector('.div-item-info small');
+      return {shared:!!host?.querySelector('.wealth-unified-chart-shell[data-unified-kind=dividend-forecast]'),
+        count:host?.querySelectorAll('.wealth-unified-flow-bar').length,
+        size:parseFloat(getComputedStyle(small).fontSize),
+        overflow:card.scrollWidth>card.clientWidth+1};
+    })()""")
+    assert result['shared'] and result['count']==12, result
+    assert 10 <= result['size'] <= 13 and not result['overflow'], result
+    card_text=evaluate("document.querySelector('.div-forecast-detail-grid .div-item-card').textContent")
+    assert '주당' in card_text and '202' in card_text, card_text
+    assert '지급월 추정' not in card_text and '보유수량' not in card_text, card_text
+    output=os.environ.get('WEALTH_FORECAST_MOCKUP_DIR')
+    if output:
+        evaluate("document.getElementById('toast').className='toast'")
+        evaluate("document.fonts.ready.then(()=>{const style=document.createElement('style');style.textContent='.wealth-nav{visibility:hidden!important}';document.head.append(style);return true})")
+        bounds=evaluate("""(() => {
+          const r=document.querySelector('#dividendBarChartWrap').closest('.dividend-chart-section').getBoundingClientRect();
+          const d=document.getElementById('dividendMonthlyDetail').getBoundingClientRect();
+          return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:Math.min(d.bottom-r.top,750)};
+        })()""")
+        image=call('Page.captureScreenshot', {'format':'png','captureBeyondViewport':True,'clip':{**bounds,'scale':1}})
+        target=Path(output); target.mkdir(parents=True,exist_ok=True)
+        (target / f'forecast-{width}.png').write_bytes(base64.b64decode(image['data']))

@@ -106,6 +106,10 @@
     let actualDividendData = null;
     const _initDivKst = getKstYearMonth();
     let selectedDividendMonth = null;
+    let includeDividendEstimates = false;
+    const forecastSchedule = data => window.WealthDividendForecastModel.futureSchedule(
+      data, undefined, {includeEstimates:includeDividendEstimates}
+    );
     let selectedDividendYear = String(_initDivKst.year);
 
     function syncDividendMonthNavUI() {
@@ -210,23 +214,23 @@
         divCardLabel2: "포트폴리오 배당수익률",
         divCardLabel3: "월평균 예상 배당금",
         divCardLabel4: "배당 지급 종목 수",
-        dividendChartTitle: "향후 12개월 예상 배당금 추이",
+        dividendChartTitle: includeDividendEstimates ? "향후 12개월 예상 배당금 추이" : "향후 12개월 공시 배당금",
       });
 
       // 1. 상단 4대 요약 카드
-      const schedule = window.WealthDividendForecastModel.futureSchedule(data);
+      const schedule = forecastSchedule(data);
       const totalAnnual = schedule.reduce((sum, row) => sum + row.total_krw, 0);
       const totalAnnualUsd = fxUsd > 0 ? totalAnnual / fxUsd : 0;
-      const annual = Number(data.total_annual_dividend_krw || 0);
-      const yieldRate = annual > 0 ? Number(data.portfolio_yield || 0) * totalAnnual / annual : 0;
+      const evaluation = Number(data.total_evaluation_krw || 0);
+      const yieldRate = evaluation > 0 ? totalAnnual / evaluation * 100 : 0;
       const monthlyAvg = totalAnnual / 12;
       const payingCount = new Set(schedule.flatMap(row => row.items.map(item => String(item.code) + '|' + String(item.currency)))).size;
       const totalHoldings = app.currentOwner === '모두' ? (app.dashboard?.holdings || []).length :
         (app.dashboard?.holdings || []).filter(h => (h.owner || '모두') === app.currentOwner).length;
       const label = document.getElementById('divCardLabel1');
-      if (label) label.textContent = '향후 12개월 예상 배당금';
+      if (label) label.textContent = includeDividendEstimates ? '향후 12개월 예상 배당금' : '향후 12개월 공시 배당금';
       const yieldLabel = document.getElementById('divCardLabel2');
-      if (yieldLabel) yieldLabel.textContent = '예상 배당수익률';
+      if (yieldLabel) yieldLabel.textContent = includeDividendEstimates ? '예상 배당수익률' : '공시 배당수익률';
       const avgLabel = document.getElementById('divCardLabel3');
       if (avgLabel) avgLabel.textContent = '월평균 예상 배당금';
       app.$("#divTotalAnnual").textContent = app.money(totalAnnual);
@@ -239,15 +243,15 @@
       // 핵심 요약 패널의 예상 연간 배당금 갱신
       app.$("#summaryEstimatedDividend") && (app.$("#summaryEstimatedDividend").textContent = `향후 12개월 예상 배당금 ${app.money(totalAnnual)} (${app.number(yieldRate, 2)}%)`);
 
-      const {chartBars,w,h,pad,hBarArea,barWidth} =
-        window.WealthDividendSummaryView.buildEstimatedChart(schedule, selectedDividendMonth);
-
-      window.WealthDividendSummaryView.renderEstimatedChart({
-        $: app.$, html: app.html, money: app.money, chartBars, w, h, pad, hBarArea, barWidth,
-        axisEndX: w - pad, periods: schedule.map(row => row.period), monthLabelY: hBarArea + 16, countLabelY: hBarArea + 28,
-      });
-
-      attachEstimatedDividendTooltip(data);
+      const drawForecast = () => {
+        if (currentDividendMode !== 'estimated') return;
+        window.WealthUnifiedTimeseries?.renderForecast(
+          app.$('#dividendBarChartWrap'), schedule, selectedDividendMonth,
+          month => selectDividendBar({dataset:{month:String(month)}})
+        );
+      };
+      if (window.WealthUnifiedTimeseries) drawForecast();
+      else window.addEventListener('wealth:unified-ready', drawForecast, {once:true});
 
       renderMonthlyDividendDetail(selectedDividendMonth, data);
     }
@@ -257,7 +261,7 @@
       const host = document.getElementById('dividendBarChartWrap');
       if (!host) return;
       window.WealthUnifiedTimeseries?.installAmountTooltip(host,
-        window.WealthDividendForecastModel.futureSchedule(data).map(item => ({key:item.period, total:item.total_krw})),
+        forecastSchedule(data).map(item => ({key:item.period, total:item.total_krw})),
         bucket => [['예상 배당', bucket.total]]);
     }
 
@@ -266,12 +270,12 @@
       if (!container || !data) return;
       const detailMoney = window.WealthFormat.createCurrencyFormatter('KRW', app.money);
 
-      const schedule = window.WealthDividendForecastModel.futureSchedule(data);
+      const schedule = forecastSchedule(data);
       const selectedMonth = Number(month);
       const hasMonth = Number.isInteger(selectedMonth) && selectedMonth >= 1 && selectedMonth <= 12;
       const buckets = hasMonth ? schedule.filter(row => row.month === selectedMonth) : schedule;
       const items = buckets.flatMap(row => row.items);
-      const title = hasMonth && buckets.length ? `${buckets[0].period} 예상 배당 근거` : '향후 12개월 예상 배당 근거';
+      const title = hasMonth && buckets.length ? `${buckets[0].period} 배당 근거` : includeDividendEstimates ? '향후 12개월 배당 근거' : '향후 12개월 공시 배당';
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number });
     }
 
@@ -490,6 +494,8 @@
       currentDividendMode = divModeTab.dataset.divMode || 'actual';
       if (currentDividendMode === 'estimated') selectedDividendMonth = null;
       syncDividendMonthNavUI();
+      const estimateOption = app.$('#dividendForecastEstimateOption');
+      if (estimateOption) estimateOption.style.display = currentDividendMode === 'estimated' ? 'inline-flex' : 'none';
       const refreshBtn = app.$("#refreshDividendBtn");
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
@@ -626,6 +632,12 @@
     function bindEstimatedTooltip() {
       window.addEventListener('wealth:unified-ready', () => attachEstimatedDividendTooltip());
     }
+
+    app.$('#dividendIncludeEstimates')?.addEventListener('change', event => {
+      includeDividendEstimates = event.target.checked;
+      selectedDividendMonth = null;
+      if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
+    });
 
     function bindDividendYearSelect() {
       // 배당 연도 셀렉트 변경 이벤트

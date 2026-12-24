@@ -467,7 +467,7 @@
 
       const labels = buckets.map((bucket, index) => {
         const cx = left + slot * (index + 0.5);
-        const marker = yearText(bucket, index, aggregated.mode);
+        const marker = options.compactYearMarkers && index === 0 && buckets[1]?.year !== bucket.year ? '' : yearText(bucket, index, aggregated.mode);
         return `<text x="${cx}" y="262" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${cx}" y="280" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
       }).join('');
 

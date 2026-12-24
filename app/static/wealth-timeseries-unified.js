@@ -667,6 +667,20 @@
     renderStock,
     renderNetWorth,
     renderPnl,
+    renderForecast(host, schedule, selectedMonth, onSelect) {
+      const aggregated = aggregateFlow(schedule.map(row => ({
+        date: row.period + '-01', forecast_value: row.total_krw,
+      })), MODES.MONTH, {fields:['forecast_value']});
+      renderFlowChart(host, aggregated, [
+        {key:'forecast_value', label:'예상 배당', color:'#9d7bff'},
+      ], {kind:'dividend-forecast', compactYearMarkers:true, ariaLabel:'향후 12개월 예상 배당금',
+        onBucketClick: bucket => onSelect(Number(bucket.key.slice(5, 7)))});
+      host?.querySelectorAll('[data-bucket-key]').forEach(node => {
+        const selected = Number(node.dataset.bucketKey.slice(5, 7)) === selectedMonth;
+        node.classList.toggle('is-selected', selected);
+        if (node.hasAttribute('aria-pressed')) node.setAttribute('aria-pressed', String(selected));
+      });
+    },
     renderDividend, prepareDividend, commitDividend, dividendScopeKey,
     refreshVisiblePanZoom,
     renderLedger,
