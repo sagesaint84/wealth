@@ -66,7 +66,7 @@
 
   function renderEstimated({ container, title, items, month, html, money, number }) {
     if (!items.length) {
-      const emptyMsg = month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `향후 지급월을 추정할 수 있는 배당 내역이 없습니다.`;
+      const emptyMsg = month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`;
       const header = window.WealthSortableTableView.detailHeader(title);
       window.WealthSortableTableView.renderEmptyDetail(container, header, { message: emptyMsg });
       return;
@@ -76,17 +76,17 @@
       const isUsd = item.currency === 'USD';
       const origText = isUsd ? `$${number(item.payout_orig, 2)}` : money(item.payout_krw);
       const basis = html(item.basis_label || '근거 확인 불가');
-      const link = item.basis_url ? `<a href="${html(item.basis_url)}" target="_blank" rel="noopener noreferrer">출처 ↗</a>` : '';
+      const link = item.basis_url ? ` <a href="${html(item.basis_url)}" title="${basis}" aria-label="출처: ${basis}" target="_blank" rel="noopener noreferrer">↗</a>` : '';
       const unit = Number.isFinite(item.per_share_orig) && item.per_share_orig > 0
-        ? ` · 주당 약 ${isUsd ? '$' : '₩'}${number(item.per_share_orig, 2)} × 보유수량` : '';
-      const timing = item.dated ? `공시 지급일 ${html(item.payment_date)}` : `지급월 추정 ${html(item.period)}`;
+        ? ` · 주당 ${isUsd ? '$' : '₩'}${number(item.per_share_orig, 2)}` : '';
+      const timing = item.dated ? html(item.payment_date) : html(String(item.period || '').replace('-', ' - '));
 
       return `
         <div class="div-item-card">
           <div class="div-item-info">
             <strong>${html(item.name)}</strong>
             <span>${html(item.code)} · ${number(item.quantity, 2)}주</span>
-            <small>${timing} · ${basis}${unit} ${link}</small>
+            <small>${timing}${unit}${link}</small>
           </div>
           <div class="div-item-val">
             <strong>${money(item.payout_krw)}</strong>
@@ -98,8 +98,7 @@
 
     container.innerHTML = `
       ${window.WealthSortableTableView.detailHeader(title, { clearId: 'clearDivMonthBtn', month })}
-      <p class="muted" style="font-size:12px;line-height:1.5;">공시 지급일이 있으면 해당 날짜를 사용합니다. 지급일이 없는 금액은 과거 지급월과 현재 보유수량에 따른 추정이며, 이번 달의 지급일 미확인 항목은 제외합니다. 실제 배당 권리는 확정되지 않았습니다.</p>
-      <div class="div-detail-grid">
+      <div class="div-detail-grid div-forecast-detail-grid">
         ${cardsHtml}
       </div>
     `;

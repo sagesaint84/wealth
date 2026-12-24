@@ -287,3 +287,18 @@
 .detail-table td.center {
   text-align: center;
 }
+
+/* Forecast evidence uses the same compact type scale as dividend detail cards. */
+.div-forecast-detail-grid .div-item-card { align-items:flex-start; gap:10px; min-width:0; }
+.div-forecast-detail-grid .div-item-info { min-width:0; overflow-wrap:anywhere; }
+.div-forecast-detail-grid .div-item-info small {
+  font-size:var(--ui-text-compact, 11.5px);
+  line-height:1.5;
+  color:var(--muted);
+}
+.div-forecast-detail-grid .div-item-info a { color:var(--blue); font-size:inherit; }
+.div-forecast-detail-grid .div-item-val { flex-shrink:0; }
+[data-theme="white"] .div-forecast-detail-grid .div-item-info small { color:#52627c; }
+@media(max-width:420px) {
+  .div-forecast-detail-grid { grid-template-columns:minmax(0,1fr); }
+}

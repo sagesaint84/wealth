@@ -475,6 +475,7 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
 
     return {
         "total_annual_dividend_krw": round(total_annual_krw, 0),
+        "total_evaluation_krw": round(total_eval_krw, 0),
         "portfolio_yield": portfolio_yield,
         "monthly_avg_dividend_krw": monthly_avg_krw,
         "dividend_paying_count": dividend_paying_count,
