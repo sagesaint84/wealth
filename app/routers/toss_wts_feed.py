@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from types import ModuleType
 
 from fastapi import APIRouter, Request, Response
@@ -9,22 +10,30 @@ from fastapi.responses import JSONResponse
 def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
     # Resolve app dependencies per request to preserve existing Python callers and patches.
     router = APIRouter()
+    logger = logging.getLogger(__name__)
 
     @router.get("/api/toss-wts/auto-import-link")
     async def toss_wts_auto_import_status(request: Request):
-        from app.services.automation.toss_income import read_link, toss_account
-        username = runtime.get_current_username(request)
-        user_id = getattr(request.state, "user_id", None)
-        link = read_link(username)
-        generation = runtime.get_current_runtime_generation_id_for_username(user_id, username) if user_id else None
-        same_user = bool(user_id and link.get("user_id") == str(user_id))
-        enabled = bool(same_user and generation and link.get("generation") == generation
-                       and toss_account(runtime, username, link.get("account_id")))
-        from app.services.automation.toss_wts_schedule import last_scheduled_result
-        return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled,
-                             "account_id": link.get("account_id") if enabled else None,
-                             "last_scheduled": last_scheduled_result(user_id)},
-                            headers={"Cache-Control": "no-store"})
+        try:
+            from app.services.automation.toss_income import read_link, toss_account
+            username = runtime.get_current_username(request)
+            user_id = getattr(request.state, "user_id", None)
+            link = read_link(username)
+            generation = runtime.get_current_runtime_generation_id_for_username(user_id, username) if user_id else None
+            same_user = bool(user_id and link.get("user_id") == str(user_id))
+            enabled = bool(same_user and generation and link.get("generation") == generation
+                           and toss_account(runtime, username, link.get("account_id")))
+            from app.services.automation.toss_wts_schedule import last_scheduled_result
+            return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled,
+                                 "account_id": link.get("account_id") if enabled else None,
+                                 "last_scheduled": last_scheduled_result(user_id)},
+                                headers={"Cache-Control": "no-store"})
+        except runtime.HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("Toss WTS account-link status failed (%s)", type(exc).__name__)
+            return JSONResponse({"code": "AUTO_LINK_STATUS_UNAVAILABLE"}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
 
     @router.post("/api/toss-wts/auto-import-link")
     async def toss_wts_auto_import_link(request: Request):

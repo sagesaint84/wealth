@@ -363,6 +363,17 @@
       }));
     }
 
+    async function tossJsonResponse(response) {
+      const raw = await response.text();
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch {
+        throw new Error(response.ok ? 'INVALID_SERVER_RESPONSE' : `HTTP_${response.status}`);
+      }
+      if (!response.ok) throw new Error(data?.code || `HTTP_${response.status}`);
+      return data;
+    }
+
     async function refreshTossShadowLinkStatus() {
       const status = document.getElementById('tossApiShadowLinkStatus');
       const accountLabel = document.getElementById('tossApiShadowLinkedAccount');
@@ -379,8 +390,7 @@
         const response = await window.fetch('/api/toss-wts/auto-import-link', {
           credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store',
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data?.code || `HTTP_${response.status}`);
+        const data = await tossJsonResponse(response);
         if (data.enabled && String(data.account_id || '') === accountId) {
           status.textContent = '선택한 계좌의 WTS 자동 저장 연결이 확인되었습니다.';
         } else if (data.enabled) {
@@ -422,8 +432,7 @@
         const response = await window.fetch('/api/trade-journal/realized-shadow', {
           credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store',
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data?.code || `HTTP_${response.status}`);
+        const data = await tossJsonResponse(response);
         renderTossShadow(data);
       } catch (error) {
         summary.textContent = `대조 결과 조회 실패 (${error.message || '응답 오류'}). 계좌 연결 상태와 서버 상태를 확인하세요.`;
