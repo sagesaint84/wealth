@@ -22,6 +22,7 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
                        and toss_account(runtime, username, link.get("account_id")))
         from app.services.automation.toss_wts_schedule import last_scheduled_result
         return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled,
+                             "account_id": link.get("account_id") if enabled else None,
                              "last_scheduled": last_scheduled_result(user_id)},
                             headers={"Cache-Control": "no-store"})
 
