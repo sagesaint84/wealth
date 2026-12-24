@@ -9,6 +9,22 @@ from app.services import etf_kind_distributions as kind
 
 
 class DisclosureRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_kind_search_denial_stops_remaining_searches(self):
+        summary = {"holding_dividends": [
+            {"code": code, "currency": "KRW", "is_etf": True}
+            for code in ("069500", "379800", "102970", "091170", "229200")
+        ]}
+        denied = {"status": "kind_unavailable", "events": [],
+                  "failure_reasons": ["http_403"], "search_access_denied": True}
+        async with httpx.AsyncClient() as client:
+            with patch.object(kind, "external_network_allowed", return_value=True), \
+                 patch.object(kind, "fetch_kind_etf_distribution_events",
+                              new=AsyncMock(return_value=denied)) as fetch:
+                result = await kind.enrich_dividend_summary_with_kind_etf_distributions(
+                    summary, [], as_of=date(2026, 12, 24), client=client, full_scan=True)
+        self.assertEqual(fetch.await_count, 1)
+        self.assertEqual(result["forecast_source_policy"]["kind_etf_failure_reasons"], ["http_403"])
+
     async def test_kind_keeps_successful_filings_when_another_times_out(self):
         event = {"short_code": "069500", "record_date": "2026-12-31",
                  "payment_date": "2027-01-05", "receipt_no": "1"}
