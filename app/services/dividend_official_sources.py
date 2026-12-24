@@ -844,6 +844,8 @@ async def enrich_dividend_summary_with_official_sources(
     except Exception:
         policy = summary.setdefault("forecast_source_policy", {})
         policy["kind_etf_status"] = "kind_enrichment_failed"
+    from app.services.dividend_stock_rights import enrich_stock_rights_context
+    await enrich_stock_rights_context(summary, username=username, as_of=day, force_refresh=force_refresh)
     _attach_portfolio_after_tax(summary, holdings)
     _attach_dividend_intelligence(summary, holdings, username=username, as_of=day)
     await _attach_high_dividend_qualification(
