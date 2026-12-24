@@ -280,7 +280,9 @@
       if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0)
         issues.push(`OpenDART ${[...dart, policy.failure_reason].filter(Boolean).map(describe).join(', ') || '조회 실패'}`);
       if (policy.kind_etf_status === 'kind_unavailable' || policy.kind_etf_failed_code_count > 0)
-        issues.push(`KIND ${kind.map(describe).join(', ') || '조회 실패'}`);
+        issues.push(`KIND ETF ${kind.map(describe).join(', ') || '조회 실패'}`);
+      if (policy.stock_rights_status === 'unavailable' || policy.stock_rights_status === 'partial')
+        issues.push('공공데이터 권리일정 조회 실패');
       if (policy.status === 'official_enrichment_failed') issues.push('공시 자료 처리 실패');
       return issues.join(' · ');
     }
@@ -300,6 +302,11 @@
       let emptyMessage;
       if (!includeDividendEstimates && !items.length) {
         if (policy.network_allowed === false) emptyMessage = '외부 공시 조회가 비활성화되어 있습니다.';
+        else if (policy.stock_rights_status === 'ok') {
+          emptyMessage = '공공데이터 권리일정 조회 완료 · 지급일과 금액이 확인된 향후 배당이 없습니다.';
+          const issues = disclosureStatus(policy);
+          if (issues) emptyMessage += ' · ' + issues;
+        }
         else if (disclosureStatus(policy)) emptyMessage = `공시 조회 상태 · ${disclosureStatus(policy)}`;
       else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
         if (policy.kind_etf_failure_reasons?.includes('http_403'))
@@ -308,6 +315,26 @@
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
       const windows = window.WealthDividendForecastModel.paymentWindowItems(data).filter(item =>
         buckets.some(bucket => bucket.period === item.period));
+      const rights = (data.holding_dividends || []).flatMap(holding =>
+        (holding.forecast_source?.stock_rights_events || []).map(event => ({holding, event})))
+        .filter(({event}) => buckets.some(bucket => bucket.period === event.start_date?.slice(0, 7)));
+      if (rights.length) {
+        const section = document.createElement('details');
+        section.className = 'muted';
+        const heading = document.createElement('summary');
+        heading.textContent = '주식권리일정 · 지급액·지급일 미확인 · 합계 제외';
+        section.append(heading);
+        const list = document.createElement('ul');
+        for (const {holding, event} of rights) {
+          const item = document.createElement('li');
+          item.textContent = [holding.name || holding.code, event.label, event.rights_reason,
+            event.start_date, event.end_date && event.end_date !== event.start_date ? '~ ' + event.end_date : '',
+            '예탁결제원 연계 공공데이터'].filter(Boolean).join(' · ');
+          list.append(item);
+        }
+        section.append(list);
+        container.append(section);
+      }
       if (windows.length) {
         const section = document.createElement('section');
         window.WealthActualDividendDetailView.renderEstimated({ container:section,
