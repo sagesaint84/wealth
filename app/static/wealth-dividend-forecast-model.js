@@ -14,9 +14,11 @@
     if (!(quantity > 0) || String(holding.currency || 'KRW').toUpperCase() !== 'KRW') return [];
     const dart = source.structured_decision_disclosure;
     const events = [];
-    if (dart?.structured_verification === true && dart.confirmed_amount === true && dart.confirmed_payment_date === true) {
-      events.push({date:dart.payment_date, record:dart.record_date, amount:dart.ordinary_cash_dps_krw,
-        receipt:dart.receipt_no, url:dart.viewer_url, source:'opendart_confirmed_disclosure'});
+    for (const decision of [dart, ...(source.additional_structured_decisions || [])]) {
+      if (decision?.structured_verification === true && decision.confirmed_amount === true && decision.confirmed_payment_date === true) {
+        events.push({date:decision.payment_date, record:decision.record_date, amount:decision.ordinary_cash_dps_krw,
+          receipt:decision.receipt_no, url:decision.viewer_url, source:'opendart_confirmed_disclosure'});
+      }
     }
     for (const event of source.kind_etf_distributions || []) {
       if (event.confirmed_amount !== true || event.confirmed_payment_date !== true) continue;

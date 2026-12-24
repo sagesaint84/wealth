@@ -213,6 +213,20 @@ class CapitalDividendOfficialEvidenceTests(unittest.IsolatedAsyncioTestCase):
     holdings = [{'code': '005930', 'name': '가상회사', 'currency': 'KRW',
                  'quantity': 10, 'current_price': 1000}]
 
+    async def test_full_scan_keeps_distinct_older_future_payment(self):
+        rows = [self.filing(), self.filing(rcept_no="20261015000001", rcept_dt="20261015")]
+        latest = {"structured_verification": True, "confirmed_amount": True,
+                  "confirmed_payment_date": False, "record_date": "2026-09-30"}
+        older = {"structured_verification": True, "confirmed_amount": True,
+                 "confirmed_payment_date": True, "record_date": "2026-06-30",
+                 "payment_date": "2026-11-20", "ordinary_cash_dps_krw": 100}
+        client, _ = self.client(rows=rows)
+        async with client, self.source_context():
+            with patch.object(official, "_fetch_structured_decision", new=AsyncMock(side_effect=[latest, older])):
+                result = await official.get_official_dividend_evidence(
+                    self.holdings, api_key="SYNTHETIC_KEY", as_of=self.day, client=client, full_scan=True)
+        self.assertEqual(result["evidence"]["005930"]["additional_structured_decisions"], [older])
+
     def document(self, regular='60', capital='40'):
         return ('<table><tr><td>제1차 배당</td></tr>'
             '<tr><td>1주당 배당금(원)</td><td>보통주식</td><td>100</td></tr>'
