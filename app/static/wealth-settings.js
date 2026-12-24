@@ -217,6 +217,7 @@
           await Promise.all([
             window.loadUserOpenApiSettings(),
             window.loadKrxMarketplaceConfig(),
+            window.loadStockRightsConfig(),
             api('/api/settings/toss-wts').then(data => {
               if (session.isCurrent(owner)) tossSessionSettings.render(data.toss_wts);
             }),
