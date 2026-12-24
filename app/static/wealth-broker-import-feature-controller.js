@@ -313,6 +313,7 @@
         document.getElementById('btnTabBrokerTossApi')?.classList.add('active');
         const card = document.getElementById('tossApiShadowCard');
         if (card) card.style.display = 'block';
+      void refreshTossShadowLinkStatus();
         return;
       }
       document.getElementById('btnTabBrokerTossApi')?.classList.remove('active');
@@ -332,6 +333,8 @@
         summary.textContent = '토스 자동 저장 계좌 연결을 확인할 수 없습니다.';
       } else if (data?.status === 'not_seeded') {
         summary.textContent = '기준 잔고가 아직 없습니다. 토스 매매일지와 WTS 자동 저장이 한 차례 정상 동기화된 뒤 조회하세요.';
+      } else if (data?.status === 'seeded') {
+        summary.textContent = '기준 잔고를 만들었습니다. 이후 토스 API 매매일지와 WTS 자동 저장이 동기화되면 대조 결과가 표시됩니다.';
       } else {
         const unavailable = rows.filter(row => ['missing_api','missing_wts','quantity_mismatch'].includes(row.status)).length;
         summary.textContent = `비교 ${data.compared || 0}건 · 차이 ${(data.different || 0) + rows.filter(row => row.status === 'quantity_mismatch').length}건 · 확인 불가 ${unavailable + (data.incomplete_api_rows || 0)}건` +
@@ -360,6 +363,55 @@
       }));
     }
 
+    async function refreshTossShadowLinkStatus() {
+      const status = document.getElementById('tossApiShadowLinkStatus');
+      const accountLabel = document.getElementById('tossApiShadowLinkedAccount');
+      const select = document.getElementById('wtsDestinationAccount');
+      if (!status || !accountLabel) return null;
+      const accountId = String(select?.value || '');
+      const accountName = String(select?.selectedOptions?.[0]?.textContent || '').trim();
+      accountLabel.textContent = accountId ? accountName : 'WTS 탭에서 토스 계좌를 선택하세요.';
+      if (!accountId) {
+        status.textContent = '대조에는 WTS 자동 저장 계좌 연결이 필요합니다.';
+        return null;
+      }
+      try {
+        const response = await window.fetch('/api/toss-wts/auto-import-link', {
+          credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store',
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.code || `HTTP_${response.status}`);
+        if (data.enabled && String(data.account_id || '') === accountId) {
+          status.textContent = '선택한 계좌의 WTS 자동 저장 연결이 확인되었습니다.';
+        } else if (data.enabled) {
+          status.textContent = '다른 계좌가 연결되어 있습니다. 선택 계좌 연결을 눌러 변경하세요.';
+        } else if (data.needs_relink) {
+          status.textContent = 'WTS 세션이 변경되어 다시 연결해야 합니다.';
+        } else {
+          status.textContent = '선택 계좌의 WTS 자동 저장 연결이 필요합니다.';
+        }
+        return data;
+      } catch (error) {
+        status.textContent = `계좌 연결 상태 확인 실패 (${error.message || '요청 오류'})`;
+        return null;
+      }
+    }
+
+    async function connectTossShadowAccount() {
+      const select = document.getElementById('wtsDestinationAccount');
+      const accountId = String(select?.value || '');
+      const accountName = String(select?.selectedOptions?.[0]?.textContent || '').trim();
+      const status = document.getElementById('tossApiShadowLinkStatus');
+      if (!accountId) {
+        status.textContent = '먼저 토스 WTS 탭에서 귀속 계좌를 선택하세요.';
+        return;
+      }
+      status.textContent = '선택 계좌 연결을 확인하는 중입니다…';
+      const connected = await window.WealthTossWtsAutoLink?.connectAccount(accountId, accountName);
+      await refreshTossShadowLinkStatus();
+      if (connected) await fetchTossShadow();
+    }
+
     async function fetchTossShadow() {
       const button = document.getElementById('btnFetchTossApiShadow');
       const summary = document.getElementById('tossApiShadowSummary');
@@ -371,10 +423,10 @@
           credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store',
         });
         const data = await response.json();
-        if (!response.ok) throw new Error('조회 실패');
+        if (!response.ok) throw new Error(data?.code || `HTTP_${response.status}`);
         renderTossShadow(data);
-      } catch {
-        summary.textContent = '대조 결과를 불러오지 못했습니다. 잠시 후 다시 조회하세요.';
+      } catch (error) {
+        summary.textContent = `대조 결과 조회 실패 (${error.message || '응답 오류'}). 계좌 연결 상태와 서버 상태를 확인하세요.`;
       } finally {
         button.disabled = false;
       }
@@ -437,6 +489,9 @@
       ]);
       document.getElementById('btnTabBrokerTossApi')?.addEventListener('click', () => switchRealizedBroker('toss_api'));
       document.getElementById('btnFetchTossApiShadow')?.addEventListener('click', fetchTossShadow);
+      document.getElementById('btnLinkTossApiShadow')?.addEventListener('click', connectTossShadowAccount);
+      document.getElementById('wtsDestinationAccount')?.addEventListener('change', () => void refreshTossShadowLinkStatus());
+      void refreshTossShadowLinkStatus();
     }
 
     function bindEvents() {
