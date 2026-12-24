@@ -267,6 +267,7 @@ async def _search_filings(
     *,
     as_of: date,
     since: date | None = None,
+    lookback_days: int = FULL_LOOKBACK_DAYS,
 ) -> list[dict[str, Any]]:
     response = await client.post(
         KIND_ETF_SEARCH_URL,
@@ -282,7 +283,7 @@ async def _search_filings(
             "reportTmp": "",
             "etfIsuSrtNm": "",
             "reportNm": "ETF이익금분배신고",
-            "fromDate": (since or (as_of - timedelta(days=FULL_LOOKBACK_DAYS))).isoformat(),
+            "fromDate": (since or (as_of - timedelta(days=lookback_days))).isoformat(),
             "toDate": as_of.isoformat(),
         },
         headers={
@@ -293,7 +294,8 @@ async def _search_filings(
         timeout=8.0,
     )
     response.raise_for_status()
-    return parse_kind_etf_search_results(response.text)[:KIND_MAX_FILINGS_PER_ETF]
+    results = parse_kind_etf_search_results(response.text)
+    return results if lookback_days > FULL_LOOKBACK_DAYS else results[:KIND_MAX_FILINGS_PER_ETF]
 
 
 async def _events_from_receipt(
@@ -356,6 +358,7 @@ async def fetch_kind_etf_distribution_events(
     client: httpx.AsyncClient | None = None,
     since: date | None = None,
     force_refresh: bool = False,
+    full_scan: bool = False,
 ) -> dict[str, Any]:
     """Fetch official KIND distribution events for one ETF."""
     clean_code = _stock_code(code)
@@ -368,7 +371,7 @@ async def fetch_kind_etf_distribution_events(
     cache_key = (clean_code, day.year)
     cached = _KIND_EVENT_CACHE.get(cache_key)
     now = time.monotonic()
-    if not force_refresh and since is None and cached and now - cached[0] < KIND_EVENT_CACHE_TTL_SECONDS:
+    if not force_refresh and not full_scan and since is None and cached and now - cached[0] < KIND_EVENT_CACHE_TTL_SECONDS:
         payload = cached[1]
         return {
             **payload,
@@ -379,17 +382,22 @@ async def fetch_kind_etf_distribution_events(
     own_client = client is None
     http = client or httpx.AsyncClient()
     try:
-        filings = (await _search_filings(http, clean_code, as_of=day, since=since)
-            if since else await _search_filings(http, clean_code, as_of=day))
+        if full_scan:
+            filings = await _search_filings(http, clean_code, as_of=day, lookback_days=370)
+        elif since:
+            filings = await _search_filings(http, clean_code, as_of=day, since=since)
+        else:
+            filings = await _search_filings(http, clean_code, as_of=day)
         if not filings:
             payload = {"status": "no_official_filing", "events": [], "filing_count": 0}
-            if since is None:
+            if since is None and not full_scan:
                 _KIND_EVENT_CACHE[cache_key] = (time.monotonic(), payload)
             return dict(payload)
-        tasks = [
-            _events_from_receipt(http, filing, target_code=clean_code)
-            for filing in filings
-        ]
+        semaphore = asyncio.Semaphore(6)
+        async def read_filing(filing):
+            async with semaphore:
+                return await _events_from_receipt(http, filing, target_code=clean_code)
+        tasks = [read_filing(filing) for filing in filings]
         batches = await asyncio.gather(*tasks, return_exceptions=True)
         if any(isinstance(batch, Exception) for batch in batches):
             return {"status": "kind_unavailable", "events": [], "filing_count": len(filings)}
@@ -423,7 +431,7 @@ async def fetch_kind_etf_distribution_events(
             "events": [dict(event) for event in final_events],
             "filing_count": len(filings),
         }
-        if since is None:
+        if since is None and not full_scan:
             _KIND_EVENT_CACHE[cache_key] = (time.monotonic(), payload)
         return {
             **payload,
@@ -609,6 +617,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
     client: httpx.AsyncClient | None = None,
     username: str | None = None,
     force_refresh: bool = False,
+    full_scan: bool = False,
 ) -> dict[str, Any]:
     """Overlay structurally verified KIND ETF distribution events."""
     if not isinstance(summary, dict):
@@ -647,19 +656,26 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
     try:
         from app.services import dividend_disclosure_cache as cache
 
+        scan_limit = asyncio.Semaphore(3)
+
         async def load_events(row):
             code = _stock_code(row.get("code"))
             entry = cache.load_entry(username, "kind", code)
             previous = entry.get("value") or {}
-            fresh, since = cache.refresh_window(entry, day, force_refresh=force_refresh)
+            fresh, since = (False, None) if full_scan else cache.refresh_window(entry, day, force_refresh=force_refresh)
             if fresh and isinstance(previous.get("events"), list):
                 return previous
-            result = await fetch_kind_etf_distribution_events(code, as_of=day, client=http, since=since, force_refresh=force_refresh)
+            async with scan_limit:
+                result = await fetch_kind_etf_distribution_events(
+                    code, as_of=day, client=http, since=since,
+                    force_refresh=force_refresh or full_scan, full_scan=full_scan)
             if result.get("status") not in ("ok", "no_official_filing", "no_structured_distribution"):
                 return {**previous, "cache_stale": True, "refresh_status": result.get("status")} if previous else result
-            if since:
+            if since or previous.get("events"):
                 merged = {}
-                for event in [*(previous.get("events") or []), *(result.get("events") or [])]:
+                retained = [event for event in (previous.get("events") or [])
+                            if since or str(event.get("payment_date") or "") >= day.isoformat()]
+                for event in [*retained, *(result.get("events") or [])]:
                     identity = str(event.get("record_date") or event.get("receipt_no") or "")
                     if identity:
                         merged[identity] = event
