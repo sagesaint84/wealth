@@ -29,6 +29,7 @@ import time
 from typing import Any, Iterable
 
 from app.services.dividend_event_identity import build_dividend_event_identity
+from app.services.dividend_disclosure_diagnostics import source_failure
 
 import httpx
 
@@ -399,8 +400,10 @@ async def fetch_kind_etf_distribution_events(
                 return await _events_from_receipt(http, filing, target_code=clean_code)
         tasks = [read_filing(filing) for filing in filings]
         batches = await asyncio.gather(*tasks, return_exceptions=True)
-        if any(isinstance(batch, Exception) for batch in batches):
-            return {"status": "kind_unavailable", "events": [], "filing_count": len(filings)}
+        failures = [source_failure(batch) for batch in batches if isinstance(batch, Exception)]
+        if len(failures) == len(batches):
+            return {"status": "kind_unavailable", "events": [], "filing_count": len(filings),
+                    "failure_reasons": sorted(set(failures))}
         events: list[dict[str, Any]] = []
         for batch in batches:
             if isinstance(batch, list):
@@ -431,14 +434,17 @@ async def fetch_kind_etf_distribution_events(
             "events": [dict(event) for event in final_events],
             "filing_count": len(filings),
         }
-        if since is None and not full_scan:
+        if failures:
+            payload.update(status="kind_partial", failure_reasons=sorted(set(failures)),
+                           failed_filing_count=len(failures))
+        if since is None and not full_scan and not failures:
             _KIND_EVENT_CACHE[cache_key] = (time.monotonic(), payload)
         return {
             **payload,
             "events": [dict(event) for event in payload["events"]],
         }
-    except Exception:
-        return {"status": "kind_unavailable", "events": []}
+    except Exception as exc:
+        return {"status": "kind_unavailable", "events": [], "failure_reasons": [source_failure(exc)]}
     finally:
         if own_client:
             await http.aclose()
@@ -669,19 +675,24 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
                 result = await fetch_kind_etf_distribution_events(
                     code, as_of=day, client=http, since=since,
                     force_refresh=force_refresh or full_scan, full_scan=full_scan)
-            if result.get("status") not in ("ok", "no_official_filing", "no_structured_distribution"):
-                return {**previous, "cache_stale": True, "refresh_status": result.get("status")} if previous else result
+            if result.get("status") not in ("ok", "no_official_filing", "no_structured_distribution", "kind_partial"):
+                return {**previous, "cache_stale": True, "refresh_status": result.get("status"),
+                        "failure_reasons": result.get("failure_reasons", [])} if previous else result
+            partial = result.get("status") == "kind_partial"
             if since or previous.get("events"):
                 merged = {}
                 retained = [event for event in (previous.get("events") or [])
-                            if since or str(event.get("payment_date") or "") >= day.isoformat()]
+                            if since or partial or str(event.get("payment_date") or "") >= day.isoformat()]
                 for event in [*retained, *(result.get("events") or [])]:
                     identity = str(event.get("record_date") or event.get("receipt_no") or "")
-                    if identity:
+                    old = merged.get(identity, {})
+                    if identity and (str(event.get("filing_datetime") or ""), str(event.get("receipt_no") or "")) >= (str(old.get("filing_datetime") or ""), str(old.get("receipt_no") or "")):
                         merged[identity] = event
                 result = {**result, "events": list(merged.values())}
-                if merged:
+                if merged and not partial:
                     result["status"] = "ok"
+            if partial:
+                return {**result, "cache_stale": bool(previous)}
             cache.save_entry(username, "kind", code, result, day, full_refresh=since is None)
             return result
 
@@ -690,6 +701,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
         total_applied = 0
         structured_count = 0
         failed_count = 0
+        failure_reasons = set()
         for row, result in zip(etf_rows, results):
             source = row.setdefault("forecast_source", {})
             if isinstance(result, Exception) or not isinstance(result, dict):
@@ -700,8 +712,9 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
             events = result.get("events") if isinstance(result.get("events"), list) else []
             source["kind_etf_status"] = result.get("refresh_status") or result.get("status")
             source["kind_etf_cache_stale"] = bool(result.get("cache_stale"))
-            if source["kind_etf_status"] == "kind_unavailable":
+            if source["kind_etf_status"] in ("kind_unavailable", "kind_partial"):
                 failed_count += 1
+                failure_reasons.update(result.get("failure_reasons") or ["response_error"])
             source["kind_etf_distributions"] = events
             source["kind_etf_confirmed_event_count"] = len(events)
             if events:
@@ -763,6 +776,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
 
         policy["kind_etf_status"] = "ok"
         policy["kind_etf_failed_code_count"] = failed_count
+        policy["kind_etf_failure_reasons"] = sorted(failure_reasons)
         policy["kind_etf_structured_event_count"] = structured_count
         policy["kind_etf_numeric_override_count"] = total_applied
         return summary
