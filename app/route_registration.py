@@ -110,6 +110,9 @@ def register_application_routes(runtime: ModuleType) -> None:
     runtime.krx_credentials_router = krx_credentials_router
     register(krx_credentials_router)
 
+    from app.routers.stock_rights_credentials import create_stock_rights_credentials_router
+    register(create_stock_rights_credentials_router(runtime))
+
     register(user_openapi_management_router)
 
     from app.routers.admin_users import create_admin_users_router

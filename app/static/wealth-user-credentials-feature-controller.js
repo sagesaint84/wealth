@@ -349,8 +349,61 @@
       }
     }
 
+    const stockRightsUrl = '/api/user/stock-rights-config';
+    const rightsField = name => document.getElementById('stockRights' + name);
+
+    async function loadStockRightsConfig() {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
+      const data = await api(stockRightsUrl, { cache: 'no-store' });
+      if (!session.isCurrent(owner)) return;
+      rightsField('Endpoint').value = data.endpoint;
+      rightsField('Key').value = '';
+      rightsField('Key').placeholder = data.configured ? '******** (변경 시만 입력)' : '일반 인증키 입력';
+      rightsField('Badge').textContent = data.configured ? '등록됨' : '미설정';
+      rightsField('Badge').className = 'openapi-badge ' + (data.configured ? 'connected' : 'disconnected');
+      rightsField('Delete').hidden = !data.configured;
+      rightsField('Message').textContent = '';
+    }
+
+    async function stockRightsAction(action) {
+      const session = window.WealthAuthSession;
+      const owner = session.capture();
+      if (!session.isCurrent(owner)) return;
+      if (action === 'delete' && !window.confirm('저장된 주식권리일정 인증키를 삭제할까요?')) return;
+      const message = rightsField('Message');
+      try {
+        if (action === 'save') {
+          const payload = { endpoint: rightsField('Endpoint').value.trim() };
+          const key = rightsField('Key').value.trim();
+          if (key) payload.service_key = key;
+          await api(stockRightsUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!session.isCurrent(owner)) return;
+          await loadStockRightsConfig();
+          if (session.isCurrent(owner)) message.textContent = '개인 설정에 저장되었습니다.';
+        } else if (action === 'delete') {
+          await api(stockRightsUrl, { method: 'DELETE' });
+          if (!session.isCurrent(owner)) return;
+          await loadStockRightsConfig();
+          if (session.isCurrent(owner)) message.textContent = '삭제되었습니다.';
+        } else {
+          message.textContent = '저장된 인증키 연결 확인 중…';
+          const result = await api(stockRightsUrl + '/test', { method: 'POST' });
+          if (session.isCurrent(owner)) message.textContent = result.message;
+        }
+      } catch (error) {
+        if (session.isCurrent(owner)) message.textContent = error.message || '요청에 실패했습니다.';
+      }
+    }
+
+    const saveStockRightsConfig = () => stockRightsAction('save');
+    const testStockRightsConfig = () => stockRightsAction('test');
+    const deleteStockRightsConfig = () => stockRightsAction('delete');
+
     return {
       actions: {
+        loadStockRightsConfig, saveStockRightsConfig, testStockRightsConfig, deleteStockRightsConfig,
         loadUserOpenApiSettings,
         renderDartOpenApiStatus,
         refreshDartOpenApiStatus,

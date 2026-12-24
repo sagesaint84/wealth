@@ -126,7 +126,27 @@
             <button id="openapiDartTestBtn" type="button" class="button secondary compact" onclick="handleTestDartApi()">연결 확인</button>
             <button id="openapiDartSaveBtn" type="button" class="button primary compact" onclick="handleSaveDartApi()">저장/교체</button>
           </div>
-        </section></div>
+        </section><section class="openapi-broker-card settings-data-source" aria-labelledby="stockRightsTitle">
+        <div class="settings-data-source-header">
+          <strong id="stockRightsTitle">금융위원회 · 주식권리일정정보</strong>
+          <span id="stockRightsBadge" class="openapi-badge disconnected">미설정</span>
+        </div>
+        <p class="settings-help">공공데이터포털 인증키는 사용자별 secrets에 저장됩니다. 저장된 키는 다시 표시하지 않습니다.</p>
+        <div class="settings-data-source-fields">
+          <label class="openapi-label" for="stockRightsEndpoint">Endpoint
+            <input id="stockRightsEndpoint" class="openapi-input" type="text" autocomplete="off" />
+          </label>
+          <label class="openapi-label" for="stockRightsKey">일반 인증키
+            <input id="stockRightsKey" class="openapi-input" type="password" autocomplete="new-password" placeholder="일반 인증키 입력" />
+          </label>
+        </div>
+        <p id="stockRightsMessage" class="settings-help" role="status" aria-live="polite"></p>
+        <div class="settings-data-source-actions">
+          <button type="button" class="button primary compact" onclick="saveStockRightsConfig()">저장</button>
+          <button type="button" class="button secondary compact" onclick="testStockRightsConfig()">연결 확인</button>
+          <button type="button" id="stockRightsDelete" class="button secondary compact" onclick="deleteStockRightsConfig()" hidden>삭제</button>
+        </div>
+      </section></div>
     <h3 class="settings-group-title">데스크톱 / 실행 연동</h3><div id="settingsTossSessionSection" class="settings-section" aria-labelledby="tossSessionTitle">
             <h4 id="tossSessionTitle">내 Toss WTS 연결</h4>
             <p class="settings-help">남은 세션 시간이 기준값 이내이면 Wealth가 Toss 세션 연장을 요청합니다. Toss 모바일 앱 승인이 필요할 수 있습니다.</p>
