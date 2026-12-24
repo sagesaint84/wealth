@@ -26,7 +26,12 @@
   }
   async function connectAccount(accountId, name) {
     if (!accountId) { status.textContent = '토스 계좌를 먼저 선택하세요'; return false; }
-    if (!confirm('WTS의 실현손익과 배당·이자 전체가 선택한 단일 계좌에 속함을 확인합니다.\n' + name + '\n자동 저장을 연결할까요?')) return false;
+    const approved = await window.WealthDialogShell?.confirm({
+      title: '토스 자동 저장 연결',
+      message: 'WTS의 실현손익과 배당·이자 전체가 선택한 단일 계좌에 속함을 확인해 주세요.\n' + name + '\n확인하면 이후 예약 실행부터 자동 저장을 연결합니다.',
+      confirmLabel: '연결',
+    });
+    if (!approved) return false;
     return update({enabled:true, account_id:accountId, confirm_single_account:true});
   }
   async function disconnectAccount(accountId) {

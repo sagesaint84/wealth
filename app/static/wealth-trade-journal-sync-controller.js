@@ -27,6 +27,10 @@
         if (run.status === 'RUNNING') warnings.push(heading + ' 동기화 중');
       }
     }
+    const financial = state?.markets?.us?.financial_collection;
+    if (financial) summary.push((financial.status === 'skipped' ? '금융 자동 저장 미연결' :
+      '실현 ' + (financial.realized_imported || 0) + '건 · 배당·이자 ' + (financial.income_imported || 0) + '건') +
+      (financial.financial_review ? ' · 확인 필요 ' + financial.financial_review + '건' : ''));
     if (summary.length > 1) summary.splice(1,0,'마지막 성공(KST)');
     context.$('tradeAutoStatus').textContent = summary.join(' · ');
     context.$('tradeAutoResult').textContent = warnings.join(' ');
@@ -81,6 +85,10 @@
         return (i ? '해외 ' : '국내 ') + (run?.status === 'SUCCESS' ?
           '신규 ' + run.counts.new + '건 · 갱신 ' + run.counts.update + '건 · 기존 ' + (run.counts.saved || 0) + '건 · 제외 ' + (run.counts.excluded || 0) + '건' : '확인 필요');
       }).join(' / ');
+      const financial = result.sync_result?.us?.financial_collection;
+      if (financial) outcome += financial.status === 'skipped' ? ' · 금융 자동 저장 미연결' :
+        ' · 실현 ' + (financial.realized_imported || 0) + '건 · 배당·이자 ' + (financial.income_imported || 0) + '건' +
+        (financial.financial_review ? ' · 확인 필요 ' + financial.financial_review + '건' : '');
       context.notice(outcome);
     } catch (e) {
       if (op.current()) {

@@ -39,7 +39,50 @@ async def execute_job(
         return dict(job)
 
     if job_type in journal.MARKETS:
-        return await journal.execute(job, now, job.get("_session_check"))
+        result = await journal.execute(job, now, job.get("_session_check"))
+        # Fetch linked Toss realized P/L and income after the paired journal sync
+        # finishes, so a single sync does not issue duplicate WTS collection calls.
+        if job_type == "journal_us" and result.get("status") == "success":
+            try:
+                from app.services.automation.mapped_realized import refresh_mapped_realized
+                collected = await refresh_mapped_realized(
+                    job["username"], now.astimezone(KST).date(), provider="toss")
+                toss = (collected.get("providers") or {}).get("toss") or {}
+                result.setdefault("details", {}).update({
+                    "realized_imported": int(toss.get("pnl") or 0),
+                    "income_imported": int(toss.get("income") or 0),
+                    "financial_review": int(toss.get("review") or 0),
+                    "financial_status": str(collected.get("status") or "skipped"),
+                })
+                # Keep the API-derived moving-average estimate private. Only expose
+                # aggregate diagnostic counts in the automation result; canonical
+                # WTS realized-P/L records remain untouched.
+                try:
+                    from app.services.automation.toss_income import read_link
+                    from app.services.automation.toss_realized_shadow import refresh_shadow
+                    account_id = (read_link(job["username"]) or {}).get("account_id")
+                    shadow = (refresh_shadow(job["username"], account_id)
+                              if account_id and toss.get("status") in ("success", "partial")
+                              else {"status": "skipped"})
+                    result.setdefault("details", {}).update({
+                        "shadow_status": shadow.get("status", "failed"),
+                        "shadow_compared": int(shadow.get("compared", 0)),
+                        "shadow_different": int(shadow.get("different", 0)),
+                        "shadow_incomplete": int(shadow.get("incomplete", shadow.get("seed_incomplete", 0))),
+                    })
+                except Exception:
+                    result.setdefault("details", {}).update({
+                        "shadow_status": "failed", "shadow_compared": 0,
+                        "shadow_different": 0, "shadow_incomplete": 1,
+                    })
+            except Exception:
+                # The journal has already been saved. Keep that success and expose
+                # only a generic follow-up status without provider data.
+                result.setdefault("details", {}).update({
+                    "realized_imported": 0, "income_imported": 0, "financial_review": 1,
+                    "financial_status": "failed",
+                })
+        return result
 
     if job_type == "savings_auto_contribution":
         result = {"job": job_type, "scope": "user", "username": job.get("username"),
