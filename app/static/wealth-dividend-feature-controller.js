@@ -270,7 +270,7 @@
     function disclosureStatus(policy) {
       const labels = { timeout:'응답 시간 초과', network_error:'네트워크 연결 실패',
         response_error:'응답 처리 실패' };
-      const describe = reason => labels[reason] || (/^http_\d+$/.test(reason) ? `HTTP ${reason.slice(5)}`
+      const describe = reason => labels[reason] || (reason === 'http_403' ? 'HTTP 403 접근 거부' : /^http_\d+$/.test(reason) ? `HTTP ${reason.slice(5)}`
         : /^dart_\d+$/.test(reason) ? `OpenDART 코드 ${reason.slice(5)}` : '조회 실패');
       const issues = [];
       if (policy.status === 'missing_api_key') issues.push('OpenDART API 키 미설정');
@@ -301,7 +301,9 @@
       if (!includeDividendEstimates && !items.length) {
         if (policy.network_allowed === false) emptyMessage = '외부 공시 조회가 비활성화되어 있습니다.';
         else if (disclosureStatus(policy)) emptyMessage = `공시 조회 상태 · ${disclosureStatus(policy)}`;
-        else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
+      else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
+        if (policy.kind_etf_failure_reasons?.includes('http_403'))
+          emptyMessage += ' · KIND 조회 권한 또는 서버의 외부 접속 상태를 확인해 주세요.';
       }
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
       if (!includeDividendEstimates && items.length && disclosureStatus(policy)) {

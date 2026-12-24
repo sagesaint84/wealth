@@ -444,7 +444,9 @@ async def fetch_kind_etf_distribution_events(
             "events": [dict(event) for event in payload["events"]],
         }
     except Exception as exc:
-        return {"status": "kind_unavailable", "events": [], "failure_reasons": [source_failure(exc)]}
+        reason = source_failure(exc)
+        return {"status": "kind_unavailable", "events": [], "failure_reasons": [reason],
+                "search_access_denied": reason == "http_403"}
     finally:
         if own_client:
             await http.aclose()
@@ -663,6 +665,7 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
         from app.services import dividend_disclosure_cache as cache
 
         scan_limit = asyncio.Semaphore(3)
+        access_denied = asyncio.Event()
 
         async def load_events(row):
             code = _stock_code(row.get("code"))
@@ -672,9 +675,16 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
             if fresh and isinstance(previous.get("events"), list):
                 return previous
             async with scan_limit:
-                result = await fetch_kind_etf_distribution_events(
-                    code, as_of=day, client=http, since=since,
-                    force_refresh=force_refresh or full_scan, full_scan=full_scan)
+                if access_denied.is_set():
+                    result = {"status": "kind_unavailable", "events": [],
+                              "failure_reasons": ["http_403"]}
+                else:
+                    result = await fetch_kind_etf_distribution_events(
+                        code, as_of=day, client=http, since=since,
+                        force_refresh=force_refresh or full_scan, full_scan=full_scan)
+                    if result.get("search_access_denied"):
+                        # Avoid repeating denied requests across the remaining holdings.
+                        access_denied.set()
             if result.get("status") not in ("ok", "no_official_filing", "no_structured_distribution", "kind_partial"):
                 return {**previous, "cache_stale": True, "refresh_status": result.get("status"),
                         "failure_reasons": result.get("failure_reasons", [])} if previous else result
