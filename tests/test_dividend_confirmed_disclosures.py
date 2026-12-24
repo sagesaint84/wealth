@@ -23,6 +23,22 @@ DISCLOSURE = """
 
 
 class ConfirmedDividendDisclosureParserTests(unittest.TestCase):
+    def test_explicit_relative_payment_window_does_not_invent_payment_date(self):
+        markup = ('<tr><td>1주당 배당금</td><td>보통주식</td><td>20,000</td></tr>'
+                  '<tr><td>배당기준일</td><td>2026-11-30</td></tr>'
+                  '<tr><td>배당금지급 예정일자</td><td>-</td></tr>'
+                  '<p>배당금지급 예정일자는 배당기준일로부터 1개월 내 지급 예정입니다.</p>')
+        result = parse_dividend_decision_document(markup, report_name='현금배당 결정', receipt_no='test')
+        self.assertEqual(result['payment_window']['end'], '2026-12-30')
+        self.assertIsNone(result['payment_date'])
+        self.assertFalse(result['confirmed_payment_date'])
+
+    def test_unrelated_one_month_text_is_not_payment_window(self):
+        markup = ('<tr><td>1주당 배당금</td><td>보통주식</td><td>100</td></tr>'
+                  '<tr><td>배당기준일</td><td>2026-11-30</td></tr>'
+                  '<p>주주명부 확인은 배당기준일로부터 1개월 내 진행합니다.</p>')
+        result = parse_dividend_decision_document(markup, report_name='현금배당 결정', receipt_no='test')
+        self.assertIsNone(result['payment_window'])
     def test_structurally_parses_amount_and_dates(self):
         result = parse_dividend_decision_document(
             DISCLOSURE,

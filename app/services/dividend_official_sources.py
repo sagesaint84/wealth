@@ -30,7 +30,7 @@ from app.services.dividend_disclosure_diagnostics import source_failure
 from app.services.network_policy import external_network_allowed
 from app.services.dividend_disclosure_cache import FULL_LOOKBACK_DAYS
 from app.services.dividend_confirmed_disclosures import (
-    COMPONENT_PARSER_VERSION, parse_dividend_decision_document,
+    COMPONENT_PARSER_VERSION, PARSER_VERSION, parse_dividend_decision_document,
     parse_dividend_payment_components,
 )
 from app.services.dividend_event_identity import build_dividend_event_identity
@@ -463,6 +463,9 @@ async def get_official_dividend_evidence(
                     old_payment = (previous.get("structured_decision_disclosure") or {}).get("payment_date")
                     extra_payments = [d.get("payment_date") for d in previous.get("additional_structured_decisions", [])
                                       if isinstance(d, dict)]
+                    extra_payments += [(d.get("payment_window") or {}).get("end")
+                        for d in previous.get("additional_structured_decisions", []) if isinstance(d, dict)]
+                    extra_payments.append(((previous.get("structured_decision_disclosure") or {}).get("payment_window") or {}).get("end"))
                     if not recent and (since or (isinstance(old_payment, str) and old_payment >= day.isoformat())
                                        or any(isinstance(p, str) and p >= day.isoformat() for p in extra_payments)):
                         recent = previous.get("recent_decision_disclosure")
@@ -494,7 +497,9 @@ async def get_official_dividend_evidence(
                     try:
                         old_recent = previous.get("recent_decision_disclosure") or {}
                         old_structured = previous.get("structured_decision_disclosure")
-                        if recent.get("receipt_no") == old_recent.get("receipt_no") and isinstance(old_structured, dict):
+                        if (recent.get("receipt_no") == old_recent.get("receipt_no")
+                                and isinstance(old_structured, dict)
+                                and old_structured.get("parser_version") == PARSER_VERSION):
                             structured = dict(old_structured)
                         else:
                             structured = await _fetch_structured_decision(http, key, recent,
@@ -535,17 +540,20 @@ async def get_official_dividend_evidence(
                         parsed.pop("capital_dividend_evidence", None)
                         record = parsed.get("record_date")
                         payment = parsed.get("payment_date")
+                        window_end = (parsed.get("payment_window") or {}).get("end")
+                        future_timing = (parsed.get("confirmed_payment_date") is True
+                            and isinstance(payment, str) and payment >= day.isoformat()) or (
+                            isinstance(window_end, str) and window_end >= day.isoformat())
                         if (parsed.get("structured_verification") is True
                             and parsed.get("confirmed_amount") is True
-                            and parsed.get("confirmed_payment_date") is True
                             and record and record not in seen_records
-                            and isinstance(payment, str) and payment >= day.isoformat()):
+                            and future_timing):
                             seen_records.add(record)
                             additional.append(parsed)
                         else:
                             reason = ("unverified_document" if not parsed.get("structured_verification")
                                 else "amount_unconfirmed" if not parsed.get("confirmed_amount")
-                                else "payment_date_unconfirmed" if not parsed.get("confirmed_payment_date")
+                                else "payment_date_unconfirmed" if not parsed.get("confirmed_payment_date") and not window_end
                                 else "record_date_missing" if not record
                                 else "duplicate_record_date" if record in seen_records
                                 else "payment_not_future")
@@ -562,7 +570,8 @@ async def get_official_dividend_evidence(
                 elif since and recent and recent.get("receipt_no") == (previous.get("recent_decision_disclosure") or {}).get("receipt_no"):
                     evidence[code]["additional_structured_decisions"] = [
                         d for d in previous.get("additional_structured_decisions", [])
-                        if isinstance(d, dict) and str(d.get("payment_date") or "") >= day.isoformat()
+                        if isinstance(d, dict) and max(str(d.get("payment_date") or ""),
+                            str((d.get("payment_window") or {}).get("end") or "")) >= day.isoformat()
                     ]
                 if periodic_error:
                     evidence[code]["failure_reason"] = periodic_error
