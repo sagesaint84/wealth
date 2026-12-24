@@ -161,15 +161,15 @@ class DividendIntelligenceSummaryTests(unittest.TestCase):
 
 
 class DividendIntelligenceAlertTests(unittest.TestCase):
-    @patch("app.services.dividend_intelligence._alert_opted_in", return_value=False)
+    @patch("app.services.dividend_intelligence_alerts._alert_opted_in", return_value=False)
     def test_scheduled_alerts_are_opt_in(self, _enabled) -> None:
         result = dispatch_scheduled_dividend_intelligence_alerts(
             "tester", {"trigger": "scheduled", "as_of_date": "2026-09-28"}
         )
         self.assertEqual(result["status"], "disabled")
 
-    @patch("app.services.dividend_intelligence._dispatch_events")
-    @patch("app.services.dividend_intelligence._alert_opted_in", return_value=True)
+    @patch("app.services.dividend_intelligence_alerts._dispatch_events")
+    @patch("app.services.dividend_intelligence_alerts._alert_opted_in", return_value=True)
     def test_official_alert_uses_existing_event_identity(self, _enabled, dispatch) -> None:
         dispatch.return_value = {"status": "sent", "sent_count": 1}
         snapshot = {
@@ -205,8 +205,8 @@ class DividendIntelligenceAlertTests(unittest.TestCase):
         )
         self.assertFalse(events[0].metadata["entitlement_confirmed"])
 
-    @patch("app.services.dividend_intelligence._dispatch_events")
-    @patch("app.services.dividend_intelligence._alert_opted_in", return_value=True)
+    @patch("app.services.dividend_intelligence_alerts._dispatch_events")
+    @patch("app.services.dividend_intelligence_alerts._alert_opted_in", return_value=True)
     def test_family_threshold_alerts_ignore_family_reference_and_aggregate_owner(
         self, _enabled, dispatch
     ) -> None:

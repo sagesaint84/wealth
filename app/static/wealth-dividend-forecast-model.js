@@ -30,6 +30,7 @@
       return [{code:holding.code, name:holding.name, currency:'KRW', quantity,
         payout_orig:quantity * amount, payout_krw:Math.round(quantity * amount),
         forecast_source:event.source, payment_date:event.date, receipt_no:event.receipt,
+        record_date:event.record,
         source_url:event.url, per_share_orig:amount}];
     });
   }
@@ -47,8 +48,9 @@
         const amount = Number(d.ordinary_cash_dps_krw);
         return [{code:holding.code, name:holding.name, quantity:Number(holding.quantity), currency:'KRW',
           payout_krw:Math.round(Number(holding.quantity) * amount), per_share_orig:amount,
-          timing_label:`${w.start} ~ ${w.end} 이내`, period:w.end.slice(0, 7),
-          basis_label:'OpenDART 지급기간 공시', basis_url:d.viewer_url}];
+          timing_label:`배당기준일 ${w.start} · 지급기한 ${w.end} (계산)`, record_date:d.record_date,
+          window_end:w.end, period:w.end.slice(0, 7),
+          basis_label:'OpenDART 지급기한 공시', basis_url:d.viewer_url}];
       });
     });
   }
@@ -60,23 +62,40 @@
     const raw = window.WealthDividendSummaryView.normalizeMonthlyDividendSchedule(data?.monthly_schedule);
     const byMonth = new Map(raw.map(row => [Number(row.month), row]));
     const confirmed = holdingRows.flatMap(confirmedItems);
+    const confirmedEvents = new Set(confirmed.filter(item => item.record_date)
+      .map(item => key(item) + '|' + item.record_date));
+    const windowEstimates = includeEstimates ? paymentWindowItems(data, today)
+      .filter(item => !confirmedEvents.has(key(item) + '|' + item.record_date)).map(item => ({
+      ...item, payout_orig:item.payout_krw, forecast_source:'opendart_payment_window_estimate',
+      timing_label:`${item.period} 예상 · 지급기한 ${item.window_end}`,
+      source_url:item.basis_url
+    })) : [];
     return Array.from({length:12}, (_, offset) => {
       const date = new Date(Date.UTC(year, month - 1 + offset, 1));
       const y = date.getUTCFullYear(), m = date.getUTCMonth() + 1;
       const period = String(y) + '-' + String(m).padStart(2, '0');
       const official = confirmed.filter(item => item.payment_date >= today && item.payment_date.startsWith(period));
       const officialKeys = new Set(official.map(key));
-      const estimates = !includeEstimates ? [] : (byMonth.get(m)?.items || []).filter(item => {
-        if (officialKeys.has(key(item))) return false;
+      const planned = windowEstimates.filter(item => item.period === period && !officialKeys.has(key(item)));
+      const plannedKeys = new Set(planned.map(key));
+      const monthItems = byMonth.get(m)?.items || [];
+      const datedKeys = new Set(monthItems.filter(item =>
+        typeof item.payment_date === 'string' && item.payment_date >= today && item.payment_date.startsWith(period)
+      ).map(key));
+      const estimates = !includeEstimates ? [] : monthItems.filter(item => {
+        if (officialKeys.has(key(item)) || plannedKeys.has(key(item))) return false;
         const payment = typeof item.payment_date === 'string' ? item.payment_date.slice(0, 10) : '';
         if (payment) return /^\d{4}-\d{2}-\d{2}$/.test(payment) && payment >= today && payment.startsWith(period);
-        return offset > 0;
+        // A month-only estimate has no confirmed day. Keep this month
+        // available for planning until it ends.
+        return !datedKeys.has(key(item));
       });
-      const items = [...official, ...estimates].map(item => {
+      const items = [...official, ...planned, ...estimates].map(item => {
         const source = holdings.get(key(item))?.forecast_source || {};
         const numeric = item.forecast_source || source.numeric_source || 'unknown';
         const labels = {
           opendart_confirmed_disclosure:'OpenDART 공시',
+          opendart_payment_window_estimate:'OpenDART 지급기한 기준 예상',
           opendart_historical_fill:'OpenDART 과거 배당 이력', yahoo_history:'Yahoo 배당 이력',
           naver:'네이버 시장 자료', legacy_fallback:'기존 배당 추정', unknown:'근거 확인 불가'
         };

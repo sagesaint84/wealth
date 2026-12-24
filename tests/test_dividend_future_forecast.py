@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_future_forecast_excludes_past_and_undated_current_month():
+def test_future_forecast_excludes_past_and_prefers_dated_items():
     if not shutil.which('node'):
         pytest.skip('Node.js unavailable')
     script = r'''
@@ -43,9 +43,15 @@ const official = {holding_dividends:[
     {confirmed_amount:true,confirmed_payment_date:false,payment_date:'2027-02-01',amount_per_unit_krw:999}]}}
 ], monthly_schedule:[]};
 const confirmed = model.futureSchedule(official,'2026-12-24');
-assert.equal(confirmed[0].total_krw,100);
+assert.equal(confirmed[0].total_krw,0); // KIND is excluded from dividend lookup
 assert.equal(confirmed[1].total_krw,1200);
 assert.equal(confirmed[2].total_krw,0);
+const windowData = {holding_dividends:[{code:'C',currency:'KRW',quantity:5,forecast_source:{
+  structured_decision_disclosure:{structured_verification:true,confirmed_amount:true,
+    confirmed_payment_date:false,record_date:'2026-12-01',ordinary_cash_dps_krw:20,
+    payment_window:{start:'2026-12-01',end:'2026-12-31'}}}}],monthly_schedule:[]};
+assert.equal(model.futureSchedule(windowData,'2026-12-24',{includeEstimates:true})[0].total_krw,100);
+assert.equal(model.futureSchedule(windowData,'2026-12-24')[0].total_krw,0);
 assert.equal(JSON.stringify(data),before);
 '''
     subprocess.run(['node', '-e', script, str(ROOT / 'app/static/wealth-dividend-forecast-model.js')], check=True)
