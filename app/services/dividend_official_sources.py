@@ -191,6 +191,22 @@ async def _fetch_recent_decision(
     if selected is not None:
         # Supplemental metadata only. Keep the legacy selection and HTTP query.
         selected["capital_dividend_revision"] = _capital_revision_context(payload.get("list"), selected, lookback_days=lookback_days)
+        if lookback_days > FULL_LOOKBACK_DAYS and since is None:
+            rows = payload["list"]
+            # Older decisions may still have a future payment date. Unresolved
+            # corrections or withdrawals make historical selection ambiguous.
+            ambiguous = any(("정" in str(r.get("rm") or "") or "철" in str(r.get("rm") or "")
+                or any(word in str(r.get("report_nm") or "") for word in ("정정", "철회")))
+                for r in rows if "배당" in str(r.get("report_nm") or "")
+                and "결정" in str(r.get("report_nm") or ""))
+            if not ambiguous:
+                candidates = {}
+                for raw in rows:
+                    candidate = _latest_dividend_decision([raw])
+                    if candidate and candidate["receipt_no"] != selected["receipt_no"]:
+                        candidates[candidate["receipt_no"]] = candidate
+                selected["older_decision_candidates"] = sorted(candidates.values(),
+                    key=lambda r: (r["receipt_date"], r["receipt_no"]), reverse=True)[:3]
     return selected
 
 
@@ -415,7 +431,10 @@ async def get_official_dividend_evidence(
                     else:
                         recent = await _fetch_recent_decision(http, key, corp_code, as_of=day)
                     old_payment = (previous.get("structured_decision_disclosure") or {}).get("payment_date")
-                    if not recent and (since or (isinstance(old_payment, str) and old_payment >= day.isoformat())):
+                    extra_payments = [d.get("payment_date") for d in previous.get("additional_structured_decisions", [])
+                                      if isinstance(d, dict)]
+                    if not recent and (since or (isinstance(old_payment, str) and old_payment >= day.isoformat())
+                                       or any(isinstance(p, str) and p >= day.isoformat() for p in extra_payments)):
                         recent = previous.get("recent_decision_disclosure")
                     elif since and recent and previous.get("recent_decision_disclosure"):
                         old_recent = previous["recent_decision_disclosure"]
@@ -431,6 +450,7 @@ async def get_official_dividend_evidence(
                     evidence[code] = {**previous, "cache_stale": True, "refresh_error": lookup_error.reason}
                     continue
                 structured = None
+                older_candidates = recent.pop("older_decision_candidates", []) if recent else []
                 revision = recent.pop('capital_dividend_revision', None) if recent else None
                 capital = _capital_evidence(None, recent, as_of=day,
                     unavailable_reason=lookup_error.reason if lookup_error else None)
@@ -459,6 +479,34 @@ async def get_official_dividend_evidence(
                     "structured_decision_disclosure": structured,
                     "capital_dividend_evidence": capital,
                 }
+                additional = []
+                extra_failed = False
+                latest_record = (structured or {}).get("record_date")
+                seen_records = {latest_record} if latest_record else set()
+                for candidate in older_candidates if latest_record else []:
+                    try:
+                        parsed = await _fetch_structured_decision(http, key, candidate, as_of=day)
+                        if not isinstance(parsed, dict):
+                            continue
+                        parsed.pop("capital_dividend_evidence", None)
+                        record = parsed.get("record_date")
+                        payment = parsed.get("payment_date")
+                        if (parsed.get("structured_verification") is True
+                            and parsed.get("confirmed_amount") is True
+                            and parsed.get("confirmed_payment_date") is True
+                            and record and record not in seen_records
+                            and isinstance(payment, str) and payment >= day.isoformat()):
+                            seen_records.add(record)
+                            additional.append(parsed)
+                    except Exception:
+                        extra_failed = True
+                if additional:
+                    evidence[code]["additional_structured_decisions"] = additional
+                elif since and recent and recent.get("receipt_no") == (previous.get("recent_decision_disclosure") or {}).get("receipt_no"):
+                    evidence[code]["additional_structured_decisions"] = [
+                        d for d in previous.get("additional_structured_decisions", [])
+                        if isinstance(d, dict) and str(d.get("payment_date") or "") >= day.isoformat()
+                    ]
                 if periodic_error:
                     evidence[code]["failure_reason"] = periodic_error
                 elif lookup_error:
@@ -467,7 +515,7 @@ async def get_official_dividend_evidence(
                         f"dart_{status}" if status and status.isascii() and status.isdigit()
                         else "response_error"
                     )
-                if not periodic_error and lookup_error is None and periodic.get("status", "000") in ("000", "013", "") and (not recent or (isinstance(structured, dict) and structured.get("reason") not in ("document_parse_failed", "document_request_failed"))):
+                if not extra_failed and not periodic_error and lookup_error is None and periodic.get("status", "000") in ("000", "013", "") and (not recent or (isinstance(structured, dict) and structured.get("reason") not in ("document_parse_failed", "document_request_failed"))):
                     cache.save_entry(username, "opendart", code, evidence[code], day, full_refresh=since is None)
             except Exception as exc:
                 if previous:
@@ -702,6 +750,7 @@ async def enrich_dividend_summary_with_official_sources(
             "official_business_year": historical.get("business_year"),
             "recent_decision_disclosure": evidence.get("recent_decision_disclosure"),
             "structured_decision_disclosure": structured,
+            "additional_structured_decisions": evidence.get("additional_structured_decisions") or [],
             "confirmed_amount": bool(structured and structured.get("confirmed_amount") is True),
             "confirmed_numeric_override": False,
             "kind_reference_url": KIND_DIVIDEND_INFO_URL,
