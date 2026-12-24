@@ -304,7 +304,80 @@
     }
 
     function switchRealizedBroker(broker) {
+      if (broker === 'toss_api') {
+        realizedBrokerScreens.forEach(screen => {
+          document.getElementById(screen.tabId)?.classList.remove('active');
+          const card = document.getElementById(screen.cardId);
+          if (card) card.style.display = 'none';
+        });
+        document.getElementById('btnTabBrokerTossApi')?.classList.add('active');
+        const card = document.getElementById('tossApiShadowCard');
+        if (card) card.style.display = 'block';
+        return;
+      }
+      document.getElementById('btnTabBrokerTossApi')?.classList.remove('active');
+      const shadowCard = document.getElementById('tossApiShadowCard');
+      if (shadowCard) shadowCard.style.display = 'none';
       brokerUI.showBrokerScreen(realizedBrokerScreens, broker);
+    }
+
+    function renderTossShadow(data) {
+      const body = document.getElementById('tossApiShadowTableBody');
+      const summary = document.getElementById('tossApiShadowSummary');
+      if (!body || !summary) return;
+      const labels = { matched: '일치', different: '차이 있음', quantity_mismatch: '수량 불일치',
+        missing_api: 'API 자료 없음', missing_wts: 'WTS 자료 없음' };
+      const rows = Array.isArray(data?.comparisons) ? data.comparisons : [];
+      if (data?.status === 'not_linked') {
+        summary.textContent = '토스 자동 저장 계좌 연결을 확인할 수 없습니다.';
+      } else if (data?.status === 'not_seeded') {
+        summary.textContent = '기준 잔고가 아직 없습니다. 토스 매매일지와 WTS 자동 저장이 한 차례 정상 동기화된 뒤 조회하세요.';
+      } else {
+        const unavailable = rows.filter(row => ['missing_api','missing_wts','quantity_mismatch'].includes(row.status)).length;
+        summary.textContent = `비교 ${data.compared || 0}건 · 차이 ${(data.different || 0) + rows.filter(row => row.status === 'quantity_mismatch').length}건 · 확인 불가 ${unavailable + (data.incomplete_api_rows || 0)}건` +
+          (data.evaluated_through ? ` · 기준 시각 ${new Date(data.evaluated_through).toLocaleString('ko-KR')}` : '');
+      }
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="8" class="toss-wts-empty">표시할 대조 내역이 없습니다.</td></tr>';
+        return;
+      }
+      const amount = (value, currency) => value == null ? '—' : currency === 'USD'
+        ? '$' + Number(value).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})
+        : Number(value).toLocaleString('ko-KR') + '원';
+      body.replaceChildren(...rows.slice().reverse().map(row => {
+        const cells = [row.date, row.market === 'us' ? '해외' : '국내', row.code,
+          row.quantity ?? row.wts_quantity ?? '—', amount(row.calculated_after_sell_costs, row.currency),
+          amount(row.wts_pnl, row.currency), amount(row.difference, row.currency),
+          row.status === 'matched' && row.match_basis === 'before_sell_costs' ? '일치 · 비용 전' : labels[row.status] || row.status || '확인 필요'];
+        const tr = document.createElement('tr');
+        cells.forEach((value, index) => {
+          const td = document.createElement('td');
+          td.textContent = String(value);
+          if (index >= 3 && index <= 6) td.className = 'num';
+          tr.append(td);
+        });
+        return tr;
+      }));
+    }
+
+    async function fetchTossShadow() {
+      const button = document.getElementById('btnFetchTossApiShadow');
+      const summary = document.getElementById('tossApiShadowSummary');
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      summary.textContent = '대조 결과를 불러오는 중입니다…';
+      try {
+        const response = await window.fetch('/api/trade-journal/realized-shadow', {
+          credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store',
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error('조회 실패');
+        renderTossShadow(data);
+      } catch {
+        summary.textContent = '대조 결과를 불러오지 못했습니다. 잠시 후 다시 조회하세요.';
+      } finally {
+        button.disabled = false;
+      }
     }
 
     const shared = {
@@ -362,6 +435,8 @@
       brokerUI.initializeBrokerScreens(realizedBrokerScreens, switchRealizedBroker, [
         { fromId: 'tossWtsIncomeFromDate', toId: 'tossWtsIncomeToDate' },
       ]);
+      document.getElementById('btnTabBrokerTossApi')?.addEventListener('click', () => switchRealizedBroker('toss_api'));
+      document.getElementById('btnFetchTossApiShadow')?.addEventListener('click', fetchTossShadow);
     }
 
     function bindEvents() {

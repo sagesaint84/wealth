@@ -14,12 +14,16 @@ M1~M144 기록은 [단계별 문서](modularization/README.md)에 보존한다. 
 
 M196~M213 배당·주식기록·보유종목 정리와 [M214~M219 히트맵 정리](archive/implementation-history/M214_219_HEATMAP_PROGRESS.md)를 PR #527까지 병합했다. [공통 비용 설정](SHARED_TRADING_COSTS.md)도 포함한다.
 
-## 다음
+## 완료
 
 [M220~M239 실현손익 화면 모듈화](M220_239_REALIZED_PNL_PROGRESS.md)는 PR #528로 병합했다. 사용자 변경 범위 검사 33건과 합성 Chromium 검사 5건을 통과했다.
 
-[M240~M249 부동산 모듈화](M240_249_REAL_ESTATE_PROGRESS.md)는 변경 범위 검증을 완료했다.
+[M240~M249 부동산 모듈화](M240_249_REAL_ESTATE_PROGRESS.md)는 변경 범위 검증과 main 통합을 완료했다.
 
 ## 보류
 
 OCR 대량 저장과 AI 계좌 상담은 보류한다. 운영 업데이트는 사용자 담당이다.
+
+## 후속
+
+[자동 갱신 후속 계획](FINANCIAL_REFRESH_NEXT_PLAN.md)에 따라 토스 운영 결과를 확인한다. 타 증권사는 지급 명세와 계좌 귀속 확인 후 재개한다.

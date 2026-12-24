@@ -216,6 +216,32 @@ def create_journal_router(runtime):
         except Exception:
             return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
 
+    @router.get("/realized-shadow")
+    async def toss_realized_shadow(request: Request):
+        """Read-only API/WTS comparison for the currently linked Toss account."""
+        from app.services.automation.toss_income import read_link, toss_account
+        from app.services.automation.toss_realized_shadow import read_shadow
+        from app.services.update_permissions import active_account
+
+        username, uid = runtime.get_current_username(request), request.state.user_id
+        user = runtime._get_authenticated_user(request)
+        if not active_account(user) or str(user.get("id")) != str(uid) or user.get("username") != username:
+            return response({"code": "DENIED"}, 403)
+        link = read_link(username)
+        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
+        account_id = link.get("account_id")
+        if (not account_id or link.get("user_id") != str(uid)
+                or not generation or link.get("generation") != generation):
+            return response({"status": "not_linked", "comparisons": []})
+        destination = toss_account(runtime, username, account_id)
+        context = store.scope(runtime, username)
+        if not destination or account_id not in context[1]:
+            return response({"status": "not_linked", "comparisons": []})
+        try:
+            return response(read_shadow(username, account_id))
+        except (OSError, ValueError, TypeError):
+            return response({"code": "SHADOW_UNAVAILABLE"}, 503)
+
     @router.post("/review")
     async def journal_review(request: Request):
         import asyncio

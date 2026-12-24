@@ -89,6 +89,19 @@ def _market_status(runs):
         "last_success": next((r["completed_at"] for r in runs if r["status"] == "SUCCESS"), None),
         "counts": {key: details[key] for key in COUNT_KEYS if type(details.get(key)) is int},
     }
+    financial_keys = ("realized_imported", "income_imported", "financial_review")
+    if any(type(details.get(key)) is int for key in financial_keys):
+        result["financial_collection"] = {
+            **{key: details[key] for key in financial_keys if type(details.get(key)) is int},
+            **({"status": details["financial_status"]} if details.get("financial_status") in ("success", "partial", "skipped", "failed") else {}),
+        }
+    if type(details.get("shadow_compared")) is int:
+        result["shadow_comparison"] = {
+            "status": details.get("shadow_status") if details.get("shadow_status") in ("seeded", "success", "failed", "skipped") else "review",
+            "compared": details["shadow_compared"],
+            "different": details.get("shadow_different", 0) if type(details.get("shadow_different")) is int else 0,
+            "incomplete": details.get("shadow_incomplete", 0) if type(details.get("shadow_incomplete")) is int else 0,
+        }
     if latest.get("journal_range"):
         result["range"] = latest["journal_range"]
     return result
@@ -114,6 +127,21 @@ def sync_outcome(jobs):
                 "error": sanitize_error_code(job["error"]) if job.get("error") else None,
                 "counts": {key: job["details"][key] for key in COUNT_KEYS
                            if type((job.get("details") or {}).get(key)) is int},
+                **({"financial_collection": {
+                    key: job["details"][key]
+                    for key in ("realized_imported", "income_imported", "financial_review")
+                    if type((job.get("details") or {}).get(key)) is int
+                } | ({"status": job["details"]["financial_status"]}
+                     if (job.get("details") or {}).get("financial_status") in ("success", "partial", "skipped", "failed") else {})
+                } if any(type((job.get("details") or {}).get(key)) is int
+                          for key in ("realized_imported", "income_imported", "financial_review")) else {}),
+                **({"shadow_comparison": {
+                    "status": (job["details"].get("shadow_status")
+                               if job["details"].get("shadow_status") in ("seeded", "success", "failed", "skipped") else "review"),
+                    "compared": job["details"].get("shadow_compared", 0),
+                    "different": job["details"].get("shadow_different", 0),
+                    "incomplete": job["details"].get("shadow_incomplete", 0),
+                }} if type((job.get("details") or {}).get("shadow_compared")) is int else {}),
             } for job in jobs if job.get("job") in MARKETS}
 
 

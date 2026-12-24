@@ -39,6 +39,25 @@
     dialog.showModal();
   }
 
+  function confirm({title = '확인', message = '', confirmLabel = '확인', cancelLabel = '취소'} = {}) {
+    const dialog = ensure({id: 'wealthConfirmDialog', labelledBy: 'wealthConfirmDialogTitle'});
+    if (!dialog.dataset.confirmReady) {
+      dialog.classList.add('dialog--compact');
+      dialog.innerHTML = '<form method="dialog"><div class="dialog-head"><h2 id="wealthConfirmDialogTitle"></h2></div><p class="dialog-description" id="wealthConfirmDialogMessage"></p><div class="dialog-actions"><button type="submit" value="cancel" class="button secondary" id="wealthConfirmDialogCancel"></button><button type="submit" value="confirm" class="button primary" id="wealthConfirmDialogAccept"></button></div></form>';
+      dialog.dataset.confirmReady = 'true';
+    }
+    dialog.querySelector('#wealthConfirmDialogTitle').textContent = title;
+    dialog.querySelector('#wealthConfirmDialogMessage').textContent = message;
+    dialog.querySelector('#wealthConfirmDialogCancel').textContent = cancelLabel;
+    dialog.querySelector('#wealthConfirmDialogAccept').textContent = confirmLabel;
+    return new Promise(resolve => {
+      const done = () => resolve(dialog.returnValue === 'confirm');
+      dialog.addEventListener('close', done, {once: true});
+      dialog.showModal();
+      dialog.querySelector('#wealthConfirmDialogAccept').focus();
+    });
+  }
+
   function bindInputChanges(targets, onInput, onChange = onInput) {
     for (const target of Array.isArray(targets) ? targets : [targets]) {
       target?.addEventListener("input", onInput);
@@ -46,7 +65,7 @@
     }
   }
 
-  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, bindInputChanges, ensure({id, labelledBy, onClose}) {
+  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, confirm, bindInputChanges, ensure({id, labelledBy, onClose}) {
     let dialog = document.getElementById(id);
     if (!dialog) {
       dialog = create({id, labelledBy});
