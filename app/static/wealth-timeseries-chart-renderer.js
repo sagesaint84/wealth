@@ -21,6 +21,25 @@
 
     const pendingVisiblePanZoom = new WeakMap();
 
+    function alignLatestAfterLayout(viewport, align) {
+      let userAdjusted = false;
+      let firstFrame = 0;
+      let secondFrame = 0;
+      const stop = () => {
+        userAdjusted = true;
+        cancelAnimationFrame(firstFrame);
+        cancelAnimationFrame(secondFrame);
+      };
+      viewport.addEventListener('pointerdown', stop, { once: true, passive: true });
+      viewport.addEventListener('wheel', stop, { once: true, passive: true });
+      viewport.addEventListener('touchstart', stop, { once: true, passive: true });
+      firstFrame = requestAnimationFrame(() => {
+        secondFrame = requestAnimationFrame(() => {
+          if (!userAdjusted && viewport.isConnected && viewport.clientWidth) align();
+        });
+      });
+    }
+
     const { compactWon, escapeHtml: html } = window.WealthFormat;
 
     function niceRange(minValue, maxValue, includeZero = false) {
@@ -102,6 +121,7 @@
       };
       if (viewport.clientWidth) {
         initializeVisibleWidth();
+        alignLatestAfterLayout(viewport, initializeVisibleWidth);
       } else {
         const observer = new ResizeObserver(() => {
           if (!viewport.isConnected) {
@@ -110,6 +130,7 @@
             return;
           }
           if (initializeVisibleWidth()) {
+            alignLatestAfterLayout(viewport, initializeVisibleWidth);
             observer.disconnect();
             pendingVisiblePanZoom.delete(viewport);
           }
