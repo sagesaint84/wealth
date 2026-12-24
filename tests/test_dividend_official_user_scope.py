@@ -61,7 +61,7 @@ class DividendOfficialUserScopeTests(unittest.IsolatedAsyncioTestCase):
         main_source = open("app/services/dividend_overview.py", encoding="utf-8").read()
         tax_source = open("app/services/tax/financial_income.py", encoding="utf-8").read()
         self.assertIn(
-            "get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username, force_refresh=force_refresh)",
+            "get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username, force_refresh=force_refresh, full_scan=full_scan)",
             main_source,
         )
         self.assertIn("scoped_holdings, fx_rate=fx_rate, username=username", tax_source)

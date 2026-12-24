@@ -136,7 +136,7 @@
 
     const normalizeMonthlyDividendSchedule = window.WealthDividendSummaryView.normalizeMonthlyDividendSchedule;
 
-    async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false} = {}) {
+    async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
@@ -149,7 +149,7 @@
       const readEpoch = app.startupReadEpoch;
       loadDividends.generation = generation;
       try {
-        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store"});
+        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${fullScan ? "&full_scan=true" : forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store"});
         if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',
           () => readEpoch === app.startupReadEpoch && currentDividendMode === 'estimated')) return;
         dividendData = res;
@@ -158,6 +158,7 @@
         if (currentDividendMode === 'estimated') {
           window.renderDividends(res);
         }
+        return res;
       } catch (err) {
         console.error("배당 정보를 불러오지 못했습니다.", err);
         if (forceRefresh) throw err;
@@ -489,9 +490,9 @@
       renderActualDividendDetail(selectedDividendMonth, window.WealthUnifiedTimeseries?.getDetail('dividend') || null);
     }
 
-    function refreshDividends(divRefreshBtn) {
+    function refreshDividends(divRefreshBtn, fullScan = false) {
       return app.action(divRefreshBtn, async () => {
-        const result = await loadDividends(app.currentOwner, {forceRefresh:true});
+        const result = await loadDividends(app.currentOwner, {forceRefresh:true, fullScan});
         if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
         const policy = result.forecast_source_policy || {};
         if (policy.status === 'official_enrichment_failed' || policy.status === 'opendart_unavailable' || policy.kind_etf_status === 'kind_unavailable' || policy.kind_etf_failed_code_count > 0 || policy.opendart_failed_code_count > 0)
@@ -513,6 +514,7 @@
       const estimateOption = app.$('#dividendForecastEstimateOption');
       if (estimateOption) estimateOption.style.display = currentDividendMode === 'estimated' ? 'inline-flex' : 'none';
       const refreshBtn = app.$("#refreshDividendBtn");
+      const fullRefreshBtn = app.$("#fullRefreshDividendBtn");
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
       const clearBtn = app.$("#clearAllDividendBtn");
@@ -527,12 +529,14 @@
 
       if (currentDividendMode === 'estimated') {
         if (refreshBtn) refreshBtn.style.display = 'inline-block';
+        if (fullRefreshBtn) fullRefreshBtn.style.display = 'inline-block';
         if (addBtn) addBtn.style.display = 'none';
         if (importBtn) importBtn.style.display = 'none';
         if (clearBtn) clearBtn.style.display = 'none';
         void loadDividends(app.currentOwner, {reuse:true});
       } else {
         if (refreshBtn) refreshBtn.style.display = 'none';
+        if (fullRefreshBtn) fullRefreshBtn.style.display = 'none';
         if (addBtn) addBtn.style.display = 'inline-block';
         if (importBtn) importBtn.style.display = 'inline-block';
         if (clearBtn) clearBtn.style.display = 'inline-block';

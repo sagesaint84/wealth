@@ -154,8 +154,9 @@ async def _fetch_recent_decision(
     *,
     as_of: date,
     since: date | None = None,
+    lookback_days: int = FULL_LOOKBACK_DAYS,
 ) -> dict[str, Any] | None:
-    begin = since or (as_of - timedelta(days=FULL_LOOKBACK_DAYS))
+    begin = since or (as_of - timedelta(days=lookback_days))
     response = await client.get(
         OPENDART_LIST_URL,
         params={
@@ -188,11 +189,11 @@ async def _fetch_recent_decision(
     selected = _latest_dividend_decision(payload.get("list"))
     if selected is not None:
         # Supplemental metadata only. Keep the legacy selection and HTTP query.
-        selected["capital_dividend_revision"] = _capital_revision_context(payload.get("list"), selected)
+        selected["capital_dividend_revision"] = _capital_revision_context(payload.get("list"), selected, lookback_days=lookback_days)
     return selected
 
 
-def _capital_revision_context(rows: object, selected: dict[str, Any]) -> dict[str, Any]:
+def _capital_revision_context(rows: object, selected: dict[str, Any], *, lookback_days: int = FULL_LOOKBACK_DAYS) -> dict[str, Any]:
     """Inspect this limited list page without inventing correction relationships.
 
     OpenDART list.json documents rm='정' (later correction) and rm='철'
@@ -213,7 +214,7 @@ def _capital_revision_context(rows: object, selected: dict[str, Any]) -> dict[st
         'later_correction_indicated': '정' in remarks,
         'withdrawal_in_search_results': withdrawal,
         'selected_metadata_conflict': len(identities) > 1,
-        'search_scope': '30_days_first_page_100',
+        'search_scope': f'{lookback_days}_days_first_page_100',
     }
 
 
@@ -322,6 +323,7 @@ async def get_official_dividend_evidence(
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
     force_refresh: bool = False,
+    full_scan: bool = False,
 ) -> dict[str, Any]:
     """Return official evidence keyed by domestic stock code.
 
@@ -389,7 +391,7 @@ async def get_official_dividend_evidence(
             previous = entry.get("value", {})
             if not isinstance(previous, dict) or previous.get("corp_code") != corp_code:
                 entry, previous = {}, {}
-            fresh, since = cache.refresh_window(entry, day, force_refresh=force_refresh)
+            fresh, since = (False, None) if full_scan else cache.refresh_window(entry, day, force_refresh=force_refresh)
             if fresh and previous.get("historical", {}).get("business_year") == business_year:
                 evidence[code] = previous
                 continue
@@ -399,8 +401,12 @@ async def get_official_dividend_evidence(
                     else await _fetch_periodic_dividend(http, key, corp_code, business_year))
                 lookup_error = None
                 try:
-                    recent = (await _fetch_recent_decision(http, key, corp_code, as_of=day, since=since)
-                        if since else await _fetch_recent_decision(http, key, corp_code, as_of=day))
+                    if full_scan:
+                        recent = await _fetch_recent_decision(http, key, corp_code, as_of=day, lookback_days=370)
+                    elif since:
+                        recent = await _fetch_recent_decision(http, key, corp_code, as_of=day, since=since)
+                    else:
+                        recent = await _fetch_recent_decision(http, key, corp_code, as_of=day)
                     old_payment = (previous.get("structured_decision_disclosure") or {}).get("payment_date")
                     if not recent and (since or (isinstance(old_payment, str) and old_payment >= day.isoformat())):
                         recent = previous.get("recent_decision_disclosure")
@@ -590,6 +596,7 @@ async def enrich_dividend_summary_with_official_sources(
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
     force_refresh: bool = False,
+    full_scan: bool = False,
 ) -> dict[str, Any]:
     """Attach official evidence and fill only missing domestic DPS estimates."""
     if not isinstance(summary, dict):
@@ -600,7 +607,7 @@ async def enrich_dividend_summary_with_official_sources(
         api_key=api_key,
         as_of=as_of,
         client=client,
-        force_refresh=force_refresh,
+        force_refresh=force_refresh, full_scan=full_scan,
     )
     summary["forecast_source_policy"] = {
         **evidence_result.get("policy", {}),
@@ -696,7 +703,7 @@ async def enrich_dividend_summary_with_official_sources(
             fx_rate=fx_rate,
             client=client,
             username=username,
-            force_refresh=force_refresh,
+            force_refresh=force_refresh, full_scan=full_scan,
         )
     except Exception:
         policy = summary.setdefault("forecast_source_policy", {})

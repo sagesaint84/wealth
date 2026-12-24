@@ -489,7 +489,7 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
 
 async def get_web_dividend_summary(
     holdings: list[dict[str, Any]], fx_rate: float = 1385.0, *, username: str | None = None,
-    force_refresh: bool = False
+    force_refresh: bool = False, full_scan: bool = False
 ) -> dict[str, Any]:
     """Return the legacy forecast enriched with official domestic evidence.
 
@@ -508,7 +508,7 @@ async def get_web_dividend_summary(
             holdings,
             username=username,
             fx_rate=fx_rate,
-            force_refresh=force_refresh,
+            force_refresh=force_refresh, full_scan=full_scan,
         )
     except Exception:
         if isinstance(summary, dict):

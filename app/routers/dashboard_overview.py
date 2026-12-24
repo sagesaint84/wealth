@@ -14,9 +14,9 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         return runtime.get_full_dashboard_for_user(username=username, record_snapshots=record_snapshots)
 
     @router.get("/api/dividends")
-    async def get_dividends(request: Request, owner: str = "모두", refresh: bool = False) -> dict:
+    async def get_dividends(request: Request, owner: str = "모두", refresh: bool = False, full_scan: bool = False) -> dict:
         """Return dividend summary and 12-month schedule for holdings."""
         username = runtime.get_current_username(request)
-        return await runtime._get_dividend_overview(username, owner, force_refresh=refresh)
+        return await runtime._get_dividend_overview(username, owner, force_refresh=refresh or full_scan, full_scan=full_scan)
 
     return router
