@@ -162,7 +162,7 @@
     try {
       await loadScriptOnce('wealthPeriodFilterCoreScript', '/static/wealth-period-filter-core.js?v=2.1.24-record-date-sort1');
       await Promise.all([
-        loadScriptOnce('wealthDividendPeriodBrokerFilterScript', '/static/wealth-dividend-period-broker-filter.js?v=2.1.24-income-list-filter1'),
+        loadScriptOnce('wealthDividendPeriodBrokerFilterScript', '/static/wealth-dividend-period-broker-filter.js?v=2.2.3-dividend-read1'),
         loadScriptOnce('wealthRealizedPnlBrokerFilterScript', '/static/wealth-realized-pnl-broker-filter.js?v=2.1.24-income-list-filter1'),
       ]);
       await loadScriptOnce('wealthIncomePeriodBrokerFilterScript', '/static/wealth-income-period-broker-filter.js?v=2.1.25-financial-select1');

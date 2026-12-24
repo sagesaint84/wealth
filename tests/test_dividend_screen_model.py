@@ -29,9 +29,12 @@ assert.deepEqual(m.estimatedDetail({}, [{month:2,items:[{code:'B'}],total_krw:30
 const records = [{code:'A',amount_krw:90,tax_estimate:{gross_amount_krw:100,estimated:false}}, {code:'B',amount_krw:10}];
 const summary = m.actualSummary({records, filteredRecords:[records[0]], periodLabel:'2026년', monthLabel:'', money:String});
 assert.equal(summary.divTotalAnnual, '90');
-assert.equal(summary.divYield, '110');
+assert.equal(summary.divYield, '확인 불가');
 assert.equal(summary.divMonthlyAvg, '100');
-assert.equal(summary.divYieldSub, '일부 예상값 포함');
+assert.equal(summary.divYieldSub, '세금 근거 별도 확인');
 assert.equal(summary.divTotalHoldings, '총 1건 입금');
+const complete = m.actualSummary({records:[records[0]], filteredRecords:records, periodLabel:'2026년', monthLabel:'', money:String});
+assert.equal(complete.divYield, '100');
+assert.equal(complete.divYieldSub, '저장된 세전 금액 기준');
 """
     subprocess.run(["node", "-e", script, str(model)], check=True)

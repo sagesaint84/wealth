@@ -43,7 +43,7 @@
       const generation = app.updateOverviewCardsAllTime.generation = (app.updateOverviewCardsAllTime.generation || 0) + 1;
       const [pnlResult, dividendResult] = await Promise.allSettled([
         app.api(`/api/realized-pnl?owner=${encodeURIComponent(owner)}&year=all&trade_type=all`),
-        app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=all`),
+        app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=all&include_tax_evidence=false`),
       ]);
       if (generation !== app.updateOverviewCardsAllTime.generation || owner !== app.currentOwner
           || globalThis.WealthStartup?.visible('summaryRealizedPnl') === false) { globalThis.WealthStartup?.count('stale_ignored'); return; }

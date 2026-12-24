@@ -32,15 +32,19 @@ def create_actual_dividends_router(
     router = APIRouter()
 
     @router.get("/api/actual-dividends")
-    async def get_actual_dividends(request: Request, owner: str = "모두", year: str | None = None) -> dict:
+    async def get_actual_dividends(
+        request: Request, owner: str = "모두", year: str | None = None,
+        include_tax_evidence: bool = True,
+    ) -> dict:
         """Return actual dividend records and 12-month summary."""
         username = get_current_username(request)
         summary = get_actual_dividend_summary(owner=owner, year=year, username=username)
-        from app.services.dividend_records import estimate_record_dividend
-        evidence = await _actual_dividend_evidence(summary['records'], username)
-        # Enrich response copies only. Never migrate or persist inferred tax values.
-        summary['records'] = [{**r, 'tax_estimate': estimate_record_dividend(r, evidence.get(r.get('code')))}
-            for r in summary['records']]
+        if include_tax_evidence:
+            from app.services.dividend_records import estimate_record_dividend
+            evidence = await _actual_dividend_evidence(summary['records'], username)
+            # Enrich response copies only. Never persist inferred tax values.
+            summary['records'] = [{**r, 'tax_estimate': estimate_record_dividend(r, evidence.get(r.get('code')))}
+                for r in summary['records']]
         return summary
 
 

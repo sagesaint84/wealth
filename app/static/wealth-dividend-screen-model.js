@@ -26,15 +26,16 @@
   function actualSummary({records, filteredRecords, periodLabel, monthLabel, money}) {
     const totalActual = filteredRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
     const annualActual = records.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
-    const grossAnnual = records.reduce((sum, r) => sum + Number(r.tax_estimate?.gross_amount_krw ?? r.amount_krw ?? 0), 0);
-    const hasEstimates = records.some(r => !r.tax_estimate || r.tax_estimate.estimated);
+    const grossAvailable = records.every(r => r.tax_estimate?.gross_amount_krw != null);
+    const grossAnnual = records.reduce((sum, r) => sum + Number(r.tax_estimate?.gross_amount_krw || 0), 0);
+    const hasEstimates = records.some(r => r.tax_estimate?.estimated);
     return {
       divCardLabel1: `${periodLabel} ${monthLabel} 실제 수령 배당금`,
       divCardLabel2: `${periodLabel} 총 세전 배당금`,
       divCardLabel3: `${periodLabel} 누적 실제 수령 배당금`,
       divCardLabel4: `${monthLabel || periodLabel} 수령 종목 / 건수`,
       divTotalAnnual: money(totalActual), divTotalAnnualUsd: '실제 입금액 기준',
-      divYield: money(grossAnnual), divYieldSub: hasEstimates ? '일부 예상값 포함' : '저장된 세전 금액 기준',
+      divYield: grossAvailable ? money(grossAnnual) : '확인 불가', divYieldSub: !grossAvailable ? '세금 근거 별도 확인' : hasEstimates ? '일부 예상값 포함' : '저장된 세전 금액 기준',
       divMonthlyAvg: money(annualActual), divMonthlyAvgSub: `${periodLabel} 전체 입금 합계`,
       divPayingCount: `${new Set(filteredRecords.map(r => r.code || r.name).filter(Boolean)).size}종목`,
       divTotalHoldings: `총 ${filteredRecords.length}건 입금`,
