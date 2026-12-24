@@ -7,7 +7,7 @@ from types import ModuleType
 
 def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
     # Resolve the app bindings when called to preserve existing callers and patches.
-    async def _get_dividend_overview(username: str, owner: str) -> dict:
+    async def _get_dividend_overview(username: str, owner: str, *, force_refresh: bool = False) -> dict:
         """Return dividend summary and 12-month schedule for holdings."""
         full = runtime.get_dashboard(username=username)
         holdings = full.get("holdings", [])
@@ -19,7 +19,7 @@ def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
                 if (h.get("owner") == owner) or (acct_map.get(h.get("account_id")) == owner)
             ]
         fx_rate = full.get("fx_rates", {}).get("USD", 1385.0)
-        summary = await runtime.get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username)
+        summary = await runtime.get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username, force_refresh=force_refresh)
         return {**summary, 'dividend_tax_benefits': runtime._dividend_benefit_context(
             summary, full, username=username, owner=owner, tax_year=runtime.datetime.now(runtime.ZoneInfo('Asia/Seoul')).year)}
 

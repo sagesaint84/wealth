@@ -136,7 +136,7 @@
 
     const normalizeMonthlyDividendSchedule = window.WealthDividendSummaryView.normalizeMonthlyDividendSchedule;
 
-    async function loadDividends(owner = app.currentOwner, {reuse = false} = {}) {
+    async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
@@ -149,7 +149,7 @@
       const readEpoch = app.startupReadEpoch;
       loadDividends.generation = generation;
       try {
-        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}`);
+        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store"});
         if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',
           () => readEpoch === app.startupReadEpoch && currentDividendMode === 'estimated')) return;
         dividendData = res;
@@ -160,6 +160,7 @@
         }
       } catch (err) {
         console.error("배당 정보를 불러오지 못했습니다.", err);
+        if (forceRefresh) throw err;
       }
     }
 
@@ -489,10 +490,17 @@
     }
 
     function refreshDividends(divRefreshBtn) {
-      app.action(divRefreshBtn, () => app.api("/api/refresh-prices", { method: "POST" }), async () => {
-        await app.loadDashboard();
-        await app.loadMarkets();
-        await loadDividends(app.currentOwner);
+      return app.action(divRefreshBtn, async () => {
+        const result = await loadDividends(app.currentOwner, {forceRefresh:true});
+        if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
+        const policy = result.forecast_source_policy || {};
+        if (policy.status === 'official_enrichment_failed' || policy.status === 'opendart_unavailable' || policy.kind_etf_status === 'kind_unavailable' || policy.kind_etf_failed_code_count > 0 || policy.opendart_failed_code_count > 0)
+          throw new Error('일부 배당 공시 조회에 실패했습니다. 표시된 자료를 확인해 주세요.');
+        const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.length, 0);
+        const message = policy.status === 'missing_api_key'
+          ? `KIND 조회 완료 · OpenDART API 키 미설정 · 향후 공시 ${count}건`
+          : `배당 공시 조회 완료 · 향후 공시 ${count}건`;
+        return {message};
       });
     }
 

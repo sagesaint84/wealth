@@ -31,7 +31,7 @@ def load_entry(username, source, code):
         return {}
 
 
-def refresh_window(entry, today, now=None):
+def refresh_window(entry, today, now=None, *, force_refresh=False):
     """Return (fresh, incremental start); None means a full lookup is needed."""
     now = now or datetime.now(timezone.utc)
     try:
@@ -41,7 +41,7 @@ def refresh_window(entry, today, now=None):
             return False, None
         if now - full >= FULL_REFRESH_AFTER or entry.get("as_of") > today.isoformat():
             return False, None
-        if now - checked < FRESH_FOR and entry.get("as_of") == today.isoformat():
+        if not force_refresh and now - checked < FRESH_FOR and entry.get("as_of") == today.isoformat():
             return True, None
         start = date.fromisoformat(entry["as_of"]) - timedelta(days=OVERLAP_DAYS)
         return False, start
