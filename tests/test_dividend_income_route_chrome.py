@@ -357,7 +357,7 @@ def chrome_preview(request):
             def evaluate(expression):
                 result = call("Runtime.evaluate", {"expression": expression,
                     "returnByValue": True, "awaitPromise": True})
-                assert "exceptionDetails" not in result, result
+                assert "exceptionDetails" not in result, result.get("exceptionDetails", {}).get("exception", {}).get("description", result)
                 return result["result"].get("value")
 
             call("Page.enable")
@@ -1074,7 +1074,7 @@ def test_startup_request_dedupe_and_estimated_lazy_load(chrome_preview):
         const amount=amounts.get(scope);
         event.delivered=true;
         return Response.json({...data,total_annual_dividend_krw:amount,
-          monthly_schedule:[{month:1,total_krw:amount,items:[]}]});
+          monthly_schedule:[{month:(new Date().getMonth()+1)%12+1,total_krw:amount,items:[{code:'TEST',currency:'KRW',quantity:1,payout_krw:amount,payout_orig:amount}]}]});
       };
       try{
         document.querySelector('#dividendModeTabs [data-div-mode=estimated]').click();

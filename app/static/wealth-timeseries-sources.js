@@ -90,7 +90,7 @@
       let data = cache.dividend;
       if (data.key !== key || data.readEpoch !== readEpoch) {
         if (!dividendPending.has(pendingKey)) {
-          const pending = api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=all`)
+          const pending = api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=all&include_tax_evidence=false`)
             .then(response => ({
               key,
               readEpoch,

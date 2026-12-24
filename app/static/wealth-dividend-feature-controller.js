@@ -174,7 +174,7 @@
       loadActualDividends.generation = generation;
       try {
         const res = preparedActualDividendResponse(preparedDividend, owner, year)
-          ?? await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${encodeURIComponent(year || '')}`);
+          ?? await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${encodeURIComponent(year || '')}&include_tax_evidence=false`);
         if (!isCurrentIncomeRead(loadActualDividends, generation, owner, 'dividendPanel',
           () => year === selectedDividendYear && currentDividendMode === 'actual')) return;
         actualDividendData = res;

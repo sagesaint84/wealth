@@ -24,7 +24,7 @@
             <strong class="td-stock-name">${html(item.name || item.code)}</strong>
             <div class="td-stock-code">${html(item.code || '')}</div>
           </td>
-          <td class="center"><span class="td-owner-badge">${item.income_kind === 'interest' ? '이자' : html(item.tax_estimate?.tax_type_label || '일반 배당')}</span></td>
+          <td class="center"><span class="td-owner-badge">${item.income_kind === 'interest' ? '이자' : html(item.tax_estimate?.tax_type_label || '배당')}</span></td>
           <td class="center"><span class="td-currency">${html(item.currency || 'KRW')}</span></td>
           <td class="num td-orig-amt">${origAmt}${fxInfo}</td>
           <td class="num td-krw-amt pnl-gain-val" style="font-size:13.5px;font-weight:700;">${money(item.amount_krw)}</td>

@@ -167,7 +167,7 @@
         const preparedResponse = typeof preparedActualDividendResponse === 'function'
           ? preparedActualDividendResponse(preparedDividend, activeOwner, activeYear) : null;
         const rawData = preparedResponse
-          ?? await api(`/api/actual-dividends?owner=${encodeURIComponent(activeOwner)}&year=all`);
+          ?? await api(`/api/actual-dividends?owner=${encodeURIComponent(activeOwner)}&year=all&include_tax_evidence=false`);
         if (requestSequence !== dividendRequestSequence || !isActualDividendActive()
             || (typeof currentOwner !== 'undefined' && activeOwner !== currentOwner)
             || (typeof selectedDividendYear !== 'undefined' && activeYear !== selectedDividendYear)) return;

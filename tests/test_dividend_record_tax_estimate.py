@@ -166,3 +166,21 @@ def test_list_enrichment_respects_owner_year_and_interest_without_writes():
         assert reader.call_args.args == ('alice',)
         writer.assert_not_called()
     assert rows == before
+
+
+def test_chart_read_skips_official_tax_evidence():
+    from fastapi.testclient import TestClient
+    from tests.test_request_state_user_id import _import_main_without_loading_real_env
+    main = _import_main_without_loading_real_env()
+    client = TestClient(main.app)
+    client.cookies.set(main.COOKIE_NAME, main._serializer.dumps({'user':'alice'}))
+    rows = [record()]
+    with patch('app.services.user_manager.get_user_by_name', return_value={'username':'alice', 'role':'user'}), \
+         patch.object(service, 'read_dividend_records', return_value=rows), \
+         patch.object(main, '_actual_dividend_evidence', new=AsyncMock()) as evidence:
+        response = client.get('/api/actual-dividends', params={
+            'owner':'합성 소유자', 'year':'all', 'include_tax_evidence':'false'})
+        assert response.status_code == 200
+        assert response.json()['total_actual_dividend_krw'] == 212800
+        assert 'tax_estimate' not in response.json()['records'][0]
+        evidence.assert_not_awaited()
