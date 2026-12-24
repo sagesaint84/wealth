@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from app.services.dividend_intelligence import _dispatch_events
+from app.services.dividend_intelligence_alerts import _dispatch_events
 from app.services.notifications.models import NotificationEvent
 
 
@@ -27,7 +27,7 @@ class DividendIntelligenceAlertDedupTests(unittest.TestCase):
             )
             with (
                 patch(
-                    "app.services.dividend_intelligence._alert_state_path",
+                    "app.services.dividend_intelligence_alert_state._alert_state_path",
                     return_value=state_path,
                 ),
                 patch(
@@ -58,7 +58,7 @@ class DividendIntelligenceAlertDedupTests(unittest.TestCase):
             )
             with (
                 patch(
-                    "app.services.dividend_intelligence._alert_state_path",
+                    "app.services.dividend_intelligence_alert_state._alert_state_path",
                     return_value=state_path,
                 ),
                 patch(

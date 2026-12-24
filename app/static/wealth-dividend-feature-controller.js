@@ -333,7 +333,7 @@
       if (windows.length) {
         const section = document.createElement('section');
         window.WealthActualDividendDetailView.renderEstimated({ container:section,
-          title:'지급기간 공시 · 정확한 지급일 미정 · 합계 제외', items:windows,
+          title:'지급기한 공시 · 지급일 미확인 · 합계 제외', items:windows,
           html:app.html, money:detailMoney, number:app.number, clearable:false });
         container.append(section);
       }
@@ -555,8 +555,8 @@
         const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
         const issues = disclosureStatus(policy);
         const message = issues
-          ? `지급일 확인 ${count}건 · 지급기간 공시 ${windowCount}건 · ${issues}`
-          : `배당 공시 조회 완료 · 지급일 확인 ${count}건 · 지급기간 공시 ${windowCount}건`;
+          ? `지급일 확인 ${count}건 · 지급기한 공시 ${windowCount}건 · ${issues}`
+          : `배당 공시 조회 완료 · 지급일 확인 ${count}건 · 지급기한 공시 ${windowCount}건`;
         return {message};
       });
     }

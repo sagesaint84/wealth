@@ -48,9 +48,9 @@
         const amount = Number(d.ordinary_cash_dps_krw);
         return [{code:holding.code, name:holding.name, quantity:Number(holding.quantity), currency:'KRW',
           payout_krw:Math.round(Number(holding.quantity) * amount), per_share_orig:amount,
-          timing_label:`${w.start} ~ ${w.end} 이내`, record_date:d.record_date,
+          timing_label:`배당기준일 ${w.start} · 지급기한 ${w.end} (계산)`, record_date:d.record_date,
           window_end:w.end, period:w.end.slice(0, 7),
-          basis_label:'OpenDART 지급기간 공시', basis_url:d.viewer_url}];
+          basis_label:'OpenDART 지급기한 공시', basis_url:d.viewer_url}];
       });
     });
   }
@@ -78,13 +78,17 @@
       const officialKeys = new Set(official.map(key));
       const planned = windowEstimates.filter(item => item.period === period && !officialKeys.has(key(item)));
       const plannedKeys = new Set(planned.map(key));
-      const estimates = !includeEstimates ? [] : (byMonth.get(m)?.items || []).filter(item => {
+      const monthItems = byMonth.get(m)?.items || [];
+      const datedKeys = new Set(monthItems.filter(item =>
+        typeof item.payment_date === 'string' && item.payment_date >= today && item.payment_date.startsWith(period)
+      ).map(key));
+      const estimates = !includeEstimates ? [] : monthItems.filter(item => {
         if (officialKeys.has(key(item)) || plannedKeys.has(key(item))) return false;
         const payment = typeof item.payment_date === 'string' ? item.payment_date.slice(0, 10) : '';
         if (payment) return /^\d{4}-\d{2}-\d{2}$/.test(payment) && payment >= today && payment.startsWith(period);
         // A month-only estimate has no confirmed day. Keep this month
         // available for planning until it ends.
-        return true;
+        return !datedKeys.has(key(item));
       });
       const items = [...official, ...planned, ...estimates].map(item => {
         const source = holdings.get(key(item))?.forecast_source || {};
