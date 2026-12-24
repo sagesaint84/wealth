@@ -26,6 +26,7 @@ import zipfile
 
 import httpx
 
+from app.services.dividend_disclosure_diagnostics import source_failure
 from app.services.network_policy import external_network_allowed
 from app.services.dividend_disclosure_cache import FULL_LOOKBACK_DAYS
 from app.services.dividend_confirmed_disclosures import (
@@ -397,8 +398,14 @@ async def get_official_dividend_evidence(
                 continue
             try:
                 old_periodic = previous.get("historical") or {}
-                periodic = (old_periodic if since and old_periodic.get("business_year") == business_year
-                    else await _fetch_periodic_dividend(http, key, corp_code, business_year))
+                periodic_error = None
+                try:
+                    periodic = (old_periodic if since and old_periodic.get("business_year") == business_year
+                        else await _fetch_periodic_dividend(http, key, corp_code, business_year))
+                except Exception as exc:
+                    periodic_error = source_failure(exc)
+                    periodic = old_periodic or {"available": False, "business_year": business_year,
+                                                "status": "source_failure"}
                 lookup_error = None
                 try:
                     if full_scan:
@@ -452,23 +459,33 @@ async def get_official_dividend_evidence(
                     "structured_decision_disclosure": structured,
                     "capital_dividend_evidence": capital,
                 }
-                if lookup_error is None and periodic.get("status", "000") in ("000", "013", "") and (not recent or (isinstance(structured, dict) and structured.get("reason") not in ("document_parse_failed", "document_request_failed"))):
+                if periodic_error:
+                    evidence[code]["failure_reason"] = periodic_error
+                elif lookup_error:
+                    status = lookup_error.api_status
+                    evidence[code]["failure_reason"] = (
+                        f"dart_{status}" if status and status.isascii() and status.isdigit()
+                        else "response_error"
+                    )
+                if not periodic_error and lookup_error is None and periodic.get("status", "000") in ("000", "013", "") and (not recent or (isinstance(structured, dict) and structured.get("reason") not in ("document_parse_failed", "document_request_failed"))):
                     cache.save_entry(username, "opendart", code, evidence[code], day, full_refresh=since is None)
             except Exception as exc:
                 if previous:
-                    evidence[code] = {**previous, "cache_stale": True, "refresh_error": "opendart_request_failed"}
+                    evidence[code] = {**previous, "cache_stale": True, "refresh_error": "opendart_request_failed",
+                                      "failure_reason": source_failure(exc)}
                     continue
                 evidence[code] = {
                     "official_data_available": False,
                     "corp_code": corp_code,
                     "reason": "opendart_request_failed",
+                    "failure_reason": source_failure(exc),
                     "capital_dividend_evidence": _capital_evidence(None, None,
                         as_of=day, unavailable_reason=(exc.reason if isinstance(exc, _DecisionLookupError)
                             else 'source_request_failed')),
                 }
         return {"status": "ok", "evidence": evidence, "policy": policy}
-    except Exception:
-        return {"status": "opendart_unavailable", "evidence": {}, "policy": policy}
+    except Exception as exc:
+        return {"status": "opendart_unavailable", "evidence": {}, "policy": {**policy, "failure_reason": source_failure(exc)}}
     finally:
         if should_close:
             await http.aclose()
@@ -618,8 +635,12 @@ async def enrich_dividend_summary_with_official_sources(
         evidence_map = {}
     summary["forecast_source_policy"]["opendart_failed_code_count"] = sum(
         1 for item in evidence_map.values()
-        if isinstance(item, dict) and item.get("reason") == "opendart_request_failed"
+        if isinstance(item, dict) and (item.get("reason") == "opendart_request_failed" or item.get("failure_reason"))
     )
+    summary["forecast_source_policy"]["opendart_failure_reasons"] = sorted({
+        item["failure_reason"] for item in evidence_map.values()
+        if isinstance(item, dict) and item.get("failure_reason")
+    })
     # A response-only sibling: forecast_source is persisted by snapshots. Do not
     # add raw source excerpts to that contract, monthly items, or financial data.
     summary['capital_dividend_evidence'] = {

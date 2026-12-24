@@ -267,6 +267,24 @@
         bucket => [['예상 배당', bucket.total]]);
     }
 
+    function disclosureStatus(policy) {
+      const labels = { timeout:'응답 시간 초과', network_error:'네트워크 연결 실패',
+        response_error:'응답 처리 실패' };
+      const describe = reason => labels[reason] || (/^http_\d+$/.test(reason) ? `HTTP ${reason.slice(5)}`
+        : /^dart_\d+$/.test(reason) ? `OpenDART 코드 ${reason.slice(5)}` : '조회 실패');
+      const issues = [];
+      if (policy.status === 'missing_api_key') issues.push('OpenDART API 키 미설정');
+      if (policy.status === 'network_disabled') issues.push('외부 조회 비활성화');
+      const dart = policy.opendart_failure_reasons || [];
+      const kind = policy.kind_etf_failure_reasons || [];
+      if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0)
+        issues.push(`OpenDART ${[...dart, policy.failure_reason].filter(Boolean).map(describe).join(', ') || '조회 실패'}`);
+      if (policy.kind_etf_status === 'kind_unavailable' || policy.kind_etf_failed_code_count > 0)
+        issues.push(`KIND ${kind.map(describe).join(', ') || '조회 실패'}`);
+      if (policy.status === 'official_enrichment_failed') issues.push('공시 자료 처리 실패');
+      return issues.join(' · ');
+    }
+
     function renderMonthlyDividendDetail(month = null, data = dividendData) {
       const container = app.$("#dividendMonthlyDetail");
       if (!container || !data) return;
@@ -282,11 +300,16 @@
       let emptyMessage;
       if (!includeDividendEstimates && !items.length) {
         if (policy.network_allowed === false) emptyMessage = '외부 공시 조회가 비활성화되어 있습니다.';
-        else if (policy.status === 'missing_api_key') emptyMessage = 'OpenDART API 키가 설정되지 않았습니다. KIND에서 확인된 향후 공시도 없습니다.';
-        else if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0) emptyMessage = '일부 공시 조회에 실패했습니다. 다시 조회해 주세요.';
+        else if (disclosureStatus(policy)) emptyMessage = `공시 조회 상태 · ${disclosureStatus(policy)}`;
         else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
       }
       window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
+      if (!includeDividendEstimates && items.length && disclosureStatus(policy)) {
+        const status = document.createElement('p');
+        status.className = 'muted';
+        status.textContent = `일부 공시 조회 상태 · ${disclosureStatus(policy)}`;
+        container.prepend(status);
+      }
     }
 
     function renderActualDividends(data) {
@@ -495,11 +518,10 @@
         const result = await loadDividends(app.currentOwner, {forceRefresh:true, fullScan});
         if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
         const policy = result.forecast_source_policy || {};
-        if (policy.status === 'official_enrichment_failed' || policy.status === 'opendart_unavailable' || policy.kind_etf_status === 'kind_unavailable' || policy.kind_etf_failed_code_count > 0 || policy.opendart_failed_code_count > 0)
-          throw new Error('일부 배당 공시 조회에 실패했습니다. 표시된 자료를 확인해 주세요.');
         const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.length, 0);
-        const message = policy.status === 'missing_api_key'
-          ? `KIND 조회 완료 · OpenDART API 키 미설정 · 향후 공시 ${count}건`
+        const issues = disclosureStatus(policy);
+        const message = issues
+          ? `향후 공시 ${count}건 · ${issues}`
           : `배당 공시 조회 완료 · 향후 공시 ${count}건`;
         return {message};
       });
