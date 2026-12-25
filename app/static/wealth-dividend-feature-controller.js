@@ -26,6 +26,13 @@
     const dividendForm=window.WealthDividendRecordForm.create(app);
     const {scheduleDividendTaxPreview,updateDivFormFields}=dividendForm;
     const saveGuard = window.WealthOperationFeedback.createSaveGuard(app);
+    async function refreshAfterDividendWrite(year = selectedDividendYear) {
+      const owner = app.currentOwner;
+      await window.loadActualDividends(owner, year);
+      if (owner !== app.currentOwner) return;
+      await app.updateOverviewCardsAllTime(owner);
+      if (owner === app.currentOwner) await loadDividends(owner);
+    }
     async function saveActualDividendRecord() {
       if (saveGuard.pending) return;
       const form = document.getElementById("dividendRecordForm");
@@ -87,9 +94,7 @@
         const res = await window.WealthOperationFeedback.requestJson(app, url, method, payload);
         document.getElementById("dividendRecordDialog")?.close();
         app.toast(res.message || "배당금이 저장되었습니다.");
-        await window.loadActualDividends(app.currentOwner, selectedDividendYear);
-        await app.updateOverviewCardsAllTime(app.currentOwner);
-        if (typeof loadDividends === 'function') await loadDividends(app.currentOwner);
+        await refreshAfterDividendWrite();
 
         restoreScroll();
       } catch (err) {
@@ -106,13 +111,20 @@
     let actualDividendData = null;
     const _initDivKst = getKstYearMonth();
     let selectedDividendMonth = null;
-    let tossForecast = null;
     let wtsAnnualRead = 0;
-    let wtsReports = null;
-    let wtsReportRead = null;
-    let tossRead = null;
-    let receivedRead = null;
-    let receivedIncome = null;
+    const dividendReads = window.WealthDividendReadState.create({
+      getOwner: () => app.currentOwner,
+      getEpoch: () => app.startupReadEpoch,
+      today: () => window.WealthDividendForecastModel.kstToday(),
+      api: (url, options) => app.api(url, options),
+      ensureWtsReady: () => window.WealthTossWtsReadiness.ensureRuntimeReady(),
+      onChange: () => {
+        if (currentDividendMode === 'estimated' && dividendDataOwner === app.currentOwner && dividendData)
+          window.renderDividends(dividendData);
+      },
+    });
+    const loadWtsReports = options => dividendReads.loadReports(options);
+    const {loadTossIncome} = window.WealthDividendApiComparison.create(app, () => currentDividendMode);
     const incomeSources = window.WealthBrokerUI.create({document, html:app.html});
     incomeSources.bindSourceTabs([
       {key:'wts', tabId:'btnTabIncomeToss', cardId:'tossWtsIncomeSection', display:'flex'},
@@ -121,31 +133,16 @@
     document.getElementById('btnRefreshIncomeTossApi')?.addEventListener('click',
       () => void loadTossIncome({show:true, force:true}));
     const forecastSchedule = data => {
-      const schedule = window.WealthDividendForecastModel.futureSchedule(data, undefined, {includeEstimates:true});
-      const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
-      const accounts = app.dashboard?.accounts || [], holdings = app.dashboard?.holdings || [];
-      const reports = wtsReports?.owner === app.currentOwner ? wtsReports.reports : [];
-      const merged = window.WealthTossDividendReconciliation.mergeWts(schedule, reports, accounts, holdings, app.currentOwner, fx);
-      const receipts = receivedIncome?.owner === app.currentOwner ? [...receivedIncome.records] : [];
-      return window.WealthTossDividendReconciliation.excludeReceived(merged, receipts, accounts, holdings,
-        app.currentOwner, window.WealthDividendForecastModel.kstToday());
+      const today = window.WealthDividendForecastModel.kstToday();
+      const schedule = window.WealthDividendForecastModel.futureSchedule(data, today, {includeEstimates:true});
+      const owner = app.currentOwner;
+      return window.WealthTossDividendReconciliation.composeForecast(schedule, {
+        owner, today, fx:Number(app.dashboard?.fx_rates?.USD) || 1385,
+        accounts:app.dashboard?.accounts || [], holdings:app.dashboard?.holdings || [],
+        reports:dividendReads.reportsFor(owner), receipts:dividendReads.receiptsFor(owner),
+      });
     };
 
-    async function loadReceivedIncome() {
-      const owner = app.currentOwner, epoch = app.startupReadEpoch;
-      const year = window.WealthDividendForecastModel.kstToday().slice(0, 4);
-      if (receivedRead?.owner === owner && receivedRead.epoch === epoch && receivedRead.year === year) return;
-      const read = {owner, epoch, year};
-      receivedRead = read;
-      try {
-        const data = await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${year}&include_tax_evidence=false`, {cache:'no-store'});
-        if (receivedRead !== read || owner !== app.currentOwner || epoch !== app.startupReadEpoch) return;
-        receivedIncome = {owner, records:data.records || []};
-        if (currentDividendMode === 'estimated' && dividendDataOwner === owner && dividendData) window.renderDividends(dividendData);
-      } catch {
-        if (receivedRead === read) receivedRead = null;
-      }
-    }
     let selectedDividendYear = String(_initDivKst.year);
 
     function syncDividendMonthNavUI() {
@@ -174,8 +171,7 @@
 
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
-      if (forceRefresh || fullScan) receivedRead = null;
-      void loadReceivedIncome();
+      void dividendReads.loadReceipts({force:forceRefresh || fullScan});
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
       if (reuse && dividendData && dividendDataOwner === owner && dividendDataEpoch === app.startupReadEpoch) {
@@ -399,153 +395,30 @@
     }
 
     function renderActualDividendDetail(month = null, bucketDetail = null) {
-      const scope = window.WealthDateScope?.get('dividend');
-      if (scope && actualDividendData) {
-        const rows=[...(actualDividendData.records || []).map(r=>({...r,income_kind:'dividend'})),
-          ...(actualDividendData.interest_records || []).map(r=>({...r,income_kind:'interest'}))];
-        bucketDetail={items:rows.filter(r=>window.WealthDateScope.contains(scope,r.date)),
-          key:scope.from,mode:'1D',scopeLabel:window.WealthDateScope.label(scope)};
-      }
-      if (bucketDetail) month = bucketDetail.key;
       const container = app.$("#dividendMonthlyDetail");
       if (!container || (!actualDividendData && !bucketDetail)) return;
       const detailMoney = window.WealthFormat.createCurrencyFormatter('KRW', app.money);
-
-      const records = bucketDetail?.items || [
-        ...(actualDividendData?.records || []).map(record => ({...record, income_kind: 'dividend'})),
-        ...(actualDividendData?.interest_records || []).map(record => ({...record, income_kind: 'interest'})),
-      ];
-      let title = "전체 실제 배당금 입금 내역";
-      let items = [];
-
-      if (bucketDetail) {
-        items = [...records];
-      } else if (month && month >= 1 && month <= 12) {
-        const monthStr = String(month).padStart(2, '0');
-        items = records.filter(r => {
-          if (!r.date) return false;
-          const parts = r.date.split('-');
-          if (parts.length < 2) return false;
-          const rYear = parts[0];
-          const rMonth = parts[1];
-          if (selectedDividendYear && selectedDividendYear !== 'all') {
-            return rYear === String(selectedDividendYear) && rMonth === monthStr;
-          }
-          return rMonth === monthStr;
-        });
-        const sumKrw = items.reduce((acc, cur) => acc + Number(cur.amount_krw || 0), 0);
-        const yrPrefix = (selectedDividendYear && selectedDividendYear !== 'all') ? `${selectedDividendYear}년 ` : '';
-        title = `📅 ${yrPrefix}${month}월 실제 배당금 입금 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
-      } else {
-        items = [...records];
-        const sumKrw = items.reduce((acc, cur) => acc + Number(cur.amount_krw || 0), 0);
-        title = `📅 전체 실제 배당금 입금 내역 (${window.WealthFormat.formatRecordCount(items.length)} · 합계 <span style="color:#f43f5e;">${detailMoney(sumKrw)}</span>)`;
-      }
-
-      const dividendCount = items.filter(item => item.income_kind !== 'interest').length;
-      const interestCount = items.length - dividendCount;
-      const sumKrw = items.reduce((sum, item) => sum + Number(item.amount_krw || 0), 0);
+      const scope = window.WealthDateScope?.get('dividend');
+      const prepared = window.WealthActualDividendDetailView.actualRows(actualDividendData, bucketDetail,
+        month, selectedDividendYear, scope, window.WealthDateScope);
+      const {items, dividendCount, interestCount, sumKrw} = prepared;
+      month = prepared.month;
+      bucketDetail = prepared.bucketDetail;
       const period = bucketDetail?.scopeLabel || (bucketDetail?.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode)
         : month ? `${selectedDividendYear && selectedDividendYear !== 'all' ? `${selectedDividendYear}년 ` : ''}${month}월` : '전체');
-      title = `📅 ${period} 실제 배당·이자 내역 (배당 ${dividendCount}건 · 이자 ${interestCount}건 · 합계 ${detailMoney(sumKrw)})`;
-
+      const title = `📅 ${period} 실제 배당·이자 내역 (배당 ${dividendCount}건 · 이자 ${interestCount}건 · 합계 ${detailMoney(sumKrw)})`;
       sortIncomeDetailRows(items, currentDivSortField, currentDivSortOrder, (a, b, ascending) => {
         if (currentDivSortField !== 'amount' && currentDivSortField !== 'amount_krw') return 0;
-        const valA = Number(a[currentDivSortField] || 0);
-        const valB = Number(b[currentDivSortField] || 0);
-        return ascending ? valA - valB : valB - valA;
+        const delta = Number(a[currentDivSortField] || 0) - Number(b[currentDivSortField] || 0);
+        return ascending ? delta : -delta;
       });
-
       window.WealthActualDividendDetailView.render({
         container, title, items, month, hasBucketDetail: Boolean(bucketDetail),
         currentDivSortField, currentDivSortOrder, html: app.html, money: detailMoney, number: app.number,
       });
     }
 
-    async function openDividendRecordDialog(record = null) {
-      const dlg = document.getElementById("dividendRecordDialog");
-      const form = document.getElementById("dividendRecordForm");
-      if (!dlg || !form) return;
-
-      form.reset();
-      form.dataset.recordId = record ? record.id : "";
-      app.$("#dividendDialogTitle") && (app.$("#dividendDialogTitle").textContent = record ? "실제 배당금 수정" : "실제 배당금 추가");
-
-      prepareRecordControls(record, {
-        selectSelector: "#dividendAccountSelect", datalistSelector: "#divAccountDatalist",
-        formId: "dividendRecordForm", dateSelector: "#divSplitDateWrap", updateFields: updateDivFormFields,
-      });
-
-      const today = new Date().toISOString().slice(0, 10);
-      const targetDate = record ? record.date : today;
-
-      const dateEl = form.querySelector("[name='date']");
-      const ownerEl = form.querySelector("[name='owner']");
-      const brokerEl = form.querySelector("[name='broker']");
-      const accEl = form.querySelector("[name='account_name']");
-      const codeEl = form.querySelector("[name='code']");
-      const nameEl = form.querySelector("[name='name']");
-      const currEl = form.querySelector("[name='currency']");
-      const amtEl = form.querySelector("[name='amount']");
-      const fxEl = form.querySelector("[name='fx_rate']");
-      const amtKrwEl = form.querySelector("[name='amount_krw']");
-      const memoEl = form.querySelector("[name='memo']");
-
-      if (dateEl) dateEl.value = targetDate;
-      document.getElementById("divSplitDateWrap")?._syncFromNative?.();
-      if (ownerEl) ownerEl.value = record ? (record.owner || "모두") : (app.currentOwner !== "모두" ? app.currentOwner : "모두");
-      if (brokerEl) brokerEl.value = record ? (record.broker || "") : "";
-      if (accEl) accEl.value = record ? (record.account_name || "") : "";
-      if (codeEl) codeEl.value = record ? record.code : "";
-      if (nameEl) nameEl.value = record ? record.name : "";
-      if (currEl) currEl.value = record ? record.currency : "KRW";
-      if (amtEl) amtEl.value = record ? record.amount : "";
-      if (amtKrwEl) amtKrwEl.value = record ? record.amount_krw : "";
-      if (memoEl) memoEl.value = record ? (record.memo || "") : "";
-
-      for (const field of ['capital_dividend_mode', 'gross_amount', 'tax', 'estimated_tax_rate', 'capital_exempt_amount', 'high_dividend_amount']) {
-        const input = form.elements.namedItem(field);
-        if (input) input.value = field === 'capital_dividend_mode' ? (record?.high_dividend_mode === 'MANUAL_ON' ? 'HIGH_DIVIDEND' : record?.[field] || 'AUTO')
-          : record?.[field] == null ? '' : field === 'estimated_tax_rate' ? record[field] * 100 : record[field];
-      }
-      form._taxRecord = record;
-      dividendForm.invalidate();
-      if (!form.dataset.taxEstimateBound) {
-        form.dataset.taxEstimateBound = 'true';
-        form.addEventListener('input', scheduleDividendTaxPreview);
-        form.addEventListener('change', scheduleDividendTaxPreview);
-      }
-
-      if (record && record.fx_rate) {
-        if (fxEl) fxEl.value = record.fx_rate;
-      } else {
-        const historicalFx = await fetchHistoricalFxRate(targetDate, fxEl);
-        if (fxEl && dateEl?.value === targetDate) fxEl.value = historicalFx;
-      }
-
-      // 날짜 변경 시 해당 일자의 과거 환율 자동 조회
-      if (dateEl && !dateEl.dataset.fxBound) {
-        dateEl.dataset.fxBound = "true";
-        dateEl.addEventListener("change", async () => {
-          if (form.currency.value === "USD") {
-            const requestedDate = dateEl.value;
-            const rate = await fetchHistoricalFxRate(requestedDate, form.fx_rate);
-            if (dateEl.value !== requestedDate || form.currency.value !== "USD") return;
-            if (form.fx_rate) form.fx_rate.value = rate;
-            updateDivFormFields();
-          }
-        });
-      }
-
-      updateDivFormFields();
-      dlg.showModal();
-      scheduleDividendTaxPreview();
-    }
-
-
-
-
-    // ── 16. 주식 매도 실현손익 관리 (Realized PnL) ──────────────────────────────
+    const openDividendRecordDialog = record => dividendForm.openDialog(record, {prepareRecordControls, fetchHistoricalFxRate});
 
     function initDividendMonthNavListeners() {
       bindMonthNavigation({
@@ -678,8 +551,7 @@
         reloadDashboard: false,
         errorFallback: null,
         afterSuccess: async () => {
-          await window.loadActualDividends(app.currentOwner);
-          await app.updateOverviewCardsAllTime(app.currentOwner);
+          await refreshAfterDividendWrite();
           restoreScroll();
         },
       });
@@ -735,114 +607,6 @@
 
     function bindEstimatedTooltip() {
       window.addEventListener('wealth:unified-ready', () => attachEstimatedDividendTooltip());
-    }
-
-    async function loadWtsReports({force = false} = {}) {
-      const owner = app.currentOwner, epoch = app.startupReadEpoch;
-      if (!force && wtsReportRead?.owner === owner && wtsReportRead.epoch === epoch) return;
-      const read = {owner, epoch};
-      wtsReportRead = read;
-      try {
-        const readiness = await window.WealthTossWtsReadiness.ensureRuntimeReady();
-        if (!readiness.confirmed) throw new Error('WTS unavailable');
-        const year = Number(window.WealthDividendForecastModel.kstToday().slice(0, 4));
-        const reports = await Promise.all([year, year + 1].map(y =>
-          app.api(`/api/toss/wts-dividend-report?year=${y}`, {cache:'no-store'})
-            .catch(() => ({status:'lookup_failed', year:y}))));
-        if (wtsReportRead !== read || owner !== app.currentOwner) return;
-        wtsReports = {owner, reports};
-        if (currentDividendMode === 'estimated' && dividendDataOwner === owner && dividendData)
-          window.renderDividends(dividendData);
-        return reports;
-      } catch {
-        if (wtsReportRead !== read || owner !== app.currentOwner) return;
-        wtsReports = null;
-      }
-      if (currentDividendMode === 'estimated' && dividendDataOwner === owner && dividendData)
-        window.renderDividends(dividendData);
-    }
-
-    function tossIncomePanel(data) {
-      const panel = document.getElementById('tossIncomeForecastDetail');
-      if (!panel) return;
-      panel.dataset.owner = app.currentOwner;
-      panel.hidden = false;
-      panel.replaceChildren();
-      const add = (tag, text, parent = panel) => {
-        const node = document.createElement(tag);
-        node.textContent = text;
-        parent.append(node);
-        return node;
-      };
-      if (data.status !== 'ok') {
-        add('p', ({config_required:'토스 OpenAPI 설정이 필요합니다.',
-          account_mapping_required:'토스 API 계좌를 먼저 동기화하세요.'})[data.status] || '토스 입금 조회에 실패했습니다.');
-        return;
-      }
-      if (currentDividendMode !== 'actual') {
-        add('p', '기존 예상이 없는 종목·월에만 토스 입금 이력을 반영합니다.');
-        return;
-      }
-      const c = data.live_wts_comparison;
-      if (!c) {
-        add('p', data.live_wts_status === 'runtime_confirmation_required'
-          ? 'WTS 상태 확인 후 다시 조회하세요.' : 'WTS 실시간 조회에 실패했습니다.');
-        return;
-      }
-      add('p', `${c.from_date} ~ ${c.to_date} · 일치 후보 ${c.candidate_matches}건 · API만 ${c.api_only}건 · WTS만 ${c.wts_only}건 · WTS 계좌 범위 미검증`);
-      const wrap = add('div', '');
-      wrap.className = 'toss-wts-table-wrap';
-      const table = document.createElement('table');
-      wrap.append(table);
-      table.className = 'toss-wts-table';
-      table.dataset.ui = 'table';
-      const head = document.createElement('thead');
-      const header = document.createElement('tr');
-      for (const title of ['입금일','종목','유형','세후 금액','대조 상태']) add('th', title, header);
-      head.append(header); table.append(head);
-      const body = document.createElement('tbody'); table.append(body);
-      for (const row of c.rows || []) {
-        const tr = document.createElement('tr');
-        const holding = (app.dashboard?.holdings || []).find(h =>
-          window.WealthTossDividendReconciliation.code(h.code, row.currency) ===
-          window.WealthTossDividendReconciliation.code(row.code, row.currency) && h.currency === row.currency);
-        for (const value of [row.date, row.name || holding?.name || row.code || '계좌 이자',
-          row.type === 'DIVIDEND' ? '배당' : '이자', row.currency + ' ' + row.amount,
-          row.status + (row.count > 1 ? ' · ' + row.count + '건' : '')]) add('td', String(value), tr);
-        body.append(tr);
-      }
-      if (!body.childElementCount) add('p', '최근 30일 대조 내역이 없습니다.');
-      if (c.row_count > 100) add('p', '최근 100개 항목까지 표시합니다.');
-    }
-
-    async function loadTossIncome({show = false, force = false} = {}) {
-      const owner = app.currentOwner;
-      const panel = document.getElementById('tossIncomeForecastDetail');
-      if (show && panel) {
-        panel.dataset.owner = owner;
-        panel.hidden = false;
-        panel.textContent = '토스 API·WTS 대조 중…';
-      }
-      if (force || !tossRead || tossRead.owner !== owner || tossRead.epoch !== app.startupReadEpoch) {
-        const promise = app.api(`/api/toss/income-forecast?owner=${encodeURIComponent(owner)}`, {cache:'no-store'});
-        tossRead = {owner, epoch:app.startupReadEpoch, promise};
-      }
-      const read = tossRead;
-      try {
-        const data = await read.promise;
-        if (owner !== app.currentOwner || read !== tossRead) return;
-        if (data.status === 'ok') {
-          tossForecast = {owner, items:data.items || []};
-          if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
-        }
-        if (panel && (currentDividendMode === 'actual' || show)) tossIncomePanel(data);
-      } catch {
-        if (read === tossRead) tossRead = null;
-        if ((show || currentDividendMode === 'actual') && panel && owner === app.currentOwner) {
-          panel.hidden = false;
-          panel.textContent = '토스 API·WTS 대조에 실패했습니다.';
-        }
-      }
     }
 
     window.addEventListener('wealth:income-view', () => {

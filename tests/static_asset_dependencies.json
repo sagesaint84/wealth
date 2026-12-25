@@ -13,6 +13,8 @@
     "wealth-dividend-record-form.js",
     "wealth-dividend-summary-view.js",
     "wealth-dividend-read.js",
+    "wealth-dividend-read-state.js",
+    "wealth-dividend-api-comparison.js",
     "wealth-dividend-screen-model.js"
   ],
   "wealth-realized-pnl-feature-controller.js": [

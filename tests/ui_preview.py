@@ -164,6 +164,8 @@ ALLOWED.update({
     'wealth-kis-import-controller.js',
     'wealth-openapi-import-controller.js',
     'wealth-broker-import-feature-controller.js',
+    'wealth-dividend-read-state.js',
+    'wealth-dividend-api-comparison.js',
     'wealth-dividend-feature-controller.js',
     'wealth-realized-pnl-feature-controller.js',
     'wealth-realized-pnl-payload.js', 'wealth-realized-pnl-model.js', 'wealth-realized-pnl-form-controller.js',
