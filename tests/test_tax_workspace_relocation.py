@@ -52,10 +52,12 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
 
     def test_after_tax_panel_is_reanchored_to_dividend_summary(self):
         self.assertIn("document.getElementById('divTotalAnnual')", self.risk)
-        self.assertIn("portfolioAfterTaxDividendPanel", self.risk)
         self.assertIn("dividendForecastSourceBanner", self.risk)
-        self.assertIn("cards.insertAdjacentElement('afterend', afterTax)", self.risk)
         self.assertIn("cards.parentElement.insertBefore(banner, cards)", self.risk)
+        intelligence = (ROOT / 'app/static/wealth-dividend-intelligence-view.js').read_text(encoding='utf-8')
+        self.assertIn("portfolioAfterTaxDividendPanel", intelligence)
+        self.assertIn("window.WealthTaxWorkspace?.ensure?.()", intelligence)
+        self.assertIn("body.appendChild(panel)", intelligence)
 
     def test_dividend_tax_dashboard_is_relocated_and_remains_runnable(self):
         what_if = read_what_if_source((ROOT / 'app/static/wealth-financial-income-what-if.js'))
@@ -64,7 +66,8 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
         self.assertNotIn("beginWhatIfEstimatedModeSpoof", self.risk)
         self.assertNotIn("whatIfSpoofSnapshot", self.risk)
         self.assertIn("taxBody.appendChild(panel)", what_if)
-        self.assertIn("summary.insertAdjacentElement('afterend', panel)", what_if)
+        self.assertIn("summary.insertAdjacentHTML('afterend'", what_if)
+        self.assertIn("taxBody.appendChild(panel)", what_if)
         self.assertIn("visibilityContext === 'actual'", what_if)
 
     def test_late_created_panels_are_relocated(self):

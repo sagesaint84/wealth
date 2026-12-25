@@ -198,8 +198,8 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-historycompact1'), 1)
-        self.assertIn('<meta name="application-version" content="2.2.3" />', source)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.3-historywidth2'), 1)
+        self.assertIn('<meta name="application-version" content="2.2.5" />', source)
 
 
     def test_m2_section_header_is_shared_by_two_section_level_headings(self):
@@ -230,7 +230,7 @@ class LayoutContractTests(unittest.TestCase):
         tree = SectionHeaderElements((STATIC / 'index.html').read_text(encoding="utf-8"))
         ids = {n['attrs']['id']: n for n in tree.nodes if 'id' in n['attrs']}
         for prefix, actions in (('pnl', ('addPnlBtn', 'importPnlBtn', 'clearAllPnlBtn')),
-                                ('dividend', ('refreshDividendBtn', 'addDividendBtn', 'importDividendBtn', 'clearAllDividendBtn'))):
+                                ('dividend', ('tossWtsAnnualBtn', 'addDividendBtn', 'importDividendBtn', 'clearAllDividendBtn'))):
             with self.subTest(prefix=prefix):
                 nav = ids[prefix + 'PrevMonthBtn']['parent']
                 self.assertEqual(nav['attrs']['role'], 'group')
@@ -276,8 +276,8 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
-        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.2-historycompact1'), 1)
-        self.assertIn('<meta name="application-version" content="2.2.3" />', source)
+        self.assertEqual(source.count('/static/wealth-layout.css?v=2.2.3-historywidth2'), 1)
+        self.assertIn('<meta name="application-version" content="2.2.5" />', source)
 
 
     def test_m3_metric_card_scope_and_existing_dom_contract(self):

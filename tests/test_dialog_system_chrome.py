@@ -637,7 +637,7 @@ try {
   };
 
   // Run the exported deletion actions with real API handling and isolated refresh boundaries.
-  const app={api,money,currentOwner:owner,realEstateFeature:{rawRealEstates:[]},
+  const app={api,money,$:selector=>document.querySelector(selector),html:escapeHtml,currentOwner:owner,realEstateFeature:{rawRealEstates:[]},
     toast:(message,isError=false)=>trace.push(['toast',message,isError]),
     loadDashboard:async()=>{trace.push(['dashboard']);},
     renderRealEstateWithOwner:scope=>trace.push(['real-estate',scope]),

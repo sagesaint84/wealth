@@ -32,6 +32,7 @@ SETUP = r'''(()=>{
  window.__colorSummary={owner:'모두',classifications:rows,netWorth:100000,invest:60000,cash:40000,expected:0,realized:0,safe:0};
  window.dispatchEvent(new CustomEvent('wealth:summary',{detail:__colorSummary}));
  dashboard.sector_classifications=[{...rows[0],name:'반도체'},rows[1],{name:'새로운 테마',market_value_krw:100,weight:0.1,holding_count:1,profit_krw:0,return_rate:0}];
+ if(rawDashboard) rawDashboard.sector_classifications=dashboard.sector_classifications;
  renderClassifications([]);
  window.__financialSnapshot=JSON.stringify({summary:__colorSummary,view:__qView,rows:dashboard.sector_classifications});
 })()'''
@@ -49,6 +50,9 @@ def open_editor(call, evaluate, group, key):
         selector = f'#homePortfolioAllocation button[data-inline-color][data-color-key="{key}"]'
     else:
         click(call,evaluate,'[data-invest=overview]')
+        # Dashboard refreshes can replace the synthetic object on navigation.
+        # Seed the current dashboard immediately before exercising its controls.
+        evaluate(SETUP)
         selector = f'#sectorDonutWrap button[data-inline-color][data-color-key="{key}"]'
     wait_for(evaluate,f'!!document.querySelector({json.dumps(selector)})')
     search = evaluate("document.getElementById('searchInput').value")

@@ -149,10 +149,15 @@ SCENARIOS = {
       await render('dividend',modes.DAY);
       const shell=host('dividend').querySelector('.wealth-unified-chart-shell'),vp=shell.querySelector('.wealth-unified-viewport');
       const first=[...shell.querySelectorAll('.wealth-unified-flow-bar[data-bucket-key="2026-08-01"]')];
-      const fit=()=>{const [d,i]=first;check(+i.getAttribute('y')>=18&&+d.getAttribute('y')+(+d.getAttribute('height'))<=244,'500000 fully in plot');check(Math.abs(+d.getAttribute('height')/(+i.getAttribute('height'))-1.5)<1e-8,'true 300000/200000 stack, not clipped max');check(Math.abs(+i.getAttribute('y')+(+i.getAttribute('height'))-(+d.getAttribute('y')))<1e-8,'total top exact');};
-      fit(); // Initial range, before queued visible-range updates.
+      const fit=()=>{const [d,i]=first;check(+i.getAttribute('y')>=18&&+d.getAttribute('y')+(+d.getAttribute('height'))<=244,'500000 fully in plot '+JSON.stringify(first.map(b=>[b.getAttribute('y'),b.getAttribute('height'),b.dataset.stackStart,b.dataset.stackEnd])));check(Math.abs(+d.getAttribute('height')/(+i.getAttribute('height'))-1.5)<1e-8,'true 300000/200000 stack, not clipped max');check(Math.abs(+i.getAttribute('y')+(+i.getAttribute('height'))-(+d.getAttribute('y')))<1e-8,'total top exact');};
+      // The initial viewport may be aligned to the latest days. Check the
+      // first bucket after moving it into view and allowing the scale to settle.
       const frames=async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);};
-      vp.scrollLeft=0;vp.dispatchEvent(new Event('scroll'));await frames();fit();
+      vp.dispatchEvent(new Event('pointerdown')); // User interaction cancels initial latest alignment.
+      vp.scrollLeft=0;vp.dispatchEvent(new Event('scroll'));await frames();
+      check(shell.isConnected,'chart shell replaced');
+      check(+first[0].getAttribute('y')>=18,'viewport '+JSON.stringify({left:vp.scrollLeft,client:vp.clientWidth,width:vp.scrollWidth,axis:shell.querySelector('.wealth-unified-axis').textContent}));
+      fit();
       const largeAxis=shell.querySelector('.wealth-unified-axis').textContent;
       vp.scrollLeft=vp.scrollWidth;vp.dispatchEvent(new Event('scroll'));await frames();
       check(shell.querySelector('.wealth-unified-axis').textContent!==largeAxis,'visible stack totals rescale '+JSON.stringify({largeAxis,smallAxis:shell.querySelector('.wealth-unified-axis').textContent,scroll:vp.scrollLeft,client:vp.clientWidth,width:vp.scrollWidth,connected:shell.isConnected}));

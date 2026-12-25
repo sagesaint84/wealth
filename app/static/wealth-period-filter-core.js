@@ -35,6 +35,18 @@
     return {from:first.toISOString().slice(0,10),to:last.toISOString().slice(0,10)};
   }
 
+  // Chart bucket keys use different formats for day, month and year.
+  // Resolve them to a validated date before navigating a record screen.
+  function bucketAnchor(key, mode) {
+    if (typeof key !== 'string') return null;
+    let day;
+    if (mode === '1D' || mode === '1W') day = key;
+    else if (mode === '1M' && /^\d{4}-\d{2}$/.test(key)) day = key + '-01';
+    else if (mode === '1Y' && /^\d{4}$/.test(key)) day = key + '-01-01';
+    else return null;
+    return dateRangeForMode(day, mode) ? day : null;
+  }
+
   const text = (value) => String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
 
   function normalizeYear(value, fallback = 'all') {
@@ -123,7 +135,7 @@
   }
 
   window.WealthPeriodFilter = {
-    createPeriodTabs, dateRangeForMode,
+    createPeriodTabs, dateRangeForMode, bucketAnchor,
     text,
     normalizeYear,
     normalizeMonth,

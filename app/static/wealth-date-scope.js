@@ -10,19 +10,8 @@
     return Number.isFinite(date.getTime()) && iso(date) === value ? date : null;
   };
   function bounds(anchor, mode) {
-    const date = parse(anchor);
-    if (!date) return null;
-    const y=date.getUTCFullYear(), m=date.getUTCMonth();
-    let first=new Date(date), last=new Date(date);
-    if (mode === '1W') {
-      first.setUTCDate(first.getUTCDate() - (first.getUTCDay()+6)%7);
-      last=new Date(first); last.setUTCDate(last.getUTCDate()+6);
-    } else if (mode === '1M') {
-      first=new Date(Date.UTC(y,m,1)); last=new Date(Date.UTC(y,m+1,0));
-    } else if (mode === '1Y') {
-      first=new Date(Date.UTC(y,0,1)); last=new Date(Date.UTC(y,11,31));
-    } else if (mode !== '1D') return null;
-    return {from:iso(first),to:iso(last)};
+    if (!['1D','1W','1M','1Y'].includes(mode)) return null;
+    return window.WealthPeriodFilter.dateRangeForMode(anchor,mode);
   }
   function shift(anchor, mode, delta) {
     const date=parse(anchor);
@@ -145,12 +134,12 @@
   function selectBucket(kind,key,mode) {
     const control=controls.get(kind);
     if (!control) return false;
+    const anchor=window.WealthPeriodFilter.bucketAnchor(key,mode);
+    if (!anchor) return false;
     if (mode==='1Y') {
-      const anchor=key+'-01-01';
       const range=bounds(anchor,'1Y');
       return !!range && control.set('RANGE',anchor,range);
     }
-    const anchor=mode==='1M'?key+'-01':key;
     return control.set(mode,anchor);
   }
   function setMode(kind,mode) {

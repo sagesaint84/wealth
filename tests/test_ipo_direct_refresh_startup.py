@@ -7,22 +7,32 @@ from tests.test_workflow_ux_chrome import click, no_overflow
 
 BOOT = r'''(() => {
   const nativeFetch = window.fetch;
+  window.__ipoErrors = [];
+  const nativeError = console.error.bind(console);
+  console.error = (...args) => { __ipoErrors.push(args.map(String).join(' ')); nativeError(...args); };
   window.__ipoCalls = [];
   const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
   const row = {ipo_id:'startup-fixture',stock_code:'123456',company_name:'Startup synthetic IPO',
     subscription_start:day,subscription_end:day,presentation_sort_date:day,
     filter_group:'ACTIVE',lead_managers:['유진증권'],
     lead_manager_filters:[{key:'eugene',broker_id:'eugene',display_name:'유진투자증권'}]};
-  const applications = new Promise(resolve => window.__releaseIpoApplications = () =>
-    resolve({ok:true,json:async()=>({revision:1,applications:{},family_members:['아빠']})}));
+  let applications;
+  window.__holdIpoApplications = () => {
+    applications = new Promise(resolve => window.__releaseIpoApplications = () =>
+      resolve({ok:true,json:async()=>({revision:1,applications:{},family_members:['아빠']})}));
+  };
+  __holdIpoApplications();
+  let refreshed = false;
   window.fetch = function(url, options) {
     const path = new URL(String(url), location.href).pathname;
     if (!['/api/ipo/applications','/api/ipo/market','/api/ipo/market/refresh'].includes(path))
       return nativeFetch.apply(this, arguments);
     __ipoCalls.push({path,method:options?.method || 'GET'});
     if (path === '/api/ipo/applications') return applications;
+    if (path.endsWith('/refresh')) refreshed = true;
+    const current = refreshed ? {...row,company_name:'Refreshed synthetic IPO'} : row;
     return Promise.resolve({ok:true,json:async()=>path.endsWith('/refresh')
-      ? {market:{ipos:[{...row,company_name:'Refreshed synthetic IPO'}]}} : {ipos:[row]}});
+      ? {market:{ipos:[current]}} : {ipos:[current]}});
   };
 })();'''
 
@@ -75,7 +85,10 @@ def test_direct_ipo_cold_start_and_reload_load_once_without_refresh_post(chrome_
     no_overflow(evaluate,width)
     # Refresh POST retains its explicit button-only behavior.
     click(call,evaluate,'#ipoRefreshBtn')
-    wait_for(evaluate, "document.getElementById('ipoListWrapper').textContent.includes('Refreshed synthetic IPO')")
+    try:
+        wait_for(evaluate, "document.getElementById('ipoListWrapper').textContent.includes('Refreshed synthetic IPO')")
+    except pytest.fail.Exception:
+        pytest.fail(str(evaluate("({calls:__ipoCalls, errors:__ipoErrors, text:document.getElementById('ipoListWrapper').textContent.slice(0,500)})")))
     assert evaluate("__ipoCalls.filter(c=>c.path==='/api/ipo/market/refresh')") == [
         {'path':'/api/ipo/market/refresh','method':'POST'}]
 
@@ -92,7 +105,9 @@ def test_other_cold_routes_do_not_load_ipo_until_normal_tab_click(chrome_preview
     evaluate('__releaseIpoApplications()')
     evaluate(FRAMES)
     evaluate('__ipoCalls=[]')
+    evaluate('__holdIpoApplications()')
     click(call,evaluate,'#incomeTabs [data-income=ipo]')
+    wait_for(evaluate, "__ipoCalls.some(c=>c.path==='/api/ipo/applications')")
     evaluate('__releaseIpoApplications()')
     assert_loaded(evaluate)
 

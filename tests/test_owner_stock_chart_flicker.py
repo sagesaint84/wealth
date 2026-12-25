@@ -21,7 +21,6 @@ const part = (text, start, end) => start + text.split(start, 2)[1].split(end, 1)
 const code = [
   'const app = globalThis; const inChartRange = () => true;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
-  part(feature, 'async function loadAssetRecords(owner) {', '\n    function openImport'),
   part(unified, '  function renderStock() {', '\n  const readLegacyNetWorthRecords'),
   part(interaction, '    function hostNeedsUnified(hostId) {', '\n    function cancelPending()'),
 ].join('\n');
@@ -80,6 +79,14 @@ context.sources=context.window.WealthTimeseriesSources.create({
  getLedgerMonthSelection:()=>null,getNetWorthReference:()=>null,
 });
 vm.runInContext(code, context);
+vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(path.join(staticDir,'wealth-asset-records-data-controller.js'),'utf8'), context);
+vm.runInContext(`
+const recordsController = window.WealthAssetRecordsDataController.create({
+  app:globalThis, getAllRecords:()=>allAssetRecords,
+  setAllRecords:records=>{allAssetRecords=records;}, renderAssetRecords,
+});
+globalThis.loadAssetRecords = recordsController.loadAssetRecords;
+`, context);
 context.window.WealthUnifiedTimeseries = {renderStock:context.renderStock};
 context.installObserver();
 (async()=>{

@@ -144,7 +144,9 @@ const elements = {
 };
 const sandbox = {
   document: { getElementById: id => elements[id] || null },
-  fetch: async () => ({ status: input.status, ok: input.status >= 200 && input.status < 300, json: async () => input.payload }),
+  fetch: async path => path === '/api/toss-wts/feed/confirm'
+    ? ({ status: 200, ok: true, json: async () => ({confirmed: true}) })
+    : ({ status: input.status, ok: input.status >= 200 && input.status < 300, json: async () => input.payload }),
   html: value => String(value),
 };
 sandbox.window = sandbox;
@@ -160,6 +162,7 @@ sandbox.WealthBrokerRealizedScreenController = {
   }),
 };
 const brokerUI = {
+  renderBrokerState() {},
   renderSelectionState() {},
   renderRealizedTable({body, status, emptyMessage}) {
     body.innerHTML = status === 'loading'
