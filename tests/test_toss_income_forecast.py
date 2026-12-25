@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services.toss_income_forecast import fetch_income_forecast, project_income, compare_wts
+from app.services.toss_income_forecast import fetch_income_forecast, project_income, compare_wts, compare_live_wts
 from app.services.toss_openapi import TossOpenAPIError
 
 
@@ -20,6 +20,19 @@ def test_wts_comparison_is_candidate_only():
     records = [{'date':'2026-04-20', 'code':'005930', 'currency':'KRW', 'account_name':'계좌',
                 'owner':'아빠', 'source':'toss_wts', 'income_type':'dividend', 'amount':3054}]
     assert compare_wts(items, records) == {'candidate_matches':1, 'api_only':0, 'wts_only':0, 'scope_verified':False}
+
+
+def test_live_comparison_matches_net_amount_and_reports_differences():
+    from tests.test_toss_wts_income import ledger_row
+    api = [{'historical_date':'2026-09-01', 'symbol':'005930', 'currency':'KRW',
+            'type':'DIVIDEND', 'amount':'8460'},
+           {'historical_date':'2026-09-02', 'symbol':'005930', 'currency':'KRW',
+            'type':'DIVIDEND', 'amount':'100'}]
+    result = compare_live_wts(api, [ledger_row()], date(2026, 9, 1), date(2026, 9, 30))
+    assert result['candidate_matches'] == 1
+    assert result['api_only'] == 1 and result['wts_only'] == 0
+    assert result['differences'][0]['date'] == '2026-09-02'
+    assert result['scope_verified'] is False
 
 
 def test_projects_only_settled_non_cancelled_income():

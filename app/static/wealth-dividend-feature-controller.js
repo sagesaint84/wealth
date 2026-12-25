@@ -247,7 +247,7 @@
         divCardLabel2: "포트폴리오 배당수익률",
         divCardLabel3: "월평균 예상 배당금",
         divCardLabel4: "배당 지급 종목 수",
-        dividendChartTitle: includeDividendEstimates ? "향후 12개월 예상 배당금 추이" : "향후 12개월 공시 배당금",
+        dividendChartTitle: includeDividendEstimates ? "향후 12개월 예상 배당금 추이" : "향후 12개월 공시·지급기한 기준 배당금",
       });
 
       // 1. 상단 4대 요약 카드
@@ -261,9 +261,9 @@
       const totalHoldings = app.currentOwner === '모두' ? (app.dashboard?.holdings || []).length :
         (app.dashboard?.holdings || []).filter(h => (h.owner || '모두') === app.currentOwner).length;
       const label = document.getElementById('divCardLabel1');
-      if (label) label.textContent = includeDividendEstimates ? '향후 12개월 예상 배당금' : '향후 12개월 공시 배당금';
+      if (label) label.textContent = includeDividendEstimates ? '향후 12개월 예상 배당금' : '향후 12개월 공시·지급기한 기준';
       const yieldLabel = document.getElementById('divCardLabel2');
-      if (yieldLabel) yieldLabel.textContent = includeDividendEstimates ? '예상 배당수익률' : '공시 배당수익률';
+      if (yieldLabel) yieldLabel.textContent = includeDividendEstimates ? '예상 배당수익률' : '공시·지급기한 기준 수익률';
       const avgLabel = document.getElementById('divCardLabel3');
       if (avgLabel) avgLabel.textContent = '월평균 예상 배당금';
       app.$("#divTotalAnnual").textContent = app.money(totalAnnual);
@@ -325,22 +325,21 @@
       const hasMonth = Number.isInteger(selectedMonth) && selectedMonth >= 1 && selectedMonth <= 12;
       const buckets = hasMonth ? schedule.filter(row => row.month === selectedMonth) : schedule;
       const items = buckets.flatMap(row => row.items);
-      const title = hasMonth && buckets.length ? `${buckets[0].period} 배당 근거` : includeDividendEstimates ? '향후 12개월 배당 근거' : '향후 12개월 공시 배당';
+      const title = hasMonth && buckets.length ? `${buckets[0].period} 배당 근거` : includeDividendEstimates ? '향후 12개월 배당 근거' : '향후 12개월 공시·지급기한 기준 배당';
       const policy = data.forecast_source_policy || {};
       let emptyMessage;
       if (!includeDividendEstimates && !items.length) {
         if (policy.network_allowed === false) emptyMessage = '외부 공시 조회가 비활성화되어 있습니다.';
         else if (policy.stock_rights_status === 'ok') {
-          emptyMessage = '공공데이터 권리일정 조회 완료 · 지급일과 금액이 확인된 향후 배당이 없습니다.';
+          emptyMessage = '';
           const issues = disclosureStatus(policy);
           if (issues) emptyMessage += ' · ' + issues;
         }
         else if (disclosureStatus(policy)) emptyMessage = `공시 조회 상태 · ${disclosureStatus(policy)}`;
       else emptyMessage = '해당 기간에 금액과 지급일이 확인된 향후 공시가 없습니다.';
       }
-      window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
-      const windows = (includeDividendEstimates ? [] : window.WealthDividendForecastModel.paymentWindowItems(data)).filter(item =>
-        buckets.some(bucket => bucket.period === item.period));
+      if (!items.length && policy.stock_rights_status === 'ok') container.replaceChildren();
+      else window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
       const rights = (data.holding_dividends || []).flatMap(holding =>
         (holding.forecast_source?.stock_rights_events || []).map(event => ({holding, event})))
         .filter(({event}) => buckets.some(bucket => bucket.period === event.start_date?.slice(0, 7)));
@@ -361,13 +360,6 @@
         section.append(list);
         container.append(section);
       }
-      if (windows.length) {
-        const section = document.createElement('section');
-        window.WealthActualDividendDetailView.renderEstimated({ container:section,
-          title:'지급기한 공시 · 지급일 미확인 · 합계 제외', items:windows,
-          html:app.html, money:detailMoney, number:app.number, clearable:false });
-        container.append(section);
-      }
       if (!includeDividendEstimates && items.length && disclosureStatus(policy)) {
         const status = document.createElement('p');
         status.className = 'muted';
@@ -377,6 +369,11 @@
     }
 
     function renderActualDividends(data) {
+      const preview = document.getElementById('tossIncomeForecastDetail');
+      if (preview && preview.dataset.owner !== app.currentOwner) {
+        preview.hidden = true;
+        preview.replaceChildren();
+      }
       globalThis.WealthStartup?.count('render');
       if (!data) return;
       syncDividendMonthNavUI();
@@ -582,7 +579,7 @@
         const result = await loadDividends(app.currentOwner, {forceRefresh:true, fullScan});
         if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
         const policy = result.forecast_source_policy || {};
-        const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.length, 0);
+        const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.filter(item => item.dated).length, 0);
         const estimateCount = window.WealthDividendForecastModel.futureSchedule(result, undefined, {includeEstimates:true})
           .reduce((n, row) => n + row.items.length, 0) - count;
         const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
@@ -604,11 +601,7 @@
       const refreshBtn = app.$("#refreshDividendBtn");
       const fullRefreshBtn = app.$("#fullRefreshDividendBtn");
       const tossForecastBtn = app.$('#tossIncomeForecastBtn');
-      if (tossForecastBtn) tossForecastBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
-      if (currentDividendMode !== 'estimated') {
-        const preview = document.getElementById('tossIncomeForecastDetail');
-        if (preview) { preview.hidden = true; preview.replaceChildren(); }
-      }
+      if (tossForecastBtn) tossForecastBtn.style.display = 'inline-block';
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
       const clearBtn = app.$("#clearAllDividendBtn");
@@ -759,14 +752,17 @@
       if (!panel || button.disabled) return;
       const owner = app.currentOwner;
       button.disabled = true;
+      panel.dataset.owner = owner;
+      panel.hidden = false;
+      panel.textContent = '토스 API·WTS 대조 중…';
       try {
         const data = await app.api(`/api/toss/income-forecast?owner=${encodeURIComponent(owner)}`, {cache:'no-store'});
-        if (owner !== app.currentOwner || currentDividendMode !== 'estimated') return;
+        if (owner !== app.currentOwner) { panel.hidden = true; return; }
         panel.dataset.owner = owner;
         panel.replaceChildren();
         panel.hidden = false;
         const heading = document.createElement('h4');
-        heading.textContent = '토스 배당·이자 예상 · 과거 입금 기준';
+        heading.textContent = '토스 API·WTS 대조 · 배당·이자';
         panel.append(heading);
         const messages = {config_required:'토스 OpenAPI 설정이 필요합니다.',
           account_mapping_required:'토스 OpenAPI로 동기화한 계좌 연결이 필요합니다.',
@@ -775,6 +771,30 @@
         note.className = 'muted';
         note.textContent = messages[data.status] || '최근 1년 세후 입금 기준입니다. 기존 배당 예상이 없는 보유 종목에만 그래프에 반영합니다. 이자는 별도 표시합니다.';
         panel.append(note);
+        if (data.live_wts_comparison) {
+          const c = data.live_wts_comparison;
+          const live = document.createElement('p');
+          live.textContent = `${c.from_date} ~ ${c.to_date} 실시간 대조 · 일치 후보 ${c.candidate_matches}건 · API만 ${c.api_only}건 · WTS만 ${c.wts_only}건 · WTS 계좌 귀속 미확인`;
+          panel.append(live);
+          const differences = document.createElement('ul');
+          for (const d of c.differences || []) {
+            const row = document.createElement('li');
+            row.textContent = `${d.source}만 · ${d.date} · ${d.code || '계좌 이자'} · ${d.currency} ${d.amount} · ${d.count}건`;
+            differences.append(row);
+          }
+          if (differences.childElementCount) panel.append(differences);
+          if (c.difference_rows > 50) {
+            const more = document.createElement('p');
+            more.textContent = '차이 내역은 처음 50개 항목까지 표시합니다.';
+            panel.append(more);
+          }
+        } else if (data.live_wts_status) {
+          const live = document.createElement('p');
+          live.className = 'muted';
+          live.textContent = data.live_wts_status === 'runtime_confirmation_required'
+            ? 'WTS 실시간 대조에는 WTS 런타임 확인이 필요합니다.' : 'WTS 실시간 조회에 실패했습니다.';
+          panel.append(live);
+        }
         if (data.wts_comparison) {
           const c = data.wts_comparison;
           const comparison = document.createElement('p');
@@ -792,10 +812,10 @@
         else if (data.status === 'ok') note.textContent = '최근 1년 조회된 배당·이자 입금 내역이 없습니다.';
         if (data.status === 'ok') {
           tossForecast = {owner, items:data.items || []};
-          if (dividendData) window.renderDividends(dividendData);
+          if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
         }
       } catch (err) {
-        if (owner === app.currentOwner) app.toast('토스 배당·이자 예상 조회에 실패했습니다.', true);
+        if (owner === app.currentOwner) panel.textContent = '토스 API·WTS 대조에 실패했습니다.';
       } finally { button.disabled = false; }
     });
 

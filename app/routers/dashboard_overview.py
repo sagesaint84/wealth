@@ -24,7 +24,7 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
         import httpx
-        from app.services.toss_income_forecast import fetch_income_forecast, compare_wts
+        from app.services.toss_income_forecast import fetch_income_forecast, compare_wts, compare_live_wts
         from app.services.dividend_records import read_dividend_records
         from app.services.toss_openapi import TossOpenAPIError
         from app.services.network_policy import ExternalNetworkDisabled
@@ -41,6 +41,24 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
                            (today - timedelta(days=366)).isoformat() < str(r.get('date') or '') <= today.isoformat()
                            and (str(r.get('account_name')), str(r.get('owner') or '모두')) in names]
                 result['wts_comparison'] = compare_wts(result['items'], records)
+                user_id = getattr(request.state, 'user_id', None)
+                decision = runtime.check_wts_feed_runtime_confirmation_for_username(user_id, username)
+                if not decision.confirmed:
+                    result['live_wts_status'] = 'runtime_confirmation_required'
+                else:
+                    import asyncio
+                    start = today - timedelta(days=29)
+                    try:
+                        generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+                        adapter = runtime.TossWtsAdapter(username=username)
+                        ledger = await asyncio.to_thread(adapter.get_income_transactions, start.isoformat(), today.isoformat())
+                        if generation != runtime.get_current_runtime_generation_id_for_username(user_id, username):
+                            result['live_wts_status'] = 'lookup_failed'
+                        else:
+                            result['live_wts_comparison'] = compare_live_wts(result['items'], ledger['rows'], start, today)
+                            result['live_wts_status'] = 'ok'
+                    except (runtime.TossWtsAdapterError, KeyError, ValueError):
+                        result['live_wts_status'] = 'lookup_failed'
             return result
         except (TossOpenAPIError, ExternalNetworkDisabled, httpx.HTTPError, ValueError):
             return {'status': 'lookup_failed', 'items': []}
