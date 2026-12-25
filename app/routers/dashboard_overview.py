@@ -26,7 +26,8 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         try:
             adapter = runtime.TossWtsAdapter(username=username)
             raw = await asyncio.to_thread(adapter.get_annual_dividends, year)
-            report = project_annual_report(raw, year)
+            holdings = runtime.get_dashboard(username=username).get('holdings', [])
+            report = project_annual_report(raw, year, holdings)
             if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
                 return {'status': 'session_changed'}
             return {'status': 'ok', **report}

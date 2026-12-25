@@ -892,9 +892,10 @@
           add('h4', `${m.month}월 예상 ${money(m.estimated)}`);
           if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 아래 종목 금액은 월 전체 금액입니다.');
           const list = add('ul', '');
-          for (const stock of m.stocks) add('li', `${stock.name || stock.code} · ${money(stock.amount)}`, list);
+          for (const stock of m.stocks) add('li', `${stock.name || stock.code || '종목 정보 미제공'} · ${money(stock.amount)}`, list);
         }
         if (!(data.monthly || []).some(m => m.estimated.krw || m.estimated.usd)) add('p', 'WTS에서 반환한 예상 배당이 없습니다.');
+        if (data.missing_identity_count) add('p', `WTS 조회 결과에 종목명과 코드가 없는 항목이 ${data.missing_identity_count}건 있습니다.`);
       } catch { panel.textContent = '토스 WTS 연간 예상 조회에 실패했습니다.'; }
     });
 
