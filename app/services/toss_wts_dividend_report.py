@@ -50,7 +50,7 @@ def project_annual_report(payload, year, holdings=()):
             if not name and not code:
                 missing_identity_count += 1
             total = stock.get('total_amount')
-            stocks.append({'code': code, 'name': name,
+            stocks.append({'code': code, 'name': name, 'isin': stock.get('isin'),
                            'quantity': stock.get('quantity'), 'amount': _amount(stock.get('amount')),
                            'total_amount': _amount(total) if isinstance(total, dict) else None,
                            'paid': stock.get('paid') if isinstance(stock.get('paid'), bool) else None})

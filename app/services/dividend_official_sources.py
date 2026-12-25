@@ -825,6 +825,8 @@ async def enrich_dividend_summary_with_official_sources(
     if changed:
         _rebuild_summary_from_holdings(summary, holdings, fx_rate=fx_rate)
     _apply_confirmed_future_overrides(summary, holdings, fx_rate=fx_rate, as_of=day)
+    from app.services.dividend_history_projection import apply_history_projections
+    await apply_history_projections(summary, as_of=day, fx_rate=fx_rate, client=client)
     from app.services.dividend_stock_rights import enrich_stock_rights_context
     await enrich_stock_rights_context(summary, username=username, as_of=day, force_refresh=force_refresh)
     _attach_portfolio_after_tax(summary, holdings)

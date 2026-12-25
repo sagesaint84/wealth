@@ -461,6 +461,7 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
             "annual_payout_krw": round(annual_payout_krw, 0),
             "annual_payout_orig": round(annual_payout_orig, 2),
             "payout_months": payout_months,
+            "dividend_history": d_info.get("dividend_history", []),
             "is_etf": bool(d_info.get("is_etf")),
         })
 

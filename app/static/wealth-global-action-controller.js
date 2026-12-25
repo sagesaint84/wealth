@@ -297,18 +297,6 @@
         return;
       }
 
-      // 배당 재조회 버튼
-      const fullDivRefreshBtn = e.target.closest('#fullRefreshDividendBtn');
-      if (fullDivRefreshBtn) {
-        incomeActions.refreshDividends(fullDivRefreshBtn, true);
-        return;
-      }
-      const divRefreshBtn = e.target.closest('#refreshDividendBtn');
-      if (divRefreshBtn) {
-        incomeActions.refreshDividends(divRefreshBtn);
-        return;
-      }
-
       // 배당 모드 탭 (🔮 예상 vs 💵 실제)
       const divModeTab = e.target.closest('#dividendModeTabs .heatmap-tab');
       if (divModeTab) {
