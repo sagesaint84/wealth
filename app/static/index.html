@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
     <meta name="application-version" content="2.2.5" />
-    <meta name="application-assets-revision" content="2.2.5-toss-reconciliation1" />
+    <meta name="application-assets-revision" content="2.2.5-income-tabs2" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -1395,7 +1395,6 @@
         </div>
 
         <div class="dividend-body">
-          <section id="tossIncomeForecastDetail" class="dividend-detail-wrap" hidden></section>
           <!-- 상단 배당 4대 요약 카드 -->
           <div class="dividend-summary-cards">
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
@@ -1432,6 +1431,25 @@
           <!-- 선택 월별 배당 상세 목록 -->
           <div id="dividendMonthlyDetail" class="dividend-detail-wrap"></div>
 
+          <div id="tossIncomeSources">
+            <div class="broker-feed-switcher" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;margin-bottom:-12px;" role="group" aria-label="배당·이자 자료 출처">
+              <button type="button" id="btnTabIncomeToss" class="button secondary compact" aria-pressed="false">토스증권 (WTS)</button>
+              <button type="button" id="btnTabIncomeTossApi" class="button secondary compact active" aria-pressed="true">토스증권 (OpenAPI)</button>
+            </div>
+            <div id="tossIncomeApiCard" class="wealth-card toss-wts-card">
+              <div class="toss-wts-header">
+                <div class="toss-wts-title-group">
+                  <h3 class="toss-wts-title">토스증권 OpenAPI 배당·이자 대조</h3>
+                  <span class="toss-wts-badge">API · 가져오기 없음</span>
+                </div>
+                <button type="button" id="btnRefreshIncomeTossApi" class="button primary compact">대조 결과 조회</button>
+              </div>
+              <div class="toss-wts-banner" role="note">
+                <span class="toss-wts-banner-icon">ℹ️</span>
+                <span>최근 30일 API와 WTS 입금을 비교합니다. WTS 계좌 범위는 미검증이며 장부는 변경하지 않습니다.</span>
+              </div>
+              <section id="tossIncomeForecastDetail" hidden></section>
+            </div>
 <!-- 토스 WTS 배당·이자 선택 가져오기 -->
           <div id="tossWtsIncomeSection" class="wealth-card toss-wts-card toss-wts-income-section">
             <div class="toss-wts-header">
@@ -1520,6 +1538,7 @@
             </div>
 
             <div class="toss-wts-notice muted">배당·분배금은 실제 배당 기록으로, 예탁금 이자는 이자 기록으로 저장됩니다. 이자는 배당금 합계에 포함되지 않습니다.</div>
+          </div>
           </div>
         </div>
       </section>
@@ -3614,7 +3633,7 @@
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
-    <script src="/static/wealth-broker-ui.js?v=2.2.1-broker-state3"></script>
+    <script src="/static/wealth-broker-ui.js?v=2.2.5-income-tabs2"></script>
     <script src="/static/wealth-holding-signals.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-income-month-navigation.js?v=2.1.9-date-owner2"></script>
     <script src="/static/wealth-ledger-screen-controller.js?v=2.2.2-daily1"></script>
@@ -3672,7 +3691,7 @@
     <script src="/static/wealth-ledger-import-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-feature-controller.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-toss-wts-auto-link.js?v=2.2.5-5"></script>
-    <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.1-modules10"></script>
+    <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.5-income-tabs2"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.1-broker-state3"></script>
@@ -3711,8 +3730,8 @@
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-dividend-read1"></script>
     <script src="/static/wealth-dividend-forecast-model.js?v=2.2.4-deadline1"></script>
-    <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.5-reconciliation1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-reconciliation1"></script>
+    <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.5-income-tabs2"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-income-tabs2"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.5-m239"></script>

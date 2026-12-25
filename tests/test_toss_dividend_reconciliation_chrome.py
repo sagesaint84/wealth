@@ -26,3 +26,11 @@ def test_actual_dividend_shows_receipt_comparison_without_extra_click(chrome_pre
     assert evaluate("!!document.querySelector('#tossIncomeForecastDetail table tbody tr')")
     assert not evaluate("document.getElementById('tossIncomeForecastDetail').hidden")
     assert not evaluate("document.documentElement.scrollWidth > innerWidth")
+
+    evaluate("document.getElementById('btnTabIncomeToss').click()")
+    assert evaluate("getComputedStyle(document.getElementById('tossWtsIncomeSection')).display === 'flex'")
+    assert evaluate("getComputedStyle(document.getElementById('tossIncomeApiCard')).display === 'none'")
+    evaluate("document.getElementById('btnTabIncomeTossApi').click()")
+    assert evaluate("getComputedStyle(document.getElementById('tossIncomeApiCard')).display !== 'none'")
+    assert evaluate("document.getElementById('btnTabIncomeTossApi').getAttribute('aria-pressed') === 'true'")
+    assert evaluate("getComputedStyle(document.getElementById('tossWtsIncomeSection')).display === 'none'")
