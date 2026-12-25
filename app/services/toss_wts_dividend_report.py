@@ -16,11 +16,18 @@ def _amount(value):
     return result
 
 
-def project_annual_report(payload, year):
+def project_annual_report(payload, year, holdings=()):
     if payload.get('year') != year or payload.get('by_payment_date') is not True:
         raise TossWtsAdapterError('INVALID_SCHEMA')
     months = []
     seen = set()
+    names_by_code = {}
+    for holding in holdings:
+        code = str(holding.get('code') or '').strip().upper()
+        name = str(holding.get('name') or '').strip()
+        if code and name:
+            names_by_code.setdefault(code, set()).add(name)
+    missing_identity_count = 0
     for row in payload['monthly']:
         month = row.get('month') if isinstance(row, dict) else None
         if type(month) is not int or not 1 <= month <= 12 or month in seen:
@@ -33,8 +40,16 @@ def project_annual_report(payload, year):
         for stock in row.get('stocks') or []:
             if not isinstance(stock, dict):
                 raise TossWtsAdapterError('INVALID_SCHEMA')
-            stocks.append({'code': str(stock.get('product_code') or ''), 'name': str(stock.get('name') or ''),
+            code = str(stock.get('product_code') or stock.get('productCode') or stock.get('code') or stock.get('symbol') or '').strip()
+            name = str(stock.get('name') or stock.get('productName') or stock.get('product_name') or '').strip()
+            matches = names_by_code.get(code.upper(), set())
+            if not name and len(matches) == 1:
+                name = next(iter(matches))
+            if not name and not code:
+                missing_identity_count += 1
+            stocks.append({'code': code, 'name': name,
                            'quantity': stock.get('quantity'), 'amount': _amount(stock.get('amount'))})
         months.append({'month': month, 'estimated': estimated, 'paid': paid, 'stocks': stocks})
     return {'year': year, 'monthly': sorted(months, key=lambda x: x['month']),
+            'missing_identity_count': missing_identity_count,
             'scope': 'wts_primary_account_unverified'}
