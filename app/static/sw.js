@@ -1,5 +1,5 @@
 // Wealth Service Worker - MDN Progressive Web App Standard
-const CACHE_NAME = "wealth-cache-v2.2.4-dividend-planning1";
+const CACHE_NAME = "wealth-cache-v2.2.5-toss-reconciliation1";
 const PRECACHE_RESOURCES = [
   "/",
   "/dashboard",

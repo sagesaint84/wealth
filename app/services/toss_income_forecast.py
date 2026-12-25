@@ -77,7 +77,7 @@ async def fetch_income_forecast(username: str, accounts: list[dict], owner: str,
                 raise TossOpenAPIError('토스 거래내역 연속조회를 완료하지 못했습니다.')
             seen.add(cursor)
             params = {**params, 'cursor': cursor}
-        items.extend({**item, 'account_name': account.get('name') or '토스 계좌',
+        items.extend({**item, 'account_id': account.get('id'), 'account_name': account.get('name') or '토스 계좌',
                       'owner': account.get('owner') or '모두'}
                      for item in project_income(rows, today))
     return {'status': 'ok', 'items': items}
@@ -136,11 +136,14 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
         if item.get('isin') and item.get('symbol'):
             aliases[(item['currency'], str(item['isin']).upper())] = item['symbol']
     api = Counter()
+    details = {}
     for item in items:
         if start.isoformat() <= item['historical_date'] <= end.isoformat():
             k = identity(item['historical_date'], item.get('symbol') if item['type'] == 'DIVIDEND' else '',
                          item['currency'], item['type'], item['amount'])
-            if k: api[k] += 1
+            if k:
+                api[k] += 1
+                details.setdefault(k, item.get('account_name'))
     wts = Counter()
     for row in rows:
         try:
@@ -155,6 +158,16 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
         if k: wts[k] += 1
     matched = sum((api & wts).values())
     differences = []
+    comparison_rows = []
+    for (day, code, currency, kind, amount), count in sorted((api | wts).items(), reverse=True):
+        k = (day, code, currency, kind, amount)
+        matched_count = min(api[k], wts[k])
+        for status, n in (('일치 후보', matched_count), ('API만', api[k] - matched_count),
+                          ('WTS만', wts[k] - matched_count)):
+            if n:
+                comparison_rows.append({'date': day, 'code': code, 'currency': currency,
+                    'type': kind, 'amount': str(amount), 'count': n, 'status': status,
+                    'account_name': details.get(k)})
     for side, counter in (('API', api - wts), ('WTS', wts - api)):
         for (day, code, currency, kind, amount), count in sorted(counter.items()):
             differences.append({'source': side, 'date': day, 'code': code, 'currency': currency,
@@ -162,4 +175,5 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
     return {'candidate_matches': matched, 'api_only': sum(api.values()) - matched,
             'wts_only': sum(wts.values()) - matched, 'scope_verified': False,
             'from_date': start.isoformat(), 'to_date': end.isoformat(),
-            'differences': differences[:50], 'difference_rows': len(differences)}
+            'differences': differences[:50], 'difference_rows': len(differences),
+            'rows': comparison_rows[:100], 'row_count': len(comparison_rows)}

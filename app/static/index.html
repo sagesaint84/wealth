@@ -11,8 +11,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
-    <meta name="application-version" content="2.2.4" />
-    <meta name="application-assets-revision" content="2.2.4-toss-shadow1" />
+    <meta name="application-version" content="2.2.5" />
+    <meta name="application-assets-revision" content="2.2.5-toss-reconciliation1" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -108,7 +108,7 @@
     <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
     <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
-    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=shared-costs1" />
+    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.5-shared-costs1" />
     <link rel="stylesheet" href="/static/wealth-date-scope.css?v=2.2.3-header2" />
     <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.1-toss-default-link" />
     <link rel="stylesheet" href="/static/wealth-bucket-compare.css?v=2.2.3-compare1" />
@@ -1387,7 +1387,7 @@
           <div class="toolbar wealth-ui-section-header__actions">
             <button id="refreshDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="배당 정보 재조회" style="display:none;">↻ 조회</button>
             <button id="fullRefreshDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="시장 배당 추정 자료와 공시 전체 재조회" style="display:none;">전체조회</button>
-            <button id="tossIncomeForecastBtn" class="button secondary wealth-ui-button" data-ui="button" type="button">토스 API·WTS 대조</button>
+            <button id="tossIncomeForecastBtn" class="button secondary wealth-ui-button" data-ui="button" type="button">토스 배당 새로 조회</button>
             <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
             <button id="importDividendBtn" class="button secondary compact" type="button" title="실제 배당금 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
             <button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
@@ -2790,7 +2790,7 @@
     </div>
     <div style="text-align:center;">
       <p id="updatedAt" class="muted" style="margin:0;font-size:12px;opacity:0.75;">데이터를 불러오는 중입니다.</p>
-      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:12px;opacity:0.65;">앱 버전 v2.2.4</p>
+      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:12px;opacity:0.65;">앱 버전 v2.2.5</p>
     </div>
   </footer>
 
@@ -3642,7 +3642,7 @@
     <script src="/static/wealth-trade-journal-read-transport.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-trade-journal-review-controller.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-trade-journal-record-mutations.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-trade-journal-sync-controller.js?v=3"></script>
+    <script src="/static/wealth-trade-journal-sync-controller.js?v=2.2.5-3"></script>
     <script src="/static/wealth-trade-journal-edit-controller.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-trade-journal-plan-model.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-timeseries-legacy-reader.js?v=2.2.2-modules11"></script>
@@ -3661,8 +3661,8 @@
     <script src="/static/wealth-real-estate-view.js?v=2.1.25-shared-empty1"></script>
     <script src="/static/wealth-operation-feedback.js?v=2.1.25-chart-style1"></script>
     <script src="/static/wealth-family-view.js?v=2.1.25-restore-select1"></script>
-    <script src="/static/wealth-heatmap-model.js?v=m219-heatmap1"></script>
-    <script src="/static/wealth-heatmap-view.js?v=m219-heatmap1"></script>
+    <script src="/static/wealth-heatmap-model.js?v=2.2.5-m219-heatmap1"></script>
+    <script src="/static/wealth-heatmap-view.js?v=2.2.5-m219-heatmap1"></script>
     <script src="/static/wealth-broker-realized-screen-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-ledger-card-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-ledger-writes.js?v=2.2.3-m171"></script>
@@ -3671,12 +3671,12 @@
     <script src="/static/wealth-ledger-recurring-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-import-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-feature-controller.js?v=2.2.3-m171"></script>
-    <script src="/static/wealth-toss-wts-auto-link.js?v=5"></script>
+    <script src="/static/wealth-toss-wts-auto-link.js?v=2.2.5-5"></script>
     <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.1-broker-state3"></script>
-    <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.4-toss-period1"></script>
+    <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.5-toss-period2"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
     <script src="/static/wealth-securities-account-dialog-controller.js?v=2.1.24-securities-yearly-contributions1"></script>
     <script src="/static/wealth-securities-account-list-controller.js?v=2.1.23-securities-feature1"></script>
@@ -3699,27 +3699,28 @@
     <script src="/static/wealth-insurance-pension-feature-controller.js?v=2.2.3-yellow-year-sort1"></script>
     <script src="/static/wealth-real-estate-calculation.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-sale-controller.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-real-estate-form-payload.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-form-events.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-form-controller.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-market-controller.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-screen-model.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-card-renderer.js?v=m249"></script>
-    <script src="/static/wealth-real-estate-feature-controller.js?v=m249"></script>
+    <script src="/static/wealth-real-estate-form-payload.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-form-events.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-form-controller.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-market-controller.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-screen-model.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-card-renderer.js?v=2.2.5-m249"></script>
+    <script src="/static/wealth-real-estate-feature-controller.js?v=2.2.5-m249"></script>
     <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-dividend-read1"></script>
     <script src="/static/wealth-dividend-forecast-model.js?v=2.2.4-deadline1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.4-deadline1"></script>
-    <script src="/static/wealth-realized-pnl-payload.js?v=m239"></script>
-    <script src="/static/wealth-realized-pnl-model.js?v=m239"></script>
-    <script src="/static/wealth-realized-pnl-form-controller.js?v=m239"></script>
-    <script src="/static/wealth-realized-pnl-feature-controller.js?v=m239"></script>
+    <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.5-reconciliation1"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-reconciliation1"></script>
+    <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
+    <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
+    <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.5-m239"></script>
+    <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-income-feature-controller.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-investment-feature-controller.js?v=m219-heatmap1"></script>
-    <script src="/static/wealth-financial-refresh.js?v=3"></script>
+    <script src="/static/wealth-investment-feature-controller.js?v=2.2.5-m219-heatmap1"></script>
+    <script src="/static/wealth-financial-refresh.js?v=2.2.5-3"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=2.1.23-financial-refresh1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=2.1.23-settings-session1-rights1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
@@ -3792,12 +3793,12 @@
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-trade-journal-portfolio-today.js?v=2.2.2-daily1"></script>
     <script src="/static/wealth-trade-journal.js?v=2.2.3-journal-refresh2"></script>
-    <script src="/static/wealth-trading-costs.js?v=shared-costs1"></script>
-    <script src="/static/wealth-exit-simulation-model.js?v=shared-costs1"></script>
-    <script src="/static/wealth-exit-simulation-controller.js?v=shared-costs1"></script>
-    <script src="/static/wealth-rebalancing-view.js?v=shared-costs1"></script>
-    <script src="/static/wealth-rebalancing-controller.js?v=shared-costs1"></script>
-    <script src="/static/wealth-planning.js?v=financial-refresh2"></script>
+    <script src="/static/wealth-trading-costs.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-exit-simulation-model.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-exit-simulation-controller.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-rebalancing-view.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-rebalancing-controller.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-planning.js?v=2.2.5-financial-refresh2"></script>
   </body>
 </html>
 
