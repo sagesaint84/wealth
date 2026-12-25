@@ -30,8 +30,10 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
             if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
                 return {'status': 'session_changed'}
             return {'status': 'ok', **report}
-        except (runtime.TossWtsAdapterError, KeyError, TypeError, ValueError):
-            return {'status': 'lookup_failed'}
+        except runtime.TossWtsAdapterError as exc:
+            return {'status': 'lookup_failed', 'reason': exc.code}
+        except (KeyError, TypeError, ValueError):
+            return {'status': 'lookup_failed', 'reason': 'INVALID_SCHEMA'}
 
     @router.get("/api/dashboard")
     async def dashboard(request: Request, record_snapshots: bool = False) -> dict:
