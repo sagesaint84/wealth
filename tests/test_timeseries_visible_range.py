@@ -10,7 +10,7 @@ class TimeseriesVisibleRangeTests(unittest.TestCase):
         cls.js = (root / "app/static/wealth-timeseries-visible-range.js").read_text(encoding="utf-8")
 
     def test_visible_window_drives_scale(self):
-        self.assertIn("function visibleBounds(viewport, count)", self.js)
+        self.assertIn("function visibleBounds(viewport, count, dailyFlow = false)", self.js)
         self.assertIn("const visible = buckets.slice(bounds.start, bounds.end + 1)", self.js)
         self.assertIn("paddedRange(visible.map(bucket => bucket.close), false)", self.js)
         self.assertIn("visibleValues.push(finite(bucket.values?.[key]))", self.js)

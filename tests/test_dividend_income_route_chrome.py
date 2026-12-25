@@ -495,10 +495,14 @@ def test_what_if_stale_requests_cannot_change_result_status_or_button(chrome_pre
          'mobile': width <= 430})
     call('Page.navigate', {'url': f'http://127.0.0.1:{port}/#dividend'})
     wait_for(evaluate, "document.readyState==='complete' && !!window.WealthFinancialIncomeWhatIf")
+    evaluate("location.hash='#assets'")
+    wait_for(evaluate, "!document.querySelector('[data-wealth-page=assets]').hidden && !!document.querySelector('.account-cat-tab[data-cat=tax]')")
+    evaluate("document.querySelector('.account-cat-tab[data-cat=tax]').click()")
+    wait_for(evaluate, "WealthTaxWorkspace.isActive() && !!document.getElementById('financialIncomeWhatIfPanel')?.closest('#taxWorkspaceBody')")
     result = evaluate("""(async () => {
       const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const click=mode=>document.querySelector('#dividendModeTabs [data-div-mode='+mode+']').click();
-      click('estimated'); await frame();
+      await frame();
       const originalFetch=window.fetch, originalOwner=currentOwner;
       const pending=[];
       window.fetch=(url, options)=>{
@@ -533,26 +537,28 @@ def test_what_if_stale_requests_cannot_change_result_status_or_button(chrome_pre
         await finish(earlyB,333); const completed=snapshot();
         await finish(lateA,444);
         checks.push({name:'late A after B',pass:unchanged(completed)});
-        const modeA=start(); click('actual'); await frame(); const actual=snapshot();
+        const modeA=start(); location.hash='#dividend'; await frame(); const actual=snapshot();
         await finish(modeA,555);
         checks.push({name:'actual mode invalidation',pass:unchanged(actual)&&document.getElementById('financialIncomeWhatIfPanel').hidden});
-        click('estimated'); await frame();
+        location.hash='#assets'; await frame();
+        document.querySelector('.account-cat-tab[data-cat=tax]').click(); await frame();
         const ownerA=start(); currentOwner='synthetic-new-owner';
         WealthFinancialIncomeWhatIf.syncVisibility(); const ownerB=start();
         const ownerPending=snapshot(); await finish(ownerA,666);
         checks.push({name:'Owner invalidation',pass:unchanged(ownerPending)&&snapshot().disabled&&ownerB.request.payload.owner==='synthetic-new-owner'});
         await finish(ownerB,777);
-        const taxA=start(); location.hash='#assets'; await frame();
+        const taxA=start(); location.hash='#dividend'; await frame();
+        location.hash='#assets'; await frame();
         document.querySelector('.account-cat-tab[data-cat=tax]').click(); await frame();
         checks.push({name:'tax context',pass:!!document.getElementById('financialIncomeWhatIfPanel').closest('#taxWorkspaceBody')});
         const workspace=document.getElementById('taxWorkspaceBody'), panel=document.getElementById('financialIncomeWhatIfPanel');
         renderAssetTaxInformation();
         checks.push({name:'tax render preserves workspace and request',pass:workspace===document.getElementById('taxWorkspaceBody')&&panel===document.getElementById('financialIncomeWhatIfPanel')&&document.querySelectorAll('#taxWorkspaceBody').length===1&&document.querySelectorAll('#catPanelTax').length===1});
-        location.hash='#dividend'; await frame(); const returned=start(), returning=snapshot();
+        const returned=start(), returning=snapshot();
         await finish(taxA,888);
         checks.push({name:'tax visit invalidates old request',pass:unchanged(returning)&&snapshot().disabled});
         await finish(returned,999);
-        checks.push({name:'single panel after return',pass:document.querySelectorAll('#financialIncomeWhatIfPanel').length===1&&!!document.getElementById('financialIncomeWhatIfPanel').closest('#dividendPanel')});
+        checks.push({name:'single panel in tax workspace',pass:document.querySelectorAll('#financialIncomeWhatIfPanel').length===1&&!!document.getElementById('financialIncomeWhatIfPanel').closest('#taxWorkspaceBody')});
         const unrelated=document.createElement('div'); document.body.append(unrelated);
         unrelated.className='synthetic-unrelated'; unrelated.hidden=true;
         await frame(); unrelated.remove();
@@ -694,6 +700,7 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
           child:host.firstElementChild?.className?.baseVal || host.firstElementChild?.className || '',
           legacy:!!host.querySelector('svg.record-chart'),
           unified:!!host.querySelector('.wealth-unified-chart-shell'),
+          unifiedKind:host.querySelector('.wealth-unified-chart-shell')?.dataset.unifiedKind,
           client:viewport?.clientWidth || 0,scrollWidth:viewport?.scrollWidth || 0,
           scrollLeft:viewport?.scrollLeft || 0,width:content?.getBoundingClientRect().width || 0};
       };
@@ -728,7 +735,8 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
               && currentDividendMode==='actual' && frame.unified && !frame.legacy
               && host.querySelectorAll('.wealth-unified-chart-shell').length===1
               && frame.client>0 && frame.width>0 && frame.mode===mode
-              && frame.controls.exists && !frame.controls.hidden && frame.controls.display!=='none' && frame.controls.visible
+              && frame.controls.exists && !frame.controls.hidden && !frame.controls.visible
+              && !!document.querySelector('#wealthPeriodHeader:not([hidden])')?.getClientRects().length
               && frame.expectedRenderedMode!==null && frame.renderedMode===frame.expectedRenderedMode
               && frame.scope===scope
               && !window.setIncomeTab.pendingTarget) return frame;
@@ -758,20 +766,28 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
         const frames=[];
         await waitActualReady(window.WealthUnifiedTimeseries.modes.dividend,key+' previous entry',frames);
         const mode=window.WealthTimeseriesPeriodCore.MODES[key];
-        window.WealthUnifiedTimeseries.modes.dividend=mode;
+        const index=['1D','1W','1M','1Y','ALL'].indexOf(mode);
+        document.querySelectorAll('#wealthPeriodHeader button')[index].click();
+        for(let i=0;i<120 && (window.WealthDateScope.get('dividend').mode!==mode || window.WealthUnifiedTimeseries.modes.dividend!==mode);i++)
+          await new Promise(requestAnimationFrame);
         await window.WealthUnifiedTimeseries.renderDividend();
         const before=await waitActualReady(mode,key+' before',frames);
         document.querySelector('#incomeTabs [data-income="calendar"]').click();
         document.querySelector('#incomeTabs [data-income="dividend"]').click();
+        for(let i=0;i<120 && window.setIncomeTab.pendingTarget;i++) await new Promise(requestAnimationFrame);
         const after=await waitActualReady(mode,key+' return',frames);
         modes[key]={before,after,frames,expected:mode,selected:window.WealthUnifiedTimeseries.modes.dividend};
       }
       const actualModeWrites=[...window.__divTrace.writes];
+      window.WealthDateScope.setMode('dividend','1M');
+      await waitActualReady('1M','monthly before forecast',[]);
       document.querySelector('#dividendModeTabs [data-div-mode="estimated"]').click();
       for(let i=0;i<600 && !host.querySelector('.wealth-unified-chart-shell[data-unified-kind=dividend-forecast]');i++) await new Promise(requestAnimationFrame);
       const estimated=sample();
       const actualReturnWriteStart=window.__divTrace.writes.length;
       document.querySelector('#dividendModeTabs [data-div-mode="actual"]').click();
+      for(let i=0;i<600 && window.setIncomeTab.pendingTarget;i++) await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
       const actualFrames=await observeActual(window.WealthUnifiedTimeseries.modes.dividend,'actual mode return',5);
       window.WealthUnifiedTimeseries.modes.dividend=window.WealthTimeseriesPeriodCore.MODES.MONTH;
       await window.WealthUnifiedTimeseries.renderDividend();
@@ -804,7 +820,7 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
             assert frame['tab'] == 'dividend' and frame['unified'] and not frame['legacy'], frames
             assert frame['unifiedCount'] == 1, frames
             assert frame['controls']['exists'] and not frame['controls']['hidden'], frames
-            assert frame['controls']['display'] != 'none' and frame['controls']['visible'], frames
+            assert frame['controls']['display'] == 'none' and not frame['controls']['visible'], frames
             assert frame['client'] > 0 and frame['width'] > 0, frames
             assert frame['width'] == first['width'], frames
             assert frame['scrollLeft'] == first['scrollLeft'], frames
@@ -825,7 +841,7 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
             assert frame['visible'] and not frame['hidden'] and frame['tab'] == 'dividend', pair
             assert frame['unified'] and not frame['legacy'] and frame['client'] > 0 and frame['width'] > 0, pair
             assert frame['controls']['exists'] and not frame['controls']['hidden'], pair
-            assert frame['controls']['display'] != 'none' and frame['controls']['visible'], pair
+            assert frame['controls']['display'] == 'none' and not frame['controls']['visible'], pair
             assert frame['mode'] == pair['expected'], pair
             assert frame['renderedMode'] == frame['expectedRenderedMode'], pair
             if pair['expected'] != 'ALL':
@@ -838,7 +854,7 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
         assert pair["before"]["width"] == pair["after"]["width"], pair
         assert pair["before"]["scrollLeft"] == pair["after"]["scrollLeft"], pair
     assert not any(write['kind'] == 'legacy' and write['visible'] for write in result['actualModeWrites']), result
-    assert result["estimated"]["legacy"] and not result["estimated"]["unified"], result
+    assert result['estimated']['unifiedKind'] == 'dividend-forecast' and not result['estimated']['legacy'], result
     assert result['estimated']['controls']['exists'] and result['estimated']['controls']['hidden'], result
     assert result['estimated']['controls']['display'] == 'none' and not result['estimated']['controls']['visible'], result
     assert_visible_actual_stability(result['actualFrames'])
@@ -1187,8 +1203,11 @@ class DividendBenefitPreview(StaticPreview):
             self.send(("""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
               <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css"></head>
               <body><section id="dividendPanel"><div id="dividendModeTabs"><button data-div-mode="estimated" class="heatmap-tab active">예상</button></div>
-              <div class="dividend-summary-cards"></div></section>
-              <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};</script>
+              <div class="dividend-summary-cards"></div></section><div id="taxWorkspaceBody"></div>
+              <script>var currentOwner='아빠',currentDividendMode='actual';window.renderDividends=function(){};
+                window.WealthTaxWorkspace={isActive:()=>true,ensure:()=>document.getElementById('taxWorkspaceBody')};
+                window.publishSyntheticBenefits=model=>window.dispatchEvent(new CustomEvent('wealth:dividend-benefits',{detail:model}));
+              </script>
               <script src="/static/wealth-format.js"></script>
               <script src="/static/wealth-dividend-presentation-model.js"></script>
               <script src="/static/wealth-dividend-preferences.js"></script>
@@ -1243,7 +1262,7 @@ def test_b2_benefit_modes_mobile_xss_and_scope(chrome_preview, width, theme):
     model = build_dividend_benefit_preview(DividendBenefitPreviewTests().fixture(), owner='아빠',
         tax_year=2026, as_of=date(2026, 10, 17))
     model.update(context_key='synthetic-user:아빠:2026', owners=['아빠', '엄마'])
-    evaluate(f"document.documentElement.dataset.theme={json.dumps(theme)};currentDividendMode='estimated';WealthFinancialIncomeWhatIf.syncVisibility();window.renderDividends({{dividend_tax_benefits:{json.dumps(model)}}})")
+    evaluate(f"document.documentElement.dataset.theme={json.dumps(theme)};currentDividendMode='estimated';WealthFinancialIncomeWhatIf.syncVisibility();publishSyntheticBenefits({json.dumps(model)})")
     wait("document.querySelectorAll('.fi-benefit-card').length===1")
     assert evaluate("document.querySelector('[data-benefit-kind=high_dividend][type=checkbox]').checked")
     assert not evaluate("document.querySelector('[data-benefit-kind=capital][type=checkbox]').checked")
@@ -1289,7 +1308,7 @@ def test_b2_benefit_missing_amount_failure_draft_and_stale_user_response(chrome_
     summary = DividendBenefitPreviewTests().fixture(); summary['capital_dividend_evidence'] = {}
     model = build_dividend_benefit_preview(summary, owner='아빠', tax_year=2026, as_of=date(2026, 10, 17))
     model.update(context_key='synthetic-user:아빠:2026', owners=['아빠', '엄마'])
-    evaluate(f"currentDividendMode='estimated';WealthFinancialIncomeWhatIf.syncVisibility();window.renderDividends({{dividend_tax_benefits:{json.dumps(model)}}})")
+    evaluate(f"currentDividendMode='estimated';WealthFinancialIncomeWhatIf.syncVisibility();publishSyntheticBenefits({json.dumps(model)})")
     evaluate("document.querySelector('[data-benefit-kind=capital][type=checkbox]').click()")
     wait("!!document.querySelector('[data-benefit-amount][data-benefit-kind=capital]')")
     assert evaluate("document.querySelector('[data-benefit-amount][data-benefit-kind=capital]').value") == ''
@@ -1302,7 +1321,7 @@ def test_b2_benefit_missing_amount_failure_draft_and_stale_user_response(chrome_
     evaluate("window.fetch=async(...args)=>{const response=await __benefitFetch(...args);if(String(args[0]).includes('tax-benefit-preview'))await new Promise(r=>setTimeout(r,300));return response}")
     evaluate("document.querySelector('[data-benefit-auto][data-benefit-kind=capital]').click()")
     other = {**model, 'owner': '엄마', 'events': [], 'context_key': 'different-user:엄마:2026'}
-    evaluate(f"window.renderDividends({{dividend_tax_benefits:{json.dumps(other)}}})")
+    evaluate(f"publishSyntheticBenefits({json.dumps(other)})")
     evaluate("new Promise(r=>setTimeout(r,600))")
     assert evaluate("document.getElementById('fiBenefitOwner').value") == '엄마'
     assert evaluate("document.querySelectorAll('.fi-benefit-card').length") == 0

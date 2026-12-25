@@ -9,7 +9,7 @@ from tests.test_startup_performance_p0 import dashboard_controller_source
 
 
 STATIC = Path(__file__).resolve().parents[1] / "app/static"
-ACCESS = (STATIC / "wealth-user-access-feature-controller.js").read_text(encoding="utf-8")
+ACCESS = (STATIC / "wealth-financial-refresh.js").read_text(encoding="utf-8") + "\n" + (STATIC / "wealth-user-access-feature-controller.js").read_text(encoding="utf-8")
 ACCESS_SETUP = """
 globalThis.document ||= {getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];}};
 window.WealthAdminUsersView = {create: () => ({})};

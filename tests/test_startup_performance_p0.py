@@ -87,7 +87,7 @@ def startup_code(source, *, modern=True):
     if not modern:
         auth = fragment(source, 'async function initAuthSession() {', '\nasync function handleForcePasswordSubmit')
     else:
-        auth = (STATIC / 'wealth-user-access-feature-controller.js').read_text(encoding="utf-8") + r"""
+        auth = (STATIC / 'wealth-financial-refresh.js').read_text(encoding="utf-8") + '\n' + (STATIC / 'wealth-user-access-feature-controller.js').read_text(encoding="utf-8") + r"""
 window.WealthAdminUsersView = {create: () => ({
   getTables: () => [], renderStatus() {}, renderCounts() {}, renderUsers() {},
 })};
@@ -376,14 +376,14 @@ def test_ledger_and_pnl_discard_old_owner_period_and_detached_tab_responses():
         'wealth-income-feature-controller.js',
     ))
     code = ledger_feature_source() + '\n' + income_code + r"""
-const income = WealthIncomeFeatureController.create({ api, get currentOwner() { return currentOwner; } });
+const income = WealthIncomeFeatureController.create({ api, $: () => null, get currentOwner() { return currentOwner; } });
 income.legacyState.selectedPnlYear = selectedPnlYear;
 window.loadRealizedPnl = income.publicActions.loadRealizedPnl;
 """
     run(r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 let shown=true;const pending=[],rendered=[];
-const c={currentOwner:'A',currentUserProfile:{username:'synthetic'},selectedPnlYear:'2026',currentPnlTradeType:'all',
+const c={$:()=>null,document:{getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},currentOwner:'A',currentUserProfile:{username:'synthetic'},selectedPnlYear:'2026',currentPnlTradeType:'all',
  getKstYearMonth:()=>({year:2026,month:10}),
  WealthStartup:{visible:()=>shown,count(){}},console,
  api:url=>new Promise(resolve=>pending.push({url,resolve})),

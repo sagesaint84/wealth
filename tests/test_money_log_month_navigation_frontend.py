@@ -28,6 +28,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
             read_static_bundle(WEALTH_JS.with_name(name))
             for name in ("wealth-dividend-feature-controller.js", "wealth-realized-pnl-feature-controller.js")
         )
+        cls.income_js += read_static_bundle(WEALTH_JS.with_name("wealth-dividend-screen-model.js"))
         cls.wealth_ipo_js = read_static_bundle(WEALTH_IPO_JS) + read_static_bundle(WEALTH_IPO_JS.with_name("wealth-ipo-schedule-controller.js"))
         cls.index_html = read_static_bundle(INDEX_HTML)
         cls.css = read_css(CSS_OVERRIDES)
@@ -191,8 +192,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         const makeElement = () => ({{
           textContent: '',
           value: '',
+          dataset: {{}},
           style: {{}},
           classList: {{ toggle: () => {{}}, contains: () => false, add: () => {{}}, remove: () => {{}} }},
+          replaceChildren: () => {{}},
           setAttribute: () => {{}},
           addEventListener: () => {{}}
         }});
@@ -315,8 +318,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         const makeElement = () => ({{
           textContent: '',
           value: '',
+          dataset: {{}},
           style: {{}},
           classList: {{ toggle: () => {{}}, contains: () => false, add: () => {{}}, remove: () => {{}} }},
+          replaceChildren: () => {{}},
           setAttribute: () => {{}},
           addEventListener: () => {{}}
         }});
@@ -414,8 +419,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         const makeElement = () => ({{
           textContent: '',
           value: '',
+          dataset: {{}},
           style: {{}},
           classList: {{ toggle: () => {{}}, contains: () => false, add: () => {{}}, remove: () => {{}} }},
+          replaceChildren: () => {{}},
           setAttribute: () => {{}},
           addEventListener: () => {{}}
         }});
@@ -491,7 +498,8 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
     def test_actual_dividend_monthly_and_annual_card_labels(self):
         self.assertIn('divCardLabel2: `${periodLabel} 총 세전 배당금`', self.income_js)
         self.assertIn('divCardLabel3: `${periodLabel} 누적 실제 수령 배당금`', self.income_js)
-        self.assertIn('divYieldSub: hasEstimates ? \'일부 예상값 포함\'', self.income_js)
+        self.assertIn('divYieldSub: !grossAvailable ?', self.income_js)
+        self.assertIn("hasEstimates ? '일부 예상값 포함'", self.income_js)
 
 
 if __name__ == "__main__":

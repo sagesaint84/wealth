@@ -4,6 +4,11 @@
     "wealth-dashboard-pnl-model.js"
   ],
   "wealth-dividend-feature-controller.js": [
+    "wealth-broker-ui.js",
+    "wealth-actual-dividend-detail-view.js",
+    "wealth-dividend-forecast-model.js",
+    "wealth-toss-dividend-reconciliation.js",
+    "wealth-toss-wts-import-controller.js",
     "wealth-income-record-currency.js",
     "wealth-dividend-record-form.js",
     "wealth-dividend-summary-view.js",

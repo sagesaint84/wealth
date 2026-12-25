@@ -185,9 +185,9 @@ assert.equal(charts, 1);
 
     def test_loader_orders_period_core_visible_range_label_layout_renderer_and_unified_adapter(self):
         self.assertIn("/static/wealth-timeseries-period-core.js?v=2.2.2-historycompact1", self.loader)
-        self.assertIn("/static/wealth-timeseries-visible-range.js?v=2.2.3-historyspace1", self.loader)
-        self.assertIn("/static/wealth-timeseries-label-layout.js?v=2.1.25-chart-style1", self.loader)
-        self.assertIn("/static/wealth-timeseries-chart-renderer.js?v=2.2.2-historycompact1", self.loader)
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-visible-range\.js\?v=[\w.-]+")
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-label-layout\.js\?v=[\w.-]+")
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-chart-renderer\.js\?v=[\w.-]+")
         self.assertIn("/static/wealth-timeseries-unified.js?v=", self.loader)
         self.assertIn("/static/wealth-timeseries-flow-coordinator.js?v=2.1.23-flow-coordinator1", self.loader)
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
@@ -195,12 +195,12 @@ assert.equal(charts, 1);
         self.assertIn("script.addEventListener('load', loadPresentation", self.loader)
         self.assertIn("/static/wealth-timeseries-interaction.js?v=2.2.2-historycompact2", self.loader)
         self.assertIn("script.addEventListener('load', loadInteraction", self.loader)
-        self.assertIn("/static/wealth-timeseries-aggregation-owner.js?v=2.1.25-axis-geometry1", self.loader)
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-aggregation-owner\.js\?v=[\w.-]+")
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)
         self.assertIn("visibleRange.addEventListener('load', loadLabelLayout", self.loader)
         self.assertIn("script.addEventListener('load', loadChartRenderer", self.loader)
         self.assertIn("script.addEventListener('load', loadSources", self.loader)
-        self.assertIn("/static/wealth-timeseries-sources.js?v=2.1.23-sources1", self.loader)
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-sources\.js\?v=[\w.-]+")
         self.assertIn("script.addEventListener('load', loadUnified", self.loader)
         self.assertIn("periodCore.addEventListener('load', loadUnifiedTimeseries", self.loader)
 

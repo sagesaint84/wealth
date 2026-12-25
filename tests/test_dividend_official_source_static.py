@@ -70,18 +70,13 @@ class DividendOfficialSourceStaticTests(unittest.TestCase):
         self.assertIn("legacy_forecast_preserved", source)
 
 
-    def test_kind_etf_official_overlay_is_wired(self):
-        web = (ROOT / "app" / "services" / "web_finance.py").read_text(encoding="utf-8")
-        official = (ROOT / "app" / "services" / "dividend_official_sources.py").read_text(
-            encoding="utf-8"
-        )
-        ui = dividend_source_text()
-        dividend_provider = (ROOT / "app" / "services" / "web_finance_dividend.py").read_text(encoding="utf-8")
-        self.assertIn('"is_etf": is_etf', dividend_provider)
-        self.assertIn('"is_etf": bool(d_info.get("is_etf"))', web)
-        self.assertIn("enrich_dividend_summary_with_kind_etf_distributions", official)
-        self.assertIn("kind_etf_confirmed_overlay", ui)
-        self.assertIn("kind_etf_numeric_override_count", ui)
+    def test_public_history_projection_is_wired(self):
+        official = (ROOT / "app/services/dividend_official_sources.py").read_text(encoding="utf-8")
+        projection = (ROOT / "app/services/dividend_history_projection.py").read_text(encoding="utf-8")
+        self.assertIn("await apply_history_projections", official)
+        self.assertIn("kodex_distribution_history", projection)
+        self.assertIn("yahoo_history", projection)
+        self.assertIn("parse_kodex_history", projection)
 
 
 
