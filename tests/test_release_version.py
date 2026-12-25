@@ -64,7 +64,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("issues/176", readme)
         self.assertNotIn("## 현재 운영 배포", readme)
 
-        archived = (ROOT / "docs" / "README_OPERATIONS_ARCHIVE.md").read_text(encoding="utf-8")
+        archived = (ROOT / "docs" / "archive" / "operations-and-ui-history" / "README_OPERATIONS_ARCHIVE.md").read_text(encoding="utf-8")
         self.assertIn("2026-10-24 / Wealth v2.1.3", archived)
         self.assertIn("**Wealth v2.1.3**", archived)
         self.assertIn("**Wealth v2.1.2**", archived)
@@ -91,7 +91,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn("## Wealth v2.1.9 —", changelog)
         for name in ("ROADMAP.md", "PROJECT_STATE.md"):
             current = (ROOT / "docs" / name).read_text(encoding="utf-8")
-            self.assertIn('NEXT_MODULARIZATION_PLAN.md', current)
+            self.assertIn('MODULARIZATION.md', current)
             # Historical release assertions belong to the preserved full history.
             current = (ROOT / 'docs/archive/planning-history' / name).read_text(encoding='utf-8')
             self.assertIn("## v2.2.1 개발 후보", current)
