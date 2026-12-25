@@ -5,6 +5,24 @@
     const text = String(value || '').trim().toUpperCase();
     return currency === 'KRW' && /^A[0-9A-Z]{6}$/.test(text) ? text.slice(1) : text;
   };
+  // WTS detail amounts are account payouts, already multiplied by quantity.
+  // A detail may include paid income, so attribute only reconciled estimates.
+  function stockEntries(month) {
+    const entries = [], unallocated = {};
+    for (const [field, currency, tolerance] of [['krw','KRW',0.5], ['usd','USD',0.005]]) {
+      const expected = Number(month.estimated?.[field] || 0);
+      if (!(expected > 0)) continue;
+      const candidates = (month.stocks || []).map(stock => ({stock, currency,
+        amount:Number(stock.amount?.[field] || 0)})).filter(x => Number.isFinite(x.amount) && x.amount > 0);
+      const sum = candidates.reduce((n, x) => n + x.amount, 0);
+      if (Math.abs(sum - expected) >= tolerance) { unallocated[field] = expected; continue; }
+      for (const entry of candidates) {
+        if (entry.stock.name || entry.stock.code) entries.push(entry);
+        else unallocated[field] = (unallocated[field] || 0) + entry.amount;
+      }
+    }
+    return {entries, unallocated};
+  }
   function merge(schedule, items, accounts, holdings, fx) {
     const key = (symbol, currency) => code(symbol, currency) + '|' + currency;
     const result = schedule.map(row => ({...row, items:[...row.items]}));
@@ -72,7 +90,7 @@
         }
         return !received.has(identity(id, item.code, currency, bucket.period));
       });
-      return {...bucket, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0)};
+      return {...bucket, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0) + Number(bucket.wts_unallocated_krw || 0)};
     });
   }
   // WTS is a separate, unverified primary-account report. Keep Toss legacy
@@ -121,18 +139,10 @@
         if (!month) return {...bucket, items:nonTossItems,
           total_krw:nonTossItems.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
         const additions = [];
-        for (const [field, currency, rate] of [['krw','KRW',1], ['usd','USD',fx]]) {
-          const expected = Number(month.estimated?.[field] || 0);
-          if (!(expected > 0)) continue;
-          const candidates = (month.stocks || []).map(stock => ({
-            stock, amount:Number(stock.amount?.[field] || 0) * Number(stock.quantity)
-          })).filter(x => Number.isFinite(x.amount) && x.amount > 0);
-          const sum = candidates.reduce((n, x) => n + x.amount, 0);
-          // Details can include paid amounts. Only attribute cards when the
-          // detail sum agrees with the estimated summary.
-          const entries = Math.abs(sum - expected) < (field === 'krw' ? 1 : 0.02)
-            ? candidates : [{stock:{name:'토스 WTS 월 예상 합계'}, amount:expected}];
-          for (const {stock, amount} of entries) additions.push({
+        const {entries, unallocated} = stockEntries(month);
+        for (const {stock, amount, currency} of entries) {
+          const rate = currency === 'USD' ? fx : 1;
+          additions.push({
             code:stock.code || '', name:stock.name || stock.code || '토스 WTS',
             currency, quantity:stock.quantity || 0, payout_orig:amount,
             payout_krw:Math.round(amount * rate), period:bucket.period,
@@ -140,11 +150,13 @@
             timing_label:bucket.period + ' 예상 · WTS 기본 계좌'
           });
         }
+        const unallocatedKrw = Math.round((unallocated.krw || 0) + (unallocated.usd || 0) * fx);
         const items = [...nonTossItems, ...additions];
-        return {...bucket, items, total_krw:items.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
+        return {...bucket, items, wts_unallocated_krw:unallocatedKrw,
+          total_krw:items.reduce((n, item) => n + Number(item.payout_krw || 0), 0) + unallocatedKrw};
       });
     }
     return result;
   }
-  window.WealthTossDividendReconciliation = Object.freeze({code, merge, excludeReceived, excludeTossLegacy, mergeWts});
+  window.WealthTossDividendReconciliation = Object.freeze({code, stockEntries, merge, excludeReceived, excludeTossLegacy, mergeWts});
 })();
