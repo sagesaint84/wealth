@@ -1355,21 +1355,22 @@ def test_dividend_forecast_shared_chart_and_typography(chrome_preview, width):
             confirmed_payment_date:true,payment_date:date.toISOString().slice(0,10),
             ordinary_cash_dps_krw:row.items[0].payout_orig/100,receipt_no:'DEMO'}}};
       });
-      window.renderDividends({monthly_schedule:schedule,holding_dividends:holdings,total_annual_dividend_krw:936000});
+      window.__demoDividend = {monthly_schedule:schedule,holding_dividends:holdings,total_annual_dividend_krw:936000};
+      window.renderDividends(window.__demoDividend);
     })()""")
-    wait_for(evaluate, "!!document.querySelector('.div-forecast-detail-grid .div-item-card')")
     result=evaluate("""(() => {
+      window.renderDividends(window.__demoDividend);
       const host=document.querySelector('#dividendBarChartWrap');
       const card=document.querySelector('.div-forecast-detail-grid .div-item-card');
       const small=card?.querySelector('.div-item-info small');
       return {shared:!!host?.querySelector('.wealth-unified-chart-shell[data-unified-kind=dividend-forecast]'),
         count:host?.querySelectorAll('.wealth-unified-flow-bar').length,
         size:parseFloat(getComputedStyle(small).fontSize),
-        overflow:card.scrollWidth>card.clientWidth+1};
+        overflow:card.scrollWidth>card.clientWidth+1, text:card.textContent};
     })()""")
     assert result['shared'] and result['count']==12, result
     assert 10 <= result['size'] <= 13 and not result['overflow'], result
-    card_text=evaluate("document.querySelector('.div-forecast-detail-grid .div-item-card').textContent")
+    card_text=result['text']
     assert '주당' in card_text and '202' in card_text, card_text
     assert '지급월 추정' not in card_text and '보유수량' not in card_text, card_text
     output=os.environ.get('WEALTH_FORECAST_MOCKUP_DIR')

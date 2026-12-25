@@ -239,5 +239,12 @@
     }
     return result;
   }
-  window.WealthTossDividendReconciliation = Object.freeze({code, stockEntries, merge, excludeReceived, excludeTossLegacy, mergeWts});
+  // Apply source replacement and account scaling before excluding received
+  // dividends. All views consume the same resulting schedule.
+  function composeForecast(schedule, {reports, accounts, holdings, owner, fx, receipts, today}) {
+    const merged = mergeWts(schedule, reports, accounts, holdings, owner, fx);
+    return excludeReceived(merged, receipts, accounts, holdings, owner, today);
+  }
+
+  window.WealthTossDividendReconciliation = Object.freeze({code, stockEntries, merge, excludeReceived, excludeTossLegacy, mergeWts, composeForecast});
 })();

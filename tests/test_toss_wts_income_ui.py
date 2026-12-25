@@ -21,7 +21,11 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         handler = controller.split("app.$('#tossWtsAnnualBtn')?.addEventListener", 1)[1].split('function bindDividendYearSelect()', 1)[0]
         self.assertIn('loadWtsReports({force:true})', handler)
         self.assertNotIn('renderEstimated', handler)
-        self.assertIn('window.renderDividends(dividendData)', controller.split('async function loadWtsReports', 1)[1].split('function tossIncomePanel', 1)[0])
+        self.assertIn('window.renderDividends(dividendData)', controller)
+        self.assertIn('dividendReads.loadReports(options)', controller)
+        read_state = (ROOT / 'app/static/wealth-dividend-read-state.js').read_text(encoding='utf-8')
+        self.assertIn('async function loadReports', read_state)
+        self.assertIn('onChange()', read_state)
         for button in ('refreshDividendBtn', 'fullRefreshDividendBtn', 'tossIncomeForecastBtn'):
             self.assertNotIn(f'id="{button}"', HTML)
 

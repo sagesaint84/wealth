@@ -1,6 +1,30 @@
 (() => {
   'use strict';
 
+  function actualRows(data, bucketDetail, month, year, scope, dateScope) {
+    if (scope && data) {
+      const rows = [...(data.records || []).map(r => ({...r,income_kind:'dividend'})),
+        ...(data.interest_records || []).map(r => ({...r,income_kind:'interest'}))];
+      bucketDetail = {items:rows.filter(r => dateScope.contains(scope,r.date)),
+        key:scope.from,mode:'1D',scopeLabel:dateScope.label(scope)};
+    }
+    if (bucketDetail) month = bucketDetail.key;
+    const records = bucketDetail?.items || [
+      ...(data?.records || []).map(r => ({...r,income_kind:'dividend'})),
+      ...(data?.interest_records || []).map(r => ({...r,income_kind:'interest'}))];
+    let items = [...records];
+    if (!bucketDetail && month >= 1 && month <= 12) {
+      const m = String(month).padStart(2,'0');
+      items = records.filter(r => {
+        const [y, rm] = String(r.date || '').split('-');
+        return rm === m && (!year || year === 'all' || y === String(year));
+      });
+    }
+    const interestCount = items.filter(r => r.income_kind === 'interest').length;
+    return {items, month, bucketDetail, interestCount, dividendCount:items.length-interestCount,
+      sumKrw:items.reduce((n,r) => n + Number(r.amount_krw || 0),0)};
+  }
+
   function render({ container, title, items, month, hasBucketDetail, currentDivSortField, currentDivSortOrder, html, money, number }) {
     const heading = window.WealthSortableTableView.createHeadingRenderer('data-div-sort', currentDivSortField, currentDivSortOrder);
     const header = window.WealthSortableTableView.detailHeader(title, { clearId: 'clearDivMonthBtn', month, hasBucketDetail });
@@ -131,5 +155,5 @@
     `;
   }
 
-  window.WealthActualDividendDetailView = { render, renderEstimated, groupEstimatedItems };
+  window.WealthActualDividendDetailView = { actualRows, render, renderEstimated, groupEstimatedItems };
 })();

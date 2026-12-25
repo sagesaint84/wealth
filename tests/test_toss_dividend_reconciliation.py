@@ -35,7 +35,7 @@ def test_wts_scales_only_matching_other_broker_holdings():
       const assert = require('assert');
       global.window = {};
       require(process.argv[1]);
-      const {mergeWts, excludeReceived} = window.WealthTossDividendReconciliation;
+      const {mergeWts, excludeReceived, composeForecast} = window.WealthTossDividendReconciliation;
       const accounts = [{id:'t',broker:'토스증권'},{id:'k',broker:'키움증권'},{id:'n',broker:'나무'}];
       const holdings = [
         {account_id:'t',code:'SPYG',name:'SPYG',currency:'USD',quantity:200},
@@ -54,6 +54,11 @@ def test_wts_scales_only_matching_other_broker_holdings():
       assert.ok(Math.abs(scaled[0].payout_orig - 7.3625) < 1e-8);
       assert.equal(result[0].items.filter(i => i.account_id === 'k').length,1);
       assert.equal(result[0].items.filter(i => i.account_id === 'n').length,1);
+      const receipts = [{date:'2027-01-10',code:'SPYG',currency:'USD',amount:7,account_id:'k'}];
+      const combined = composeForecast(schedule, {reports:[report], accounts, holdings,
+        owner:'모두', fx:1300, receipts, today:'2027-01-15'});
+      assert.deepEqual(combined, excludeReceived(result,receipts,accounts,holdings,'모두','2027-01-15'));
+      assert.equal(combined[0].items.filter(i => i.forecast_source === 'toss_wts_scaled').length,0);
       result = excludeReceived(result,[{date:'2027-01-10',code:'SPYG',currency:'USD',amount:7,
         account_id:'k'}],accounts,holdings,'모두');
       assert.equal(result[0].items.filter(i => i.forecast_source === 'toss_wts_scaled').length,0);
