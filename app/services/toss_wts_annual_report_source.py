@@ -29,6 +29,8 @@ def project_wts_annual_payload(envelope, year):
                     'isin': detail.get('isin'),
                     'quantity': detail.get('stockQuantity', detail.get('quantity')),
                     'amount': detail.get('amount') or {},
+                    'total_amount': detail.get('totalAmount') if isinstance(detail.get('totalAmount'), dict) else None,
+                    'paid': detail.get('paid') if isinstance(detail.get('paid'), bool) else None,
                 })
             monthly.append({
                 'month': month['month'],

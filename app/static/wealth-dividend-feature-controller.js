@@ -112,7 +112,6 @@
     const estimateCheckbox = app.$('#dividendIncludeEstimates');
     if (estimateCheckbox) estimateCheckbox.checked = includeDividendEstimates;
     let tossForecast = null;
-    let wtsAnnual = null;
     let wtsAnnualRead = 0;
     let wtsReports = null;
     let wtsReportRead = null;
@@ -253,16 +252,6 @@
     }
 
     function renderDividends(data) {
-      const annualPanel = document.getElementById('tossWtsAnnualDetail');
-      if (annualPanel && annualPanel.dataset.owner && annualPanel.dataset.owner !== app.currentOwner) {
-        annualPanel.hidden = true;
-        annualPanel.replaceChildren();
-      }
-      if (wtsAnnual && wtsAnnual.owner !== app.currentOwner) {
-        wtsAnnual = null;
-        const annual = document.getElementById('tossWtsAnnualDetail');
-        if (annual) { annual.hidden = true; annual.replaceChildren(); }
-      }
       const preview = document.getElementById('tossIncomeForecastDetail');
       if (preview && preview.dataset.owner !== app.currentOwner) {
         preview.hidden = true;
@@ -372,9 +361,9 @@
       if (!items.length && policy.stock_rights_status === 'ok') container.replaceChildren();
       else window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
       if (buckets.some(bucket => bucket.wts_unallocated_krw > 0)) {
-        const note = document.createElement('p');
-        note.textContent = '일부 WTS 예상액은 종목별 금액을 확인할 수 없어 그래프 합계에만 반영했습니다.';
-        container.append(note);
+        container.title = '종목별 금액을 확인할 수 없는 일부 예상액은 그래프 합계에만 반영됩니다.';
+      } else {
+        container.removeAttribute('title');
       }
       const rights = (data.holding_dividends || []).flatMap(holding =>
         (holding.forecast_source?.stock_rights_events || []).map(event => ({holding, event})))
@@ -632,10 +621,6 @@
       currentDividendMode = divModeTab.dataset.divMode || 'actual';
       const tossPanel = document.getElementById('tossIncomeForecastDetail');
       if (tossPanel) { tossPanel.hidden = true; tossPanel.replaceChildren(); }
-      if (currentDividendMode !== 'estimated') {
-        const annual = document.getElementById('tossWtsAnnualDetail');
-        if (annual) annual.hidden = true;
-      }
       if (currentDividendMode === 'estimated') void loadWtsReports();
       if (currentDividendMode === 'estimated') selectedDividendMonth = null;
       syncDividendMonthNavUI();
@@ -868,7 +853,6 @@
 
     async function loadTossIncome({show = false, force = false} = {}) {
       const owner = app.currentOwner;
-      if (currentDividendMode === 'estimated' && wtsAnnual?.owner === owner) return;
       const panel = document.getElementById('tossIncomeForecastDetail');
       if (show && panel) {
         panel.dataset.owner = owner;
@@ -904,72 +888,30 @@
     });
 
     app.$('#tossIncomeForecastBtn')?.addEventListener('click', () => void loadTossIncome({force:true}));
-    app.$('#tossWtsAnnualBtn')?.addEventListener('click', async () => {
-      const panel = document.getElementById('tossWtsAnnualDetail');
-      if (!panel) return;
+    app.$('#tossWtsAnnualBtn')?.addEventListener('click', async event => {
       if (currentDividendMode !== 'estimated') return;
+      const button = event.currentTarget;
       const read = ++wtsAnnualRead;
-      wtsAnnual = null;
-      if (dividendData) window.renderDividends(dividendData);
-      panel.hidden = false;
-      panel.textContent = '토스 WTS 연간 예상 조회 중…';
-      panel.scrollIntoView({block:'nearest', behavior:'smooth'});
       const owner = app.currentOwner;
-      panel.dataset.owner = owner;
-      const year = Number(new Intl.DateTimeFormat('en', {timeZone:'Asia/Seoul', year:'numeric'}).format(new Date())) + 1;
+      button.disabled = true;
+      button.title = '토스 WTS 연간 예상 조회 중';
       try {
         const readiness = await window.WealthTossWtsReadiness.ensureRuntimeReady();
-        if (!readiness.confirmed) {
-          if (owner === app.currentOwner) panel.textContent = readiness.code === 'STATIC_AUTHORIZATION_FAILED'
-            ? '토스 WTS 조회 권한이 없습니다.'
-            : '토스 WTS 런타임을 확인할 수 없습니다. 연결 설정과 세션을 확인해 주세요.';
-          return;
-        }
-        if (read !== wtsAnnualRead || owner !== app.currentOwner || !panel.isConnected || currentDividendMode !== 'estimated') return;
+        if (!readiness.confirmed) throw new Error('토스 WTS 연결을 확인해 주세요.');
+        const year = Number(window.WealthDividendForecastModel.kstToday().slice(0, 4)) + 1;
         const data = await app.api(`/api/toss/wts-dividend-report?year=${year}`, {cache:'no-store'});
-        if (read !== wtsAnnualRead) return;
-        if (owner !== app.currentOwner || !panel.isConnected || currentDividendMode !== 'estimated') { panel.hidden = true; return; }
-        panel.replaceChildren();
-        const add = (tag, text, parent = panel) => {
-          const el = document.createElement(tag); el.textContent = text; parent.append(el); return el;
-        };
-        if (data.status !== 'ok') {
-          add('p', data.status === 'runtime_confirmation_required' ? '토스 WTS 세션 상태가 변경되었습니다. 다시 조회해 주세요.' : `토스 WTS 연간 예상 조회 실패 · ${data.reason || data.status || '응답 오류'}`);
-          return;
-        }
-        const hasEstimates = (data.monthly || []).some(m => m.estimated.krw || m.estimated.usd);
-        if (hasEstimates) wtsAnnual = {owner, year:data.year, data};
+        if (read !== wtsAnnualRead || owner !== app.currentOwner || currentDividendMode !== 'estimated') return;
+        if (data.status !== 'ok') throw new Error('토스 WTS 조회에 실패했습니다.');
         const reports = wtsReports?.owner === owner ? wtsReports.reports : [];
         wtsReports = {owner, reports:[...reports.filter(r => Number(r.year) !== Number(data.year)), data]};
-        const heading = add('h3', `${data.year}년 토스 WTS 배당 예상`);
-        heading.className = 'div-detail-title';
-        add('p', hasEstimates
-          ? 'WTS 기본 계좌 기준 · Wealth 계좌 귀속 미확인 · 모두 보기에서 WTS 예상과 다른 계좌의 확인된 예상만 합산합니다.'
-          : 'WTS 예상이 없어 기존 배당 추정을 유지합니다.');
-        const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
-        for (const m of data.monthly || []) {
-          if (!(m.estimated.krw || m.estimated.usd)) continue;
-          const section = add('div', '');
-          if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 종목 카드는 월 전체 금액입니다.', section);
-          const {entries, unallocated} = window.WealthTossDividendReconciliation.stockEntries(m);
-          const items = entries.map(({stock, amount, currency}) => {
-            const quantity = Number(stock.quantity);
-            const validQuantity = Number.isFinite(quantity) && quantity > 0;
-            return {name:stock.name || stock.code || '종목 정보 미제공', code:stock.code || '',
-              quantity:validQuantity ? quantity : 0, currency,
-              payout_orig:amount,
-              payout_krw:currency === 'USD' ? Math.round(amount * fx) : Math.round(amount),
-              period:`${data.year}-${String(m.month).padStart(2,'0')}`, timing_label:'토스 WTS · 월 기준'};
-          });
-          window.WealthActualDividendDetailView.renderEstimated({container:section,
-            title:`${m.month}월 예상 합계 · ${app.money(Math.round(Number(m.estimated.krw || 0) + Number(m.estimated.usd || 0) * fx))}`,
-            items, month:null, html:app.html, money:app.money, number:app.number, clearable:false, originalCurrencyOnly:true});
-          if (Object.keys(unallocated).length) add('p', '일부 예상액의 종목별 금액을 확인할 수 없습니다.', section);
-        }
-        if (!(data.monthly || []).some(m => m.estimated.krw || m.estimated.usd)) add('p', 'WTS에서 반환한 예상 배당이 없습니다.');
-        if (data.missing_identity_count) add('p', `WTS 조회 결과에 종목명과 코드가 없는 항목이 ${data.missing_identity_count}건 있습니다.`);
-        if (dividendData && currentDividendMode === 'estimated') window.renderDividends(dividendData);
-      } catch { panel.textContent = '토스 WTS 연간 예상 조회에 실패했습니다.'; }
+        button.title = '토스 WTS 예상 조회 완료';
+        if (dividendData) window.renderDividends(dividendData);
+      } catch (error) {
+        button.title = error.message || '토스 WTS 조회에 실패했습니다.';
+        app.toast?.(button.title);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     function bindDividendYearSelect() {

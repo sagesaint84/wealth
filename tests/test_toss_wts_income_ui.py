@@ -15,6 +15,13 @@ APP_SHELL = (ROOT / "app/static/wealth-app-shell-controller.js").read_text(encod
 
 
 class TossWtsIncomeUiTests(unittest.TestCase):
+    def test_wts_forecast_uses_only_the_shared_dividend_cards(self):
+        controller = (ROOT / 'app/static/wealth-dividend-feature-controller.js').read_text(encoding='utf-8')
+        self.assertNotIn('id="tossWtsAnnualDetail"', HTML)
+        handler = controller.split("app.$('#tossWtsAnnualBtn')?.addEventListener", 1)[1].split('function bindDividendYearSelect()', 1)[0]
+        self.assertIn('window.renderDividends(dividendData)', handler)
+        self.assertNotIn('renderEstimated', handler)
+
     def test_income_section_is_inside_dividend_panel_not_realized_panel(self):
         class IncomeParents(HTMLParser):
             def __init__(self):
