@@ -4,7 +4,7 @@ from tests.test_account_reorder_runtime import chrome_preview, wait_for
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_actual_dividend_shows_receipt_comparison_without_extra_click(chrome_preview, width):
+def test_actual_dividend_keeps_api_comparison_hidden_until_explicit_refresh(chrome_preview, width):
     call, evaluate, port = chrome_preview
     call("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900,
          "deviceScaleFactor": 1, "mobile": width < 500})
@@ -22,6 +22,11 @@ def test_actual_dividend_shows_receipt_comparison_without_extra_click(chrome_pre
     call("Page.navigate", {"url": f"http://127.0.0.1:{port}/#dividend"})
     wait_for(evaluate, "!!document.querySelector('#incomeTabs [data-income=dividend]') && !!window.setIncomeTab")
     evaluate("document.querySelector('#incomeTabs [data-income=dividend]').click()")
+    wait_for(evaluate, "getComputedStyle(document.getElementById('tossWtsIncomeSection')).display === 'flex'")
+    assert evaluate("getComputedStyle(document.getElementById('btnTabIncomeTossApi')).display === 'none'")
+    assert evaluate("getComputedStyle(document.getElementById('tossIncomeApiCard')).display === 'none'")
+    evaluate("document.getElementById('btnTabIncomeTossApi').click()")
+    evaluate("document.getElementById('btnRefreshIncomeTossApi').click()")
     wait_for(evaluate, "document.getElementById('tossIncomeForecastDetail')?.textContent.includes('일치 후보')")
     assert evaluate("!!document.querySelector('#tossIncomeForecastDetail table tbody tr')")
     assert not evaluate("document.getElementById('tossIncomeForecastDetail').hidden")
