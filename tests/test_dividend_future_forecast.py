@@ -51,7 +51,8 @@ const windowData = {holding_dividends:[{code:'C',currency:'KRW',quantity:5,forec
     confirmed_payment_date:false,record_date:'2026-12-01',ordinary_cash_dps_krw:20,
     payment_window:{start:'2026-12-01',end:'2026-12-31'}}}}],monthly_schedule:[]};
 assert.equal(model.futureSchedule(windowData,'2026-12-24',{includeEstimates:true})[0].total_krw,100);
-assert.equal(model.futureSchedule(windowData,'2026-12-24')[0].total_krw,0);
+assert.equal(model.futureSchedule(windowData,'2026-12-24')[0].total_krw,100);
+assert.equal(model.futureSchedule(windowData,'2026-12-24')[0].items[0].estimated_payment_date,'2026-12-31');
 assert.equal(JSON.stringify(data),before);
 '''
     subprocess.run(['node', '-e', script, str(ROOT / 'app/static/wealth-dividend-forecast-model.js')], check=True)

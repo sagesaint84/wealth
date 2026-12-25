@@ -34,7 +34,7 @@ def project_income(transactions: list[dict], today: date) -> list[dict]:
         if projected <= today:
             year += 1
             projected = date(year, paid.month, min(paid.day, monthrange(year, paid.month)[1]))
-        result.append({'type': kind, 'symbol': row.get('symbol'), 'currency': row['currency'],
+        result.append({'type': kind, 'symbol': row.get('symbol'), 'isin': row.get('isinCode'), 'currency': row['currency'],
                        'amount': str(amount), 'historical_date': paid.isoformat(),
                        'estimated_date': projected.isoformat()})
     return sorted(result, key=lambda item: item['estimated_date'])
@@ -115,3 +115,51 @@ def compare_wts(items: list[dict], records: list[dict]) -> dict:
             wts[k] -= 1
     return {'candidate_matches': matched, 'api_only': len(items) - matched,
             'wts_only': sum(wts.values()), 'scope_verified': False}
+
+
+def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date) -> dict:
+    """Compare a shared date window without assigning the unverified WTS account."""
+    from collections import Counter
+    from app.services.toss_wts_income import map_toss_wts_income_row
+
+    def identity(day, code, currency, kind, amount):
+        try:
+            value = Decimal(str(amount))
+            if not value.is_finite() or value <= 0:
+                return None
+            return (day, str(code or '').upper(), currency, kind, value)
+        except (InvalidOperation, ValueError):
+            return None
+
+    aliases = {}
+    for item in items:
+        if item.get('isin') and item.get('symbol'):
+            aliases[(item['currency'], str(item['isin']).upper())] = item['symbol']
+    api = Counter()
+    for item in items:
+        if start.isoformat() <= item['historical_date'] <= end.isoformat():
+            k = identity(item['historical_date'], item.get('symbol') if item['type'] == 'DIVIDEND' else '',
+                         item['currency'], item['type'], item['amount'])
+            if k: api[k] += 1
+    wts = Counter()
+    for row in rows:
+        try:
+            mapped = map_toss_wts_income_row(row)
+        except (ValueError, TypeError, KeyError):
+            continue
+        if not mapped or not start.isoformat() <= mapped['date'] <= end.isoformat():
+            continue
+        kind = 'INTEREST' if mapped['income_type'] == 'account_interest' else 'DIVIDEND'
+        code = aliases.get((mapped['currency'], str(mapped['code']).upper()), mapped['code'])
+        k = identity(mapped['date'], code, mapped['currency'], kind, mapped['amount'])
+        if k: wts[k] += 1
+    matched = sum((api & wts).values())
+    differences = []
+    for side, counter in (('API', api - wts), ('WTS', wts - api)):
+        for (day, code, currency, kind, amount), count in sorted(counter.items()):
+            differences.append({'source': side, 'date': day, 'code': code, 'currency': currency,
+                                'type': kind, 'amount': str(amount), 'count': count})
+    return {'candidate_matches': matched, 'api_only': sum(api.values()) - matched,
+            'wts_only': sum(wts.values()) - matched, 'scope_verified': False,
+            'from_date': start.isoformat(), 'to_date': end.isoformat(),
+            'differences': differences[:50], 'difference_rows': len(differences)}

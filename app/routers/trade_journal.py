@@ -218,6 +218,65 @@ def create_journal_router(runtime):
         except Exception:
             return response({"code": "JOURNAL_UNAVAILABLE"}, 503)
 
+    @router.get("/realized-period-accounts")
+    async def realized_period_accounts(request: Request):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from fastapi.responses import JSONResponse
+        from app.services.portfolio import read_portfolio_readonly
+        from app.services.update_permissions import active_account
+        username = runtime.get_current_username(request)
+        user = runtime._get_authenticated_user(request)
+        if not active_account(user) or str(user.get("id")) != str(request.state.user_id):
+            return JSONResponse({"code": "DENIED"}, status_code=403)
+        accounts = [{"id": a["id"], "label": a.get("name") or "토스 계좌",
+                     "owner": a.get("owner") or "모두"}
+                    for a in read_portfolio_readonly(username).get("accounts", [])
+                    if a.get("id") and a.get("source") == "toss_api"
+                    and a.get("broker") in ("토스", "토스증권")]
+        today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+        return JSONResponse({"accounts": accounts, "from_date": today.replace(day=1).isoformat(),
+                             "to_date": today.isoformat()}, headers={"Cache-Control": "no-store"})
+
+    @router.post("/realized-period-comparison")
+    async def realized_period_comparison(request: Request):
+        import asyncio
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+        from fastapi.responses import JSONResponse
+        from app.services.toss_period_pnl_comparison import fetch_period
+        from app.services.automation.toss_income import toss_account
+        from app.services.update_permissions import active_account
+        headers = {"Cache-Control": "no-store"}
+        username, uid = runtime.get_current_username(request), request.state.user_id
+        user = runtime._get_authenticated_user(request)
+        if not active_account(user) or str(user.get("id")) != str(uid) or user.get("username") != username:
+            return JSONResponse({"code": "DENIED"}, status_code=403, headers=headers)
+        try:
+            body = await request.json()
+            account_id = body["account_id"]
+            start, end = date.fromisoformat(body["from_date"]), date.fromisoformat(body["to_date"])
+            today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+            if not isinstance(account_id, str) or not start <= end <= today or (end - start).days >= 200:
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            return JSONResponse({"code": "INVALID_REQUEST"}, status_code=400, headers=headers)
+        if not toss_account(runtime, username, account_id):
+            return JSONResponse({"code": "ACCOUNT_MAPPING_REQUIRED"}, status_code=409, headers=headers)
+        decision = runtime.check_wts_feed_runtime_confirmation_for_username(uid, username)
+        if not decision.confirmed:
+            return JSONResponse({"code": decision.code}, status_code=409, headers=headers)
+        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
+        try:
+            result = await fetch_period(runtime, username, account_id, start, end, runtime.TossWtsAdapter(username=username))
+        except (OrderReadError, runtime.TossWtsAdapterError) as exc:
+            return JSONResponse({"code": exc.code}, status_code=502, headers=headers)
+        except Exception:
+            return JSONResponse({"code": "COMPARISON_FAILED"}, status_code=503, headers=headers)
+        if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
+            return JSONResponse({"code": "SESSION_CHANGED"}, status_code=409, headers=headers)
+        return JSONResponse(result, headers=headers)
+
     @router.get("/realized-shadow")
     async def toss_realized_shadow(request: Request):
         """Read-only API/WTS comparison for the currently linked Toss account."""

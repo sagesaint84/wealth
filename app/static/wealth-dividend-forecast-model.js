@@ -64,12 +64,13 @@
     const confirmed = holdingRows.flatMap(confirmedItems);
     const confirmedEvents = new Set(confirmed.filter(item => item.record_date)
       .map(item => key(item) + '|' + item.record_date));
-    const windowEstimates = includeEstimates ? paymentWindowItems(data, today)
+    // A disclosed payment deadline is a planning date, never a confirmed payment date.
+    const windowEstimates = paymentWindowItems(data, today)
       .filter(item => !confirmedEvents.has(key(item) + '|' + item.record_date)).map(item => ({
       ...item, payout_orig:item.payout_krw, forecast_source:'opendart_payment_window_estimate',
-      timing_label:`${item.period} 예상 · 지급기한 ${item.window_end}`,
+      estimated_payment_date:item.window_end, timing_label:`${item.window_end} 예상 · 지급기한 기준`,
       source_url:item.basis_url
-    })) : [];
+    }));
     return Array.from({length:12}, (_, offset) => {
       const date = new Date(Date.UTC(year, month - 1 + offset, 1));
       const y = date.getUTCFullYear(), m = date.getUTCMonth() + 1;
