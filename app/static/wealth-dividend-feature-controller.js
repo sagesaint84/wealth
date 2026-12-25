@@ -112,29 +112,13 @@
     const estimateCheckbox = app.$('#dividendIncludeEstimates');
     if (estimateCheckbox) estimateCheckbox.checked = includeDividendEstimates;
     let tossForecast = null;
+    let tossRead = null;
     const forecastSchedule = data => {
       const schedule = window.WealthDividendForecastModel.futureSchedule(data, undefined, {includeEstimates:includeDividendEstimates});
       if (!includeDividendEstimates || tossForecast?.owner !== app.currentOwner) return schedule;
-      const existing = new Set(schedule.flatMap(row => row.items.map(item => `${String(item.code).toUpperCase()}|${item.currency}`)));
-      const accounts = app.dashboard?.accounts || [];
-      const holdings = app.dashboard?.holdings || [];
       const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
-      for (const item of tossForecast.items) {
-        if (item.type !== 'DIVIDEND' || !item.symbol) continue;
-        const code = String(item.symbol).toUpperCase(), currency = item.currency;
-        if (existing.has(`${code}|${currency}`)) continue;
-        const account = accounts.find(a => a.source === 'toss_api' && a.name === item.account_name && (a.owner || '모두') === item.owner);
-        const holding = account && holdings.find(h => String(h.account_id) === String(account.id) && String(h.code).toUpperCase() === code && h.currency === currency);
-        const bucket = holding && schedule.find(row => row.period === item.estimated_date.slice(0, 7));
-        if (!bucket) continue;
-        const amount = Number(item.amount), krw = Math.round(amount * (currency === 'USD' ? fx : 1));
-        if (!(krw > 0)) continue;
-        bucket.items.push({code, name:holding.name || code, currency, quantity:holding.quantity,
-          payout_orig:amount, payout_krw:krw, period:bucket.period, dated:false,
-          basis_label:'토스 과거 세후 입금 예상', timing_label:`${item.estimated_date} 예상`});
-        bucket.total_krw += krw;
-      }
-      return schedule;
+      return window.WealthTossDividendReconciliation.merge(schedule, tossForecast.items,
+        app.dashboard?.accounts || [], app.dashboard?.holdings || [], fx);
     };
     let selectedDividendYear = String(_initDivKst.year);
 
@@ -183,6 +167,7 @@
         dividendDataEpoch = readEpoch;
         if (currentDividendMode === 'estimated') {
           window.renderDividends(res);
+          void loadTossIncome({force:forceRefresh || fullScan});
         }
         return res;
       } catch (err) {
@@ -212,6 +197,7 @@
         actualDividendData = res;
         if (currentDividendMode === 'actual') {
           renderActualDividends(res);
+          void loadTossIncome({show:true});
         }
         updateDividendYearOptions(res?.available_years || []);
       } catch (err) {
@@ -376,6 +362,7 @@
       }
       globalThis.WealthStartup?.count('render');
       if (!data) return;
+      if (currentDividendMode === 'actual') void loadTossIncome();
       syncDividendMonthNavUI();
       const isAllYears = (selectedDividendYear === "all" || selectedDividendYear === "전체");
 
@@ -594,6 +581,10 @@
       document.querySelectorAll('#dividendModeTabs .heatmap-tab').forEach(t => t.classList.remove('active'));
       divModeTab.classList.add('active');
       currentDividendMode = divModeTab.dataset.divMode || 'actual';
+      const tossPanel = document.getElementById('tossIncomeForecastDetail');
+      if (tossPanel) { tossPanel.hidden = true; tossPanel.replaceChildren(); }
+      if (currentDividendMode === 'actual') void loadTossIncome({show:true});
+      else void loadTossIncome();
       if (currentDividendMode === 'estimated') selectedDividendMonth = null;
       syncDividendMonthNavUI();
       const estimateOption = app.$('#dividendForecastEstimateOption');
@@ -746,78 +737,97 @@
       if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
     });
 
-    app.$('#tossIncomeForecastBtn')?.addEventListener('click', async event => {
-      const button = event.currentTarget;
+    function tossIncomePanel(data) {
       const panel = document.getElementById('tossIncomeForecastDetail');
-      if (!panel || button.disabled) return;
-      const owner = app.currentOwner;
-      button.disabled = true;
-      panel.dataset.owner = owner;
+      if (!panel) return;
+      panel.dataset.owner = app.currentOwner;
       panel.hidden = false;
-      panel.textContent = '토스 API·WTS 대조 중…';
-      try {
-        const data = await app.api(`/api/toss/income-forecast?owner=${encodeURIComponent(owner)}`, {cache:'no-store'});
-        if (owner !== app.currentOwner) { panel.hidden = true; return; }
+      panel.replaceChildren();
+      const add = (tag, text, parent = panel) => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        parent.append(node);
+        return node;
+      };
+      add('h4', currentDividendMode === 'actual' ? '토스 API·WTS 실제 입금 대조' : '토스 예상 반영');
+      if (data.status !== 'ok') {
+        add('p', ({config_required:'토스 OpenAPI 설정이 필요합니다.',
+          account_mapping_required:'토스 API 계좌를 먼저 동기화하세요.'})[data.status] || '토스 입금 조회에 실패했습니다.');
+        return;
+      }
+      if (currentDividendMode !== 'actual') {
+        add('p', '기존 예상이 없는 종목·월에만 토스 입금 이력을 반영합니다.');
+        return;
+      }
+      const c = data.live_wts_comparison;
+      if (!c) {
+        add('p', data.live_wts_status === 'runtime_confirmation_required'
+          ? 'WTS 상태 확인 후 다시 조회하세요.' : 'WTS 실시간 조회에 실패했습니다.');
+        return;
+      }
+      add('p', `${c.from_date} ~ ${c.to_date} · 일치 후보 ${c.candidate_matches}건 · API만 ${c.api_only}건 · WTS만 ${c.wts_only}건 · WTS 계좌 범위 미검증`);
+      const wrap = add('div', '');
+      wrap.className = 'toss-wts-table-wrap';
+      const table = document.createElement('table');
+      wrap.append(table);
+      table.className = 'toss-wts-table';
+      table.dataset.ui = 'table';
+      const head = document.createElement('thead');
+      const header = document.createElement('tr');
+      for (const title of ['입금일','종목','유형','세후 금액','대조 상태']) add('th', title, header);
+      head.append(header); table.append(head);
+      const body = document.createElement('tbody'); table.append(body);
+      for (const row of c.rows || []) {
+        const tr = document.createElement('tr');
+        const holding = (app.dashboard?.holdings || []).find(h =>
+          window.WealthTossDividendReconciliation.code(h.code, row.currency) ===
+          window.WealthTossDividendReconciliation.code(row.code, row.currency) && h.currency === row.currency);
+        for (const value of [row.date, holding?.name || row.code || '계좌 이자',
+          row.type === 'DIVIDEND' ? '배당' : '이자', row.currency + ' ' + row.amount,
+          row.status + (row.count > 1 ? ' · ' + row.count + '건' : '')]) add('td', String(value), tr);
+        body.append(tr);
+      }
+      if (!body.childElementCount) add('p', '최근 30일 대조 내역이 없습니다.');
+      if (c.row_count > 100) add('p', '최근 100개 항목까지 표시합니다.');
+    }
+
+    async function loadTossIncome({show = false, force = false} = {}) {
+      const owner = app.currentOwner;
+      const panel = document.getElementById('tossIncomeForecastDetail');
+      if (show && panel) {
         panel.dataset.owner = owner;
-        panel.replaceChildren();
         panel.hidden = false;
-        const heading = document.createElement('h4');
-        heading.textContent = '토스 API·WTS 대조 · 배당·이자';
-        panel.append(heading);
-        const messages = {config_required:'토스 OpenAPI 설정이 필요합니다.',
-          account_mapping_required:'토스 OpenAPI로 동기화한 계좌 연결이 필요합니다.',
-          lookup_failed:'토스 거래내역을 조회하지 못했습니다.'};
-        const note = document.createElement('p');
-        note.className = 'muted';
-        note.textContent = messages[data.status] || '최근 1년 세후 입금 기준입니다. 기존 배당 예상이 없는 보유 종목에만 그래프에 반영합니다. 이자는 별도 표시합니다.';
-        panel.append(note);
-        if (data.live_wts_comparison) {
-          const c = data.live_wts_comparison;
-          const live = document.createElement('p');
-          live.textContent = `${c.from_date} ~ ${c.to_date} 실시간 대조 · 일치 후보 ${c.candidate_matches}건 · API만 ${c.api_only}건 · WTS만 ${c.wts_only}건 · WTS 계좌 귀속 미확인`;
-          panel.append(live);
-          const differences = document.createElement('ul');
-          for (const d of c.differences || []) {
-            const row = document.createElement('li');
-            row.textContent = `${d.source}만 · ${d.date} · ${d.code || '계좌 이자'} · ${d.currency} ${d.amount} · ${d.count}건`;
-            differences.append(row);
-          }
-          if (differences.childElementCount) panel.append(differences);
-          if (c.difference_rows > 50) {
-            const more = document.createElement('p');
-            more.textContent = '차이 내역은 처음 50개 항목까지 표시합니다.';
-            panel.append(more);
-          }
-        } else if (data.live_wts_status) {
-          const live = document.createElement('p');
-          live.className = 'muted';
-          live.textContent = data.live_wts_status === 'runtime_confirmation_required'
-            ? 'WTS 실시간 대조에는 WTS 런타임 확인이 필요합니다.' : 'WTS 실시간 조회에 실패했습니다.';
-          panel.append(live);
-        }
-        if (data.wts_comparison) {
-          const c = data.wts_comparison;
-          const comparison = document.createElement('p');
-          comparison.className = 'muted';
-          comparison.textContent = `WTS 저장자료 대조 · 일치 후보 ${c.candidate_matches}건 · API만 ${c.api_only}건 · WTS만 ${c.wts_only}건 · WTS 계좌 귀속 미확인`;
-          panel.append(comparison);
-        }
-        const list = document.createElement('ul');
-        for (const item of data.items || []) {
-          const row = document.createElement('li');
-          row.textContent = `${item.estimated_date} · ${item.account_name} · ${item.symbol || '계좌'} · ${item.type === 'DIVIDEND' ? '배당' : '이자'} · ${item.currency} ${item.amount}`;
-          list.append(row);
-        }
-        if (list.childElementCount) panel.append(list);
-        else if (data.status === 'ok') note.textContent = '최근 1년 조회된 배당·이자 입금 내역이 없습니다.';
+        panel.textContent = '토스 API·WTS 대조 중…';
+      }
+      if (force || !tossRead || tossRead.owner !== owner || tossRead.epoch !== app.startupReadEpoch) {
+        const promise = app.api(`/api/toss/income-forecast?owner=${encodeURIComponent(owner)}`, {cache:'no-store'});
+        tossRead = {owner, epoch:app.startupReadEpoch, promise};
+      }
+      const read = tossRead;
+      try {
+        const data = await read.promise;
+        if (owner !== app.currentOwner || read !== tossRead) return;
         if (data.status === 'ok') {
           tossForecast = {owner, items:data.items || []};
           if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
         }
-      } catch (err) {
-        if (owner === app.currentOwner) panel.textContent = '토스 API·WTS 대조에 실패했습니다.';
-      } finally { button.disabled = false; }
+        if (panel && (currentDividendMode === 'actual' || show)) tossIncomePanel(data);
+      } catch {
+        if (read === tossRead) tossRead = null;
+        if ((show || currentDividendMode === 'actual') && panel && owner === app.currentOwner) {
+          panel.hidden = false;
+          panel.textContent = '토스 API·WTS 대조에 실패했습니다.';
+        }
+      }
+    }
+
+    window.addEventListener('wealth:income-view', () => {
+      if (typeof currentIncomeTab !== 'undefined' && currentIncomeTab === 'dividend') {
+        void loadTossIncome({show:currentDividendMode === 'actual'});
+      }
     });
+
+    app.$('#tossIncomeForecastBtn')?.addEventListener('click', () => void loadTossIncome({show:true, force:true}));
 
     function bindDividendYearSelect() {
       // 배당 연도 셀렉트 변경 이벤트

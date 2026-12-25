@@ -333,12 +333,15 @@
       return data;
     }
 
+    let tossPeriodAccountRead = null;
     async function loadTossPeriodAccounts() {
       const select = document.getElementById('tossPeriodAccount');
       if (!select || select.dataset.loaded) return;
+      if (tossPeriodAccountRead) return tossPeriodAccountRead;
+      tossPeriodAccountRead = (async () => {
       try {
         const response = await window.fetch('/api/trade-journal/realized-period-accounts', {
-          credentials:'same-origin', cache:'no-store'
+          credentials:'same-origin', cache:'no-store', signal:globalThis.AbortSignal?.timeout?.(30000)
         });
         const data = await tossJsonResponse(response);
         select.replaceChildren(new Option('계좌 선택', ''));
@@ -350,6 +353,9 @@
       } catch (error) {
         document.getElementById('tossApiShadowSummary').textContent = '계좌 목록 조회 실패 · ' + error.message;
       }
+      })();
+      try { await tossPeriodAccountRead; }
+      finally { tossPeriodAccountRead = null; }
     }
 
     async function fetchTossShadow() {
@@ -399,7 +405,10 @@
         }));
         if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="toss-wts-empty">선택 기간의 매도 내역이 없습니다.</td></tr>';
       } catch (error) {
-        summary.textContent = `대조 결과 조회 실패 (${error.message || '응답 오류'}). 계좌 연결 상태와 서버 상태를 확인하세요.`;
+        const code = error.message || '응답 오류';
+        summary.textContent = code.includes('CONFIRM') || code.includes('RUNTIME')
+          ? '토스 WTS 상태 확인을 먼저 완료하세요. 자동 저장 연결은 필요하지 않습니다.'
+          : `대조 결과 조회 실패 (${code}). 토스 API·WTS 상태를 확인하세요.`;
         body.innerHTML = '<tr><td colspan="9" class="toss-wts-empty">조회에 실패했습니다.</td></tr>';
       } finally {
         button.disabled = false;

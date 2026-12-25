@@ -32,6 +32,7 @@ def test_live_comparison_matches_net_amount_and_reports_differences():
     assert result['candidate_matches'] == 1
     assert result['api_only'] == 1 and result['wts_only'] == 0
     assert result['differences'][0]['date'] == '2026-09-02'
+    assert {r['status'] for r in result['rows']} == {'일치 후보', 'API만'}
     assert result['scope_verified'] is False
 
 
