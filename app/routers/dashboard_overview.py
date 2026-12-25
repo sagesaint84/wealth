@@ -8,6 +8,31 @@ from fastapi import APIRouter, Request
 def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
     router = APIRouter()
 
+    @router.get('/api/toss/wts-dividend-report')
+    async def wts_dividend_report(request: Request, year: int) -> dict:
+        import asyncio
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from app.services.toss_wts_dividend_report import project_annual_report
+
+        username = runtime.get_current_username(request)
+        current = datetime.now(ZoneInfo('Asia/Seoul')).year
+        if year not in (current, current + 1):
+            return {'status': 'invalid_year'}
+        uid = getattr(request.state, 'user_id', None)
+        if not runtime.check_wts_feed_runtime_confirmation_for_username(uid, username).confirmed:
+            return {'status': 'runtime_confirmation_required'}
+        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
+        try:
+            adapter = runtime.TossWtsAdapter(username=username)
+            raw = await asyncio.to_thread(adapter.get_annual_dividends, year)
+            report = project_annual_report(raw, year)
+            if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
+                return {'status': 'session_changed'}
+            return {'status': 'ok', **report}
+        except (runtime.TossWtsAdapterError, KeyError, TypeError, ValueError):
+            return {'status': 'lookup_failed'}
+
     @router.get("/api/dashboard")
     async def dashboard(request: Request, record_snapshots: bool = False) -> dict:
         username = runtime.get_current_username(request)

@@ -35,11 +35,13 @@ _AUTH_STATUS = "AUTH_STATUS"
 _PROFIT_OVERVIEW = "PROFIT_OVERVIEW"
 _PROFIT_DAILY = "PROFIT_DAILY"
 _TRANSACTIONS_LIST = "TRANSACTIONS_LIST"
+_DIVIDENDS = "DIVIDENDS"
 _OPERATION_ARGS = {
     _AUTH_STATUS: ("auth", "status"),
     _PROFIT_OVERVIEW: ("profit",),
     _PROFIT_DAILY: ("profit", "daily"),
     _TRANSACTIONS_LIST: ("transactions", "list"),
+    _DIVIDENDS: ("portfolio", "dividends"),
 }
 _PROFIT_DAILY_CURRENCIES = frozenset({"KRW", "USD"})
 _TRANSACTION_MARKETS = frozenset({"kr", "us"})
@@ -231,6 +233,18 @@ class TossWtsAdapter:
         if is_test_mode():
             raise TossWtsAdapterError("TEST_MODE_DISABLED")
         return self._normalize_profit_overview(self._run_json(_PROFIT_OVERVIEW))
+
+    def get_annual_dividends(self, year: int) -> dict[str, Any]:
+        """Read the primary WTS account's annual payment-date report."""
+        if type(year) is not int or not 2000 <= year <= 2100:
+            raise TossWtsAdapterError("INVALID_SCHEMA")
+        self._require_ready()
+        if is_test_mode():
+            raise TossWtsAdapterError("TEST_MODE_DISABLED")
+        payload = self._run_json(_DIVIDENDS, ("--year", str(year), "--by-payment-date"))
+        if not isinstance(payload, dict) or payload.get("year") != year or not isinstance(payload.get("monthly"), list):
+            raise TossWtsAdapterError("INVALID_SCHEMA")
+        return payload
 
     def get_profit_daily(self, from_date: str, to_date: str, currency: str = "KRW") -> dict[str, Any]:
         """Fetch per-date/per-stock realized P/L without sorting or deduplicating rows."""
