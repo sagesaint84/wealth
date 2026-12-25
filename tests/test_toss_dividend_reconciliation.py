@@ -159,3 +159,31 @@ def test_received_dividends_are_excluded_only_for_same_account_and_month():
     """
     path = Path(__file__).resolve().parents[1] / "app/static/wealth-toss-dividend-reconciliation.js"
     subprocess.run(["node", "-e", script, str(path)], check=True)
+
+
+def test_received_isin_matches_ticker_only_in_its_account():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('node:assert/strict');
+      global.window = {};
+      require(process.argv[1]);
+      const {excludeReceived} = window.WealthTossDividendReconciliation;
+      const accounts = [{id:'a',name:'ISA',broker:'키움증권',owner:'아빠'},
+        {id:'b',name:'ISA',broker:'나무',owner:'아빠'}];
+      const holdings = ['a','b'].map(account_id => ({account_id,code:'SPYG',isin:'US20000929004',
+        currency:'USD',quantity:10}));
+      const schedule = ['2026-12','2027-01'].map(period => ({period,items:['a','b'].map(account_id =>
+        ({account_id,code:'SPYG',currency:'USD',payout_krw:100}))}));
+      const receipt = {date:'2026-12-10',code:'US20000929004',currency:'USD',amount:1,
+        account_name:'ISA',broker:'키움증권',owner:'아빠',income_type:'dividend'};
+      const result = excludeReceived(schedule,[receipt],accounts,holdings,'아빠','2026-12-25');
+      assert.deepEqual(result[0].items.map(x=>x.account_id),['b']);
+      assert.equal(result[0].total_krw,100);
+      assert.equal(result[1].items.length,2);
+      assert.equal(excludeReceived(schedule,[{...receipt,date:'2026-12-30'}],accounts,holdings,'아빠','2026-12-25')[0].items.length,2);
+      assert.equal(excludeReceived(schedule,[{...receipt,broker:''}],accounts,holdings,'아빠')[0].items.length,2);
+      assert.equal(schedule[0].items.length,2);
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)

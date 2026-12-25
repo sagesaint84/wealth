@@ -128,8 +128,18 @@
     const eligible = accounts.filter(a => owner === '모두' || (a.owner || '모두') === owner);
     const accountById = new Map(eligible.map(a => [String(a.id), a]));
     const received = new Set();
+    // Resolve an ISIN or ticker against holdings in this account only.
+    // Ambiguous identifiers remain unchanged rather than suppressing another security.
+    const accountCode = (id, symbol, currency) => {
+      const normalized = code(symbol, currency);
+      const matches = new Set(holdings.filter(h => String(h.account_id) === String(id)
+        && String(h.currency || 'KRW').toUpperCase() === currency
+        && [h.code, h.isin].some(value => value && code(value, currency) === normalized))
+        .map(h => code(h.code, currency)).filter(Boolean));
+      return matches.size === 1 ? [...matches][0] : normalized;
+    };
     const identity = (id, symbol, currency, month) =>
-      JSON.stringify([String(id), code(symbol, currency), currency, month]);
+      JSON.stringify([String(id), accountCode(id, symbol, currency), currency, month]);
     for (const r of receipts || []) {
       if (r.income_type === 'account_interest' || r.type === 'INTEREST') continue;
       const month = String(r.date || '').slice(0, 7);
