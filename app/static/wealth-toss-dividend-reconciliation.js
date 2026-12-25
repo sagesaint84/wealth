@@ -5,18 +5,31 @@
     const text = String(value || '').trim().toUpperCase();
     return currency === 'KRW' && /^A[0-9A-Z]{6}$/.test(text) ? text.slice(1) : text;
   };
-  // WTS detail amounts are account payouts, already multiplied by quantity.
-  // A detail may include paid income, so attribute only reconciled estimates.
+  // WTS responses can contain either per-share or account amounts. Match the
+  // monthly estimate before assigning amounts to individual securities.
   function stockEntries(month) {
     const entries = [], unallocated = {};
     for (const [field, currency, tolerance] of [['krw','KRW',0.5], ['usd','USD',0.005]]) {
       const expected = Number(month.estimated?.[field] || 0);
       if (!(expected > 0)) continue;
-      const candidates = (month.stocks || []).map(stock => ({stock, currency,
-        amount:Number(stock.amount?.[field] || 0)})).filter(x => Number.isFinite(x.amount) && x.amount > 0);
+      const candidates = (month.stocks || []).filter(stock => stock.paid !== true).map(stock => {
+        const total = Number(stock.total_amount?.[field] || 0);
+        return {stock, currency, hasTotal:total > 0,
+          amount:total > 0 ? total : Number(stock.amount?.[field] || 0)};
+      }).filter(x => Number.isFinite(x.amount) && x.amount > 0);
       const sum = candidates.reduce((n, x) => n + x.amount, 0);
-      if (Math.abs(sum - expected) >= tolerance) { unallocated[field] = expected; continue; }
-      for (const entry of candidates) {
+      const scaled = candidates.map(x => ({...x, amount:x.hasTotal ? x.amount : x.amount * Number(x.stock.quantity)}));
+      const scaledSum = scaled.reduce((n, x) => n + x.amount, 0);
+      const matched = Math.abs(sum - expected) < tolerance ? candidates
+        : Number.isFinite(scaledSum) && Math.abs(scaledSum - expected) < tolerance ? scaled : null;
+      if (!matched) {
+        unallocated[field] = expected;
+        for (const entry of candidates) {
+          if (entry.stock.name || entry.stock.code) entries.push({...entry, amount:0, amountUnavailable:true});
+        }
+        continue;
+      }
+      for (const entry of matched) {
         if (entry.stock.name || entry.stock.code) entries.push(entry);
         else unallocated[field] = (unallocated[field] || 0) + entry.amount;
       }
@@ -140,11 +153,11 @@
           total_krw:nonTossItems.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
         const additions = [];
         const {entries, unallocated} = stockEntries(month);
-        for (const {stock, amount, currency} of entries) {
+        for (const {stock, amount, currency, amountUnavailable} of entries) {
           const rate = currency === 'USD' ? fx : 1;
           additions.push({
             code:stock.code || '', name:stock.name || stock.code || '토스 WTS',
-            currency, quantity:stock.quantity || 0, payout_orig:amount,
+            currency, quantity:stock.quantity || 0, payout_orig:amount, amountUnavailable,
             payout_krw:Math.round(amount * rate), period:bucket.period,
             forecast_source:'toss_wts_annual', basis_label:'토스 WTS · 기본 계좌',
             timing_label:bucket.period + ' 예상 · WTS 기본 계좌'

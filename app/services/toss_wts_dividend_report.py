@@ -49,8 +49,11 @@ def project_annual_report(payload, year, holdings=()):
                 name = next(iter(matches))
             if not name and not code:
                 missing_identity_count += 1
+            total = stock.get('total_amount')
             stocks.append({'code': code, 'name': name,
-                           'quantity': stock.get('quantity'), 'amount': _amount(stock.get('amount'))})
+                           'quantity': stock.get('quantity'), 'amount': _amount(stock.get('amount')),
+                           'total_amount': _amount(total) if isinstance(total, dict) else None,
+                           'paid': stock.get('paid') if isinstance(stock.get('paid'), bool) else None})
         months.append({'month': month, 'estimated': estimated, 'paid': paid, 'stocks': stocks})
     return {'year': year, 'monthly': sorted(months, key=lambda x: x['month']),
             'missing_identity_count': missing_identity_count,

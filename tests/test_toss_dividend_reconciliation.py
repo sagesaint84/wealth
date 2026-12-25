@@ -20,11 +20,21 @@ def test_wts_totals_are_not_multiplied_or_presented_as_securities():
       let result = mergeWts(schedule,[report],[],[],'모두',1300);
       assert.equal(result[0].items[0].name,'KODEX 은행');
       assert.equal(result[0].total_krw,75150);
+      month.stocks[0].amount.krw = 45;
+      assert.equal(stockEntries(month).entries[0].amount,75150);
+      assert.equal(mergeWts(schedule,[report],[],[],'모두',1300)[0].total_krw,75150);
+      month.stocks[0].total_amount = {krw:75150};
+      month.stocks.push({code:'005930',name:'삼성전자',paid:true,amount:{krw:1000}});
+      assert.equal(stockEntries(month).entries.length,1);
+      assert.equal(stockEntries(month).entries[0].amount,75150);
+      month.stocks.pop();
+      delete month.stocks[0].total_amount;
       month.paid.krw = 1000;
       month.stocks[0].amount.krw = 76150;
-      assert.equal(stockEntries(month).entries.length,0);
+      assert.equal(stockEntries(month).entries[0].stock.name,'KODEX 은행');
+      assert.equal(stockEntries(month).entries[0].amountUnavailable,true);
       result = mergeWts(schedule,[report],[],[],'모두',1300);
-      assert.equal(result[0].items.length,0);
+      assert.equal(result[0].items[0].amountUnavailable,true);
       assert.equal(result[0].total_krw,75150);
       assert.equal(excludeReceived(result,[],[],[],'모두')[0].total_krw,75150);
     """
