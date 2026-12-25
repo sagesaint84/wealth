@@ -371,6 +371,11 @@
       }
       if (!items.length && policy.stock_rights_status === 'ok') container.replaceChildren();
       else window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
+      if (buckets.some(bucket => bucket.wts_unallocated_krw > 0)) {
+        const note = document.createElement('p');
+        note.textContent = '일부 WTS 예상액은 종목별 금액을 확인할 수 없어 그래프 합계에만 반영했습니다.';
+        container.append(note);
+      }
       const rights = (data.holding_dividends || []).flatMap(holding =>
         (holding.forecast_source?.stock_rights_events || []).map(event => ({holding, event})))
         .filter(({event}) => buckets.some(bucket => bucket.period === event.start_date?.slice(0, 7)));
@@ -946,22 +951,20 @@
           if (!(m.estimated.krw || m.estimated.usd)) continue;
           const section = add('div', '');
           if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 종목 카드는 월 전체 금액입니다.', section);
-          const items = (m.stocks || []).map(stock => {
-            const krw = Number(stock.amount?.krw || 0), usd = Number(stock.amount?.usd || 0);
+          const {entries, unallocated} = window.WealthTossDividendReconciliation.stockEntries(m);
+          const items = entries.map(({stock, amount, currency}) => {
             const quantity = Number(stock.quantity);
             const validQuantity = Number.isFinite(quantity) && quantity > 0;
-            const currency = usd > 0 ? 'USD' : 'KRW';
-            const totalUsd = validQuantity ? usd * quantity : 0;
-            const totalKrw = validQuantity ? krw * quantity : 0;
             return {name:stock.name || stock.code || '종목 정보 미제공', code:stock.code || '',
-              quantity:validQuantity ? quantity : 0, currency, amountUnavailable:!validQuantity,
-              payout_orig:currency === 'USD' ? totalUsd : totalKrw,
-              payout_krw:currency === 'USD' ? Math.round(totalUsd * fx) : Math.round(totalKrw),
+              quantity:validQuantity ? quantity : 0, currency,
+              payout_orig:amount,
+              payout_krw:currency === 'USD' ? Math.round(amount * fx) : Math.round(amount),
               period:`${data.year}-${String(m.month).padStart(2,'0')}`, timing_label:'토스 WTS · 월 기준'};
           });
           window.WealthActualDividendDetailView.renderEstimated({container:section,
             title:`${m.month}월 예상 합계 · ${app.money(Math.round(Number(m.estimated.krw || 0) + Number(m.estimated.usd || 0) * fx))}`,
             items, month:null, html:app.html, money:app.money, number:app.number, clearable:false, originalCurrencyOnly:true});
+          if (Object.keys(unallocated).length) add('p', '일부 예상액의 종목별 금액을 확인할 수 없습니다.', section);
         }
         if (!(data.monthly || []).some(m => m.estimated.krw || m.estimated.usd)) add('p', 'WTS에서 반환한 예상 배당이 없습니다.');
         if (data.missing_identity_count) add('p', `WTS 조회 결과에 종목명과 코드가 없는 항목이 ${data.missing_identity_count}건 있습니다.`);

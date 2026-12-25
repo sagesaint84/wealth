@@ -5,6 +5,33 @@ from pathlib import Path
 import pytest
 
 
+def test_wts_totals_are_not_multiplied_or_presented_as_securities():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const {stockEntries, mergeWts, excludeReceived} = window.WealthTossDividendReconciliation;
+      const month = {month:1, estimated:{krw:75150,usd:0}, paid:{krw:0,usd:0},
+        stocks:[{code:'091170',name:'KODEX 은행',quantity:1670,amount:{krw:75150,usd:0}}]};
+      const schedule = [{year:2027,month:1,period:'2027-01',items:[],total_krw:0}];
+      const report = {status:'ok',year:2027,monthly:[month]};
+      let result = mergeWts(schedule,[report],[],[],'모두',1300);
+      assert.equal(result[0].items[0].name,'KODEX 은행');
+      assert.equal(result[0].total_krw,75150);
+      month.paid.krw = 1000;
+      month.stocks[0].amount.krw = 76150;
+      assert.equal(stockEntries(month).entries.length,0);
+      result = mergeWts(schedule,[report],[],[],'모두',1300);
+      assert.equal(result[0].items.length,0);
+      assert.equal(result[0].total_krw,75150);
+      assert.equal(excludeReceived(result,[],[],[],'모두')[0].total_krw,75150);
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
 def test_toss_fills_only_missing_security_month_and_uses_holding_name():
     if not shutil.which("node"):
         pytest.skip("Node.js required")
