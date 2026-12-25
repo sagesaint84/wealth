@@ -189,9 +189,11 @@ function render(records, currentRecordPeriod, currentRecordView) {
     }
   }
 
-  $("#recordCount") && ($("#recordCount").textContent = `${number(filtered.length, 0)}개 기록`);
+  // The chart follows the selected period; the detail list keeps all saved
+  // records for the selected owner available for review and editing.
+  $("#recordCount") && ($("#recordCount").textContent = `${number(rawList.length, 0)}개 기록`);
 
-  const descRecords = [...filtered].reverse();
+  const descRecords = [...rawList].reverse();
   const listEl = $("#assetRecordList");
   if (listEl) {
     listEl.innerHTML = descRecords.map((item) => {
