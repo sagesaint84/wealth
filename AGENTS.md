@@ -2,6 +2,16 @@
 
 기본 작업 폴더는 `C:\Users\USER\Desktop\wealth`이며 저장소는 `sagesaint84/wealth`다. Codex에서 설계·구현·리뷰·검증·승인된 GitHub 작업을 이어간다. 사용자는 기능 방향, 실제 금융·화면 검증, Git 변경 및 운영 배포를 승인한다. 작업마다 새 worktree나 복사본을 만들지 않는다. 기존 사용자 변경과 독립 후보를 보존한다.
 
+## 작업 시작 시 문서 확인 순서
+
+1. 이 AGENTS.md에서 지속 지침과 작업 범위를 확인한다.
+2. [PROJECT_STATE](docs/PROJECT_STATE.md)에서 현재 구현·검증·병합·운영 상태를 읽고 실제 Git 상태와 대조한다.
+3. [ROADMAP](docs/ROADMAP.md)에서 목표·우선순위·보류 범위를 확인한다. 사용자의 최신 요청을 현재 작업에 반영한다.
+4. [REFERENCE](docs/REFERENCE.md)에서 해당 기능의 계약과 참조 문서를 선택한다.
+5. 코드 변경 전 [MODULARIZATION](docs/MODULARIZATION.md)에서 책임 소유자를 확인하고 기존 공통 모듈과 실제 호출 경로를 조사한다.
+
+아카이브는 회귀 원인·기존 결정·이전 계약의 상세 근거가 필요할 때 해당 항목만 확인한다. 작업 완료 후 현재 증거는 PROJECT_STATE, 남은 목표는 ROADMAP, 책임 이동은 MODULARIZATION, 기능별 계약은 해당 문서에 반영한다. 문서 기록만으로 구현이나 운영 검증이 완료된 것으로 판단하지 않는다.
+
 ## 개발 우선순위
 
 1. 금융 데이터·계산·인증·보안 보호

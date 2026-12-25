@@ -241,7 +241,7 @@ QR 인증·세션은 사용자별로 분리하여 관리합니다. 세션 파일
 
 권한에는 상태·최신 배포본 확인, 설치, 정상 확인과 과거 Wealth 이미지 정리가 포함됩니다. v2.1.9의 설치·정상 확인·정리는 **현재 로그인 세션과 실제 권한, 작업별 확인**으로 진행하며 비밀번호를 다시 입력하지 않습니다. 관리자 권한 부여·회수의 비밀번호 재인증은 유지합니다. 정리는 미리보기와 별도 확인 후에만 실행하며 현재·마지막 정상 롤백 이미지와 다른 서비스 이미지는 보존합니다. 권한이 회수되면 새 요청은 차단되고 이미 시작된 호스트 작업은 안전하게 계속됩니다.
 
-로그인 상태가 만료되거나 권한이 변경되었다는 안내가 나오면 다시 로그인하고 실행 상태를 확인하세요. 최신 빌드가 준비되지 않았으면 현재 운영 버전을 유지합니다. [현재 운영·검증 근거](docs/PROJECT_STATE.md) · [설치 및 호스트 경계](docs/SYSTEM_UPDATE.md).
+로그인 상태가 만료되거나 권한이 변경되었다는 안내가 나오면 다시 로그인하고 실행 상태를 확인하세요. 최신 빌드가 준비되지 않았으면 현재 운영 버전을 유지합니다. [현재 운영·검증 근거](docs/PROJECT_STATE.md) · [설치 및 호스트 경계](docs/OPERATIONS.md).
 
 
 ## 8. 데이터의 의미와 유의할 점
@@ -298,13 +298,13 @@ A. 운영자가 홈 3탭 변경을 배포했는지 확인하세요. 적용 전 �
 
 처음 사용하는 분은 이 README만으로 주요 기능을 살펴볼 수 있습니다. 더 깊은 기술·운영 정보는 아래 문서에 별도로 보관합니다.
 
-- [기술 문서 색인](docs/README.md)
+- [기술 문서 색인](README.md)
 - [변경 내역과 버전별 업데이트 — CHANGELOG](CHANGELOG.md)
 - [보안·인증정보 설정 원칙](docs/SECURITY_AND_CONFIG.md)
 - [프로젝트 최신 운영 상태 및 검증](docs/PROJECT_STATE.md)
 - [향후 기능과 진행 계획](docs/ROADMAP.md)
 - [과거 구현·검증 기록 보관](docs/archive/)
-- [기존 README의 배포·개발 기록 보관본](docs/README_OPERATIONS_ARCHIVE.md)
+- [기존 README의 배포·개발 기록 보관본](docs/archive/operations-and-ui-history/README_OPERATIONS_ARCHIVE.md)
 - [Toss WTS 인증 운영 문서](ops/toss-auth/README.md)
 
 이 안내서의 내용 수정만으로 앱 기능, 금융 데이터, 운영 컨테이너 또는 배포 버전이 변경되는 것은 아닙니다.
@@ -315,4 +315,20 @@ A. 운영자가 홈 3탭 변경을 배포했는지 확인하세요. 적용 전 �
 
 ## 개발 상태와 문서 안내
 
-사용법은 이 README, 현재 상태·검증/운영 구분은 [PROJECT_STATE](docs/PROJECT_STATE.md), 우선순위는 [ROADMAP](docs/ROADMAP.md), 다음 작업은 [현재 계획](docs/NEXT_MODULARIZATION_PLAN.md)을 따릅니다. 완료된 [M130~M144 계획](docs/archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)은 보존합니다. 전체 문서의 완료/진행/보류/계약 분류는 [문서 점검 목록](docs/DOCUMENT_STATUS.md)에서 확인할 수 있습니다.
+사용법은 이 README, 현재 상태·검증/운영 구분은 [PROJECT_STATE](docs/PROJECT_STATE.md), 우선순위는 [ROADMAP](docs/ROADMAP.md), 다음 작업은 [현재 계획](docs/ROADMAP.md)을 따릅니다. 완료된 [M130~M144 계획](docs/archive/planning-history/POST_M129_MODULARIZATION_PLAN.md)은 보존합니다. 전체 문서의 완료/진행/보류/계약 분류는 [문서 점검 목록](docs/ROADMAP.md)에서 확인할 수 있습니다.
+
+
+## 개발·운영 문서
+
+- [현재 상태](docs/PROJECT_STATE.md)
+- [목표와 계획](docs/ROADMAP.md)
+- [모듈화 구조와 완료 기록](docs/MODULARIZATION.md)
+- [배당 예상 운영과 출처](docs/DIVIDEND_FORECAST.md)
+- [토스 OpenAPI 대체 보존 자료](docs/TOSS_API_FALLBACK.md)
+- [보안 설정](docs/SECURITY_AND_CONFIG.md) · [시스템 업데이트](docs/OPERATIONS.md)
+
+과거 단계 원문은 docs/archive와 docs/modularization에 보존합니다. 현재 계획은 ROADMAP에서만 관리합니다.
+
+추가 기술 계약은 [운영](docs/OPERATIONS.md), [금융 갱신](docs/FINANCIAL_REFRESH.md), [금융 계약](docs/FINANCIAL_CONTRACTS.md), [국민연금](docs/NATIONAL_PENSION.md), [화면과 포트폴리오](docs/UI_AND_PORTFOLIO.md)에 통합했습니다. 이전 버전의 운영·UI 기록은 docs/archive/operations-and-ui-history에 보존합니다.
+
+개발 자료는 [필요한 자료를 찾는 방법](docs/REFERENCE.md)에서 목적별로 선택합니다. 일상 작업에서 아카이브 전체를 다시 읽을 필요는 없습니다.

@@ -12,7 +12,7 @@ PR #492 구현 a168dba의 main 포함 확인 후 codex/modularization-m115-m129 
 - 이번에는 `codex/updater-single-image`의 main 포함을 merge-base로 확인하고 로컬·원격 브랜치를 일반 삭제했다.
 - 남은 로컬·원격 작업 브랜치는 없고 `main`만 유지한다(`origin/HEAD`는 main 별칭).
 - 작업 전 main은 clean이었다. detached worktree 폴더·파일은 삭제하거나 수정하지 않았다.
-- Oracle 운영 결과는 [이미지 1개 보존 정책](../../ORACLE_SINGLE_IMAGE_POLICY.md)의 적용 완료 기록을 따른다. 아래 내용은 이전 정리 시점의 이력이다.
+- Oracle 운영 결과는 [이미지 1개 보존 정책](../../OPERATIONS.md)의 적용 완료 기록을 따른다. 아래 내용은 이전 정리 시점의 이력이다.
 
 기준 원격 main: `5cf5d4619c9cc3e86f9d9a64d2402b3dafc2ea0c`.
 
