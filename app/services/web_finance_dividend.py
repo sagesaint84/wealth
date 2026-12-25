@@ -26,6 +26,15 @@ async def fetch_us_dividend(client: httpx.AsyncClient, symbol: str) -> dict[str,
             return {"annual_div": 0.0, "payout_months": [], "div_yield": 0.0, "div_count": 0}
 
         amounts = [float(d["amount"]) for d in divs.values() if "amount" in d]
+        history = []
+        for event in divs.values():
+            try:
+                amount = float(event['amount'])
+                ex_date = datetime.fromtimestamp(float(event['date']), tz=timezone.utc).date().isoformat()
+                if amount > 0:
+                    history.append({'date': ex_date, 'amount': amount, 'date_kind': 'ex_date'})
+            except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                continue
         annual_div = round(sum(amounts), 4)
         div_count = len(amounts)
 
@@ -48,6 +57,7 @@ async def fetch_us_dividend(client: httpx.AsyncClient, symbol: str) -> dict[str,
             "payout_months": payout_months,
             "div_yield": div_yield,
             "div_count": div_count,
+            "dividend_history": history,
         }
     except Exception:
         return {"annual_div": 0.0, "payout_months": [], "div_yield": 0.0, "div_count": 0}

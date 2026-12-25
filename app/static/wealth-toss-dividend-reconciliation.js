@@ -5,6 +5,59 @@
     const text = String(value || '').trim().toUpperCase();
     return currency === 'KRW' && /^A[0-9A-Z]{6}$/.test(text) ? text.slice(1) : text;
   };
+  const isToss = account => ['토스', '토스증권'].includes(String(account?.broker || '').trim());
+  const normalizedName = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
+  // Match identifiers first. An exact name is usable only when it identifies
+  // one security in the same currency across the holdings.
+  function matchingHoldings(stock, currency, holdings) {
+    const eligible = holdings.filter(h => String(h.currency || 'KRW').toUpperCase() === currency
+      && Number(h.quantity) > 0 && h.account_id != null);
+    const ids = new Set([stock.code, stock.isin].map(v => code(v, currency)).filter(Boolean));
+    const direct = eligible.filter(h => [h.code, h.isin].some(v => v && ids.has(code(v, currency))));
+    if (direct.length) {
+      if (new Set(direct.map(h => code(h.code, currency))).size === 1) return direct;
+      return [];
+    }
+    const name = normalizedName(stock.name);
+    if (!name) return [];
+    const named = eligible.filter(h => normalizedName(h.name) === name);
+    return new Set(named.map(h => code(h.code, currency)).filter(Boolean)).size === 1 ? named : [];
+  }
+  function scaleOtherAccounts(entries, accounts, holdings, period, fx) {
+    const byId = new Map(accounts.map(a => [String(a.id), a]));
+    const groups = new Map();
+    for (const entry of entries) {
+      if (entry.amountUnavailable || !(entry.amount > 0) || !(Number(entry.stock.quantity) > 0)) continue;
+      const matches = matchingHoldings(entry.stock, entry.currency, holdings);
+      if (!matches.some(h => isToss(byId.get(String(h.account_id))))) continue;
+      const symbol = code(matches[0].code, entry.currency);
+      if (!symbol) continue;
+      const key = symbol + '|' + entry.currency;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({entry, matches});
+    }
+    const additions = [];
+    for (const group of groups.values()) {
+      // Multiple payments in the same month cannot safely be distinguished
+      // from duplicate WTS rows without an event identifier.
+      if (group.length !== 1) continue;
+      const {entry, matches} = group[0];
+      const perShare = entry.amount / Number(entry.stock.quantity);
+      for (const h of matches) {
+        const account = byId.get(String(h.account_id));
+        if (!account || isToss(account)) continue;
+        const amount = perShare * Number(h.quantity);
+        const krw = Math.round(amount * (entry.currency === 'USD' ? fx : 1));
+        if (!Number.isFinite(krw) || !(krw > 0)) continue;
+        additions.push({code:code(h.code, entry.currency), name:h.name || entry.stock.name || h.code,
+          currency:entry.currency, account_id:account.id, quantity:Number(h.quantity),
+          payout_orig:amount, payout_krw:krw, period, dated:false,
+          forecast_source:'toss_wts_scaled', basis_label:'토스 WTS 주당 예상액 × 보유 수량',
+          timing_label:period + ' 예상 · 토스 기준 환산'});
+      }
+    }
+    return additions;
+  }
   // WTS responses can contain either per-share or account amounts. Match the
   // monthly estimate before assigning amounts to individual securities.
   function stockEntries(month) {
@@ -153,6 +206,11 @@
           total_krw:nonTossItems.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
         const additions = [];
         const {entries, unallocated} = stockEntries(month);
+        const scaled = scaleOtherAccounts(entries, accounts, holdings, bucket.period, fx);
+        const scaledKeys = new Set(scaled.map(item => JSON.stringify([String(item.account_id), item.code, item.currency])));
+        const remaining = nonTossItems.filter(item => !scaledKeys.has(JSON.stringify([
+          String(item.account_id), code(item.code, item.currency), item.currency
+        ])));
         for (const {stock, amount, currency, amountUnavailable} of entries) {
           const rate = currency === 'USD' ? fx : 1;
           additions.push({
@@ -164,7 +222,7 @@
           });
         }
         const unallocatedKrw = Math.round((unallocated.krw || 0) + (unallocated.usd || 0) * fx);
-        const items = [...nonTossItems, ...additions];
+        const items = [...remaining, ...additions, ...scaled];
         return {...bucket, items, wts_unallocated_krw:unallocatedKrw,
           total_krw:items.reduce((n, item) => n + Number(item.payout_krw || 0), 0) + unallocatedKrw};
       });

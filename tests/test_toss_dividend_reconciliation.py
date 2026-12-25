@@ -5,6 +5,47 @@ from pathlib import Path
 import pytest
 
 
+def test_wts_scales_only_matching_other_broker_holdings():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const {mergeWts, excludeReceived} = window.WealthTossDividendReconciliation;
+      const accounts = [{id:'t',broker:'토스증권'},{id:'k',broker:'키움증권'},{id:'n',broker:'나무'}];
+      const holdings = [
+        {account_id:'t',code:'SPYG',name:'SPYG',currency:'USD',quantity:200},
+        {account_id:'k',code:'SPYG',name:'SPYG',currency:'USD',quantity:50},
+        {account_id:'n',code:'TLT',name:'TLT',currency:'USD',quantity:10}];
+      const report = {status:'ok',year:2027,monthly:[{month:1,estimated:{usd:29.45},
+        stocks:[{code:'US20000929004',isin:'US20000929004',name:'SPYG',quantity:200,
+          total_amount:{usd:29.45},amount:{usd:29.45}}]}]};
+      const schedule = [{year:2027,month:1,period:'2027-01',items:[
+        {account_id:'k',code:'SPYG',currency:'USD',quantity:50,payout_krw:999},
+        {account_id:'n',code:'TLT',currency:'USD',quantity:10,payout_krw:100}]}];
+      let result = mergeWts(schedule,[report],accounts,holdings,'모두',1300);
+      const scaled = result[0].items.filter(i => i.forecast_source === 'toss_wts_scaled');
+      assert.equal(scaled.length,1);
+      assert.equal(scaled[0].account_id,'k');
+      assert.ok(Math.abs(scaled[0].payout_orig - 7.3625) < 1e-8);
+      assert.equal(result[0].items.filter(i => i.account_id === 'k').length,1);
+      assert.equal(result[0].items.filter(i => i.account_id === 'n').length,1);
+      result = excludeReceived(result,[{date:'2027-01-10',code:'SPYG',currency:'USD',amount:7,
+        account_id:'k'}],accounts,holdings,'모두');
+      assert.equal(result[0].items.filter(i => i.forecast_source === 'toss_wts_scaled').length,0);
+      holdings[0].quantity = 0;
+      result = mergeWts(schedule,[report],accounts,holdings,'모두',1300);
+      assert.equal(result[0].items.filter(i => i.forecast_source === 'toss_wts_scaled').length,0);
+      holdings[0].quantity = 200;
+      report.monthly[0].stocks[0].quantity = 0;
+      result = mergeWts(schedule,[report],accounts,holdings,'모두',1300);
+      assert.equal(result[0].items.filter(i => i.forecast_source === 'toss_wts_scaled').length,0);
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
 def test_wts_totals_are_not_multiplied_or_presented_as_securities():
     if not shutil.which('node'):
         pytest.skip('Node.js required')

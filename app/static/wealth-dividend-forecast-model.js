@@ -98,6 +98,7 @@
           opendart_confirmed_disclosure:'OpenDART 공시',
           opendart_payment_window_estimate:'OpenDART 지급기한 기준 예상',
           opendart_historical_fill:'OpenDART 과거 배당 이력', yahoo_history:'Yahoo 배당 이력',
+          kodex_distribution_history:'KODEX 분배금 지급 이력',
           naver:'네이버 시장 자료', legacy_fallback:'기존 배당 추정', unknown:'근거 확인 불가'
         };
         const url = item.source_url || (numeric === 'naver' && item.code
