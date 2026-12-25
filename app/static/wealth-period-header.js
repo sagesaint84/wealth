@@ -10,6 +10,9 @@
     function visible(element) {
       if (element.hidden || element.style.display==='none' ||
           (element.id==='recordPeriodTabs' && element.closest('.is-tax-view'))) return false;
+      const kind=element.dataset.kind;
+      if (element.classList.contains('wealth-unified-periods') && ['pnl','dividend'].includes(kind)
+          && document.querySelector(`[data-date-scope="${kind}"]`)) return false;
       for(let p=element.parentElement;p;p=p.parentElement) {
         const style=getComputedStyle(p);
         if(p.hidden || style.display==='none' || style.visibility==='hidden') return false;

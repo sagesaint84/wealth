@@ -2,6 +2,8 @@
 
 ## 최신 확인
 
+실현손익·배당이자의 차트 내부 기간 버튼을 숨기고 상단 공통 기간 선택을 유지했다. 날짜 범위와 차트 동기화는 기존 경로를 사용한다. PC·모바일 및 공통 헤더 Chrome 검사 3건을 통과했다. [예시 화면](mockups/income-period-controls/pnl.png)
+
 홈의 자산 포트폴리오·순자산 추이·주요지수 탭에 공통 Tossface 아이콘을 적용했다. Pretendard 본문과 접근성 탭 이름을 유지했다. PC·모바일 Chrome 검사 2건을 통과했다. [예시 화면](mockups/home-tab-icons/desktop.png)
 
 절세계좌 좌측 카드 목록의 고정 높이를 화면 높이에 맞추고 모바일에서는 페이지 스크롤을 사용하도록 변경했다. 합성 Chrome 화면 검사 2건을 통과했다. [PC 화면 증거](mockups/tax-account-height/desktop.png)는 예시 데이터로 촬영했다.
