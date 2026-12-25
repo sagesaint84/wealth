@@ -7,7 +7,7 @@
 | 배당 WTS 조회 | `app/services/toss_wts_annual_report_source.py` 전송, `toss_wts_dividend_report.py` 응답 투영 |
 | 배당 일정과 화면 | `app/static/wealth-dividend-forecast-model.js` 일정, `wealth-dividend-feature-controller.js` 조회·화면 연결 |
 | 배당 계좌 결합 | `app/static/wealth-toss-dividend-reconciliation.js` WTS 결합·타 계좌 환산·실제 입금 제외 |
-| 공개 배당 이력 | `app/services/dividend_history_projection.py` KODEX·Yahoo 이력 추정 |
+| 공개 배당 이력 | `app/services/dividend_history_projection.py` 이력 추정, `tiger_distribution_history.py` TIGER 공식 조회·표 파싱 |
 | 실현손익 | `app/static/wealth-realized-pnl-feature-controller.js` 화면 제어, `wealth-realized-pnl-view.js` 표시 |
 | 부동산 | `app/static/wealth-real-estate-*.js` 계산·자료·화면·폼·매도·시세 책임 분리 |
 | 금융 갱신 | `app/static/wealth-financial-refresh.js` 시세·계좌 갱신 후 공통 처리 |

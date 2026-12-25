@@ -9,6 +9,7 @@ import time
 import httpx
 
 from app.services.network_policy import external_network_allowed
+from app.services.tiger_distribution_history import TIGER_URL, tiger_history
 
 KODEX_URL = 'https://www.samsungfund.com/api/v1/kodex/distribution.do'
 _cache: dict[str, tuple[float, list[dict]]] = {}
@@ -98,11 +99,19 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
         codes = {str(r.get('code') or '').upper() for r in rows if isinstance(r, dict)
                  and str(r.get('currency') or 'KRW').upper() == 'KRW'
                  and str(r.get('name') or '').upper().startswith('KODEX')}
+        tiger_codes = {str(r.get('code') or '').upper() for r in rows if isinstance(r, dict)
+                       and str(r.get('currency') or 'KRW').upper() == 'KRW'
+                       and str(r.get('name') or '').upper().startswith('TIGER')}
         sem = asyncio.Semaphore(4)
+        tiger_requests = asyncio.Semaphore(4)
         async def fetch(code):
             async with sem:
                 return code, await kodex_history(client, code)
+        async def fetch_tiger(code):
+            async with sem:
+                return code, await tiger_history(client, code, as_of, tiger_requests)
         kodex = dict(await asyncio.gather(*(fetch(code) for code in codes)))
+        tiger = dict(await asyncio.gather(*(fetch_tiger(code) for code in tiger_codes)))
     finally:
         if own_client:
             await client.aclose()
@@ -112,7 +121,9 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
             continue
         code = str(row.get('code') or '').upper()
         currency = str(row.get('currency') or 'KRW').upper()
-        history = kodex.get(code, []) if currency == 'KRW' else row.get('dividend_history') or [] if currency == 'USD' else []
+        is_tiger = currency == 'KRW' and str(row.get('name') or '').upper().startswith('TIGER')
+        history = (tiger.get(code, []) if is_tiger else kodex.get(code, []) if currency == 'KRW'
+                   else row.get('dividend_history') or [] if currency == 'USD' else [])
         events = seasonal_events(history, as_of)
         if not events:
             continue
@@ -127,8 +138,8 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
             continue
         if quantity <= 0:
             continue
-        source = 'kodex_distribution_history' if currency == 'KRW' else 'yahoo_history'
-        url = ('https://www.samsungfund.com/etf/product/distribution.do?tab=product' if currency == 'KRW'
+        source = 'tiger_distribution_history' if is_tiger else 'kodex_distribution_history' if currency == 'KRW' else 'yahoo_history'
+        url = (TIGER_URL.replace('list.ajax', 'list.do') if is_tiger else 'https://www.samsungfund.com/etf/product/distribution.do?tab=product' if currency == 'KRW'
                else 'https://finance.yahoo.com/quote/' + code + '/history/')
         for bucket in schedule:
             kept = []
