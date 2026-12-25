@@ -1,6 +1,25 @@
 (() => {
   'use strict';
 
+  // Confirmation checks local runtime material and authorization without starting login.
+  let readinessInFlight = null;
+  function ensureRuntimeReady() {
+    if (!readinessInFlight) {
+      readinessInFlight = (async () => {
+        try {
+          const response = await fetch('/api/toss-wts/feed/confirm', { method: 'POST', cache: 'no-store' });
+          const data = await response.json().catch(() => ({}));
+          return { confirmed: response.ok && data.confirmed === true,
+            code: data.detail?.code || data.code || (response.ok ? 'CONFIRMATION_FAILED' : String(response.status)) };
+        } catch {
+          return { confirmed: false, code: 'NETWORK_ERROR' };
+        }
+      })().finally(() => { readinessInFlight = null; });
+    }
+    return readinessInFlight;
+  }
+  window.WealthTossWtsReadiness = Object.freeze({ ensureRuntimeReady });
+
   function create(app, shared) {
     const { window, document, brokerUI, html, number, money, getDashboard, loadDashboard, loadRealizedPnl, loadActualDividends, updateOverviewCardsAllTime, invalidateStartupReads, getOwner, getDividendYear, getDividendMode } = app;
     const {
@@ -210,6 +229,21 @@
       }
     }
 
+    async function ensureTossWtsReady() {
+      const result = await ensureRuntimeReady();
+      tossWtsState.confirmed = result.confirmed;
+      if (result.confirmed) {
+        updateTossWtsStatusUI('런타임 확인 완료', 'confirmed');
+      } else {
+        const message = result.code === 'STATIC_AUTHORIZATION_FAILED'
+          ? '이 사용자에게는 토스 WTS 조회 권한이 없습니다.'
+          : '토스 WTS 런타임을 확인할 수 없습니다. 연결 설정과 세션을 확인해 주세요.';
+        updateTossWtsStatusUI('런타임 확인 필요', 'action_required');
+        showTossWtsCheckMessage(message, 'error');
+      }
+      return result.confirmed;
+    }
+
     async function fetchTossWtsRealizedFeed() {
       if (tossWtsState.loading || tossWtsState.importing) return;
       const fromInput = document.getElementById('tossWtsFromDate');
@@ -228,6 +262,8 @@
         return;
       }
 
+      if (!await ensureTossWtsReady()) return;
+      if (tossWtsState.loading || tossWtsState.importing) return;
       shared.brokerRealizedFeedController.resetBrokerFeed(tossWtsState);
       const revision = tossWtsState.feedRevision;
       currentPreviewData = null;
@@ -272,7 +308,7 @@
         }
         if (res.status === 409) {
           clearTossWtsFetchLoadingRow('WTS 런타임 확인이 필요합니다.');
-          showTossWtsMessage("WTS 런타임 확인이 필요합니다. 먼저 [상태 확인] 버튼을 눌러주세요.", 'error');
+          showTossWtsMessage("WTS 세션 상태가 변경되었습니다. 다시 조회해 주세요.", 'error');
           updateTossWtsMetaUI();
           return;
         }
@@ -538,6 +574,7 @@
 
     const incomeController = window.WealthTossWtsIncomeController.create(app, shared, {
       isStatusCheckInFlight: () => statusCheckInFlight,
+      ensureTossWtsReady,
       checkTossWtsStatus, populateTossWtsDestinationAccounts,
     });
     const { tossWtsIncomeState, showTossWtsIncomeMessage, initTossWtsIncomeUI } = incomeController;

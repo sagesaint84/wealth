@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function create(app, shared, { isStatusCheckInFlight, checkTossWtsStatus, populateTossWtsDestinationAccounts }) {
+  function create(app, shared, { isStatusCheckInFlight, checkTossWtsStatus, ensureTossWtsReady, populateTossWtsDestinationAccounts }) {
     const { window, document, brokerUI, html, number, money, loadActualDividends, updateOverviewCardsAllTime,
       invalidateStartupReads, getOwner, getDividendYear, getDividendMode } = app;
     const { maskAccountDisplayLabel } = shared;
@@ -143,6 +143,8 @@
         showTossWtsIncomeMessage('올바른 시작일과 종료일을 입력해주세요.', 'error');
         return;
       }
+      if (!await ensureTossWtsReady()) return;
+      if (tossWtsIncomeState.loading || tossWtsIncomeState.importing) return;
       shared.brokerRealizedFeedController.resetBrokerFeed(tossWtsIncomeState);
       const revision = tossWtsIncomeState.feedRevision;
       updateTossWtsIncomeMeta();
@@ -163,7 +165,7 @@
         if (!response.ok) {
           const code = payload?.detail?.code || payload?.code || response.status;
           if (response.status === 409) {
-            showTossWtsIncomeMessage('WTS 런타임 확인이 필요합니다. 위의 [상태 확인] 버튼을 먼저 눌러주세요.', 'error');
+            showTossWtsIncomeMessage('WTS 세션 상태가 변경되었습니다. 다시 조회해 주세요.', 'error');
           } else if (response.status === 403) {
             showTossWtsIncomeMessage('이 사용자에게는 토스 WTS 조회 권한이 없습니다.', 'error');
           } else {

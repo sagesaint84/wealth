@@ -9,7 +9,9 @@ def _amount(value):
         raise TossWtsAdapterError('INVALID_SCHEMA')
     result = {}
     for currency in ('krw', 'usd'):
-        n = value.get(currency, 0)
+        n = value.get(currency)
+        if n is None:
+            n = 0
         if isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n):
             raise TossWtsAdapterError('INVALID_SCHEMA')
         result[currency] = n

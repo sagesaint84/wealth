@@ -874,6 +874,14 @@
       panel.dataset.owner = owner;
       const year = Number(new Intl.DateTimeFormat('en', {timeZone:'Asia/Seoul', year:'numeric'}).format(new Date())) + 1;
       try {
+        const readiness = await window.WealthTossWtsReadiness.ensureRuntimeReady();
+        if (!readiness.confirmed) {
+          if (owner === app.currentOwner) panel.textContent = readiness.code === 'STATIC_AUTHORIZATION_FAILED'
+            ? '토스 WTS 조회 권한이 없습니다.'
+            : '토스 WTS 런타임을 확인할 수 없습니다. 연결 설정과 세션을 확인해 주세요.';
+          return;
+        }
+        if (owner !== app.currentOwner || !panel.isConnected) return;
         const data = await app.api(`/api/toss/wts-dividend-report?year=${year}`, {cache:'no-store'});
         if (owner !== app.currentOwner || !panel.isConnected) { panel.hidden = true; return; }
         panel.replaceChildren();
@@ -881,7 +889,7 @@
           const el = document.createElement(tag); el.textContent = text; parent.append(el); return el;
         };
         if (data.status !== 'ok') {
-          add('p', data.status === 'runtime_confirmation_required' ? '토스 WTS 상태 확인 후 다시 조회하세요.' : `토스 WTS 연간 예상 조회 실패 · ${data.reason || data.status || '응답 오류'}`);
+          add('p', data.status === 'runtime_confirmation_required' ? '토스 WTS 세션 상태가 변경되었습니다. 다시 조회해 주세요.' : `토스 WTS 연간 예상 조회 실패 · ${data.reason || data.status || '응답 오류'}`);
           return;
         }
         add('h3', `${data.year}년 토스 WTS 배당 예상`);

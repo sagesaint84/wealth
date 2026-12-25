@@ -241,7 +241,8 @@ class TossWtsAdapter:
         self._require_ready()
         if is_test_mode():
             raise TossWtsAdapterError("TEST_MODE_DISABLED")
-        payload = self._run_json(_DIVIDENDS, ("--year", str(year), "--by-payment-date"))
+        from app.services.toss_wts_annual_report_source import fetch_wts_annual_report
+        payload = fetch_wts_annual_report(self._config.config_dir, year)
         if not isinstance(payload, dict) or payload.get("year") != year or not isinstance(payload.get("monthly"), list):
             raise TossWtsAdapterError("INVALID_SCHEMA")
         return payload
