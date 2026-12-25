@@ -68,8 +68,10 @@ test('target allocation stays user-defined and fills only the unallocated remain
   const configured={...state,buckets:[{id:'growth',name:'성장',target:60},{id:'income',name:'배당',target:20}]};
   const result=bucketAllocationComparison(configured,view);
   assert.equal(result.targetConfigured,true);assert.equal(result.targetTotal,80);
-  assert.deepEqual(result.target.map(item=>[item.name,item.value]),[['성장',60],['배당',20],['미배정',20]]);
+  assert.deepEqual(result.target.map(item=>[item.name,item.value]),[['성장',60],['배당',20],['미분류',20]]);
   assert.equal(result.target.reduce((sum,item)=>sum+item.value,0),100);
+  assert.equal(result.target.at(-1).id, result.current.find(item=>item.name==='미분류').id);
+  assert.equal(result.target.at(-1).value,20);
 });
 test('current allocation preserves the existing total and includes unclassified assets',()=>{
   const configured={...state,buckets:[{id:'growth',name:'성장',target:60},{id:'income',name:'배당',target:40}]};
