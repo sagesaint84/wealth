@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from app.services.automation.toss_realized_shadow import _read, _evaluate
 from app.services.toss_order_history import read_orders
-from app.services.toss_wts_stock_code import canonicalize_toss_wts_stock_code
 
 
 def _number(value):
@@ -19,7 +18,10 @@ def _number(value):
         return None
 
 
-def compare_period(orders, wts_rows, start, end, calculated=None):
+def compare_period(orders, wts_rows, start, end, calculated=None, securities=()):
+    from app.services.toss_comparison_securities import ComparisonSecurities
+    catalog = ComparisonSecurities([*securities, *orders])
+    labels = {}
     groups = defaultdict(lambda: {"api_qty": None, "wts_qty": None, "wts_pnl": None})
     for row in orders:
         day = row.get("filled_at", "")[:10] if row.get("filled_at") else row.get("order_day", "")
@@ -35,7 +37,8 @@ def compare_period(orders, wts_rows, start, end, calculated=None):
         if not start <= day <= end or market not in ("kr", "us"):
             continue
         currency = "KRW" if market == "kr" else "USD"
-        code = canonicalize_toss_wts_stock_code(market, row.get("product_code") or row.get("symbol")).upper()
+        code = catalog.resolve(currency, code=row.get('product_code'), symbol=row.get('symbol'), name=row.get('name'))
+        labels[(currency, code)] = catalog.label(currency, code, row.get('name'))
         qty = _number(row.get("quantity"))
         pnl = _number((row.get("profit_loss") or {}).get(currency.lower()))
         if not code or qty is None or pnl is None:
@@ -62,6 +65,7 @@ def compare_period(orders, wts_rows, start, end, calculated=None):
         def string(value):
             return str(value) if value is not None else None
         result.append({"date": day, "market": market, "currency": currency, "code": code,
+                       "name": labels.get((currency, code)) or catalog.label(currency, code),
                        "api_quantity": string(aq), "wts_quantity": string(wq), "api_pnl": string(ap),
                        "wts_pnl": string(wp), "difference": string(ap - wp) if ap is not None and wp is not None else None,
                        "status": status})
@@ -125,7 +129,8 @@ async def fetch_period(runtime, username, account_id, start, end, adapter):
             return {"status": "wts_range_adjusted", "comparisons": []}
         market = "kr" if currency == "KRW" else "us"
         wts.extend(row for row in raw["stocks"] if str(row.get("market_type")).lower() == market)
-    comparisons = compare_period(orders, wts, start.isoformat(), end.isoformat(), calculated)
+    securities = runtime.get_dashboard(username=username).get('holdings', [])
+    comparisons = compare_period(orders, wts, start.isoformat(), end.isoformat(), calculated, securities)
     if basis == "history_estimate":
         for row in comparisons:
             if row["api_pnl"] is not None:

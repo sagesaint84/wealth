@@ -396,7 +396,7 @@
         const amount = value => value == null ? '—' : Number(value).toLocaleString('ko-KR', {maximumFractionDigits:4});
         body.replaceChildren(...rows.slice().reverse().map(row => {
           const tr = document.createElement('tr');
-          for (const value of [row.date, row.market === 'us' ? '해외' : '국내', row.code,
+          for (const value of [row.date, row.market === 'us' ? '해외' : '국내', row.name || row.code,
             amount(row.api_quantity), amount(row.wts_quantity), amount(row.api_pnl),
             amount(row.wts_pnl), amount(row.difference), row.status]) {
             const td = document.createElement('td'); td.textContent = String(value); tr.append(td);

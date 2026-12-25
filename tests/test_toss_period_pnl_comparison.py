@@ -49,7 +49,8 @@ def test_history_without_snapshot_is_labeled_estimate(monkeypatch):
             {**common, "selection_key": "b", "side": "buy", "order_day": "2026-11-01", "average_price": "100"},
             {**common, "selection_key": "s", "side": "sell", "order_day": "2026-12-10", "average_price": "110"}]}
     monkeypatch.setattr(service, "read_orders", orders)
-    runtime = SimpleNamespace(TossOpenAPI=lambda **_: SimpleNamespace(configured=True))
+    runtime = SimpleNamespace(TossOpenAPI=lambda **_: SimpleNamespace(configured=True),
+                              get_dashboard=lambda **_: {'holdings': []})
     class Adapter:
         def get_profit_daily(self, first, last, currency):
             rows = [{"date": "2026-12-10", "market_type": "kr", "product_code": "A005930",
