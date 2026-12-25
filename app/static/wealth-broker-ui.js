@@ -252,8 +252,23 @@
         if (card) card.style.display = 'none';
       });
       const card = document.getElementById(active.cardId);
-      if (card) card.style.display = 'block';
+      if (card) card.style.display = active.display || 'block';
       document.getElementById(active.tabId)?.classList.add('active');
+    }
+
+    function bindSourceTabs(screens, initialKey, onSelect = () => {}) {
+      const select = key => {
+        showBrokerScreen(screens, key);
+        for (const screen of screens) {
+          document.getElementById(screen.tabId)?.setAttribute('aria-pressed', String(screen.key === key));
+        }
+        onSelect(key);
+      };
+      for (const screen of screens) {
+        document.getElementById(screen.tabId)?.addEventListener('click', () => select(screen.key));
+      }
+      select(initialKey);
+      return select;
     }
 
     function renderBrokerFetchMetadata(metaId, market, rowCount) {
@@ -520,7 +535,7 @@
       `</div>`;
     }
 
-    return Object.freeze({ renderStockTypeOptions, renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, setRealizedDestinationEmptyMessage, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
+    return Object.freeze({ renderStockTypeOptions, renderFeedImportOptions, renderBrokerState, renderRealizedTable, feedSelectionCell, bindFeedSelection, bindBrokerImportRowSelection, renderBrokerImportFeedTable, initializeBrokerScreens, showBrokerScreen, bindSourceTabs, renderFeedMetadata, renderBrokerFetchMetadata, renderStaleHint, renderStatus, hideBrokerMessage, renderPreviewSummary, renderDestinationAccount, brokerPreviewDestinationText, renderPreviewCounts, setModalVisible, appendSelectOption, populateBrokerSourceAccountSelect, populateBrokerDestinationAccountSelect, setRealizedDestinationEmptyMessage, renderSelectAllState, renderSelectionState, renderBrokerImportSelectionState, setButtonDisabled, renderBrokerImportCommitButton, setAccountFeedButtonsDisabled, applyDefaultDateRange, brokerImportPreviewRow, brokerErrorText, showBrokerMessage, brokerTableEmptyRow, brokerTableLoadingRow });
   }
   window.WealthBrokerUI = Object.freeze({ create });
 })();

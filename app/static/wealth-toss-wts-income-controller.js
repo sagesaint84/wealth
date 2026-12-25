@@ -331,10 +331,6 @@
     function initTossWtsIncomeUI() {
       document.getElementById('btnCheckTossWtsIncomeStatus')?.addEventListener('click', checkTossWtsStatus);
       document.getElementById('btnFetchTossWtsIncome')?.addEventListener('click', fetchTossWtsIncomeFeed);
-      const incomeSection = document.getElementById('tossWtsIncomeSection');
-      if (incomeSection) {
-        incomeSection.style.display = getDividendMode() === 'actual' ? 'flex' : 'none';
-      }
       document.getElementById('wtsIncomeDestinationAccount')?.addEventListener('change', () => {
         shared.brokerRealizedFeedController.invalidateImportSelection(tossWtsIncomeState);
         closeTossWtsIncomeImportModal();

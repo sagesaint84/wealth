@@ -113,13 +113,46 @@
     if (estimateCheckbox) estimateCheckbox.checked = includeDividendEstimates;
     let tossForecast = null;
     let tossRead = null;
+    let receivedRead = null;
+    let receivedIncome = null;
+    const incomeSources = window.WealthBrokerUI.create({document, html:app.html});
+    incomeSources.bindSourceTabs([
+      {key:'wts', tabId:'btnTabIncomeToss', cardId:'tossWtsIncomeSection', display:'flex'},
+      {key:'api', tabId:'btnTabIncomeTossApi', cardId:'tossIncomeApiCard'}
+    ], 'api');
+    document.getElementById('btnRefreshIncomeTossApi')?.addEventListener('click',
+      () => void loadTossIncome({show:true, force:true}));
     const forecastSchedule = data => {
       const schedule = window.WealthDividendForecastModel.futureSchedule(data, undefined, {includeEstimates:includeDividendEstimates});
-      if (!includeDividendEstimates || tossForecast?.owner !== app.currentOwner) return schedule;
       const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
-      return window.WealthTossDividendReconciliation.merge(schedule, tossForecast.items,
-        app.dashboard?.accounts || [], app.dashboard?.holdings || [], fx);
+      const accounts = app.dashboard?.accounts || [], holdings = app.dashboard?.holdings || [];
+      const toss = tossForecast?.owner === app.currentOwner ? tossForecast.items : [];
+      const merged = includeDividendEstimates
+        ? window.WealthTossDividendReconciliation.merge(schedule, toss, accounts, holdings, fx) : schedule;
+      const receipts = receivedIncome?.owner === app.currentOwner ? [...receivedIncome.records] : [];
+      for (const item of toss || []) {
+        if (item.type === 'DIVIDEND') receipts.push({account_id:item.account_id, code:item.symbol,
+          currency:item.currency, date:item.historical_date, amount:item.amount});
+      }
+      return window.WealthTossDividendReconciliation.excludeReceived(merged, receipts, accounts, holdings,
+        app.currentOwner, window.WealthDividendForecastModel.kstToday());
     };
+
+    async function loadReceivedIncome() {
+      const owner = app.currentOwner, epoch = app.startupReadEpoch;
+      const year = window.WealthDividendForecastModel.kstToday().slice(0, 4);
+      if (receivedRead?.owner === owner && receivedRead.epoch === epoch && receivedRead.year === year) return;
+      const read = {owner, epoch, year};
+      receivedRead = read;
+      try {
+        const data = await app.api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${year}&include_tax_evidence=false`, {cache:'no-store'});
+        if (receivedRead !== read || owner !== app.currentOwner || epoch !== app.startupReadEpoch) return;
+        receivedIncome = {owner, records:data.records || []};
+        if (currentDividendMode === 'estimated' && dividendDataOwner === owner && dividendData) window.renderDividends(dividendData);
+      } catch {
+        if (receivedRead === read) receivedRead = null;
+      }
+    }
     let selectedDividendYear = String(_initDivKst.year);
 
     function syncDividendMonthNavUI() {
@@ -148,6 +181,8 @@
 
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
+      if (forceRefresh || fullScan) receivedRead = null;
+      void loadReceivedIncome();
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
       if (reuse && dividendData && dividendDataOwner === owner && dividendDataEpoch === app.startupReadEpoch) {
@@ -592,13 +627,13 @@
       const refreshBtn = app.$("#refreshDividendBtn");
       const fullRefreshBtn = app.$("#fullRefreshDividendBtn");
       const tossForecastBtn = app.$('#tossIncomeForecastBtn');
-      if (tossForecastBtn) tossForecastBtn.style.display = 'inline-block';
+      if (tossForecastBtn) tossForecastBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
       const clearBtn = app.$("#clearAllDividendBtn");
-      const incomeSection = app.$("#tossWtsIncomeSection");
+      const incomeSection = app.$("#tossIncomeSources");
       if (incomeSection) {
-        incomeSection.style.display = currentDividendMode === 'actual' ? 'flex' : 'none';
+        incomeSection.style.display = currentDividendMode === 'actual' ? 'block' : 'none';
       }
       // A mode change supersedes an in-flight actual-chart navigation, too.
       // Estimated mode can activate immediately; actual mode keeps its controls
@@ -749,7 +784,6 @@
         parent.append(node);
         return node;
       };
-      add('h4', currentDividendMode === 'actual' ? '토스 API·WTS 실제 입금 대조' : '토스 예상 반영');
       if (data.status !== 'ok') {
         add('p', ({config_required:'토스 OpenAPI 설정이 필요합니다.',
           account_mapping_required:'토스 API 계좌를 먼저 동기화하세요.'})[data.status] || '토스 입금 조회에 실패했습니다.');
@@ -827,7 +861,7 @@
       }
     });
 
-    app.$('#tossIncomeForecastBtn')?.addEventListener('click', () => void loadTossIncome({show:true, force:true}));
+    app.$('#tossIncomeForecastBtn')?.addEventListener('click', () => void loadTossIncome({force:true}));
 
     function bindDividendYearSelect() {
       // 배당 연도 셀렉트 변경 이벤트

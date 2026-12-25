@@ -29,3 +29,32 @@ def test_toss_fills_only_missing_security_month_and_uses_holding_name():
     """
     path = Path(__file__).resolve().parents[1] / "app/static/wealth-toss-dividend-reconciliation.js"
     subprocess.run(["node", "-e", script, str(path)], check=True)
+
+
+def test_received_dividends_are_excluded_only_for_same_account_and_month():
+    if not shutil.which("node"):
+        pytest.skip("Node.js required")
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const exclude = window.WealthTossDividendReconciliation.excludeReceived;
+      const accounts = [{id:'a',name:'A',owner:'father'}, {id:'b',name:'B',owner:'mother'}];
+      const holdings = [{account_id:'a',code:'005930',currency:'KRW',quantity:5},
+        {account_id:'b',code:'005930',currency:'KRW',quantity:7}];
+      const schedule = ['2026-12','2027-01'].map(period => ({period,total_krw:120,items:[
+        {code:'005930',currency:'KRW',quantity:5,payout_krw:50},
+        {code:'005930',currency:'KRW',quantity:7,payout_krw:70}]}));
+      const receipts = [{date:'2026-12-10',code:'A005930',currency:'KRW',amount:50,
+        account_name:'A',owner:'father'},
+        {date:'2027-01-10',code:'005930',currency:'KRW',amount:50,account_id:'b',income_type:'account_interest'}];
+      const result = exclude(schedule,receipts,accounts,holdings,'모두');
+      assert.equal(result[0].total_krw,70);
+      assert.equal(result[1].total_krw,120);
+      assert.equal(schedule[0].items.length,2);
+      const ambiguous = exclude([{period:'2026-12',items:[{code:'005930',currency:'KRW',quantity:5,payout_krw:50}]}],
+        receipts,accounts,[...holdings,{account_id:'b',code:'005930',currency:'KRW',quantity:5}],'모두');
+      assert.equal(ambiguous[0].items.length,1);
+    """
+    path = Path(__file__).resolve().parents[1] / "app/static/wealth-toss-dividend-reconciliation.js"
+    subprocess.run(["node", "-e", script, str(path)], check=True)
