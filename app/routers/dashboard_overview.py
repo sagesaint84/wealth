@@ -30,7 +30,8 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         from app.services.network_policy import ExternalNetworkDisabled
 
         username = runtime.get_current_username(request)
-        accounts = runtime.get_dashboard(username=username).get('accounts', [])
+        dashboard = runtime.get_dashboard(username=username)
+        accounts = dashboard.get('accounts', [])
         try:
             today = datetime.now(ZoneInfo('Asia/Seoul')).date()
             result = await fetch_income_forecast(username, accounts, owner, today)
@@ -55,7 +56,9 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
                         if generation != runtime.get_current_runtime_generation_id_for_username(user_id, username):
                             result['live_wts_status'] = 'lookup_failed'
                         else:
-                            result['live_wts_comparison'] = compare_live_wts(result['items'], ledger['rows'], start, today)
+                            account_ids = {a.get('id') for a in accounts if owner == '모두' or a.get('owner') == owner}
+                            securities = [h for h in dashboard.get('holdings', []) if h.get('account_id') in account_ids]
+                            result['live_wts_comparison'] = compare_live_wts(result['items'], ledger['rows'], start, today, securities)
                             result['live_wts_status'] = 'ok'
                     except (runtime.TossWtsAdapterError, KeyError, ValueError):
                         result['live_wts_status'] = 'lookup_failed'

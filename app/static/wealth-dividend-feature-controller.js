@@ -816,7 +816,7 @@
         const holding = (app.dashboard?.holdings || []).find(h =>
           window.WealthTossDividendReconciliation.code(h.code, row.currency) ===
           window.WealthTossDividendReconciliation.code(row.code, row.currency) && h.currency === row.currency);
-        for (const value of [row.date, holding?.name || row.code || '계좌 이자',
+        for (const value of [row.date, row.name || holding?.name || row.code || '계좌 이자',
           row.type === 'DIVIDEND' ? '배당' : '이자', row.currency + ' ' + row.amount,
           row.status + (row.count > 1 ? ' · ' + row.count + '건' : '')]) add('td', String(value), tr);
         body.append(tr);

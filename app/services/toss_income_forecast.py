@@ -34,7 +34,7 @@ def project_income(transactions: list[dict], today: date) -> list[dict]:
         if projected <= today:
             year += 1
             projected = date(year, paid.month, min(paid.day, monthrange(year, paid.month)[1]))
-        result.append({'type': kind, 'symbol': row.get('symbol'), 'isin': row.get('isinCode'), 'currency': row['currency'],
+        result.append({'type': kind, 'symbol': row.get('symbol'), 'isin': row.get('isinCode'), 'name': row.get('name'), 'currency': row['currency'],
                        'amount': str(amount), 'historical_date': paid.isoformat(),
                        'estimated_date': projected.isoformat()})
     return sorted(result, key=lambda item: item['estimated_date'])
@@ -117,10 +117,15 @@ def compare_wts(items: list[dict], records: list[dict]) -> dict:
             'wts_only': sum(wts.values()), 'scope_verified': False}
 
 
-def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date) -> dict:
+def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date, securities=()) -> dict:
     """Compare a shared date window without assigning the unverified WTS account."""
     from collections import Counter
     from app.services.toss_wts_income import map_toss_wts_income_row
+    from app.services.toss_comparison_securities import ComparisonSecurities
+
+    catalog = ComparisonSecurities([*securities, *(
+        {'code': i.get('symbol'), 'currency': i.get('currency'), 'name': i.get('name')}
+        for i in items if i.get('symbol'))])
 
     def identity(day, code, currency, kind, amount):
         try:
@@ -137,6 +142,7 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
             aliases[(item['currency'], str(item['isin']).upper())] = item['symbol']
     api = Counter()
     details = {}
+    labels = {}
     for item in items:
         if start.isoformat() <= item['historical_date'] <= end.isoformat():
             k = identity(item['historical_date'], item.get('symbol') if item['type'] == 'DIVIDEND' else '',
@@ -153,9 +159,13 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
         if not mapped or not start.isoformat() <= mapped['date'] <= end.isoformat():
             continue
         kind = 'INTEREST' if mapped['income_type'] == 'account_interest' else 'DIVIDEND'
-        code = aliases.get((mapped['currency'], str(mapped['code']).upper()), mapped['code'])
+        meta = row.get('source_meta') or {}
+        code = aliases.get((mapped['currency'], str(mapped['code']).upper())) or catalog.resolve(
+            mapped['currency'], code=mapped['code'], name=mapped['name'], names=(meta.get('product_name'),))
         k = identity(mapped['date'], code, mapped['currency'], kind, mapped['amount'])
-        if k: wts[k] += 1
+        if k:
+            wts[k] += 1
+            labels.setdefault(k, catalog.label(mapped['currency'], code, mapped['name']))
     matched = sum((api & wts).values())
     differences = []
     comparison_rows = []
@@ -165,7 +175,7 @@ def compare_live_wts(items: list[dict], rows: list[dict], start: date, end: date
         for status, n in (('일치 후보', matched_count), ('API만', api[k] - matched_count),
                           ('WTS만', wts[k] - matched_count)):
             if n:
-                comparison_rows.append({'date': day, 'code': code, 'currency': currency,
+                comparison_rows.append({'date': day, 'code': code, 'name': labels.get(k) or catalog.label(currency, code), 'currency': currency,
                     'type': kind, 'amount': str(amount), 'count': n, 'status': status,
                     'account_name': details.get(k)})
     for side, counter in (('API', api - wts), ('WTS', wts - api)):
