@@ -627,6 +627,8 @@
       const refreshBtn = app.$("#refreshDividendBtn");
       const fullRefreshBtn = app.$("#fullRefreshDividendBtn");
       const tossForecastBtn = app.$('#tossIncomeForecastBtn');
+      const wtsAnnualBtn = app.$('#tossWtsAnnualBtn');
+      if (wtsAnnualBtn) wtsAnnualBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
       if (tossForecastBtn) tossForecastBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
@@ -862,6 +864,38 @@
     });
 
     app.$('#tossIncomeForecastBtn')?.addEventListener('click', () => void loadTossIncome({force:true}));
+    app.$('#tossWtsAnnualBtn')?.addEventListener('click', async () => {
+      const panel = document.getElementById('tossWtsAnnualDetail');
+      if (!panel) return;
+      panel.hidden = false;
+      panel.textContent = '토스 WTS 연간 예상 조회 중…';
+      const owner = app.currentOwner;
+      panel.dataset.owner = owner;
+      const year = Number(new Intl.DateTimeFormat('en', {timeZone:'Asia/Seoul', year:'numeric'}).format(new Date())) + 1;
+      try {
+        const data = await app.api(`/api/toss/wts-dividend-report?year=${year}`, {cache:'no-store'});
+        if (owner !== app.currentOwner || !panel.isConnected) { panel.hidden = true; return; }
+        panel.replaceChildren();
+        const add = (tag, text, parent = panel) => {
+          const el = document.createElement(tag); el.textContent = text; parent.append(el); return el;
+        };
+        if (data.status !== 'ok') {
+          add('p', data.status === 'runtime_confirmation_required' ? '토스 WTS 상태 확인 후 다시 조회하세요.' : '토스 WTS 연간 예상 조회에 실패했습니다.');
+          return;
+        }
+        add('h3', `${data.year}년 토스 WTS 배당 예상`);
+        add('p', 'WTS 기본 계좌 기준 · Wealth 계좌 귀속 미확인');
+        const money = a => `₩${Number(a?.krw || 0).toLocaleString('ko-KR')} / $${Number(a?.usd || 0).toLocaleString('ko-KR')}`;
+        for (const m of data.monthly || []) {
+          if (!(m.estimated.krw || m.estimated.usd)) continue;
+          add('h4', `${m.month}월 예상 ${money(m.estimated)}`);
+          if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 아래 종목 금액은 월 전체 금액입니다.');
+          const list = add('ul', '');
+          for (const stock of m.stocks) add('li', `${stock.name || stock.code} · ${money(stock.amount)}`, list);
+        }
+        if (!(data.monthly || []).some(m => m.estimated.krw || m.estimated.usd)) add('p', 'WTS에서 반환한 예상 배당이 없습니다.');
+      } catch { panel.textContent = '토스 WTS 연간 예상 조회에 실패했습니다.'; }
+    });
 
     function bindDividendYearSelect() {
       // 배당 연도 셀렉트 변경 이벤트
