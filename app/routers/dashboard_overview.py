@@ -19,4 +19,30 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         username = runtime.get_current_username(request)
         return await runtime._get_dividend_overview(username, owner, force_refresh=refresh or full_scan, full_scan=full_scan)
 
+    @router.get('/api/toss/income-forecast')
+    async def toss_income_forecast(request: Request, owner: str = '모두') -> dict:
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        import httpx
+        from app.services.toss_income_forecast import fetch_income_forecast, compare_wts
+        from app.services.dividend_records import read_dividend_records
+        from app.services.toss_openapi import TossOpenAPIError
+        from app.services.network_policy import ExternalNetworkDisabled
+
+        username = runtime.get_current_username(request)
+        accounts = runtime.get_dashboard(username=username).get('accounts', [])
+        try:
+            today = datetime.now(ZoneInfo('Asia/Seoul')).date()
+            result = await fetch_income_forecast(username, accounts, owner, today)
+            if result['status'] == 'ok':
+                names = {(str(a.get('name')), str(a.get('owner') or '모두')) for a in accounts
+                         if a.get('source') == 'toss_api' and (owner == '모두' or a.get('owner') == owner)}
+                records = [r for r in read_dividend_records(username) if
+                           (today - timedelta(days=366)).isoformat() < str(r.get('date') or '') <= today.isoformat()
+                           and (str(r.get('account_name')), str(r.get('owner') or '모두')) in names]
+                result['wts_comparison'] = compare_wts(result['items'], records)
+            return result
+        except (TossOpenAPIError, ExternalNetworkDisabled, httpx.HTTPError, ValueError):
+            return {'status': 'lookup_failed', 'items': []}
+
     return router
