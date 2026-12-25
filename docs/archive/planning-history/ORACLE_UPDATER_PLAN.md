@@ -115,5 +115,5 @@
 
 ## 관련 문서
 
-- [현재 구현·검증 이력](../../ORACLE_UPDATER_RELIABILITY_CURRENT.md)
-- [Oracle 갱신·복구 절차 초안](../../ORACLE_UPDATER_UPGRADE.md)
+- [현재 구현·검증 이력](../../OPERATIONS.md)
+- [Oracle 갱신·복구 절차 초안](../operations-and-ui-history/ORACLE_UPDATER_UPGRADE.md)

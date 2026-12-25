@@ -55,7 +55,7 @@
 - 주식 투자에 단일 리밸런싱 탭과 계좌별 목표 비중 저장·정수 주수 계산을 추가했다.
 - 납입액으로 모드를 강제하지 않고 매수만/매도·매수 후보를 비교하며, 동등한 편차에서는 매도를 생략한다. 실제 주문은 실행하지 않는다.
 - 사용자 회귀 68건·하위 검사 10건, Chrome 9건 통과 후 `c9d92b7f509bba1d6e39aca153a9e22ab7e14fe3`로 main 병합했다.
-- CI·이미지 빌드 결과와 운영 앱 배포는 사용자 확인 대기다. APP_VERSION은 2.2.2, 정적 리비전은 2.2.2-rebalancing1이다. [구현·검증 기록](docs/ACCOUNT_REBALANCING_IMPLEMENTATION.md).
+- CI·이미지 빌드 결과와 운영 앱 배포는 사용자 확인 대기다. APP_VERSION은 2.2.2, 정적 리비전은 2.2.2-rebalancing1이다. [구현·검증 기록](docs/UI_AND_PORTFOLIO.md).
 
 ## Wealth v2.2.2 — 업데이트 안정화 및 홈 환율 오류 수정
 
@@ -285,7 +285,7 @@
 - 실제 admin 콘솔에서 업데이트에 진입하고, 위임된 일반 계정은 설정에서 같은 DOM을 사용한다. v2.1.4 합성 관리자 테스트가 놓친 username 기반 레이아웃 분리를 실제 운영형 테스트로 검증한다.
 - 개별 불변 ID에 system_update 권한 부여/회수. role=user와 금융·사용자 관리 권한은 그대로다. 최종 정책은 위임 계정의 이미지 정리까지 허용한다. 본인 재인증·CSRF/Origin·일회용 승인·미리보기 및 기존 호스트 보호 조건을 유지한다.
 - APP_VERSION=2.1.5. 호스트 코드/IPC/Compose 변경 및 worker 재설치 없음. 별도 Draft·사용자 승인 대기. v2.1.5 앱은 승인 후 수동 digest 배포, 최초 원클릭 검증은 v2.1.6으로 예정한다.
-- 접기 제거 v2.1.6, CNN 미국 v2.1.7로 조정. [보안·운영·검증 계약](docs/UPDATER_PERMISSIONS_V215.md).
+- 접기 제거 v2.1.6, CNN 미국 v2.1.7로 조정. [보안·운영·검증 계약](docs/archive/operations-and-ui-history/UPDATER_PERMISSIONS_V215.md).
 
 
 ## Wealth v2.1.4 — 시스템 업데이트 후보 (2026-10-26)
@@ -293,7 +293,7 @@
 - 관리자 설정에 실제 실행 SHA·digest, 최신 성공 main/GHCR 조회, 재인증 설치·진행·오류·복구 결과와 사용자 확인 후 이미지 정리 UI를 추가한다.
 - 앱 Docker 권한 없이 별도 호스트 실행기와 인증 Unix IPC를 사용한다. 고정 digest 검증·작업 잠금·영속 상태·자동 롤백·현재/롤백/타 컨테이너 이미지 보호를 포함한다.
 - APP_VERSION/표시/계약을 2.1.4로 올리고 변경 settings 자산만 revision을 갱신한다. 기존 SW 및 미변경 JS/CSS revision은 유지한다.
-- 독립 Draft PR 대상. 사용자 승인 전 main 병합·Oracle 배포 금지. 최초 호스트 설치와 v2.1.4 bootstrap은 사용자가 수행한다. [설계·테스트·절차](docs/SYSTEM_UPDATE.md).
+- 독립 Draft PR 대상. 사용자 승인 전 main 병합·Oracle 배포 금지. 최초 호스트 설치와 v2.1.4 bootstrap은 사용자가 수행한다. [설계·테스트·절차](docs/OPERATIONS.md).
 - #177은 실제 70acd2719d20c9157069e82a7d33105464aa495d 병합 및 GHCR 게시 완료, Oracle 운영 검증은 NOT_RUN. 기존 성능 FAIL/HOLD와 PR177 한정 예외는 그대로 보존한다.
 
 
@@ -669,7 +669,7 @@ BROWSER_SMOKE=NOT_CONFIRMED
 - 앱·서비스워커·변경된 정적 파일만 2.0.2로 갱신. 미변경 Toss UI·색상·금융 계산 유지.
 - 사용자 확인 Windows 전체 pytest 3,699 passed / 5 skipped / 0 failed / 5 warnings, 798 subtests passed. Python·JavaScript 문법 검사 PASS.
 - GitHub Actions [run 38493482329, attempt #8](https://github.com/sagesaint84/wealth/actions/runs/38493482329/attempts/8) Success: native amd64/arm64 Docker 빌드, network-disabled Chromium smoke, Poppler/Tesseract kor/eng/osd 및 합성 한국어 PNG/PDF·production worker smoke 성공. 실제 개인 문서 사용 없음.
-- 당시 이력 (2026-10-14 PR 검증 시점): PR #144는 Draft/main 반영 전이었고 Oracle ARM64 v2.0.2 실운영 검증·배포 전, 운영 v2.0.1 유지 상태였다. 이후 사용자 보고로 PR #144 머지·v2.0.2 운영 배포 완료를 확인했다. 양식별 인식률, 실제 개인정보 문서 정확성, 운영 CPU/메모리·이미지 크기 측정 완료를 뜻하지 않는다. [가져오기 계약](docs/national-pension-import.md).
+- 당시 이력 (2026-10-14 PR 검증 시점): PR #144는 Draft/main 반영 전이었고 Oracle ARM64 v2.0.2 실운영 검증·배포 전, 운영 v2.0.1 유지 상태였다. 이후 사용자 보고로 PR #144 머지·v2.0.2 운영 배포 완료를 확인했다. 양식별 인식률, 실제 개인정보 문서 정확성, 운영 CPU/메모리·이미지 크기 측정 완료를 뜻하지 않는다. [가져오기 계약](docs/NATIONAL_PENSION.md).
 
 ## Wealth v2.0.1 — Toss Account Layout and Insurance Display — 2026-10-13
 
@@ -679,7 +679,7 @@ BROWSER_SMOKE=NOT_CONFIRMED
 - HOME 보험에 누적납입액과 일시금/해약환급금 입력액의 예상 단순수익률 표시. 기간·향후 납입·세금 절감액을 반영하지 않으며 연환산·IRR·확정 수익률이 아님.
 - 후속 수정: 보험 예상 단순수익률은 유효한 일시금형 상품만 부분 집계하고 산정 수/전체 수를 화면에 표시. 연금형·근거 부족은 제외하며 대상이 없으면 미산정. 기준 HEAD의 전체 미산정 정책을 보완한다. 기존 자산 금액·비중·순자산은 변경하지 않음.
 - 후속 구현: 국민연금 선택 메타데이터에 기간별 가입유형, 본인·사업장 부담액, 과세연도별 확인값 및 수령 가정을 분리 저장. revision·납부 이력 충돌 검사와 기존 납부액 보존을 유지.
-- 후속 구현: 공식 등록 세율 연도의 누진 산출세액 차이와 날짜별 연환산 IRR 분석. 미래 보험료는 명시적 입력만 사용하고 현재가치/명목 기준·날짜 근사·미산정 사유를 표시. 미등록 연도·모호한 IRR·세후 근거 부족은 자동 산정하지 않음. [분석 계약](docs/national-pension-analysis.md) 참고.
+- 후속 구현: 공식 등록 세율 연도의 누진 산출세액 차이와 날짜별 연환산 IRR 분석. 미래 보험료는 명시적 입력만 사용하고 현재가치/명목 기준·날짜 근사·미산정 사유를 표시. 미등록 연도·모호한 IRR·세후 근거 부족은 자동 산정하지 않음. [분석 계약](docs/NATIONAL_PENSION.md) 참고.
 - 앱·HTML·service-worker cache와 실제 변경한 정적 리소스만 2.0.1로 갱신.
 
 ## Wealth v2.0.0 — UI Finish and ARM64 Toss Authentication — 2026-10-13

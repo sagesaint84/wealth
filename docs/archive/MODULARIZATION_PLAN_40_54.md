@@ -1,6 +1,6 @@
 # 다음 모듈화 및 개선 작업 계획
 
-> 40~54단계는 [PR #479](https://github.com/sagesaint84/wealth/pull/479)로 main에 병합됐다. 변경 기록은 [단계별 기록](../modularization/README.md)에 정리했다. 실제 적용 범위, 검증 결과, 남은 항목은 [54단계](../modularization/54.md)를 기준으로 확인한다. 아래는 작업 이전 계획 기준이다.
+> 40~54단계는 [PR #479](https://github.com/sagesaint84/wealth/pull/479)로 main에 병합됐다. 변경 기록은 [단계별 기록](../MODULARIZATION.md)에 정리했다. 실제 적용 범위, 검증 결과, 남은 항목은 [54단계](../MODULARIZATION.md)를 기준으로 확인한다. 아래는 작업 이전 계획 기준이다.
 
 ## 1. 현재 기준과 확인 상태
 
@@ -8,7 +8,7 @@
 - 앱 버전 v2.2.1, 정적 자산 리비전 `2.2.1-modules5`. 13~39단계의 코드와 문서는 main에 포함되어 있다.
 - 39단계 정적 구문·코드 이동 비교·CSS 순서 검증은 PASS. 실제 금융·브라우저·운영 검증은 PENDING이다.
 - [Docker Build #544](https://github.com/sagesaint84/wealth/actions/runs/50573654263)는 마지막 도구 확인 당시 Build and push image 실행 중이었다. 최종 결과와 이미지 digest, Oracle 적용은 사용자가 확인한다. 이 문서에서 빌드 성공으로 확정하지 않는다.
-- [01~39단계 기록](../modularization/README.md) 및 [이전 검토](implementation-history/IMPLEMENTATION_REVIEW.md)를 현재 코드와 대조했다. 이 문서는 다음 작업의 우선순위를 관리한다.
+- [01~39단계 기록](../MODULARIZATION.md) 및 [이전 검토](implementation-history/IMPLEMENTATION_REVIEW.md)를 현재 코드와 대조했다. 이 문서는 다음 작업의 우선순위를 관리한다.
 
 ## 2. 먼저 점검해야 할 개선 사항
 
@@ -85,7 +85,7 @@
 - 화면 변경 시 `docs/mockups/<단계 또는 기능>/`에 PNG를 보관한다. PC 1280px, 폴더블 750px 및 모바일 412px를 주요 비교 폭으로 사용하고 필요한 폭을 추가한다. 개인정보는 합성 자료를 쓴다.
 - 내부 기능 분리만 있는 경우 별도 디자인 목업은 필요하지 않다. CSS의 분리·정리 작업은 기존 규칙 순서, 반응형 및 실제 표시의 차이를 확인한다.
 - 공통 Pretendard·토스페이스, Purple·White·OLED 테마, 손익 의미 색상과 공통 카드·버튼·탭·필터·모달·차트·표를 우선 사용한다.
-- 이미 수행한 모듈화 및 각 단계의 작업 이유·이동 파일·검증 결과는 [단계별 기록](../modularization/README.md)에 보존한다.
+- 이미 수행한 모듈화 및 각 단계의 작업 이유·이동 파일·검증 결과는 [단계별 기록](../MODULARIZATION.md)에 보존한다.
 
 ## 6. 별도 보류 계획
 

@@ -6,9 +6,9 @@
 - 40~54단계 변경 62개 파일과 작업 기록 15개가 모두 main에 포함돼 있다. 로컬·원격 브랜치에 main만 있는 상태를 확인했다.
 - 앱 버전 v2.2.1, 정적 자산 리비전 2.2.1-modules6.
 - 54단계 정적 검사 PASS. 합성 금융 회귀·실제 브라우저·성능·실제 계좌 및 운영 검증은 PENDING이다. Docker 이미지 빌드 및 Oracle 반영은 사용자가 확인한다.
-- 근거는 [54단계 검증과 후속 범위](../modularization/54.md), [단계별 기록](../modularization/README.md), [40~54단계 이전 계획](../archive/MODULARIZATION_PLAN_40_54.md)이다.
+- 근거는 [54단계 검증과 후속 범위](../MODULARIZATION.md), [단계별 기록](../MODULARIZATION.md), [40~54단계 이전 계획](../archive/MODULARIZATION_PLAN_40_54.md)이다.
 
-55~69단계는 [PR #480](https://github.com/sagesaint84/wealth/pull/480)으로 병합됐다. 당시 변경 기록은 [단계별 기록](../modularization/README.md)과 [69단계 누적 검증](../modularization/69.md)에 정리했다. 아래 계획과 측정값은 작업 이전 기준이며 현재 남은 범위는 69단계 기록을 참조한다. 첫 번째 목표는 이미 병합된 금융 기능의 정확성을 확인하는 것이다. 이후 남은 대형 서비스·화면 제어기를 책임별로 분리하고 현재 공통 부품의 실제 호출 범위를 확대한다.
+55~69단계는 [PR #480](https://github.com/sagesaint84/wealth/pull/480)으로 병합됐다. 당시 변경 기록은 [단계별 기록](../MODULARIZATION.md)과 [69단계 누적 검증](../MODULARIZATION.md)에 정리했다. 아래 계획과 측정값은 작업 이전 기준이며 현재 남은 범위는 69단계 기록을 참조한다. 첫 번째 목표는 이미 병합된 금융 기능의 정확성을 확인하는 것이다. 이후 남은 대형 서비스·화면 제어기를 책임별로 분리하고 현재 공통 부품의 실제 호출 범위를 확대한다.
 
 ## 2. 우선 점검할 사항
 

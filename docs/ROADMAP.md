@@ -1,37 +1,22 @@
-# Wealth 로드맵
+# Wealth 목표와 향후 계획
 
-[현재 다음 계획](NEXT_MODULARIZATION_PLAN.md) · [프로젝트 상태](PROJECT_STATE.md)
+개인·가족의 자산과 금융 기록을 한곳에서 관리하고, 계좌별 계산과 출처를 이해하기 쉽게 제공한다. 현재 기능 우선순위는 배당 계획과 실제 입금 확인이다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.
 
-## main 완료
+## 우선 진행
 
-M1~M144 기록은 [단계별 문서](modularization/README.md)에 보존한다. [M146~M159](archive/implementation-history/M146_159_PROGRESS.md), [M160~M165](archive/implementation-history/M160_165_PROGRESS.md), [M166~M171](archive/implementation-history/M166_171_PROGRESS.md), [M172~M177](archive/implementation-history/M172_177_PROGRESS.md), [M178~M183](archive/implementation-history/M178_183_PROGRESS.md), [M184~M189](archive/implementation-history/M184_189_PROGRESS.md)을 main에 병합했다.
+1. 서버 업데이트 후 단일 조회 버튼과 WTS 올해·내년 예상의 종목명, 수량, 금액을 확인한다.
+2. 토스와 타 증권사의 동일 종목 환산 및 실제 입금 후 제외를 계좌별로 확인한다.
+3. 토스에 없는 종목은 확인된 공시·실지급 이력으로 보강한다. KODEX 외 운용사 수집은 공개 자료와 지급일 계약을 확인한 뒤 연결한다.
+4. WTS 계좌 귀속이 확인되면 가족별 조회의 적용 범위를 검토한다.
 
-## 완료
+## 보류하되 보유
 
-[M190~M195](archive/implementation-history/M190_195_PROGRESS.md) 보험·연금 화면 모듈화를 병합했다. [테스트 정리](archive/implementation-history/TEST_MAINTENANCE_2026_12_22.md)는 PR #522에서 전체 검사 실패 0건을 확인했다.
+[OpenAPI 대체 자료](TOSS_API_FALLBACK.md)는 WTS 사용이 어려운 경우 재개한다. 실현손익 원가, ISIN·티커 식별, 세후 금액과 통화, 계좌 귀속을 검증한 뒤 대조 탭을 다시 연결한다. OCR 대량 저장과 AI 계좌 상담은 보류한다.
 
-## 완료
+## 완료와 문서 관리
 
-M196~M213 배당·주식기록·보유종목 정리와 [M214~M219 히트맵 정리](archive/implementation-history/M214_219_HEATMAP_PROGRESS.md)를 PR #527까지 병합했다. [공통 비용 설정](SHARED_TRADING_COSTS.md)도 포함한다.
+완료된 모듈화는 [모듈화 기록](MODULARIZATION.md)에 모았다. 배당 출처의 과거 조사와 복구 방법은 [배당 문서](DIVIDEND_FORECAST.md)에 보존한다. 앞으로 계획은 이 문서에, 현재 증거는 PROJECT_STATE에 기록하며 완료 단계별 계획 파일을 새로 늘리지 않는다. 보안·운영·금융 계약 문서는 유효한 동안 유지한다. 과거 원문과 목업은 검증 근거로 보존한다. 운영 배포는 사용자가 진행한다.
 
-## 완료
+## 모듈화 목표
 
-[M220~M239 실현손익 화면 모듈화](M220_239_REALIZED_PNL_PROGRESS.md)는 PR #528로 병합했다. 사용자 변경 범위 검사 33건과 합성 Chromium 검사 5건을 통과했다.
-
-[M240~M249 부동산 모듈화](M240_249_REAL_ESTATE_PROGRESS.md)는 변경 범위 검증과 main 통합을 완료했다.
-
-v2.2.4 토스 OpenAPI 실현손익 대조 흐름은 PR #538~#540에서 보완하고 기준 잔고 생성을 확인했다. 기준 이후 실제 매도 대조 결과와 손익 일치 여부는 후속 운영 확인 항목이다.
-
-## 보류
-
-OCR 대량 저장과 AI 계좌 상담은 보류한다. 운영 업데이트는 사용자 담당이다.
-
-## 배당 분석 후속
-
-[M250~M259](M250_259_DIVIDEND_INTELLIGENCE_PLAN.md) 분리 이후 Oracle 화면과 자료원 적용 범위를 확인한다.
-
-## 후속
-
-PR #543의 일간·주간·월간 실현손익 차트는 사용자가 운영 화면에서 정상 표시를 확인했다.
-
-[자동 갱신 후속 계획](FINANCIAL_REFRESH_NEXT_PLAN.md)에 따라 토스 운영 결과를 확인한다. 타 증권사는 지급 명세와 계좌 귀속 확인 후 재개한다.
+조회·계산·저장·화면 표시의 책임을 분리하고 기존 공통 모듈을 실제 호출자들이 재사용하도록 한다. 파일 수 증가나 단계 번호 진행을 목표로 삼지 않는다. 중복 코드, 자주 바뀌는 책임, 계좌·사용자 범위 오류처럼 실제 문제를 기준으로 다음 범위를 선정한다. 공개 API·저장 형식·금융 계산 의미를 보존하고 변경 경로를 검증한다. 구체적인 파일과 완료 기록은 [MODULARIZATION](MODULARIZATION.md)에 기록한다.

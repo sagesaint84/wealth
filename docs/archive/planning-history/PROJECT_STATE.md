@@ -39,9 +39,9 @@ PR [#491](https://github.com/sagesaint84/wealth/pull/491), 구현 `98616a63f04a7
 
 최종 사용자 재검증은 **68 PASS·하위 검사 10 PASS**, 기존 Chrome **9 PASS**다. 실패 0건, TestClient 의존성 경고 1건이다. Commit·Push·Merge를 승인받아 진행하며 CI·이미지 빌드 결과는 사용자 확인 대상으로 유지한다. 아래 재검증 대기 기록은 이전 이력이다.
 
-사용자 검증: 기존 회귀 포함 67 PASS·1 FAIL·하위 검사 10 PASS, 신규 Chrome 9 PASS. 남은 실패는 예전 요약 제목을 요구하는 테스트 계약 불일치다. 현재 승인된 여섯 제목을 실제 HTML strong 텍스트로 검사하도록 수정했으며 첫 회귀 묶음 사용자 재검증 대기다. 제품 화면·금융 계산에는 추가 변경이 없다. [실패 원인과 수정 기록](../../ACCOUNT_REBALANCING_IMPLEMENTATION.md)을 따른다.
+사용자 검증: 기존 회귀 포함 67 PASS·1 FAIL·하위 검사 10 PASS, 신규 Chrome 9 PASS. 남은 실패는 예전 요약 제목을 요구하는 테스트 계약 불일치다. 현재 승인된 여섯 제목을 실제 HTML strong 텍스트로 검사하도록 수정했으며 첫 회귀 묶음 사용자 재검증 대기다. 제품 화면·금융 계산에는 추가 변경이 없다. [실패 원인과 수정 기록](../../UI_AND_PORTFOLIO.md)을 따른다.
 
-주식 투자에 단일 리밸런싱 탭을 연결했다. 추가 납입액과 무관하게 매수만 후보와 매도·매수 후보를 비교하며, 목표 비중 편차가 같으면 매도를 생략한다. 순수 계산·계좌 검증/저장·API·controller·view를 분리하고 기존 공통 UI·잠금·계좌 선택·세션을 재사용했다. 국내 원화 보유종목의 정수 주수 계산이 1차 범위이며 실제 주문은 하지 않는다. [구현 기록과 최종 테스트 명령](../../ACCOUNT_REBALANCING_IMPLEMENTATION.md), [PNG](../../mockups/account-rebalancing/README.md)에 범위와 제한을 기록했다. 동적 테스트·커밋·병합·배포는 대기 중이다. 아래 계획만 작성했다는 내용은 이전 이력이다.
+주식 투자에 단일 리밸런싱 탭을 연결했다. 추가 납입액과 무관하게 매수만 후보와 매도·매수 후보를 비교하며, 목표 비중 편차가 같으면 매도를 생략한다. 순수 계산·계좌 검증/저장·API·controller·view를 분리하고 기존 공통 UI·잠금·계좌 선택·세션을 재사용했다. 국내 원화 보유종목의 정수 주수 계산이 1차 범위이며 실제 주문은 하지 않는다. [구현 기록과 최종 테스트 명령](../../UI_AND_PORTFOLIO.md), [PNG](../visual-evidence/account-rebalancing/README.md)에 범위와 제한을 기록했다. 동적 테스트·커밋·병합·배포는 대기 중이다. 아래 계획만 작성했다는 내용은 이전 이력이다.
 
 ## 이전 요청 — 계좌 리밸런싱 계획서
 
@@ -49,15 +49,15 @@ PR [#491](https://github.com/sagesaint84/wealth/pull/491), 구현 `98616a63f04a7
 
 ## 현재 작업 — Host updater 자체 갱신 개발 취소
 
-사용자 요청으로 앱 내 Host updater 교체의 미커밋 코드·새 실행기·systemd unit/path·테스트를 되돌렸다. 앱 코드는 main `f1a5fcc` 기준(버전 2.2.2, 캐시 2.2.2-release1)과 일치한다. 기존 최신 정상 배포본 선택·빌드 캐시·이미지 1개 정책은 유지한다. 서버에 시범 기능을 설치하지 않았으므로 Oracle 복구 명령은 필요 없다. 다음 작업은 [진행 계획](../../NEXT_MODULARIZATION_PLAN.md)의 현재 실행 계획을 따른다. 이번 작업은 문서만 변경했고 동적 테스트·CI·빌드 결과 조회는 하지 않았다.
+사용자 요청으로 앱 내 Host updater 교체의 미커밋 코드·새 실행기·systemd unit/path·테스트를 되돌렸다. 앱 코드는 main `f1a5fcc` 기준(버전 2.2.2, 캐시 2.2.2-release1)과 일치한다. 기존 최신 정상 배포본 선택·빌드 캐시·이미지 1개 정책은 유지한다. 서버에 시범 기능을 설치하지 않았으므로 Oracle 복구 명령은 필요 없다. 다음 작업은 [진행 계획](../../ROADMAP.md)의 현재 실행 계획을 따른다. 이번 작업은 문서만 변경했고 동적 테스트·CI·빌드 결과 조회는 하지 않았다.
 
 ## 빌드 효율화 병합 완료
 
-PR #489, 병합 `5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328`. 문서/테스트-only 이미지 빌드 제외·캐시·최신 정상 게시본 선택을 반영했다. 사용자 테스트 통과, 최종 workflow 설정의 자동 CI·이미지 결과는 사용자 확인 대기이며 조회하지 않았다. Oracle Host updater는 위 SHA로 별도 갱신해야 한다. [변경 결과·호스트 적용 명령](../../RELEASE_BUILD_EFFICIENCY.md)을 따른다.
+PR #489, 병합 `5018a602b27df0c3f91aa7a8e3ba3d54ee7ca328`. 문서/테스트-only 이미지 빌드 제외·캐시·최신 정상 게시본 선택을 반영했다. 사용자 테스트 통과, 최종 workflow 설정의 자동 CI·이미지 결과는 사용자 확인 대기이며 조회하지 않았다. Oracle Host updater는 위 SHA로 별도 갱신해야 한다. [변경 결과·호스트 적용 명령](../../OPERATIONS.md)을 따른다.
 
 ## 이미지 빌드 효율화 — 구현 후 검증 대기
 
-문서-only push 빌드 제외, GHA 레이어 캐시, main 조상인 최신 성공 배포본 선택을 구현했다. 변경 이유·정책·회귀 명령·호스트 반영 순서는 [빌드 효율화 문서](../../RELEASE_BUILD_EFFICIENCY.md)를 따른다. 동적 검증·병합·운영 반영은 아직 진행하지 않았고 CI/이미지 결과는 사용자 확인 담당이다.
+문서-only push 빌드 제외, GHA 레이어 캐시, main 조상인 최신 성공 배포본 선택을 구현했다. 변경 이유·정책·회귀 명령·호스트 반영 순서는 [빌드 효율화 문서](../../OPERATIONS.md)를 따른다. 동적 검증·병합·운영 반영은 아직 진행하지 않았고 CI/이미지 결과는 사용자 확인 담당이다.
 
 ## v2.2.2 병합 완료
 
@@ -70,39 +70,39 @@ PR #488, 구현 커밋 `3677fe18e649137bf89caba0274b2add6299e2ad`, 병합 SHA `1
 - 앱 코드·HTML 표시 버전 2.2.2, 정적 캐시 2.2.2-release1. 버전 변경은 작업 트리 상태이며 회귀 검증·병합·이미지 게시·운영 앱 설치 전이다.
 - PR #483~#487은 main 반영 완료. Host updater는 사용자 서버에서 `cd12c615` 적용·active, Wealth 이미지 1개 보존·rollback 참조 해제·백업 정리 실행을 확인했다.
 - 마지막 확인된 운영 앱은 이미지 `3d1e01fe8986`/이전 SHA `5cf5d46` 기반이다. 이는 PR #484 화면 환율 수정 이전이므로 `usdKrw` 오류의 배포 누락 원인과 일치한다. 2.2.2 앱 설치와 실제 화면 확인이 다음 최우선 작업이다.
-- [다음 진행 계획](../../NEXT_MODULARIZATION_PLAN.md), [운영 정책](../../ORACLE_SINGLE_IMAGE_POLICY.md)을 따른다. 아래 미병합·미배포 문구는 각 작업 당시 이력이다.
+- [다음 진행 계획](../../ROADMAP.md), [운영 정책](../../OPERATIONS.md)을 따른다. 아래 미병합·미배포 문구는 각 작업 당시 이력이다.
 
 ## 100~114단계 작업 트리
 
-[단계별 기록](../../modularization/README.md)에 책임 분리와 검증 결과를 남겼다. 대상 금융 회귀 357건과 신규 보호 테스트 10건 PASS, 플랫폼 5건 SKIP. 추가 화면 검사 56건은 원본 HEAD에서도 실패했다. 운영·전체 화면 검증은 PENDING이다. 아직 커밋·병합·배포하지 않았다.
+[단계별 기록](../../MODULARIZATION.md)에 책임 분리와 검증 결과를 남겼다. 대상 금융 회귀 357건과 신규 보호 테스트 10건 PASS, 플랫폼 5건 SKIP. 추가 화면 검사 56건은 원본 HEAD에서도 실패했다. 운영·전체 화면 검증은 PENDING이다. 아직 커밋·병합·배포하지 않았다.
 
-[후속 계획](../../NEXT_MODULARIZATION_PLAN.md)을 참고한다.
+[후속 계획](../../ROADMAP.md)을 참고한다.
 
 ## PR #482 병합 후 상태
 
 85~99단계 변경은 [PR #482](https://github.com/sagesaint84/wealth/pull/482)로 main 2067c0d에 병합됐다. 구현 커밋 3801d1c의 49개 파일이 병합 트리와 일치하며 작업 브랜치는 로컬·원격에서 정리했다.
 
-앱 v2.2.1, 당시 정적 modules9. [99단계](../../modularization/99.md)의 대상 회귀 185건 및 하위 29건 PASS. 전체 금융·브라우저·성능·운영 검증은 PENDING이다. [100~114단계 당시 계획](../MODULARIZATION_PLAN_100_114.md)과 [85~99단계 당시 계획](../MODULARIZATION_PLAN_85_99.md)을 보관했다.
+앱 v2.2.1, 당시 정적 modules9. [99단계](../../MODULARIZATION.md)의 대상 회귀 185건 및 하위 29건 PASS. 전체 금융·브라우저·성능·운영 검증은 PENDING이다. [100~114단계 당시 계획](../MODULARIZATION_PLAN_100_114.md)과 [85~99단계 당시 계획](../MODULARIZATION_PLAN_85_99.md)을 보관했다.
 
 ## PR #481 이후 통합 상태
 
 - 70~84단계에서 진행한 변경은 [PR #481](https://github.com/sagesaint84/wealth/pull/481)로 main 27645cf에 병합됐다. 구현 커밋 82d00a5의 코드·문서 53개 파일이 포함됐다. 조회 당시 main만 로컬·원격에 존재하고 미커밋 변경은 없었다.
-- 앱 v2.2.1, 정적 자산 modules8. [84단계 기록](../../modularization/84.md)에 실제 구현 범위와 남은 계획이 기록되어 있다. 기본 정적 검사 PASS이며 전체 단계의 완료 기준 충족과 동적 금융/브라우저·성능 검증은 PENDING이다.
+- 앱 v2.2.1, 정적 자산 modules8. [84단계 기록](../../MODULARIZATION.md)에 실제 구현 범위와 남은 계획이 기록되어 있다. 기본 정적 검사 PASS이며 전체 단계의 완료 기준 충족과 동적 금융/브라우저·성능 검증은 PENDING이다.
 - Docker 빌드·이미지 게시·digest 및 Oracle 반영은 확인 대기이며 사용자 담당이다.
-- [85~99단계 계획](../../NEXT_MODULARIZATION_PLAN.md)을 작성했다. 현재는 점검 및 문서 정리 단계이며 신규 구현은 시작 전이다. [70~84단계 당시 계획](../MODULARIZATION_PLAN_70_84.md)을 보관했다.
+- [85~99단계 계획](../../ROADMAP.md)을 작성했다. 현재는 점검 및 문서 정리 단계이며 신규 구현은 시작 전이다. [70~84단계 당시 계획](../MODULARIZATION_PLAN_70_84.md)을 보관했다.
 
 ## PR #480 이후 통합 상태
 
 - 55~69단계는 [PR #480](https://github.com/sagesaint84/wealth/pull/480)로 main 96487cd에 병합했다. 후보 커밋 a74396e의 변경 파일 74개와 단계 문서 15개가 포함됐다. 조회 당시 main만 로컬·원격에 존재하며 미커밋 변경은 없었다.
-- 앱 v2.2.1, 정적 리비전 2.2.1-modules7. [69단계 누적 검증](../../modularization/69.md)의 기본 정적 검증 PASS. 실제 금융·화면·성능 회귀 및 Docker 이미지 빌드/게시, GHCR digest, Oracle 반영은 PENDING이다. 빌드와 운영 적용 확인은 사용자 담당이다.
+- 앱 v2.2.1, 정적 리비전 2.2.1-modules7. [69단계 누적 검증](../../MODULARIZATION.md)의 기본 정적 검증 PASS. 실제 금융·화면·성능 회귀 및 Docker 이미지 빌드/게시, GHCR digest, Oracle 반영은 PENDING이다. 빌드와 운영 적용 확인은 사용자 담당이다.
 - [70~84단계 당시 계획](../MODULARIZATION_PLAN_70_84.md)을 현재 main에서 확인한 근거, 파일 크기 및 검증 우선순위에 따라 작성했다. 당시 작업 전 기준과 우선순위를 보존한다.
-- [55~69단계 작업 기록](../../modularization/README.md)과 [이전 계획](../MODULARIZATION_PLAN_55_69.md)은 당시 범위 및 후속 후보를 보존한다.
+- [55~69단계 작업 기록](../../MODULARIZATION.md)과 [이전 계획](../MODULARIZATION_PLAN_55_69.md)은 당시 범위 및 후속 후보를 보존한다.
 
 ## PR #479 이후 통합 상태
 
 - 40~54단계는 [PR #479](https://github.com/sagesaint84/wealth/pull/479)로 main 4beaa7b에 병합됐다. 후보 커밋 050fa4a의 전체 62개 변경 파일 및 단계 문서 15개가 포함됐다.
 - 앱 v2.2.1, 정적 자산 리비전 2.2.1-modules6. main만 로컬·원격 브랜치에 남아 있는 것을 확인했다.
-- [40~54단계 기록](../../modularization/README.md)과 [54단계 누적 검증](../../modularization/54.md)을 보존한다. Python AST 24개, JavaScript 구문 10개, CSS 순서 및 이동 함수 정적 비교 PASS. 실제 금융, 화면, 성능 회귀, 이미지 빌드 결과, GHCR digest 및 Oracle 반영은 PENDING이다. 빌드 및 배포는 사용자가 확인한다.
+- [40~54단계 기록](../../MODULARIZATION.md)과 [54단계 누적 검증](../../MODULARIZATION.md)을 보존한다. Python AST 24개, JavaScript 구문 10개, CSS 순서 및 이동 함수 정적 비교 PASS. 실제 금융, 화면, 성능 회귀, 이미지 빌드 결과, GHCR digest 및 Oracle 반영은 PENDING이다. 빌드 및 배포는 사용자가 확인한다.
 - [55~69단계 당시 계획](../MODULARIZATION_PLAN_55_69.md)을 작성했다. 계획 작성 당시의 기준과 우선순위를 보존한다.
 
 ## 이전 통합 상태 — PR #478
@@ -116,15 +116,15 @@ PR #488, 구현 커밋 `3677fe18e649137bf89caba0274b2add6299e2ad`, 병합 SHA `1
 
 ## 로컬 31~39단계
 
-CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금융소득 기능 분리를 누적 후보에 연결했다. [39단계](../../modularization/39.md)에 정적 검증 및 운영 검증 목록을 기록했다. 정적 자산 리비전 2.2.1-modules5, 앱 버전 2.2.1 유지. Git 통합 및 실제 운영 증거는 PENDING이다.
+CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금융소득 기능 분리를 누적 후보에 연결했다. [39단계](../../MODULARIZATION.md)에 정적 검증 및 운영 검증 목록을 기록했다. 정적 자산 리비전 2.2.1-modules5, 앱 버전 2.2.1 유지. Git 통합 및 실제 운영 증거는 PENDING이다.
 
 ## 로컬 26~30단계
 
-종목 마스터 사전·저장소, 포트폴리오 집계, 증권사별 동기화, 절세계좌 화면 기능을 분리했다. [30단계](../../modularization/30.md)에 원본 파일 크기, 검증 결과 및 31~39단계 대형 파일 작업 후보를 기록했다. 정적 검증 PASS, 동적 회귀·운영 및 Git 통합 PENDING. 정적 리비전 2.2.1-modules4.
+종목 마스터 사전·저장소, 포트폴리오 집계, 증권사별 동기화, 절세계좌 화면 기능을 분리했다. [30단계](../../MODULARIZATION.md)에 원본 파일 크기, 검증 결과 및 31~39단계 대형 파일 작업 후보를 기록했다. 정적 검증 PASS, 동적 회귀·운영 및 Git 통합 PENDING. 정적 리비전 2.2.1-modules4.
 
 ## 로컬 21~25단계
 
-[25단계](../../modularization/25.md)에 13~24단계 누적 후보의 검증 및 후속 작업을 기록했다. 종목 검색, 포트폴리오 평가, 증권사 동기화 응답, 투자 탭을 추가로 공통화했다. 정적 검증 및 실제 계좌 검증의 상태를 구분한다.
+[25단계](../../MODULARIZATION.md)에 13~24단계 누적 후보의 검증 및 후속 작업을 기록했다. 종목 검색, 포트폴리오 평가, 증권사 동기화 응답, 투자 탭을 추가로 공통화했다. 정적 검증 및 실제 계좌 검증의 상태를 구분한다.
 
 ## 로컬 13~20단계
 
@@ -132,31 +132,31 @@ CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금�
 
 ## 로컬 14단계
 
-[14단계](../../modularization/14.md)에서 KIS·토스 재조회와 귀속 계좌 변경의 미리보기 상태를 보호한다. 실제 계좌 검증은 PENDING이다.
+[14단계](../../MODULARIZATION.md)에서 KIS·토스 재조회와 귀속 계좌 변경의 미리보기 상태를 보호한다. 실제 계좌 검증은 PENDING이다.
 
 ## 로컬 13단계
 
-[13단계](../../modularization/13.md)에서 NH·키움·KB 재조회와 원본 계좌 변경 시 이전 선택을 폐기한다. 동적 검증과 운영 확인은 PENDING이다.
+[13단계](../../MODULARIZATION.md)에서 NH·키움·KB 재조회와 원본 계좌 변경 시 이전 선택을 폐기한다. 동적 검증과 운영 확인은 PENDING이다.
 
 ## 로컬 11~12단계
 
-[11단계](../../modularization/11.md)에서 과거 환율 조회를 분리하고 [12단계](../../modularization/12.md)에서 체결 정밀도 경계를 검토했다. 동적 금융 검증은 PENDING이다.
+[11단계](../../MODULARIZATION.md)에서 과거 환율 조회를 분리하고 [12단계](../../MODULARIZATION.md)에서 체결 정밀도 경계를 검토했다. 동적 금융 검증은 PENDING이다.
 
 ## PR #476 이후 로컬 후보
 
-[PR #476](https://github.com/sagesaint84/wealth/pull/476)은 main `93d9282`에 병합됐다. [11단계](../../modularization/11.md)는 과거 환율의 날짜 선택을 순수 모듈로 분리한 로컬 후보다. 동적 금융 검증과 운영 확인은 PENDING이다.
+[PR #476](https://github.com/sagesaint84/wealth/pull/476)은 main `93d9282`에 병합됐다. [11단계](../../MODULARIZATION.md)는 과거 환율의 날짜 선택을 순수 모듈로 분리한 로컬 후보다. 동적 금융 검증과 운영 확인은 PENDING이다.
 
 ## 로컬 공통 이모티콘 후보
 
-[10단계](../../modularization/10.md)에서 Pretendard 본문을 유지하고 토스페이스 이모티콘을 공통화했다. PC·모바일 합성 미리보기를 확인했다. Git 통합 및 운영 확인은 PENDING이다.
+[10단계](../../MODULARIZATION.md)에서 Pretendard 본문을 유지하고 토스페이스 이모티콘을 공통화했다. PC·모바일 합성 미리보기를 확인했다. Git 통합 및 운영 확인은 PENDING이다.
 
 ## PR #475 이후 로컬 후보
 
-[09단계](../../modularization/09.md)에서 시장 범위 보호, 문서 중복 색인, 환율 출처 표시를 보완했다. 앱 2.2.1, 정적 리비전 `2.2.1-scope-fx4`이다. 동적 금융 검증과 Git 통합·운영 배포는 PENDING이다.
+[09단계](../../MODULARIZATION.md)에서 시장 범위 보호, 문서 중복 색인, 환율 출처 표시를 보완했다. 앱 2.2.1, 정적 리비전 `2.2.1-scope-fx4`이다. 동적 금융 검증과 Git 통합·운영 배포는 PENDING이다.
 
 ## 구현 검토 및 대형 파일 분리 후보
 
-[구현 검토](../implementation-history/IMPLEMENTATION_REVIEW.md)에 기존 변경의 이유와 우선 개선 사항을 기록했다. [08단계](../../modularization/08.md)에서 가계부 문서 검증과 매매일지 체결값 비교를 별도 모듈로 분리했다. 금융 회귀와 운영 확인은 PENDING이다.
+[구현 검토](../implementation-history/IMPLEMENTATION_REVIEW.md)에 기존 변경의 이유와 우선 개선 사항을 기록했다. [08단계](../../MODULARIZATION.md)에서 가계부 문서 검증과 매매일지 체결값 비교를 별도 모듈로 분리했다. 금융 회귀와 운영 확인은 PENDING이다.
 
 ## 버전 및 정리 상태
 
@@ -166,14 +166,14 @@ CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금�
 
 ## 후속 모듈화 단계별 기록
 
-[단계별 변경 및 목업](../../modularization/README.md)에 1~7단계 결과를 정리했다. 서버 계산·저장 계약의 실제 운영 확인과 금융 회귀 검증은 남아 있다.
+[단계별 변경 및 목업](../../MODULARIZATION.md)에 1~7단계 결과를 정리했다. 서버 계산·저장 계약의 실제 운영 확인과 금융 회귀 검증은 남아 있다.
 
 ## 로컬 모듈화 추가 작업
 
 - 실현손익·배당의 기간 선택 초기화와 월 선택 변환을 공통 소유자로 이동했다. 각 화면의 선택 상태와 동기화는 유지한다.
 - 가계부 제목을 기존 공통 헤더에 연결하고 좁은 화면에서 헤더와 작업 버튼이 줄바꿈되도록 했다.
 - 매매일지의 정확한 소수 금액 합산·환산을 `WealthDecimal`로 분리했다. 환율 출처와 저장 정책은 유지한다.
-- JS 구문·버전 테스트·diff 검사 PASS. [PC 목업](../../mockups/modules-2/desktop.png)과 [모바일 목업](../../mockups/modules-2/mobile.png)은 합성 헤더 화면이다. 실제 계좌·브라우저 운영 확인은 PENDING이다.
+- JS 구문·버전 테스트·diff 검사 PASS. [PC 목업](../visual-evidence/modules-2/desktop.png)과 [모바일 목업](../visual-evidence/modules-2/mobile.png)은 합성 헤더 화면이다. 실제 계좌·브라우저 운영 확인은 PENDING이다.
 
 ## 로컬 개발 후보 — 공통 화면 부품
 
@@ -369,7 +369,7 @@ CSS 16개 모듈, IPO·가계부·배당·토스·매매일지·자동화·금�
 - 기준 main은 `0649a9fe4b0a4a443e35680092eb0d7c2382bb1d`다. 공모주 상장 상태·스팩 식별·종목 검색과 가계부 등록·수정·삭제 공통화가 병합됐다. [v2.1.25 변경 이력](../../../CHANGELOG.md#wealth-v2125--공모주-상태종목-검색-수정과-가계부-처리-공통화).
 - 기존 집중 Chromium 검증에서 스팩 별칭 검색 6건, 실현손익 입력창 종료 시 응답 차단 8건, 가계부 저장·삭제 동등성을 확인했다. v2.1.25 후보 작업의 검증 범위는 버전 표기·서비스 워커 캐시 식별자·릴리스 문서의 정적 확인이다.
 - 기준 main의 Docker 빌드·GHCR 푸시 작업이 성공했다. 해당 빌드의 앱 버전은 v2.1.24이며, v2.1.25 이미지 게시 상태는 확인 대기다. [GitHub Actions 실행 #47827313895](https://github.com/sagesaint84/wealth/actions/runs/47827313895).
-- v2.1.25는 개발 후보다. 운영 문서에 기록된 마지막 확인 버전은 v2.1.9이며, 현재 Oracle 실행 버전은 이번 작업에서 확인하지 않았다. [운영 기록](../../README_OPERATIONS_ARCHIVE.md).
+- v2.1.25는 개발 후보다. 운영 문서에 기록된 마지막 확인 버전은 v2.1.9이며, 현재 Oracle 실행 버전은 이번 작업에서 확인하지 않았다. [운영 기록](../operations-and-ui-history/README_OPERATIONS_ARCHIVE.md).
 
 ## v2.1.23 개발 후보 — 계좌 수정 이벤트 중복 제거
 
@@ -711,7 +711,7 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 - APP_VERSION/meta/화면/버전 계약=2.1.7. wealth.js·wealth-layout.css만 `2.1.7-cnn1`. 기존 홈 3탭·금융·권한·Toss/OCR 및 미변경 자산/SW 계약 유지.
 - 사용자 제공 사전 근거: #191 Windows 96 unit PASS·66 Chromium PASS, 원본 HEAD CI 전체 SUCCESS. #190 Windows 256 PASS/1 SKIP, Linux 304+2 PASS·정적 검토 PASS. **새 통합 테스트와 새 통합 CI는 NOT_RUN**이다.
 - 통합 소스는 개발 완료된 원본을 재사용한 출시 후보이며 운영 배포 완료가 아니다. 운영 v2.1.6 원클릭 업데이트·사용자 수락 PASS는 사용자 제공 사실이며 현재 이미지 유지. #189의 호스트 코드 적용·state 변경·worker 재설치/교체/재시작·이미지 정리는 미실행이다.
-- 사용자 Windows 통합 PASS 및 별도 승인 전 commit/push/PR/merge/deploy 금지. 원본 #190/#191 Draft와 worktree 불변. GHCR 발행·Oracle outbound·v2.1.7 설치 NOT_RUN. [통합 검증 안내](../../CNN_RELAY_V217.md). 아래는 당시 이력이다.
+- 사용자 Windows 통합 PASS 및 별도 승인 전 commit/push/PR/merge/deploy 금지. 원본 #190/#191 Draft와 worktree 불변. GHCR 발행·Oracle outbound·v2.1.7 설치 NOT_RUN. [통합 검증 안내](../operations-and-ui-history/CNN_RELAY_V217.md). 아래는 당시 이력이다.
 
 ## 2026-10-27 — v2.1.6 #187 + #186 검증기 통합 후보
 
@@ -733,14 +733,14 @@ GitHub에서 직접 확인한 릴리스 이력(annotated 태그의 원격 역참
 - 기준 main=f6b966b2efaddd76a7def323da45277f8e4651d1 / PR183 merged. codex/v215-updater-permissions 별도 clean worktree. APP_VERSION=2.1.5 후보.
 - 운영자 제공 Issue184 근거상 v2.1.4 앱·worker bootstrap 정상이나 실제 admin/user updater UI 접근 실패. 이 작업의 직접 Oracle 검증은 NOT_RUN이며 worker를 재설치하지 않는다.
 - admin 콘솔 단일 updater UI + 선택 user의 명시적 system_update 권한. 최종 요구는 cleanup도 허용하며 admin-only cleanup 초안은 폐기한다. 모든 요청 actual DB 확인, 본인 재인증/CSRF/Origin/일회용 승인, 역할·금융 격리·호스트 이미지 보호 유지.
-- [상세 계약·세션 재로그인·수동 앱 배포 경계](../../UPDATER_PERMISSIONS_V215.md). 자동/CI 결과는 별도 PR에 기록. 사용자 승인 전 merge/deploy/실제 이미지 삭제 HOLD.
+- [상세 계약·세션 재로그인·수동 앱 배포 경계](../operations-and-ui-history/UPDATER_PERMISSIONS_V215.md). 자동/CI 결과는 별도 PR에 기록. 사용자 승인 전 merge/deploy/실제 이미지 삭제 HOLD.
 - 이후 #180 v2.1.6, #178 미국 CNN v2.1.7, 그 후 상담. 이전 날짜의 버전 예약과 후보 상태는 당시 이력으로 보존한다.
 
 
 ## 2026-10-26 — v2.1.4 시스템 업데이트 개발
 
 - 기준 main70acd2719d20c9157069e82a7d33105464aa495d; 새 격리 worktree v214-system-update / codex/v214-system-update. 기존 보호 worktree·249개 증거·금융 데이터·Toss·원래 Compose·이미지 변경 없음.
-- APP_VERSION=2.1.4 후보. 독립 #181 Draft PR 대상. 앱 관리자 UI/API와 별도 호스트 실행기 구현; no docker.sock in app, 고정 digest/성공 빌드/복구/정리 보호 계약. [설계·검증·수동 bootstrap](../../SYSTEM_UPDATE.md).
+- APP_VERSION=2.1.4 후보. 독립 #181 Draft PR 대상. 앱 관리자 UI/API와 별도 호스트 실행기 구현; no docker.sock in app, 고정 digest/성공 빌드/복구/정리 보호 계약. [설계·검증·수동 bootstrap](../../OPERATIONS.md).
 - 로컬 pytest/Chromium과 Linux IPC·실제 Docker 격리 CI는 별도 결과를 기록한다. 전체 pytest 미실행이면 NOT_RUN. 운영 worker 설치/실제 화면/Oracle 업데이트는 사용자 단계이며 현재 NOT_RUN.
 - PR177은 병합·GHCR 완료, Oracle NOT_RUN; 성능 FAIL/HOLD 예외는 PR177 한정. PR179 병합하지 않는다. 이 PR main 병합·배포는 사용자 승인 전 HOLD.
 - #180(v2.1.5), #178(v2.1.6)은 순차 승인 후 최신 main 별도 PR로 진행. 이번 검증이 막히면 다음 단계로 넘어가지 않는다. 세 기능 이후 사용자 상담.
@@ -1555,7 +1555,7 @@ v2.0.2 사용자 확인 Windows 검증: 전체 pytest **3,699 passed / 5 skipped
 - IPO는 DART/OpenDART·KIND·NAVER/Npay·Metalogos 160과 기존 시장 기록을 사용한다. KIS는 일반 broker 기능에만 남으며 IPO credential/token 요청에는 쓰이지 않는다.
 - Docker Toss QR 인증은 별도 venv의 Playwright/Chromium과 공식 v0.50.3 vendor helper를 사용한다. 사용자별 세션·비공개 확인 문자·Linux subreaper guard 제약은 [인증 런타임 문서](../../../ops/toss-auth/README.md)를 따른다.
 - 관련 main PR에는 네이티브 AMD64/ARM64 프로세스 통합 테스트와 Docker build smoke가 추가됐다. PR #144의 양쪽 native CI 성공은 위 검증 기록을 따르며 운영 성공과 구분한다.
-- v2 UI 표시 정책·cleanup 근거·사용자 검증 명령은 [v2 UI 마감 기록](../../v2-ui-cleanup.md)을 참고한다.
+- v2 UI 표시 정책·cleanup 근거·사용자 검증 명령은 [v2 UI 마감 기록](../operations-and-ui-history/v2-ui-cleanup.md)을 참고한다.
 
 아래 10.5~10.6 기록과 운영 확인 수치는 당시의 역사이며 현재 branch 검증 결과를 뜻하지 않는다.
 
