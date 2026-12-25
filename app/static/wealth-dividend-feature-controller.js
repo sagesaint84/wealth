@@ -112,6 +112,10 @@
     const estimateCheckbox = app.$('#dividendIncludeEstimates');
     if (estimateCheckbox) estimateCheckbox.checked = includeDividendEstimates;
     let tossForecast = null;
+    let wtsAnnual = null;
+    let wtsAnnualRead = 0;
+    let wtsReports = null;
+    let wtsReportRead = null;
     let tossRead = null;
     let receivedRead = null;
     let receivedIncome = null;
@@ -119,21 +123,18 @@
     incomeSources.bindSourceTabs([
       {key:'wts', tabId:'btnTabIncomeToss', cardId:'tossWtsIncomeSection', display:'flex'},
       {key:'api', tabId:'btnTabIncomeTossApi', cardId:'tossIncomeApiCard'}
-    ], 'api');
+    ], 'wts');
     document.getElementById('btnRefreshIncomeTossApi')?.addEventListener('click',
       () => void loadTossIncome({show:true, force:true}));
     const forecastSchedule = data => {
       const schedule = window.WealthDividendForecastModel.futureSchedule(data, undefined, {includeEstimates:includeDividendEstimates});
       const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
       const accounts = app.dashboard?.accounts || [], holdings = app.dashboard?.holdings || [];
-      const toss = tossForecast?.owner === app.currentOwner ? tossForecast.items : [];
+      const reports = wtsReports?.owner === app.currentOwner ? wtsReports.reports : [];
       const merged = includeDividendEstimates
-        ? window.WealthTossDividendReconciliation.merge(schedule, toss, accounts, holdings, fx) : schedule;
+        ? window.WealthTossDividendReconciliation.mergeWts(schedule, reports, accounts, holdings, app.currentOwner, fx)
+        : schedule;
       const receipts = receivedIncome?.owner === app.currentOwner ? [...receivedIncome.records] : [];
-      for (const item of toss || []) {
-        if (item.type === 'DIVIDEND') receipts.push({account_id:item.account_id, code:item.symbol,
-          currency:item.currency, date:item.historical_date, amount:item.amount});
-      }
       return window.WealthTossDividendReconciliation.excludeReceived(merged, receipts, accounts, holdings,
         app.currentOwner, window.WealthDividendForecastModel.kstToday());
     };
@@ -202,7 +203,7 @@
         dividendDataEpoch = readEpoch;
         if (currentDividendMode === 'estimated') {
           window.renderDividends(res);
-          void loadTossIncome({force:forceRefresh || fullScan});
+          void loadWtsReports({force:forceRefresh || fullScan});
         }
         return res;
       } catch (err) {
@@ -232,7 +233,6 @@
         actualDividendData = res;
         if (currentDividendMode === 'actual') {
           renderActualDividends(res);
-          void loadTossIncome({show:true});
         }
         updateDividendYearOptions(res?.available_years || []);
       } catch (err) {
@@ -253,6 +253,16 @@
     }
 
     function renderDividends(data) {
+      const annualPanel = document.getElementById('tossWtsAnnualDetail');
+      if (annualPanel && annualPanel.dataset.owner && annualPanel.dataset.owner !== app.currentOwner) {
+        annualPanel.hidden = true;
+        annualPanel.replaceChildren();
+      }
+      if (wtsAnnual && wtsAnnual.owner !== app.currentOwner) {
+        wtsAnnual = null;
+        const annual = document.getElementById('tossWtsAnnualDetail');
+        if (annual) { annual.hidden = true; annual.replaceChildren(); }
+      }
       const preview = document.getElementById('tossIncomeForecastDetail');
       if (preview && preview.dataset.owner !== app.currentOwner) {
         preview.hidden = true;
@@ -397,7 +407,6 @@
       }
       globalThis.WealthStartup?.count('render');
       if (!data) return;
-      if (currentDividendMode === 'actual') void loadTossIncome();
       syncDividendMonthNavUI();
       const isAllYears = (selectedDividendYear === "all" || selectedDividendYear === "전체");
 
@@ -618,8 +627,11 @@
       currentDividendMode = divModeTab.dataset.divMode || 'actual';
       const tossPanel = document.getElementById('tossIncomeForecastDetail');
       if (tossPanel) { tossPanel.hidden = true; tossPanel.replaceChildren(); }
-      if (currentDividendMode === 'actual') void loadTossIncome({show:true});
-      else void loadTossIncome();
+      if (currentDividendMode !== 'estimated') {
+        const annual = document.getElementById('tossWtsAnnualDetail');
+        if (annual) annual.hidden = true;
+      }
+      if (currentDividendMode === 'estimated') void loadWtsReports();
       if (currentDividendMode === 'estimated') selectedDividendMonth = null;
       syncDividendMonthNavUI();
       const estimateOption = app.$('#dividendForecastEstimateOption');
@@ -629,7 +641,7 @@
       const tossForecastBtn = app.$('#tossIncomeForecastBtn');
       const wtsAnnualBtn = app.$('#tossWtsAnnualBtn');
       if (wtsAnnualBtn) wtsAnnualBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
-      if (tossForecastBtn) tossForecastBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
+      if (tossForecastBtn) tossForecastBtn.style.display = 'none';
       const addBtn = app.$("#addDividendBtn");
       const importBtn = app.$("#importDividendBtn");
       const clearBtn = app.$("#clearAllDividendBtn");
@@ -774,6 +786,28 @@
       if (currentDividendMode === 'estimated' && dividendData) window.renderDividends(dividendData);
     });
 
+    async function loadWtsReports({force = false} = {}) {
+      const owner = app.currentOwner, epoch = app.startupReadEpoch;
+      if (!force && wtsReportRead?.owner === owner && wtsReportRead.epoch === epoch) return;
+      const read = {owner, epoch};
+      wtsReportRead = read;
+      try {
+        const readiness = await window.WealthTossWtsReadiness.ensureRuntimeReady();
+        if (!readiness.confirmed) throw new Error('WTS unavailable');
+        const year = Number(window.WealthDividendForecastModel.kstToday().slice(0, 4));
+        const reports = await Promise.all([year, year + 1].map(y =>
+          app.api(`/api/toss/wts-dividend-report?year=${y}`, {cache:'no-store'})
+            .catch(() => ({status:'lookup_failed', year:y}))));
+        if (wtsReportRead !== read || owner !== app.currentOwner) return;
+        wtsReports = {owner, reports};
+      } catch {
+        if (wtsReportRead !== read || owner !== app.currentOwner) return;
+        wtsReports = null;
+      }
+      if (currentDividendMode === 'estimated' && dividendDataOwner === owner && dividendData)
+        window.renderDividends(dividendData);
+    }
+
     function tossIncomePanel(data) {
       const panel = document.getElementById('tossIncomeForecastDetail');
       if (!panel) return;
@@ -829,6 +863,7 @@
 
     async function loadTossIncome({show = false, force = false} = {}) {
       const owner = app.currentOwner;
+      if (currentDividendMode === 'estimated' && wtsAnnual?.owner === owner) return;
       const panel = document.getElementById('tossIncomeForecastDetail');
       if (show && panel) {
         panel.dataset.owner = owner;
@@ -858,8 +893,8 @@
     }
 
     window.addEventListener('wealth:income-view', () => {
-      if (typeof currentIncomeTab !== 'undefined' && currentIncomeTab === 'dividend') {
-        void loadTossIncome({show:currentDividendMode === 'actual'});
+      if (typeof currentIncomeTab !== 'undefined' && currentIncomeTab === 'dividend' && currentDividendMode === 'estimated') {
+        void loadWtsReports();
       }
     });
 
@@ -867,6 +902,10 @@
     app.$('#tossWtsAnnualBtn')?.addEventListener('click', async () => {
       const panel = document.getElementById('tossWtsAnnualDetail');
       if (!panel) return;
+      if (currentDividendMode !== 'estimated') return;
+      const read = ++wtsAnnualRead;
+      wtsAnnual = null;
+      if (dividendData) window.renderDividends(dividendData);
       panel.hidden = false;
       panel.textContent = '토스 WTS 연간 예상 조회 중…';
       panel.scrollIntoView({block:'nearest', behavior:'smooth'});
@@ -881,9 +920,10 @@
             : '토스 WTS 런타임을 확인할 수 없습니다. 연결 설정과 세션을 확인해 주세요.';
           return;
         }
-        if (owner !== app.currentOwner || !panel.isConnected) return;
+        if (read !== wtsAnnualRead || owner !== app.currentOwner || !panel.isConnected || currentDividendMode !== 'estimated') return;
         const data = await app.api(`/api/toss/wts-dividend-report?year=${year}`, {cache:'no-store'});
-        if (owner !== app.currentOwner || !panel.isConnected) { panel.hidden = true; return; }
+        if (read !== wtsAnnualRead) return;
+        if (owner !== app.currentOwner || !panel.isConnected || currentDividendMode !== 'estimated') { panel.hidden = true; return; }
         panel.replaceChildren();
         const add = (tag, text, parent = panel) => {
           const el = document.createElement(tag); el.textContent = text; parent.append(el); return el;
@@ -892,18 +932,40 @@
           add('p', data.status === 'runtime_confirmation_required' ? '토스 WTS 세션 상태가 변경되었습니다. 다시 조회해 주세요.' : `토스 WTS 연간 예상 조회 실패 · ${data.reason || data.status || '응답 오류'}`);
           return;
         }
-        add('h3', `${data.year}년 토스 WTS 배당 예상`);
-        add('p', 'WTS 기본 계좌 기준 · Wealth 계좌 귀속 미확인');
-        const money = a => `₩${Number(a?.krw || 0).toLocaleString('ko-KR')} / $${Number(a?.usd || 0).toLocaleString('ko-KR')}`;
+        const hasEstimates = (data.monthly || []).some(m => m.estimated.krw || m.estimated.usd);
+        if (hasEstimates) wtsAnnual = {owner, year:data.year, data};
+        const reports = wtsReports?.owner === owner ? wtsReports.reports : [];
+        wtsReports = {owner, reports:[...reports.filter(r => Number(r.year) !== Number(data.year)), data]};
+        const heading = add('h3', `${data.year}년 토스 WTS 배당 예상`);
+        heading.className = 'div-detail-title';
+        add('p', hasEstimates
+          ? 'WTS 기본 계좌 기준 · Wealth 계좌 귀속 미확인 · 모두 보기에서 WTS 예상과 다른 계좌의 확인된 예상만 합산합니다.'
+          : 'WTS 예상이 없어 기존 배당 추정을 유지합니다.');
+        const fx = Number(app.dashboard?.fx_rates?.USD) || 1385;
         for (const m of data.monthly || []) {
           if (!(m.estimated.krw || m.estimated.usd)) continue;
-          add('h4', `${m.month}월 예상 ${money(m.estimated)}`);
-          if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 아래 종목 금액은 월 전체 금액입니다.');
-          const list = add('ul', '');
-          for (const stock of m.stocks) add('li', `${stock.name || stock.code || '종목 정보 미제공'} · ${money(stock.amount)}`, list);
+          const section = add('div', '');
+          if (m.paid.krw || m.paid.usd) add('p', '수령분이 포함된 월입니다. 종목 카드는 월 전체 금액입니다.', section);
+          const items = (m.stocks || []).map(stock => {
+            const krw = Number(stock.amount?.krw || 0), usd = Number(stock.amount?.usd || 0);
+            const quantity = Number(stock.quantity);
+            const validQuantity = Number.isFinite(quantity) && quantity > 0;
+            const currency = usd > 0 ? 'USD' : 'KRW';
+            const totalUsd = validQuantity ? usd * quantity : 0;
+            const totalKrw = validQuantity ? krw * quantity : 0;
+            return {name:stock.name || stock.code || '종목 정보 미제공', code:stock.code || '',
+              quantity:validQuantity ? quantity : 0, currency, amountUnavailable:!validQuantity,
+              payout_orig:currency === 'USD' ? totalUsd : totalKrw,
+              payout_krw:currency === 'USD' ? Math.round(totalUsd * fx) : Math.round(totalKrw),
+              period:`${data.year}-${String(m.month).padStart(2,'0')}`, timing_label:'토스 WTS · 월 기준'};
+          });
+          window.WealthActualDividendDetailView.renderEstimated({container:section,
+            title:`${m.month}월 예상 합계 · ${app.money(Math.round(Number(m.estimated.krw || 0) + Number(m.estimated.usd || 0) * fx))}`,
+            items, month:null, html:app.html, money:app.money, number:app.number, clearable:false, originalCurrencyOnly:true});
         }
         if (!(data.monthly || []).some(m => m.estimated.krw || m.estimated.usd)) add('p', 'WTS에서 반환한 예상 배당이 없습니다.');
         if (data.missing_identity_count) add('p', `WTS 조회 결과에 종목명과 코드가 없는 항목이 ${data.missing_identity_count}건 있습니다.`);
+        if (dividendData && currentDividendMode === 'estimated') window.renderDividends(dividendData);
       } catch { panel.textContent = '토스 WTS 연간 예상 조회에 실패했습니다.'; }
     });
 

@@ -529,7 +529,9 @@ def _apply_kind_events_to_row(
         return 0, 0.0
 
     original_annual = _money(row.get("annual_payout_krw")) or 0.0
-    allow_create = original_annual <= 0
+    has_schedule = any(_find_item(bucket, code) is not None for bucket in buckets.values())
+    unallocated_annual = original_annual if not has_schedule else 0.0
+    allow_create = original_annual <= 0 or not has_schedule
     applied = 0
     total_delta = 0.0
 
@@ -562,7 +564,9 @@ def _apply_kind_events_to_row(
             event["numeric_override_reason"] = "no_safe_legacy_schedule_match"
             continue
 
-        old_payout = 0.0
+        # Consume the unallocated annual estimate once when sourced events arrive.
+        old_payout = unallocated_annual
+        unallocated_annual = 0.0
         if existing is not None and source_bucket is not None:
             old_payout = _remove_item(source_bucket, existing)
 

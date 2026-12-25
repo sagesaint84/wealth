@@ -895,7 +895,8 @@
                     <!-- 증권사 실현손익 연동 탭 스위처 -->
           <div class="broker-feed-switcher" style="display: flex; gap: 8px; margin-top: 24px; margin-bottom: -12px;">
             <button type="button" id="btnTabBrokerToss" class="button secondary compact active" style="font-weight: 600;">토스증권 (WTS)</button>
-            <button type="button" id="btnTabBrokerTossApi" class="button secondary compact" style="font-weight: 600;">토스증권 (OpenAPI)</button>
+            <!-- Restore the comparison tab when WTS is unavailable. -->
+            <button type="button" id="btnTabBrokerTossApi" class="button secondary compact" style="display:none;font-weight: 600;">토스증권 (OpenAPI)</button>
             <button type="button" id="btnTabBrokerKis" class="button secondary compact" style="font-weight: 600;">한국투자증권 (OpenAPI)</button>
             <button type="button" id="btnTabBrokerNh" class="button secondary compact" style="font-weight: 600;">NH투자증권 (OpenAPI)</button>
             <button type="button" id="btnTabBrokerKiwoom" class="button secondary compact" style="font-weight: 600;">키움증권 (OpenAPI)</button>
@@ -1346,7 +1347,7 @@
             <div id="tossApiShadowSummary" class="toss-wts-meta" role="status">대조 결과 조회를 눌러 최근 동기화 결과를 확인하세요.</div>
             <div id="tossApiShadowTableWrap" class="toss-wts-table-wrap">
               <table class="toss-wts-table" data-ui="table">
-                <thead><tr><th>거래일</th><th>시장</th><th>종목</th><th class="num">API 수량</th><th class="num">WTS 수량</th><th class="num">API 계산손익</th><th class="num">WTS 손익</th><th class="num">차이</th><th>대조 상태</th></tr></thead>
+                <thead><tr><th>거래일</th><th>시장</th><th>종목</th><th class="num">API 수량</th><th class="num">WTS 수량</th><th class="num">API 매입원가</th><th class="num">API 계산손익</th><th class="num">WTS 손익</th><th class="num">차이</th><th>대조 상태</th></tr></thead>
                 <tbody id="tossApiShadowTableBody"><tr><td colspan="8" class="toss-wts-empty">대조 결과가 아직 없습니다.</td></tr></tbody>
               </table>
             </div>
@@ -1420,7 +1421,6 @@
             </div>
           </div>
 
-          <section id="tossWtsAnnualDetail" class="wealth-card" role="status" aria-live="polite" hidden></section>
           <!-- 1월~12월 월별 예상/실제 배당금 막대그래프 -->
           <div class="dividend-chart-section">
             <div class="dividend-chart-header">
@@ -1432,13 +1432,14 @@
 
           <!-- 선택 월별 배당 상세 목록 -->
           <div id="dividendMonthlyDetail" class="dividend-detail-wrap"></div>
+          <section id="tossWtsAnnualDetail" class="dividend-detail-wrap" role="status" aria-live="polite" hidden></section>
 
           <div id="tossIncomeSources">
             <div class="broker-feed-switcher" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;margin-bottom:-12px;" role="group" aria-label="배당·이자 자료 출처">
               <button type="button" id="btnTabIncomeToss" class="button secondary compact" aria-pressed="false">토스증권 (WTS)</button>
-              <button type="button" id="btnTabIncomeTossApi" class="button secondary compact active" aria-pressed="true">토스증권 (OpenAPI)</button>
+              <button type="button" id="btnTabIncomeTossApi" class="button secondary compact" style="display:none" aria-pressed="false">토스증권 (OpenAPI)</button>
             </div>
-            <div id="tossIncomeApiCard" class="wealth-card toss-wts-card">
+            <div id="tossIncomeApiCard" class="wealth-card toss-wts-card" style="display:none">
               <div class="toss-wts-header">
                 <div class="toss-wts-title-group">
                   <h3 class="toss-wts-title">토스증권 OpenAPI 배당·이자 대조</h3>
@@ -3627,7 +3628,7 @@
     <script src="/static/wealth-sortable-table-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-realized-pnl-view.js?v=2.2.3-m159"></script>
     <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
-    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.4-window1"></script>
+    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.5-wts-currency1"></script>
     <script src="/static/wealth-stock-records-view.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm1"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
@@ -3697,7 +3698,7 @@
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.5-auto-ready1"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.1-broker-state3"></script>
-    <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.5-toss-period2"></script>
+    <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.5-toss-period3"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
     <script src="/static/wealth-securities-account-dialog-controller.js?v=2.1.24-securities-yearly-contributions1"></script>
     <script src="/static/wealth-securities-account-list-controller.js?v=2.1.23-securities-feature1"></script>
@@ -3731,9 +3732,9 @@
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-dividend-read1"></script>
-    <script src="/static/wealth-dividend-forecast-model.js?v=2.2.4-deadline1"></script>
-    <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.5-income-tabs2"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-auto-ready1"></script>
+    <script src="/static/wealth-dividend-forecast-model.js?v=2.2.5-account-identity1"></script>
+    <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.5-wts-primary1"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-wts-primary1"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.5-m239"></script>

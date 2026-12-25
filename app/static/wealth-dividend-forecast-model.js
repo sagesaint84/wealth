@@ -27,7 +27,7 @@
       if (seen.has(identity)) return [];
       seen.add(identity);
       const amount = Number(event.amount);
-      return [{code:holding.code, name:holding.name, currency:'KRW', quantity,
+      return [{account_id:holding.account_id, code:holding.code, name:holding.name, currency:'KRW', quantity,
         payout_orig:quantity * amount, payout_krw:Math.round(quantity * amount),
         forecast_source:event.source, payment_date:event.date, receipt_no:event.receipt,
         record_date:event.record,
@@ -46,7 +46,7 @@
             || w.end < today || !d.record_date || seen.has(d.record_date) || !(Number(d.ordinary_cash_dps_krw) > 0)) return [];
         seen.add(d.record_date);
         const amount = Number(d.ordinary_cash_dps_krw);
-        return [{code:holding.code, name:holding.name, quantity:Number(holding.quantity), currency:'KRW',
+        return [{account_id:holding.account_id, code:holding.code, name:holding.name, quantity:Number(holding.quantity), currency:'KRW',
           payout_krw:Math.round(Number(holding.quantity) * amount), per_share_orig:amount,
           timing_label:`배당기준일 ${w.start} · 지급기한 ${w.end} (계산)`, record_date:d.record_date,
           window_end:w.end, period:w.end.slice(0, 7),
