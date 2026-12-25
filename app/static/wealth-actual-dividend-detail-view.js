@@ -64,6 +64,33 @@
     `;
   }
 
+  // Combine display rows only. Account-level forecasts remain available for
+  // receipt exclusion and calculation upstream.
+  function groupEstimatedItems(items) {
+    const groups = new Map();
+    for (const item of items) {
+      const code = String(item.code || '').trim().toUpperCase();
+      if (!code || item.amountUnavailable) {
+        groups.set(Symbol(), {...item});
+        continue;
+      }
+      const key = JSON.stringify([code, item.currency || 'KRW', item.period || '', item.payment_date || '']);
+      const prior = groups.get(key);
+      if (!prior) {
+        groups.set(key, {...item});
+        continue;
+      }
+      prior.quantity = Number(prior.quantity || 0) + Number(item.quantity || 0);
+      prior.payout_orig = Number(prior.payout_orig || 0) + Number(item.payout_orig || 0);
+      prior.payout_krw = Number(prior.payout_krw || 0) + Number(item.payout_krw || 0);
+      if (!prior.name || prior.name === prior.code) prior.name = item.name || prior.name;
+      if (prior.basis_url !== item.basis_url) prior.basis_url = null;
+      if (prior.timing_label !== item.timing_label) prior.timing_label = prior.period;
+      if (prior.per_share_orig !== item.per_share_orig) prior.per_share_orig = null;
+    }
+    return [...groups.values()];
+  }
+
   function renderEstimated({ container, title, items, month, html, money, number, emptyMessage, clearable = true, originalCurrencyOnly = false }) {
     if (!items.length) {
       const emptyMsg = emptyMessage || (month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`);
@@ -72,7 +99,7 @@
       return;
     }
 
-    const cardsHtml = items.map(item => {
+    const cardsHtml = groupEstimatedItems(items).map(item => {
       const isUsd = item.currency === 'USD';
       const origText = isUsd ? `$${number(item.payout_orig, 2)}` : money(item.payout_krw);
       const basis = html(item.basis_label || '근거 확인 불가');
@@ -104,5 +131,5 @@
     `;
   }
 
-  window.WealthActualDividendDetailView = { render, renderEstimated };
+  window.WealthActualDividendDetailView = { render, renderEstimated, groupEstimatedItems };
 })();
