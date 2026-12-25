@@ -107,6 +107,10 @@
     const _initDivKst = getKstYearMonth();
     let selectedDividendMonth = null;
     let includeDividendEstimates = true;
+    // Browsers may restore an unchecked form control after a navigation.
+    // Keep the visible control and the initial planning mode in sync.
+    const estimateCheckbox = app.$('#dividendIncludeEstimates');
+    if (estimateCheckbox) estimateCheckbox.checked = includeDividendEstimates;
     const forecastSchedule = data => window.WealthDividendForecastModel.futureSchedule(
       data, undefined, {includeEstimates:includeDividendEstimates}
     );
@@ -552,11 +556,12 @@
         if (!result) throw new Error('배당 공시를 조회하지 못했습니다.');
         const policy = result.forecast_source_policy || {};
         const count = window.WealthDividendForecastModel.futureSchedule(result).reduce((n, row) => n + row.items.length, 0);
+        const estimateCount = window.WealthDividendForecastModel.futureSchedule(result, undefined, {includeEstimates:true})
+          .reduce((n, row) => n + row.items.length, 0) - count;
         const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
         const issues = disclosureStatus(policy);
-        const message = issues
-          ? `지급일 확인 ${count}건 · 지급기한 공시 ${windowCount}건 · ${issues}`
-          : `배당 공시 조회 완료 · 지급일 확인 ${count}건 · 지급기한 공시 ${windowCount}건`;
+        const message = `배당 조회 완료 · 지급일 확인 ${count}건 · 추정 ${estimateCount}건` +
+          (issues ? ` · ${issues}` : ` · 지급기한 공시 ${windowCount}건`);
         return {message};
       });
     }
