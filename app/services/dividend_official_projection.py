@@ -146,16 +146,23 @@ def _apply_confirmed_future_overrides(
             None,
         )
         current_annual = _money(row.get("annual_payout_krw")) or 0.0
-        if existing is None and current_annual > 0:
+        has_schedule = any(
+            isinstance(item, dict) and _stock_code(item.get("code")) == code
+            for b in bucket_by_month.values()
+            for item in (b.get("items") or [])
+        )
+        if existing is None and current_annual > 0 and has_schedule:
             source["confirmed_numeric_override_reason"] = "payment_month_not_in_existing_schedule"
             continue
 
         new_payout = round(qty * dps)
-        old_payout = _money(existing.get("payout_krw")) if existing else 0.0
+        # Replace an unallocated annual estimate with the sourced event.
+        old_payout = _money(existing.get("payout_krw")) if existing else current_annual
         old_payout = old_payout or 0.0
         delta = new_payout - old_payout
         if existing is None:
             existing = {
+                "account_id": row.get("account_id"),
                 "code": code,
                 "name": row.get("name") or code,
                 "quantity": qty,
@@ -188,7 +195,8 @@ def _apply_confirmed_future_overrides(
         existing["receipt_no"] = structured.get("receipt_no")
         existing["quantity_basis"] = "current_holding"
         existing["entitlement_confirmed"] = False
-        bucket["total_krw"] = round((_money(bucket.get("total_krw")) or 0.0) + delta)
+        bucket_delta = new_payout - old_payout if existing is not None and has_schedule else new_payout
+        bucket["total_krw"] = round((_money(bucket.get("total_krw")) or 0.0) + bucket_delta)
         items.sort(key=lambda value: value.get("payout_krw") or 0, reverse=True)
 
         row["annual_payout_krw"] = round(current_annual + delta)

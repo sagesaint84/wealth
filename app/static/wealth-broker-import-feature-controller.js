@@ -389,6 +389,7 @@
           return;
         }
         summary.textContent = `${from} ~ ${to} · ${rows.length}건` +
+          (data.wts_status !== 'ok' ? ' · WTS 조회 불가 · API 계산만 표시' : '') +
           (data.status === 'partial' ? ' · API 일부 조회 실패' : '') +
           (data.cost_basis === 'history_estimate' ? ' · 최근 체결 기반 원가 추정' : '') +
           (!data.cost_available ? ' · 이전 매입 원가 미확인 시 API 계산손익은 공란' : '') +
@@ -397,7 +398,7 @@
         body.replaceChildren(...rows.slice().reverse().map(row => {
           const tr = document.createElement('tr');
           for (const value of [row.date, row.market === 'us' ? '해외' : '국내', row.name || row.code,
-            amount(row.api_quantity), amount(row.wts_quantity), amount(row.api_pnl),
+            amount(row.api_quantity), amount(row.wts_quantity), amount(row.api_buy_amount), amount(row.api_pnl),
             amount(row.wts_pnl), amount(row.difference), row.status]) {
             const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
           }

@@ -60,6 +60,7 @@
     }
     return schedule.map(bucket => {
       const items = bucket.items.filter(item => {
+        if (item.forecast_source === 'toss_wts_annual') return true;
         const currency = String(item.currency || 'KRW').toUpperCase();
         let id = item.account_id;
         if (id == null) {
@@ -74,5 +75,76 @@
       return {...bucket, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0)};
     });
   }
-  window.WealthTossDividendReconciliation = Object.freeze({code, merge, excludeReceived});
+  // WTS is a separate, unverified primary-account report. Keep Toss legacy
+  // estimates out of the combined schedule while that report is displayed.
+  function excludeTossLegacy(schedule, accounts, holdings, owner, year) {
+    const eligible = accounts.filter(a => owner === '모두' || (a.owner || '모두') === owner);
+    const byId = new Map(eligible.map(a => [String(a.id), a]));
+    const isToss = a => ['토스', '토스증권'].includes(String(a?.broker || '').trim());
+    return schedule.map(bucket => {
+      if (Number(bucket.year) !== Number(year)) return bucket;
+      const items = bucket.items.filter(item => {
+        if (item.account_id != null) return !isToss(byId.get(String(item.account_id)));
+        const currency = String(item.currency || 'KRW').toUpperCase();
+        const matches = holdings.filter(h => byId.has(String(h.account_id))
+          && String(h.currency || 'KRW').toUpperCase() === currency
+          && code(h.code, currency) === code(item.code, currency)
+          && Number(h.quantity) === Number(item.quantity));
+        // Ambiguous rows involving Toss stay outside the total until mapped.
+        return !matches.some(h => isToss(byId.get(String(h.account_id))));
+      });
+      return {...bucket, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0)};
+    });
+  }
+  function mergeWts(schedule, reports, accounts, holdings, owner, fx) {
+    // WTS reports the primary account without a verified Wealth owner.
+    // Only the all-owner view can include that unassigned report.
+    if (owner !== '모두') return schedule;
+    let result = schedule;
+    for (const report of reports || []) {
+      if (!report || report.status !== 'ok') continue;
+      result = excludeTossLegacy(result, accounts, holdings, owner, report.year);
+      result = result.map(bucket => {
+        if (Number(bucket.year) !== Number(report.year)) return bucket;
+        const accountById = new Map(accounts.map(a => [String(a.id), a]));
+        const nonTossItems = bucket.items.flatMap(item => {
+          const currency = String(item.currency || 'KRW').toUpperCase();
+          const ids = item.account_id != null ? [String(item.account_id)] :
+            [...new Set(holdings.filter(h => String(h.currency || 'KRW').toUpperCase() === currency
+              && code(h.code, currency) === code(item.code, currency)
+              && Number(h.quantity) === Number(item.quantity)).map(h => String(h.account_id)))];
+          const account = ids.length === 1 ? accountById.get(ids[0]) : null;
+          if (!account || ['토스', '토스증권'].includes(String(account.broker || '').trim())) return [];
+          return [{...item, account_id:account.id}];
+        });
+        const month = (report.monthly || []).find(m => Number(m.month) === Number(bucket.month));
+        if (!month) return {...bucket, items:nonTossItems,
+          total_krw:nonTossItems.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
+        const additions = [];
+        for (const [field, currency, rate] of [['krw','KRW',1], ['usd','USD',fx]]) {
+          const expected = Number(month.estimated?.[field] || 0);
+          if (!(expected > 0)) continue;
+          const candidates = (month.stocks || []).map(stock => ({
+            stock, amount:Number(stock.amount?.[field] || 0) * Number(stock.quantity)
+          })).filter(x => Number.isFinite(x.amount) && x.amount > 0);
+          const sum = candidates.reduce((n, x) => n + x.amount, 0);
+          // Details can include paid amounts. Only attribute cards when the
+          // detail sum agrees with the estimated summary.
+          const entries = Math.abs(sum - expected) < (field === 'krw' ? 1 : 0.02)
+            ? candidates : [{stock:{name:'토스 WTS 월 예상 합계'}, amount:expected}];
+          for (const {stock, amount} of entries) additions.push({
+            code:stock.code || '', name:stock.name || stock.code || '토스 WTS',
+            currency, quantity:stock.quantity || 0, payout_orig:amount,
+            payout_krw:Math.round(amount * rate), period:bucket.period,
+            forecast_source:'toss_wts_annual', basis_label:'토스 WTS · 기본 계좌',
+            timing_label:bucket.period + ' 예상 · WTS 기본 계좌'
+          });
+        }
+        const items = [...nonTossItems, ...additions];
+        return {...bucket, items, total_krw:items.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
+      });
+    }
+    return result;
+  }
+  window.WealthTossDividendReconciliation = Object.freeze({code, merge, excludeReceived, excludeTossLegacy, mergeWts});
 })();

@@ -87,7 +87,8 @@ def _trade_time(row):
 
 def _evaluate(doc, account_id, seeded_at):
     positions = json.loads(json.dumps(doc["baseline_positions"]))
-    sales = defaultdict(lambda: {"quantity": Decimal(0), "gross_pnl": Decimal(0), "net_pnl": Decimal(0)})
+    sales = defaultdict(lambda: {"quantity": Decimal(0), "gross_pnl": Decimal(0), "net_pnl": Decimal(0),
+                                 "buy_amount": Decimal(0)})
     incomplete = 0
     # Account IDs were uniquely mapped to Toss during the verified API import;
     # the private journal intentionally does not duplicate a broker label.
@@ -122,6 +123,7 @@ def _evaluate(doc, account_id, seeded_at):
         gross = (price - average) * quantity
         group = sales[(row["order_day"], market, currency, code)]
         group["quantity"] += quantity
+        group["buy_amount"] += average * quantity
         group["gross_pnl"] += gross
         group["net_pnl"] += gross - fees
         remaining = held - quantity

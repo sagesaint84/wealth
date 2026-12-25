@@ -440,6 +440,7 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
                     if 1 <= m <= 12:
                         monthly_schedule[m]["total_krw"] += per_month_krw
                         monthly_schedule[m]["items"].append({
+                            "account_id": h.get("account_id"),
                             "code": code,
                             "name": name,
                             "quantity": qty,
@@ -450,6 +451,7 @@ async def _legacy_get_web_dividend_summary(holdings: list[dict[str, Any]], fx_ra
                         })
 
         holding_dividends.append({
+            "account_id": h.get("account_id"),
             "code": code,
             "name": name,
             "quantity": qty,

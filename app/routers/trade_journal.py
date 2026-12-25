@@ -264,16 +264,15 @@ def create_journal_router(runtime):
         if not toss_account(runtime, username, account_id):
             return JSONResponse({"code": "ACCOUNT_MAPPING_REQUIRED"}, status_code=409, headers=headers)
         decision = runtime.check_wts_feed_runtime_confirmation_for_username(uid, username)
-        if not decision.confirmed:
-            return JSONResponse({"code": decision.code}, status_code=409, headers=headers)
-        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
+        generation = runtime.get_current_runtime_generation_id_for_username(uid, username) if decision.confirmed else None
         try:
-            result = await fetch_period(runtime, username, account_id, start, end, runtime.TossWtsAdapter(username=username))
+            adapter = runtime.TossWtsAdapter(username=username) if decision.confirmed and generation else None
+            result = await fetch_period(runtime, username, account_id, start, end, adapter)
         except (OrderReadError, runtime.TossWtsAdapterError) as exc:
             return JSONResponse({"code": exc.code}, status_code=502, headers=headers)
         except Exception:
             return JSONResponse({"code": "COMPARISON_FAILED"}, status_code=503, headers=headers)
-        if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
+        if generation and generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
             return JSONResponse({"code": "SESSION_CHANGED"}, status_code=409, headers=headers)
         return JSONResponse(result, headers=headers)
 

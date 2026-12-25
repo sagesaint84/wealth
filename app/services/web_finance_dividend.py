@@ -61,7 +61,6 @@ async def fetch_kr_dividend(client: httpx.AsyncClient, code: str, current_price:
     dvd_yield = 0.0
     dvd_amt = 0.0
     is_etf = False
-    stock_name = ""
 
     # 1. 네이버 모바일 증권 API (ETF 배당수익률 TTM 수집)
     try:
@@ -69,7 +68,6 @@ async def fetch_kr_dividend(client: httpx.AsyncClient, code: str, current_price:
         m_resp = await client.get(m_url, headers=HEADERS, timeout=5.0)
         if m_resp.status_code == 200:
             m_data = m_resp.json()
-            stock_name = m_data.get("stockName", "")
             if m_data.get("stockEndType") == "etf":
                 is_etf = True
                 etf_info = m_data.get("etfKeyIndicator") or {}
@@ -98,22 +96,9 @@ async def fetch_kr_dividend(client: httpx.AsyncClient, code: str, current_price:
     if dvd_amt == 0.0 and dvd_yield > 0.0 and current_price > 0:
         dvd_amt = round(current_price * (dvd_yield / 100), 0)
 
-    # 주요 분기배당 및 ETF 분배금 지급월 판별
-    quarterly_codes = {"005930", "005935", "005380", "005385", "005387", "005490", "055550", "105560", "086790"}
-    if clean_code in quarterly_codes:
-        payout_months = [4, 5, 8, 11]  # 국내 분기배당 실제 지급월 (4월, 5월, 8월, 11월)
-    elif is_etf and dvd_yield > 0:
-        # 하나자산운용 1Q ETF (3, 6, 9, 12월 분기분배 추구)
-        if "1q" in stock_name.lower():
-            payout_months = [3, 6, 9, 12]
-        elif any(w in stock_name for w in ["월배당", "커버드콜", "7%"]):
-            payout_months = list(range(1, 13))
-        else:
-            payout_months = [1, 4, 7, 10]  # 국내 ETF 일반 분기분배월 (1, 4, 7, 10월)
-    elif dvd_yield > 0:
-        payout_months = [4]  # 12월 결산법인 일반 배당 지급월 (4월)
-    else:
-        payout_months = []
+    # Yield and annual DPS do not establish a payment month. Schedule only
+    # source-backed events in the official evidence paths.
+    payout_months = []
 
     return {
         "annual_div": dvd_amt,

@@ -64,7 +64,7 @@
     `;
   }
 
-  function renderEstimated({ container, title, items, month, html, money, number, emptyMessage, clearable = true }) {
+  function renderEstimated({ container, title, items, month, html, money, number, emptyMessage, clearable = true, originalCurrencyOnly = false }) {
     if (!items.length) {
       const emptyMsg = emptyMessage || (month ? `${month}월에 지급 예정인 배당금 내역이 없습니다.` : `표시할 배당 내역이 없습니다.`);
       const header = window.WealthSortableTableView.detailHeader(title);
@@ -89,8 +89,8 @@
             <small>${timing}${unit}${link}</small>
           </div>
           <div class="div-item-val">
-            <strong>${money(item.payout_krw)}</strong>
-            <small>${isUsd ? origText : ''}</small>
+            <strong>${item.amountUnavailable ? '금액 확인 불가' : originalCurrencyOnly && isUsd ? origText : money(item.payout_krw)}</strong>
+            <small>${isUsd && !originalCurrencyOnly ? origText : ''}</small>
           </div>
         </div>
       `;

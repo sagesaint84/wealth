@@ -7,7 +7,8 @@ from secrets import token_bytes
 from uuid import uuid4
 
 from app.services.automation.toss_realized_shadow import _read, _evaluate
-from app.services.toss_order_history import read_orders
+from app.services.toss_order_history import OrderReadError, read_orders
+from app.services.toss_openapi import TossOpenAPIError
 
 
 def _number(value):
@@ -67,6 +68,7 @@ def compare_period(orders, wts_rows, start, end, calculated=None, securities=())
         result.append({"date": day, "market": market, "currency": currency, "code": code,
                        "name": labels.get((currency, code)) or catalog.label(currency, code),
                        "api_quantity": string(aq), "wts_quantity": string(wq), "api_pnl": string(ap),
+                       "api_buy_amount": string(calc.get("buy_amount")) if calc and calc["quantity"] == aq else None,
                        "wts_pnl": string(wp), "difference": string(ap - wp) if ap is not None and wp is not None else None,
                        "status": status})
     return result
@@ -103,11 +105,15 @@ async def fetch_period(runtime, username, account_id, start, end, adapter):
     basis = "unavailable"
     if seeded and not baseline.get("seed_incomplete") and not data.get("partial") and all(
             not row.get("filled_at") or row["filled_at"][:10] == row["order_day"] for row in orders):
-        trades = [{**row, "account_id": account_id} for row in orders]
-        _, sales, incomplete = _evaluate({"baseline_positions": baseline["baseline_positions"], "trades": trades},
-                                          account_id, seeded)
-        if not incomplete:
-            calculated = sales
+        by_security = defaultdict(list)
+        for row in orders:
+            by_security[(row["market"], row["currency"], row["code"])].append({**row, "account_id": account_id})
+        for trades in by_security.values():
+            _, sales, incomplete = _evaluate({"baseline_positions": baseline["baseline_positions"], "trades": trades},
+                                              account_id, seeded)
+            if not incomplete:
+                calculated.update(sales)
+        if calculated:
             basis = "opening_snapshot"
     elif not seeded and not data.get("partial"):
         by_security = defaultdict(list)
@@ -122,20 +128,83 @@ async def fetch_period(runtime, username, account_id, start, end, adapter):
                 calculated.update(sales)
         if calculated:
             basis = "history_estimate"
+    # A remaining position can supply a clearly marked estimate for the last
+    # sell day only. Check all later fills through today before using it.
+    estimated_keys = set()
+    try:
+        if not data.get("partial"):
+            from app.services.toss_remaining_cost_estimate import remaining_position_estimates
+            today = datetime.now(timezone(timedelta(hours=9))).date()
+            all_orders = list(orders)
+            complete = True
+            if end < today:
+                later_sources = {}
+                later = await read_orders(client, end + timedelta(days=1), today, "all",
+                                          secret=token_bytes(32), nonce=uuid4().hex, sources=later_sources)
+                complete = not later.get("partial")
+                all_orders.extend(row for row in later["rows"]
+                                  if later_sources.get(row["selection_key"], (None,))[0] == account_id)
+            if complete and orders:
+                # Read the current provider position without syncing or writing
+                # Wealth holdings. The sequence comes from the verified mapping.
+                sequences = {identity[2] for identity in sources.values()
+                             if len(identity) > 2 and identity[0] == account_id}
+                holdings = []
+                if len(sequences) == 1:
+                    seq = next(iter(sequences))
+                    raw = await _read(client, "/api/v1/holdings", account_seq=seq)
+                    if isinstance(raw, list):
+                        raw = {"items": raw}
+                    client._require_complete_collection(raw, "보유종목")
+                    for item in raw.get("items", []):
+                        if isinstance(item, dict):
+                            holdings.append({"account_id": account_id, "source": "toss_api",
+                                "broker": "토스증권", "code": item.get("symbol"),
+                                "currency": item.get("currency"), "quantity": item.get("quantity"),
+                                "avg_price": item.get("averagePurchasePrice")})
+                for key, estimate in remaining_position_estimates(all_orders, holdings, account_id).items():
+                    if key not in calculated and start.isoformat() <= key[0] <= end.isoformat():
+                        estimate["buy_amount"] = estimate["average_cost"] * estimate["quantity"]
+                        calculated[key] = estimate
+                        estimated_keys.add(key)
+                if estimated_keys and basis == "unavailable":
+                    basis = "remaining_position_estimate"
+    except (OrderReadError, TossOpenAPIError, ValueError, TypeError):
+        cost_warning = "remaining_position_lookup_failed"
+    else:
+        cost_warning = None
+    from app.services.toss_wts_adapter import TossWtsAdapterError
     wts = []
-    for currency in ("KRW", "USD"):
-        raw = await asyncio.to_thread(adapter.get_profit_daily, start.isoformat(), end.isoformat(), currency)
-        if raw.get("date_range_adjusted"):
-            return {"status": "wts_range_adjusted", "comparisons": []}
-        market = "kr" if currency == "KRW" else "us"
-        wts.extend(row for row in raw["stocks"] if str(row.get("market_type")).lower() == market)
+    wts_status = "unavailable" if adapter is None else "ok"
+    if adapter is not None:
+        try:
+            for currency in ("KRW", "USD"):
+                raw = await asyncio.to_thread(adapter.get_profit_daily, start.isoformat(), end.isoformat(), currency)
+                if raw.get("date_range_adjusted"):
+                    wts_status = "range_adjusted"
+                    wts = []
+                    break
+                market = "kr" if currency == "KRW" else "us"
+                wts.extend(row for row in raw["stocks"] if str(row.get("market_type")).lower() == market)
+        except TossWtsAdapterError:
+            wts, wts_status = [], "unavailable"
     securities = runtime.get_dashboard(username=username).get('holdings', [])
     comparisons = compare_period(orders, wts, start.isoformat(), end.isoformat(), calculated, securities)
     if basis == "history_estimate":
         for row in comparisons:
             if row["api_pnl"] is not None:
                 row["status"] = "추정 · " + row["status"]
+    for row in comparisons:
+        key = (row["date"], row["market"], row["currency"], row["code"])
+        if key in estimated_keys and row["api_pnl"] is not None:
+            row["status"] = "잔고 원가 추정 · " + row["status"]
+        if wts_status != "ok":
+            row["status"] = ("API 원가 추정" if row["api_pnl"] is not None and
+                             (key in estimated_keys or basis == "history_estimate")
+                             else "API 계산" if row["api_pnl"] is not None
+                             else "매입 원가 확인 필요")
     return {"status": "partial" if data.get("partial") else "ok",
             "comparisons": comparisons, "cost_basis": basis,
+            "wts_status": wts_status, "cost_warning": cost_warning,
             "issues": data.get("issues", []), "cost_available": bool(calculated),
             "wts_scope_verified": False}
