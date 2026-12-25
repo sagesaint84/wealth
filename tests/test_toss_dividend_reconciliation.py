@@ -5,6 +5,29 @@ from pathlib import Path
 import pytest
 
 
+def test_estimated_cards_group_accounts_by_security_and_month():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const group = window.WealthActualDividendDetailView.groupEstimatedItems;
+      const rows = [
+        {code:'379810',currency:'KRW',period:'2027-02',quantity:1400,payout_krw:95200},
+        {code:'379810',currency:'KRW',period:'2027-02',quantity:831,payout_krw:56508},
+        {code:'379810',currency:'KRW',period:'2027-03',quantity:10,payout_krw:680},
+        {code:'379810',currency:'USD',period:'2027-02',quantity:1,payout_krw:100}];
+      const result = group(rows);
+      assert.equal(result.length,3);
+      assert.equal(result[0].quantity,2231);
+      assert.equal(result[0].payout_krw,151708);
+      assert.equal(rows[0].quantity,1400);
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-actual-dividend-detail-view.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
 def test_wts_scales_only_matching_other_broker_holdings():
     if not shutil.which('node'):
         pytest.skip('Node.js required')
