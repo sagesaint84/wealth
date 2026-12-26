@@ -383,3 +383,16 @@
 .wealth-ui-help-tip[hidden] { display:none !important; }
 
 .wealth-title-with-help { display:flex; align-items:center; gap:4px; min-width:0; }
+
+.tax-heading,.tax-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.tax-tabs{justify-content:flex-start}.tax-stats{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
+.tax-stats>div,.tax-box{border:1px solid var(--line);background:var(--surface-1);padding:18px;border-radius:12px}
+.tax-stats strong{display:block;margin-top:12px;font-size:24px;color:var(--accent,#9c7afa)}
+.tax-box{margin:18px 0}.tax-box h3{margin-top:0}.tax-table-wrap{overflow:auto}
+#assetTaxInformation table{width:100%;border-collapse:collapse;white-space:nowrap}
+#assetTaxInformation th,#assetTaxInformation td{padding:13px 9px;text-align:right;border-bottom:1px solid var(--line)}
+#assetTaxInformation th:first-child,#assetTaxInformation td:first-child{text-align:left}
+.tax-annual{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}.tax-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.tax-fields label{display:grid;gap:7px}.tax-fields input{width:100%;min-width:0;background:var(--surface-1);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px}
+.tax-result-row{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+@media(max-width:750px){.tax-stats,.tax-annual,.tax-fields{grid-template-columns:1fr}.tax-heading{flex-wrap:wrap}}

@@ -47,7 +47,7 @@
       panel.style.cssText = 'display:none;margin-top:12px;';
       realEstatePanel.insertAdjacentElement('afterend', panel);
     }
-    if (!panel.querySelector('#taxWorkspaceHeader')) {
+    if (!panel.querySelector('#taxWorkspaceHeader') && !window.WealthTaxWorkspaceView) {
       panel.insertAdjacentHTML('beforeend', `
         <div id="taxWorkspaceHeader" style="margin-bottom:14px;padding:12px 14px;border:1px solid rgba(99,102,241,.24);border-radius:10px;background:rgba(15,23,42,.35);">
           <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#7dd3fc;">TAX & FINANCIAL INCOME</div>
@@ -60,7 +60,7 @@
     if (!body) {
       body = document.createElement('div');
       body.id = 'taxWorkspaceBody';
-      panel.appendChild(body);
+      (panel.querySelector('#taxLegacyTools')||panel).appendChild(body);
     }
     return body;
   }

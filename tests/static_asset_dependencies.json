@@ -104,5 +104,9 @@
   ],
   "wealth-ledger-form-view.js": [
     "wealth-ledger-cards-view.js"
+  ],
+  "wealth-insurance-pension-feature-controller.js": [
+    "wealth-tax-workspace-model.js",
+    "wealth-tax-workspace-view.js"
   ]
 }
