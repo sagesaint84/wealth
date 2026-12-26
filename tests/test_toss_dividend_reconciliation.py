@@ -192,3 +192,23 @@ def test_received_isin_matches_ticker_only_in_its_account():
     """
     path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
     subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
+def test_wts_single_account_received_dividend_exclusion():
+    import subprocess
+    script = """
+    const assert=require('node:assert/strict');global.window={};require(process.argv[1]);
+    const exclude=window.WealthTossDividendReconciliation.excludeReceived;
+    const accounts=[{id:'t',broker:'토스증권',owner:'아빠'},{id:'k',broker:'키움증권',owner:'아빠'}];
+    const holdings=accounts.map(a=>({account_id:a.id,code:'QQQM',isin:'US202013005',currency:'USD',quantity:10}));
+    const schedule=['2026-12','2027-03'].map(period=>({period,items:[
+      {code:'QQQM',currency:'USD',forecast_source:'toss_wts_annual',payout_krw:100},
+      {code:'QQQM',currency:'USD',account_id:'k',payout_krw:200}]}));
+    const receipt={date:'2026-12-10',code:'US202013005',currency:'USD',amount:1,account_id:'t'};
+    const result=exclude(schedule,[receipt],accounts,holdings,'모두','2026-12-25');
+    assert.equal(result[0].items.length,1);assert.equal(result[0].total_krw,200);
+    assert.equal(result[1].items.length,2);assert.equal(schedule[0].items.length,2);
+    assert.equal(exclude(schedule,[{...receipt,date:'2026-12-30'}],accounts,holdings,'모두','2026-12-25')[0].items.length,2);
+    """
+    path=Path(__file__).resolve().parents[1]/'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node','-e',script,str(path)],check=True)
