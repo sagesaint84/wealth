@@ -32,6 +32,7 @@ def test_yellow_year_add_and_typing(chrome_preview):
       product_name:'테스트',yearly_contributions:[{year:'2016',deposit:2400000,is_deductible:true},
       {year:'2025',deposit:2400000,is_deductible:true}]});document.getElementById('addYuYearlyBtn').click()""")
     assert evaluate("document.activeElement.value") == "2026"
+    assert evaluate("[...document.querySelectorAll('.yu-yearly-year')].map(e=>e.value)") == ["2026","2025","2016"]
     evaluate("document.activeElement.select()")
     call("Input.insertText", {"text":"2027"})
     assert evaluate("document.activeElement.value") == "2027"
@@ -41,7 +42,7 @@ def test_yellow_year_add_and_typing(chrome_preview):
       }return previous(url,options);
     };document.getElementById('insuranceAccountForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))""")
     wait_for(evaluate, "__yellowWrites.length===1")
-    assert evaluate("__yellowWrites[0].yearly_contributions.at(-1).year") == "2027"
+    assert evaluate("__yellowWrites[0].yearly_contributions[0].year") == "2027"
 
 
 def test_yellow_card_shows_latest_year_first(chrome_preview):

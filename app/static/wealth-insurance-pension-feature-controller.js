@@ -19,6 +19,59 @@
       deferred: "거치중",
     };
 
+    function umbrellaTaxMarkup(ins) {
+      let yuYearlyRowsHtml = '';
+          const monthly = Number(ins.monthly_premium) || 0;
+          const bracket = ins.income_bracket || '40m_to_100m';
+          const rate = Number(ins.marginal_tax_rate) || 26.4;
+          const limits = { under_40m: 5000000, "40m_to_100m": 3000000, over_100m: 2000000 };
+          const limit = limits[bracket] || 3000000;
+          const deduction = Math.min(monthly * 12, limit);
+          const taxSaved = Math.floor(deduction * (rate / 100));
+
+          const yuYearlyList = Array.isArray(ins.yearly_contributions) ? ins.yearly_contributions : [];
+          let yuCumulativeSaved = 0;
+
+          if (yuYearlyList.length > 0) {
+            const rows = window.WealthInsuranceFormModel.sortYellowYearsForDisplay(yuYearlyList).map(yc => {
+              const yYear = String(yc.year || '').trim();
+              const yDep = Number(yc.deposit || 0);
+              const yDeductible = yc.is_deductible !== false && String(yc.is_deductible) !== 'false';
+              const yTarget = yDeductible ? Math.min(yDep, limit) : 0;
+              const ySaved = yDeductible ? Math.floor(yTarget * (rate / 100)) : 0;
+              if (yDeductible) yuCumulativeSaved += ySaved;
+
+              return insuranceView.umbrellaYearRow({ yYear, yDep, yDeductible, ySaved });
+            }).join('');
+
+            yuYearlyRowsHtml = `
+          <div class="insurance-yearly-history" style="margin-top:10px;padding:8px 10px;border:1px solid rgba(234,179,8,0.3);border-radius:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;">
+              <span style="font-weight:700;color:#facc15;">📅 연도별 소득공제 이력</span>
+              <span style="font-weight:700;color:#4ade80;font-size:12px;">누적 절세액: ₩${app.number(yuCumulativeSaved, 0)}</span>
+            </div>
+            ${rows}
+          </div>
+        `;
+          } else {
+            yuCumulativeSaved = taxSaved;
+          }
+
+          return `
+        <div class="saving-interest-box" style="background:rgba(234,179,8,0.08);border-color:rgba(234,179,8,0.35);margin-top:8px;">
+          <div class="saving-interest-row">
+            <span style="color:#facc15;">연간 소득공제 대상</span>
+            <span class="saving-detail-val" style="font-weight:600;">₩${app.number(deduction, 0)} (한도 ₩${app.number(limit, 0)})</span>
+          </div>
+          <div class="saving-interest-row maturity-row" style="border-top:1px dashed rgba(234,179,8,0.3);padding-top:4px;margin-top:4px;">
+            <span style="color:#facc15;">예상 세금 절감(환급)액</span>
+            <span style="color:#4ade80;font-size:14px;font-weight:700;">+₩${app.number(taxSaved, 0)} (${rate}%)</span>
+          </div>
+        </div>
+        ${yuYearlyRowsHtml}
+      `;
+    }
+
     function renderAssetTaxInformation() {
       const panel=document.getElementById('catPanelTax');if(!panel)return;
       let information=panel.querySelector('#assetTaxInformation');
@@ -38,7 +91,10 @@
         const text=document.createElement('p');
         const national=item.insurance_type==='national_pension', umbrella=item.insurance_type==='yellow_umbrella';
         text.textContent=national?'국민연금: 연금보험료 소득공제. 실제 본인 인정액과 해당 연도 과세표준이 필요합니다.':umbrella?'노란우산: 소득공제. 기존 소유자별 공제 한도·세금 계산을 유지합니다.':'연금저축·IRP: 세액공제. 국민연금 소득공제와 합산하지 않습니다. ISA는 별도 비과세·분리과세 제도입니다.';card.append(text);
-        if(!national){
+        if(umbrella){
+          const detail=document.createElement("div");detail.innerHTML=umbrellaTaxMarkup(item);card.append(detail);
+        }
+        if(!national&&!umbrella){
           const note=document.createElement('p');
           note.textContent=`공제 설정: ${item.tax_deductible===false?'비공제':item.tax_deductible===true?'공제 대상 설정':'확인 필요'} · 연간 납입 참고값 ${item.annual_deposit==null?'미확인':app.number(item.annual_deposit,0)+'원'}`;card.append(note);
           (item.yearly_contributions||[]).forEach(row=>{const line=document.createElement('p');line.textContent=`${row.year}년 납부액 ${row.deposit==null?'미확인':app.number(row.deposit,0)+'원'} · ${row.is_deductible===false?'비공제':'개별 인정 한도·신고 자료 확인 필요'}`;card.append(line);});
@@ -183,59 +239,7 @@
           : '기간 미지정';
 
         const isYU = typeKey === 'yellow_umbrella' || (ins.product_name || '').includes('노란우산');
-        let yuTaxBox = '';
-        let yuYearlyRowsHtml = '';
-        if (isYU) {
-          const monthly = Number(ins.monthly_premium) || 0;
-          const bracket = ins.income_bracket || '40m_to_100m';
-          const rate = Number(ins.marginal_tax_rate) || 26.4;
-          const limits = { under_40m: 5000000, "40m_to_100m": 3000000, over_100m: 2000000 };
-          const limit = limits[bracket] || 3000000;
-          const deduction = Math.min(monthly * 12, limit);
-          const taxSaved = Math.floor(deduction * (rate / 100));
-
-          const yuYearlyList = Array.isArray(ins.yearly_contributions) ? ins.yearly_contributions : [];
-          let yuCumulativeSaved = 0;
-
-          if (yuYearlyList.length > 0) {
-            const rows = window.WealthInsuranceFormModel.sortYellowYearsForDisplay(yuYearlyList).map(yc => {
-              const yYear = String(yc.year || '').trim();
-              const yDep = Number(yc.deposit || 0);
-              const yDeductible = yc.is_deductible !== false && String(yc.is_deductible) !== 'false';
-              const yTarget = yDeductible ? Math.min(yDep, limit) : 0;
-              const ySaved = yDeductible ? Math.floor(yTarget * (rate / 100)) : 0;
-              if (yDeductible) yuCumulativeSaved += ySaved;
-
-              return insuranceView.umbrellaYearRow({ yYear, yDep, yDeductible, ySaved });
-            }).join('');
-
-            yuYearlyRowsHtml = `
-          <div class="insurance-yearly-history" style="margin-top:10px;padding:8px 10px;border:1px solid rgba(234,179,8,0.3);border-radius:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;">
-              <span style="font-weight:700;color:#facc15;">📅 연도별 소득공제 이력</span>
-              <span style="font-weight:700;color:#4ade80;font-size:12px;">누적 절세액: ₩${app.number(yuCumulativeSaved, 0)}</span>
-            </div>
-            ${rows}
-          </div>
-        `;
-          } else {
-            yuCumulativeSaved = taxSaved;
-          }
-
-          yuTaxBox = `
-        <div class="saving-interest-box" style="background:rgba(234,179,8,0.08);border-color:rgba(234,179,8,0.35);margin-top:8px;">
-          <div class="saving-interest-row">
-            <span style="color:#facc15;">연간 소득공제 대상</span>
-            <span class="saving-detail-val" style="font-weight:600;">₩${app.number(deduction, 0)} (한도 ₩${app.number(limit, 0)})</span>
-          </div>
-          <div class="saving-interest-row maturity-row" style="border-top:1px dashed rgba(234,179,8,0.3);padding-top:4px;margin-top:4px;">
-            <span style="color:#facc15;">예상 세금 절감(환급)액</span>
-            <span style="color:#4ade80;font-size:14px;font-weight:700;">+₩${app.number(taxSaved, 0)} (${rate}%)</span>
-          </div>
-        </div>
-        ${yuYearlyRowsHtml}
-      `;
-        }
+        const yuTaxBox = isYU ? umbrellaTaxMarkup(ins) : '';
 
         return insuranceView.productCard(insuranceView.productStart({ ins, isYU, typeKey, typeLabel, statusKey, statusLabel, periodText, yuTaxBox }), typeKey === 'national_pension' ? nationalPensionHistoryMarkup(ins) : '', insuranceView.productEnd({ ins, isYU }));
       }).join('');
@@ -281,7 +285,7 @@
       const bracket = form.querySelector("#yuIncomeBracket")?.value || "40m_to_100m";
       const rate = Number(form.querySelector("#yuMarginalRate")?.value) || 26.4;
       const { rows, cumulativeSaved } = window.WealthInsuranceFormModel.yellowYearRows(yuCurrentYearlyList, bracket, rate);
-      app.accountYearlyView.renderYellowUmbrella(form, container, rows, cumulativeSaved);
+      app.accountYearlyView.renderYellowUmbrella(form, container, [...rows].sort((a,b)=>(Number(b.yr)||0)-(Number(a.yr)||0)), cumulativeSaved);
     }
 
     function updateYellowUmbrellaFields() {
@@ -404,7 +408,9 @@
           if (nextYear > 9999) { app.toast('연도를 4자리로 입력해 주세요.', true); return; }
           const idx = yuCurrentYearlyList.push({ year: nextYear, deposit: 2400000, is_deductible: true }) - 1;
           renderYuYearlyFormRows();
-          document.querySelector(`.yu-yearly-row[data-index="${idx}"] .yu-yearly-year`)?.focus();
+          const added=document.querySelector(`.yu-yearly-row[data-index="${idx}"]`);
+          added?.scrollIntoView({block:"nearest"});
+          added?.querySelector(".yu-yearly-year")?.focus();
         });
 
         const handleYuYearlyRowChange = (event) => {
