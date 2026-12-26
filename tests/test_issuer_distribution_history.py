@@ -141,3 +141,18 @@ def test_sol_and_oneq_project_per_account(monkeypatch):
         assert summary["monthly_schedule"][10]["items"][0]["forecast_source"] == "sol_distribution_history"
         assert summary["monthly_schedule"][4]["items"][0]["forecast_source"] == "1q_distribution_history"
     asyncio.run(run())
+
+
+def test_koact_malformed_distribution_list_returns_mapping(monkeypatch):
+    monkeypatch.setattr(issuer, "external_network_allowed", lambda: True)
+    issuer._cache.clear()
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={"dividList": {"invalid": True}}))) as client:
+            assert await issuer.koact_histories(client, {"0015B0"}) == {}
+
+    try:
+        asyncio.run(run())
+    finally:
+        issuer._cache.clear()

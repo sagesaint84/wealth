@@ -262,7 +262,7 @@ async def koact_histories(client: httpx.AsyncClient, codes: set[str]) -> dict[st
             payload = response.json()
             rows = payload.get("dividList") or []
             if not isinstance(rows, list):
-                return []
+                return {}
             received += len(rows)
             all_rows.extend(rows)
             if received >= int(payload["totalCnt"]):
