@@ -68,7 +68,9 @@ class MoneyInputUxStaticTests(unittest.TestCase):
         self.assertIn('input[type="number"]', js)
         self.assertNotIn("input.type = 'text'", js)
         self.assertNotIn('input.type = "text"', js)
-        self.assertNotIn("input.value =", js)
+        self.assertIn("const editors = new WeakMap()", js)
+        self.assertIn("visible.type = 'text'", js)
+        self.assertIn("input.dispatchEvent(new Event(event.type", js)
 
     def test_money_module_handles_existing_and_dynamic_krw_fields(self):
         js = MONEY_JS.read_text(encoding="utf-8")
@@ -103,7 +105,7 @@ class MoneyInputUxStaticTests(unittest.TestCase):
         js = MONEY_JS.read_text(encoding="utf-8")
         self.assertIn("function formatKrwDigits", js)
         self.assertIn("function formatKoreanAmount", js)
-        self.assertIn("krw-money-preview-numeric", js)
+        self.assertIn("wealth-money-editor", js)
         self.assertIn("krw-money-preview-friendly", js)
 
 

@@ -48,8 +48,7 @@
         amount.setCustomValidity('');
         const caret=amount.selectionStart??amount.value.length;
         const before=amount.value.slice(0,caret).replace(/,/g,'').length;
-        const [whole,fraction]=raw.split('.');
-        const formatted=whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction===undefined?'':'.'+fraction);
+        const formatted=window.WealthMoneyInput.groupAmount(raw);
         amount.value=formatted;
         let position=0,count=0;
         while(position<formatted.length&&count<before){if(formatted[position]!==',')count++;position++;}
