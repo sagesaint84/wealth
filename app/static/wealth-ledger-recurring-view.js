@@ -57,7 +57,16 @@
     return Object.freeze({ renderList });
   }
 
-  function createForm({document,toggleRecurringAccountSelect}) {
+  function createForm({document}) {
+    function toggleRecurringAccountSelect() {
+      const method = document.getElementById("recPayMethod")?.value;
+      const grp = document.getElementById("recAccountGroup");
+      if (grp) {
+        grp.style.display = method === "자동이체" ? "block" : "none";
+      }
+    }
+
+
     function recurringFormControls() {
       return {
         editIdEl: document.getElementById("recEditId"),
@@ -145,7 +154,7 @@
       }
     }
 
-    return Object.freeze({editRecurringForm,cancelRecurringEdit});
+    return Object.freeze({editRecurringForm,cancelRecurringEdit,toggleRecurringAccountSelect});
   }
 
   window.WealthLedgerRecurringView = Object.freeze({ create,createForm });

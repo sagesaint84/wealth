@@ -203,12 +203,7 @@
 
       form.dataset.txId = txId || "";
 
-      // 입력 변경 시 실시간 잔액 미리보기 이벤트 연결
-      const amountInput = form.querySelector("[name='amount']");
-      if (amountInput && !amountInput.dataset.previewBound) {
-        amountInput.dataset.previewBound = "true";
-        amountInput.addEventListener("input", updateLedgerBalancePreview);
-      }
+      window.WealthLedgerFormView.bindBalancePreview(form,updateLedgerBalancePreview);
 
       if (txId && rawLedgerData?.transactions) {
         const tx = rawLedgerData.transactions.find(t => t.id === txId);

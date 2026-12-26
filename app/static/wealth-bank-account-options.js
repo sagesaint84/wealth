@@ -2,14 +2,28 @@
   "use strict";
 
   function render(select, accounts, { placeholder, separator = " ", preserveMissingLabels = false, emptyMissingId = false }) {
-    window.WealthSelectOptionsView.replace(select, accounts.map(account => {
+    window.WealthSelectOptionsView.replace(select, entries(accounts, {
+      separator,preserveMissingLabels,emptyMissingId
+    }), placeholder);
+  }
+
+  function entries(accounts, {
+    separator = " ", preserveMissingLabels = false, emptyMissingId = false,
+    nameFor, ownerFor = account => ` (${account.owner || "모두"})`,
+    suffixFor = () => "", dataFor, selectedValue
+  } = {}) {
+    return accounts.map(account => {
       const bankName = preserveMissingLabels ? account.bank_name : (account.bank_name ?? "");
       const accountName = preserveMissingLabels ? account.account_name : (account.account_name ?? "");
-      return {
+      const name = nameFor ? nameFor(account) : `${bankName}${separator}${accountName}`;
+      const option = {
         value: emptyMissingId ? (account.id ?? "") : account.id,
-        label: `${bankName}${separator}${accountName} (${account.owner || "모두"})`,
+        label: name + ownerFor(account) + suffixFor(account)
       };
-    }), placeholder);
+      if (selectedValue !== undefined) option.defaultSelected = account.id === selectedValue;
+      if (dataFor) option.data = dataFor(account,name);
+      return option;
+    });
   }
 
   function selectSavingAutoContributionBanks(rawBankAccounts, active, owner) {
@@ -33,5 +47,5 @@
     return { banks: eligibleBanks, value };
   }
 
-  window.WealthBankAccountOptions = { render, selectSavingAutoContributionBanks, selectLoanOverdraftBanks };
+  window.WealthBankAccountOptions = { render, entries, selectSavingAutoContributionBanks, selectLoanOverdraftBanks };
 })();

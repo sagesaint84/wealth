@@ -1,6 +1,20 @@
 (() => {
   "use strict";
 
+  function cardName(card, detail = '') {
+    return `[${card.card_company}] ${card.card_name} (${card.owner || '모두'}${detail})`;
+  }
+  function selectionEntries(cards, selectedCardId, number) {
+    return cards.map(c => ({
+      value:c.id,
+      label:cardName(c, `, 매월 ${c.payment_day}일 결제`) + ` - 미결제 ₩${number(Number(c.unpaid_amount || 0),0)}`,
+      data:{company:String(c.card_company),name:String(c.card_name),owner:String(c.owner),
+        accountId:c.linked_account_id || '',accountName:c.linked_account_name || '',
+        unpaid:Number(c.unpaid_amount || 0)},
+      defaultSelected:c.id === selectedCardId
+    }));
+  }
+
   function create({ document, html, number }) {
     function renderLedgerCardsList(cards) {
       const listContainer = document.getElementById("ledgerCardsList");
@@ -56,5 +70,5 @@
     return Object.freeze({ renderLedgerCardsList });
   }
 
-  window.WealthLedgerCardsView = Object.freeze({ create });
+  window.WealthLedgerCardsView = Object.freeze({ create,selectionEntries,cardName });
 })();

@@ -38,6 +38,8 @@ ALLOWED = {
     "wealth-layout-portfolio-dialogs.css",
 "wealth-asset-category-state.js", "wealth-color-picker.js", "wealth-color-picker.css", "index.html", "wealth.js", "wealth-dialog-system.css", "wealth-ui-density.css", "wealth-transaction-defaults.js", "wealth-savings-contributions.js", "wealth-savings-contributions.css", "wealth.css", "wealth-overrides.css",
            "wealth-layout.js", "wealth-layout.css", "wealth-invest-tab-state.js", "wealth-settings-surface.js", "wealth-settings.js", "wealth-automation-status.js", "wealth-planning.js", "wealth-planning-model.js", "icon-192.png", "apple-touch-icon.png"}
+ALLOWED.add('wealth-ledger-analysis-view.js')
+ALLOWED.update({'wealth-ledger-form-view.js','wealth-ledger-account-options-view.js'})
 ALLOWED.update({'wealth-settings-panels.js', 'wealth-timeseries-tooltip.js', 'wealth-ui-help.js'})
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
 ALLOWED.update({'wealth-trade-journal-read-state.js', 'wealth-trade-journal-fx.js', 'wealth-trade-journal-rows.js'})

@@ -12,32 +12,5 @@ ${window.WealthSettingsPanels.api()}
 ${window.WealthSettingsPanels.notifications()}
 ${window.WealthSettingsPanels.system()}
 </div>`;
-  const byId = id => document.getElementById(id);
-  const notificationHistoryPreferenceKey = 'wealth.notificationHistory.expanded';
-  let notificationHistoryExpanded = false;
 
-  function applyNotificationHistoryVisibility() {
-    const button = byId('settingsNotificationHistoryToggle');
-    const list = byId('settingsNotificationHistoryList');
-    if (button) {
-      button.setAttribute('aria-expanded', String(notificationHistoryExpanded));
-      button.textContent = notificationHistoryExpanded ? '접기' : '펼치기';
-    }
-    if (list) list.hidden = !notificationHistoryExpanded;
-  }
-
-  function initializeNotificationHistoryVisibility() {
-    try {
-      notificationHistoryExpanded = localStorage.getItem(notificationHistoryPreferenceKey) === 'true';
-    } catch (_) { /* Restricted storage retains the collapsed default. */ }
-    applyNotificationHistoryVisibility();
-    byId('settingsNotificationHistoryToggle')?.addEventListener('click', () => {
-      notificationHistoryExpanded = !notificationHistoryExpanded;
-      try {
-        localStorage.setItem(notificationHistoryPreferenceKey, String(notificationHistoryExpanded));
-      } catch (_) { /* The toggle still works for this page when storage is unavailable. */ }
-      applyNotificationHistoryVisibility();
-    });
-  }
-  document.addEventListener('DOMContentLoaded', initializeNotificationHistoryVisibility);
 })();
