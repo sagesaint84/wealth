@@ -10,6 +10,9 @@ import httpx
 
 from app.services.network_policy import external_network_allowed
 from app.services.tiger_distribution_history import TIGER_URL, tiger_history
+from app.services.issuer_distribution_history import (
+    ISSUER_URLS, ace_history, koact_histories, oneq_history, sol_history, additional_histories,
+)
 
 KODEX_URL = 'https://www.samsungfund.com/api/v1/kodex/distribution.do'
 _cache: dict[str, tuple[float, list[dict]]] = {}
@@ -102,6 +105,26 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
         tiger_codes = {str(r.get('code') or '').upper() for r in rows if isinstance(r, dict)
                        and str(r.get('currency') or 'KRW').upper() == 'KRW'
                        and str(r.get('name') or '').upper().startswith('TIGER')}
+        def issuer(row):
+            name = str(row.get('name') or '').strip().upper()
+            if name.startswith('ACE'):
+                return 'ace'
+            if name.startswith('KOACT'):
+                return 'koact'
+            if name.startswith('SOL'):
+                return 'sol'
+            if name.startswith('1Q'):
+                return '1q'
+            for brand in ('kiwoom', 'plus', 'won'):
+                if name.startswith(brand.upper()):
+                    return brand
+            return None
+        issuer_codes = {
+            brand: {str(r.get('code') or '').strip().upper() for r in rows
+                    if isinstance(r, dict) and str(r.get('currency') or 'KRW').upper() == 'KRW'
+                    and issuer(r) == brand}
+            for brand in ('ace', 'koact')
+        }
         sem = asyncio.Semaphore(4)
         tiger_requests = asyncio.Semaphore(4)
         async def fetch(code):
@@ -112,6 +135,29 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
                 return code, await tiger_history(client, code, as_of, tiger_requests)
         kodex = dict(await asyncio.gather(*(fetch(code) for code in codes)))
         tiger = dict(await asyncio.gather(*(fetch_tiger(code) for code in tiger_codes)))
+        async def fetch_ace(code):
+            async with sem:
+                return code, await ace_history(client, code)
+        ace = dict(await asyncio.gather(*(fetch_ace(code) for code in issuer_codes['ace'])))
+        koact = await koact_histories(client, issuer_codes['koact'])
+        async def fetch_extra(code, name, brand):
+            async with sem:
+                history = (await sol_history(client, code, name) if brand == 'sol'
+                           else await oneq_history(client, code, as_of))
+                return (brand, code), history
+        extra_products = {}
+        for row in rows:
+            if (isinstance(row, dict) and str(row.get('currency') or 'KRW').upper() == 'KRW'
+                    and issuer(row) in ('sol', '1q')):
+                extra_products[(issuer(row), str(row.get('code') or '').strip().upper())] = str(row.get('name') or '').strip()
+        extra = dict(await asyncio.gather(*(fetch_extra(code, name, brand)
+                    for (brand, code), name in extra_products.items())))
+        for brand in ('kiwoom', 'plus', 'won'):
+            brand_codes = {str(row.get('code') or '').strip().upper() for row in rows
+                           if isinstance(row, dict) and issuer(row) == brand
+                           and str(row.get('currency') or 'KRW').upper() == 'KRW'}
+            histories = await additional_histories(client, brand, brand_codes, as_of)
+            extra.update({(brand, code): history for code, history in histories.items()})
     finally:
         if own_client:
             await client.aclose()
@@ -122,7 +168,10 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
         code = str(row.get('code') or '').upper()
         currency = str(row.get('currency') or 'KRW').upper()
         is_tiger = currency == 'KRW' and str(row.get('name') or '').upper().startswith('TIGER')
-        history = (tiger.get(code, []) if is_tiger else kodex.get(code, []) if currency == 'KRW'
+        brand = issuer(row) if currency == 'KRW' else None
+        history = (ace.get(code, []) if brand == 'ace' else koact.get(code, []) if brand == 'koact'
+                   else extra.get((brand, code), []) if brand in ('sol', '1q', 'kiwoom', 'plus', 'won')
+                   else tiger.get(code, []) if is_tiger else kodex.get(code, []) if currency == 'KRW'
                    else row.get('dividend_history') or [] if currency == 'USD' else [])
         events = seasonal_events(history, as_of)
         if not events:
@@ -138,8 +187,8 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
             continue
         if quantity <= 0:
             continue
-        source = 'tiger_distribution_history' if is_tiger else 'kodex_distribution_history' if currency == 'KRW' else 'yahoo_history'
-        url = (TIGER_URL.replace('list.ajax', 'list.do') if is_tiger else 'https://www.samsungfund.com/etf/product/distribution.do?tab=product' if currency == 'KRW'
+        source = f'{brand}_distribution_history' if brand else 'tiger_distribution_history' if is_tiger else 'kodex_distribution_history' if currency == 'KRW' else 'yahoo_history'
+        url = (ISSUER_URLS[brand] if brand else TIGER_URL.replace('list.ajax', 'list.do') if is_tiger else 'https://www.samsungfund.com/etf/product/distribution.do?tab=product' if currency == 'KRW'
                else 'https://finance.yahoo.com/quote/' + code + '/history/')
         for bucket in schedule:
             kept = []
@@ -160,7 +209,11 @@ async def apply_history_projections(summary: dict, *, as_of: date, fx_rate: floa
             bucket.setdefault('items', []).append({
                 'account_id': row.get('account_id'), 'code': row.get('code'), 'name': row.get('name') or code,
                 'quantity': quantity, 'currency': currency, 'payout_orig': round(orig, 4), 'payout_krw': krw,
-                'per_share_orig': event['amount'], 'forecast_source': source, 'source_url': url,
+                'per_share_orig': event['amount'],
+                'forecast_source': ('kind_distribution_history'
+                                    if str(event.get('source_url') or '').startswith('https://kind.krx.co.kr/')
+                                    else source),
+                'source_url': event.get('source_url') or url,
                 'estimated_payment_date': event['projected_date'] if kind == '지급일' else None,
                 'timing_label': f"{event['projected_date'][:7]} 예상 · 과거 {kind} {event['date']}",
             })
