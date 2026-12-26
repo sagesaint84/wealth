@@ -189,11 +189,12 @@ async def _fetch_company_status(
     corp_code: str,
     stock_code: str,
     as_of: date,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     cache_key = (stock_code, as_of.isoformat())
     cached = _CACHE.get(cache_key)
     now = time.monotonic()
-    if cached and now - cached[0] < _CACHE_TTL_SECONDS:
+    if not force_refresh and cached and now - cached[0] < _CACHE_TTL_SECONDS:
         return dict(cached[1])
 
     begin = as_of - timedelta(days=450)
@@ -317,6 +318,7 @@ async def enrich_dividend_intelligence_with_high_dividend_qualification(
     api_key: str | None = None,
     as_of: date | datetime | None = None,
     client: httpx.AsyncClient | None = None,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Attach official qualification states to existing Dividend Intelligence."""
     intelligence = summary.get("dividend_intelligence")
@@ -401,7 +403,7 @@ async def enrich_dividend_intelligence_with_high_dividend_qualification(
                             api_key=key,
                             corp_code=corp_code,
                             stock_code=code,
-                            as_of=day,
+                            as_of=day, force_refresh=force_refresh,
                         ),
                     )
                 )

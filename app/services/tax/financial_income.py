@@ -404,7 +404,7 @@ def build_financial_income_projection(
     forecast_summary: dict[str, Any],
     *,
     as_of: date | datetime | str | None = None,
-    owner: str = "모두",
+    owner: str = "紐⑤몢",
     expected_remaining_interest_gross_krw: float = 0.0,
     current_month_remaining_dividend_gross_krw: float = 0.0,
     official_evidence: dict[str, Any] | None = None,
@@ -418,10 +418,10 @@ def _filter_holdings_for_owner(
     accounts: list[dict[str, Any]],
     owner: str,
 ) -> list[dict[str, Any]]:
-    if owner == "모두":
+    if owner == "紐⑤몢":
         return list(holdings)
     account_owner = {
-        str(account.get("id")): account.get("owner", "모두")
+        str(account.get("id")): account.get("owner", "紐⑤몢")
         for account in accounts
         if account.get("id") is not None
     }
@@ -436,7 +436,7 @@ def _filter_holdings_for_owner(
 async def get_financial_income_projection_for_user(
     username: str,
     *,
-    owner: str = "모두",
+    owner: str = "紐⑤몢",
     as_of: date | datetime | str | None = None,
     expected_remaining_interest_gross_krw: float = 0.0,
     current_month_remaining_dividend_gross_krw: float = 0.0,
@@ -444,10 +444,9 @@ async def get_financial_income_projection_for_user(
     """Build a screening projection from the user's existing financial data."""
     from app.services.dividend_records import get_actual_dividend_summary
     from app.services.portfolio import get_dashboard
-    from app.services.web_finance import get_web_dividend_summary
 
     day = _coerce_date(as_of)
-    normalized_owner = str(owner or "모두").strip() or "모두"
+    normalized_owner = str(owner or "紐⑤몢").strip() or "紐⑤몢"
     dashboard = get_dashboard(username=username)
     holdings = dashboard.get("holdings", []) or []
     accounts = dashboard.get("accounts", []) or []
@@ -457,18 +456,28 @@ async def get_financial_income_projection_for_user(
     scoped_holdings = _filter_holdings_for_owner(
         holdings, accounts, normalized_owner
     )
+    from app.services import dividend_forecast_live_cache as cache
+    from app.services.high_dividend_application import cached_evidence, annotate_actual, annotate_forecast
     fx_rate = dashboard.get("fx_rates", {}).get("USD", 1385.0)
-    forecast = await get_web_dividend_summary(
-        scoped_holdings, fx_rate=fx_rate, username=username
-    )
-    actual = get_actual_dividend_summary(
-        owner=normalized_owner,
-        year=str(day.year),
-        username=username,
-    )
-
-    from app.services.dividend_records import get_record_tax_evidence
-    evidence = await get_record_tax_evidence(actual.get('records') or [], username)
+    try:
+        saved = cache.load(username, 'forecasts', normalized_owner) or cache.load(username, 'forecasts', '모두')
+        forecast = cache.project(saved, scoped_holdings, fx_rate)
+    except (RuntimeError, OSError, ValueError):
+        forecast = None
+    if forecast is None or (forecast.get('forecast_cache') or {}).get('pending_codes'):
+        forecast = {'unavailable': True}
+    else:
+        from app.services.dividend_official_sources import _attach_dividend_intelligence, _attach_portfolio_after_tax
+        _attach_portfolio_after_tax(forecast, scoped_holdings)
+        old = (saved.get('summary', {}).get('dividend_intelligence') or {}).get('instruments') or []
+        _attach_dividend_intelligence(forecast, scoped_holdings, username=username, as_of=day)
+        quals = {str(r.get('code')): r.get('high_dividend_qualification') for r in old}
+        for row in forecast.get('dividend_intelligence', {}).get('instruments', []):
+            row['high_dividend_qualification'] = quals.get(str(row.get('code'))) or {}
+        annotate_forecast(forecast, accounts, as_of=day)
+    actual = get_actual_dividend_summary(owner=normalized_owner, year=str(day.year), username=username)
+    evidence = cached_evidence(username)
+    actual['records'] = annotate_actual(actual.get('records') or [], evidence, accounts, as_of=day)
     result = build_financial_income_projection(
         actual,
         forecast,

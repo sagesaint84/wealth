@@ -114,13 +114,14 @@ def test_preview_is_authenticated_user_scoped_and_never_saves():
     client = TestClient(main.app)
     client.cookies.set(main.COOKIE_NAME, main._serializer.dumps({'user': 'alice'}))
     with patch('app.services.user_manager.get_user_by_name', return_value={'username':'alice', 'role':'user'}), \
-         patch.object(main, '_actual_dividend_evidence', new=AsyncMock(return_value={'316140': official()})) as source, \
+         patch.object(main, 'get_dashboard', return_value={'accounts': []}), \
+         patch('app.services.high_dividend_application.cached_evidence', return_value={'316140': official()}) as source, \
          patch.object(service, 'write_dividend_records') as writer:
         result = client.post('/api/actual-dividends/estimate', json=record())
         assert result.status_code == 200
         assert result.headers['cache-control'] == 'no-store'
         assert result.json()['gross_amount'] == 212800
-        assert source.await_args.args[1] == 'alice'
+        source.assert_called_once_with('alice')
         writer.assert_not_called()
     client.cookies.clear()
     assert client.post('/api/actual-dividends/estimate', json=record()).status_code == 401
@@ -154,7 +155,8 @@ def test_list_enrichment_respects_owner_year_and_interest_without_writes():
     before = deepcopy(rows)
     with patch('app.services.user_manager.get_user_by_name', return_value={'username':'alice', 'role':'user'}), \
          patch.object(service, 'read_dividend_records', return_value=rows) as reader, \
-         patch.object(main, '_actual_dividend_evidence', new=AsyncMock(return_value={'316140': official()})), \
+         patch.object(main, 'get_dashboard', return_value={'accounts': []}), \
+         patch('app.services.high_dividend_application.cached_evidence', return_value={'316140': official()}), \
          patch.object(service, 'write_dividend_records') as writer:
         response = client.get('/api/actual-dividends', params={'owner':'합성 소유자', 'year':'2026'})
         assert response.status_code == 200
@@ -177,6 +179,8 @@ def test_chart_read_skips_official_tax_evidence():
     rows = [record()]
     with patch('app.services.user_manager.get_user_by_name', return_value={'username':'alice', 'role':'user'}), \
          patch.object(service, 'read_dividend_records', return_value=rows), \
+         patch.object(main, 'get_dashboard', return_value={'accounts': []}), \
+         patch('app.services.high_dividend_application.cached_evidence', return_value={}), \
          patch.object(main, '_actual_dividend_evidence', new=AsyncMock()) as evidence:
         response = client.get('/api/actual-dividends', params={
             'owner':'합성 소유자', 'year':'all', 'include_tax_evidence':'false'})

@@ -60,11 +60,11 @@ class DividendOfficialUserScopeTests(unittest.IsolatedAsyncioTestCase):
     def test_user_scoped_callers_pass_username(self):
         main_source = open("app/services/dividend_overview.py", encoding="utf-8").read()
         tax_source = open("app/services/tax/financial_income.py", encoding="utf-8").read()
-        self.assertIn(
-            "get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username, force_refresh=force_refresh, full_scan=full_scan)",
-            main_source,
-        )
-        self.assertIn("scoped_holdings, fx_rate=fx_rate, username=username", tax_source)
+        self.assertIn("get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username", main_source)
+        self.assertIn("force_refresh=True, full_scan=full_scan", main_source)
+        # The tax page reads the authenticated user's stored forecast without a network lookup.
+        self.assertIn("cache.load(username, 'forecasts', normalized_owner)", tax_source)
+        self.assertNotIn("get_web_dividend_summary(scoped_holdings", tax_source)
 
     def test_no_parallel_wealth_opendart_env_contract(self):
         for path in (".env.example", "docker-compose.yml", "docker-compose.ghcr.yml"):

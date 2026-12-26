@@ -260,6 +260,9 @@
       });
 
       // 1. 상단 4대 요약 카드
+      const refreshButton = document.getElementById('dividendRefreshBtn');
+      if (refreshButton) refreshButton.title = data.forecast_cache?.checked_at
+        ? `마지막 조회 ${data.forecast_cache.checked_at} · 누르면 외부 자료 갱신` : '외부 배당 자료 조회';
       const schedule = forecastSchedule(data);
       const totalAnnual = schedule.reduce((sum, row) => sum + row.total_krw, 0);
       const totalAnnualUsd = fxUsd > 0 ? totalAnnual / fxUsd : 0;
@@ -333,10 +336,19 @@
       const selectedMonth = Number(month);
       const hasMonth = Number.isInteger(selectedMonth) && selectedMonth >= 1 && selectedMonth <= 12;
       const buckets = hasMonth ? schedule.filter(row => row.month === selectedMonth) : schedule;
-      const items = buckets.flatMap(row => row.items);
+      const qualifications = new Map((data.dividend_intelligence?.instruments || [])
+        .map(row => [String(row.code || '').toUpperCase(), row.high_dividend_qualification]));
+      const autoEvents = new Set((data.monthly_schedule || []).flatMap(b => b.items || [])
+        .filter(i => i.high_dividend_auto).map(i => JSON.stringify([i.account_id, i.code, i.payment_date])));
+      const items = buckets.flatMap(row => row.items).map(item => ({
+        ...item, high_dividend_qualification: qualifications.get(String(item.code || '').toUpperCase()),
+        high_dividend_auto: autoEvents.has(JSON.stringify([item.account_id, item.code, item.payment_date]))
+      }));
       const title = hasMonth && buckets.length ? `${buckets[0].period} 배당 근거` : '향후 12개월 배당 근거';
       const policy = data.forecast_source_policy || {};
-      const emptyMessage = '해당 기간에 표시할 배당 예상이 없습니다.';
+      const emptyMessage = data.forecast_cache?.status === 'not_cached'
+        ? '저장된 예상 배당이 없습니다. 조회를 눌러 자료를 갱신하세요.'
+        : '해당 기간에 표시할 배당 예상이 없습니다.';
       if (!items.length && policy.stock_rights_status === 'ok') container.replaceChildren();
       else window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
       if (buckets.some(bucket => bucket.wts_unallocated_krw > 0)) {
@@ -402,6 +414,11 @@
       const prepared = window.WealthActualDividendDetailView.actualRows(actualDividendData, bucketDetail,
         month, selectedDividendYear, scope, window.WealthDateScope);
       const {items, dividendCount, interestCount, sumKrw} = prepared;
+      const enriched = new Map((actualDividendData?.records || []).map(r => [String(r.id), r]));
+      for (let i = 0; i < items.length; i++) {
+        const record = enriched.get(String(items[i].id));
+        if (record?.tax_estimate) items[i] = {...items[i], tax_estimate:record.tax_estimate};
+      }
       month = prepared.month;
       bucketDetail = prepared.bucketDetail;
       const period = bucketDetail?.scopeLabel || (bucketDetail?.key ? window.WealthUnifiedTimeseries.bucketHeading(bucketDetail.key, bucketDetail.mode)
@@ -474,6 +491,10 @@
       if (currentDividendMode === 'estimated') void loadWtsReports();
       if (currentDividendMode === 'estimated') selectedDividendMonth = null;
       syncDividendMonthNavUI();
+      const taxRefreshBtn = app.$('#dividendTaxRefreshBtn');
+      if (taxRefreshBtn) taxRefreshBtn.style.display = currentDividendMode === 'actual' ? 'inline-block' : 'none';
+      const refreshBtn = app.$('#dividendRefreshBtn');
+      if (refreshBtn) refreshBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
       const wtsAnnualBtn = app.$('#tossWtsAnnualBtn');
       if (wtsAnnualBtn) wtsAnnualBtn.style.display = currentDividendMode === 'estimated' ? 'inline-block' : 'none';
       const addBtn = app.$("#addDividendBtn");
@@ -613,6 +634,20 @@
       if (typeof currentIncomeTab !== 'undefined' && currentIncomeTab === 'dividend' && currentDividendMode === 'estimated') {
         void loadWtsReports();
       }
+    });
+
+    app.$('#dividendTaxRefreshBtn')?.addEventListener('click', event => {
+      const button = event.currentTarget;
+      void app.action(button, async () => {
+        const result = await app.api('/api/dividend-tax-evidence/refresh?owner=' + encodeURIComponent(app.currentOwner) + '&year=2026', {method:'POST'});
+        if (result.status !== 'ok') throw new Error('공시 갱신에 실패했습니다.');
+        await loadActualDividends(app.currentOwner, selectedDividendYear);
+        return {message:'공시 갱신 완료 · ' + result.count + '종목'};
+      });
+    });
+
+    app.$('#dividendRefreshBtn')?.addEventListener('click', event => {
+      void refreshDividends(event.currentTarget);
     });
 
     app.$('#tossWtsAnnualBtn')?.addEventListener('click', async event => {

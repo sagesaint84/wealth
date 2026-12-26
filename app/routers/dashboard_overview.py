@@ -9,7 +9,7 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
     router = APIRouter()
 
     @router.get('/api/toss/wts-dividend-report')
-    async def wts_dividend_report(request: Request, year: int) -> dict:
+    async def wts_dividend_report(request: Request, year: int, refresh: bool = False) -> dict:
         import asyncio
         from datetime import datetime
         from zoneinfo import ZoneInfo
@@ -22,7 +22,17 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         uid = getattr(request.state, 'user_id', None)
         if not runtime.check_wts_feed_runtime_confirmation_for_username(uid, username).confirmed:
             return {'status': 'runtime_confirmation_required'}
+        from app.services import dividend_forecast_live_cache as cache
+        from app.services.financial_json import FinancialStorageError
         generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
+        if not refresh:
+            try:
+                saved = cache.load(username, 'wts', year)
+            except (FinancialStorageError, OSError, ValueError):
+                saved = None
+            if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
+                return {'status': 'session_changed'}
+            return saved or {'status': 'not_cached', 'year': year}
         try:
             adapter = runtime.TossWtsAdapter(username=username)
             raw = await asyncio.to_thread(adapter.get_annual_dividends, year)
@@ -30,7 +40,12 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
             report = project_annual_report(raw, year, holdings)
             if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
                 return {'status': 'session_changed'}
-            return {'status': 'ok', **report}
+            result = {'status': 'ok', **report, 'checked_at': cache.timestamp()}
+            try:
+                cache.save(username, 'wts', year, result)
+            except (FinancialStorageError, OSError, ValueError, TypeError):
+                result['cache_status'] = 'save_failed'
+            return result
         except runtime.TossWtsAdapterError as exc:
             return {'status': 'lookup_failed', 'reason': exc.code}
         except (KeyError, TypeError, ValueError):

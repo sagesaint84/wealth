@@ -677,6 +677,7 @@ async def _attach_high_dividend_qualification(
     api_key: str | None,
     as_of: date,
     client: httpx.AsyncClient | None,
+    force_refresh: bool = False,
 ) -> None:
     """Attach Phase 10.5E official status without changing any tax calculation."""
     try:
@@ -691,7 +692,7 @@ async def _attach_high_dividend_qualification(
             username=username,
             api_key=api_key,
             as_of=as_of,
-            client=client,
+            client=client, force_refresh=force_refresh,
         )
     except Exception:
         intelligence = summary.get("dividend_intelligence")
@@ -774,7 +775,7 @@ async def enrich_dividend_summary_with_official_sources(
             username=username,
             api_key=api_key,
             as_of=day,
-            client=client,
+            client=client, force_refresh=force_refresh,
         )
         return summary
 
@@ -837,7 +838,7 @@ async def enrich_dividend_summary_with_official_sources(
         username=username,
         api_key=api_key,
         as_of=day,
-        client=client,
+        client=client, force_refresh=force_refresh,
     )
     return summary
 
