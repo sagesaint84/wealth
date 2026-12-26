@@ -27,6 +27,18 @@
     });
   }
 
+  function bindViewTabs(root, {selector = '.heatmap-tab', key, onSelect, updateAria = false}) {
+    if (!root) return;
+    root.addEventListener('click', event => {
+      const tab = event.target.closest(selector);
+      if (!tab || !root.contains(tab) || tab.disabled) return;
+      const value = tab.dataset[key];
+      if (value == null) return;
+      applyTabSelection(root.querySelectorAll(selector), key, value, updateAria);
+      onSelect(value);
+    });
+  }
+
   function applySelection(document, currentIncomeTab, showPanels) {
     const workspace = document.querySelector?.('.wealth-workspace');
     if (workspace && workspace.dataset.incomeTab !== currentIncomeTab) {
@@ -81,5 +93,5 @@
       document.getElementById(id)?.classList.add('wealth-income-hidden'));
   }
 
-  window.WealthIncomeTabsController = Object.freeze({ applyTabSelection, pressedFilterAttributes, bindFilterButtons, applySelection, clearPending, showPendingStatus, showPendingControls });
+  window.WealthIncomeTabsController = Object.freeze({ bindViewTabs, applyTabSelection, pressedFilterAttributes, bindFilterButtons, applySelection, clearPending, showPendingStatus, showPendingControls });
 })();

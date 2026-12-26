@@ -432,12 +432,7 @@
 
           showKisMessage(`한국투자증권 실현손익 ${result.imported}건을 성공적으로 Wealth 계좌에 가져왔습니다.`, 'success');
 
-          if (typeof loadPnlRecords === 'function') {
-            loadPnlRecords();
-          }
-          if (typeof fetchDashboard === 'function') {
-            fetchDashboard();
-          }
+          void shared.refreshImportedResults('realized');
         },
         finish() {
           kisRealizedState.importing = false;

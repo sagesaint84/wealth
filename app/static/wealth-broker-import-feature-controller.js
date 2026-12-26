@@ -417,6 +417,7 @@
     }
 
     const shared = {
+      refreshImportedResults: kind => window.WealthFinancialRefresh.afterBrokerImport(app, kind),
       brokerImportSelectedItem,
       brokerPreviewStatusLabel,
       brokerRealizedDisplayRow,

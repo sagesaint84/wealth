@@ -19,9 +19,7 @@
     }
 
     function refreshBrokerImportedResults() {
-      if (typeof loadPnlRecords === 'function') loadPnlRecords();
-      if (typeof loadDashboard === 'function') loadDashboard();
-      else if (typeof fetchDashboard === 'function') fetchDashboard();
+      return shared.refreshImportedResults('realized');
     }
 
     function populateOpenApiDestinationAccounts(select, state, broker) {

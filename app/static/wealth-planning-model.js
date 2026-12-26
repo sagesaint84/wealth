@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.2.4-forecast-markers1';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.2.5-m281';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });

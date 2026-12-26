@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX_HTML = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
-HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
+HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8") + (ROOT / "app/static/wealth-settings-panels.js").read_text(encoding="utf-8")
 JS = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
 AUTOMATION_JS = (ROOT / "app/static/wealth-settings-automation.js").read_text(encoding="utf-8")
 TELEGRAM_JS = (ROOT / "app/static/wealth-settings-telegram.js").read_text(encoding="utf-8")
@@ -30,6 +30,7 @@ def test_settings_entry_surface_and_module_are_wired():
     assert 'id="settingsApiPanel"' in HTML
     assert 'id="settingsNotificationsPanel"' in HTML
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
+    assert INDEX_HTML.index('wealth-settings-panels.js') < INDEX_HTML.index('wealth-settings-surface.js')
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
     assert '/static/wealth-settings.js?v=2.1.24-notification-test-flow2' in INDEX_HTML
     for owner in (

@@ -34,6 +34,9 @@
     "wealth-update-feedback-state.js"
   ],
   "wealth-trade-journal.js": [
+    "wealth-trade-journal-read-state.js",
+    "wealth-trade-journal-fx.js",
+    "wealth-trade-journal-rows.js",
     "wealth-trade-journal-read-transport.js",
     "wealth-trade-journal-review-controller.js",
     "wealth-trade-journal-record-mutations.js",
@@ -79,5 +82,17 @@
   "wealth-planning.js": [
     "wealth-exit-simulation-model.js",
     "wealth-exit-simulation-controller.js"
+  ],
+  "wealth-settings-panels.js": [
+    "wealth-ui-help.js"
+  ],
+  "wealth-settings-surface.js": [
+    "wealth-settings-panels.js"
+  ],
+  "wealth-timeseries-chart-renderer.js": [
+    "wealth-timeseries-tooltip.js"
+  ],
+  "wealth-ledger-screen-controller.js": [
+    "wealth-ledger-recurring-view.js"
   ]
 }

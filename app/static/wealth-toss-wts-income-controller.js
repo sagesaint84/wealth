@@ -310,7 +310,6 @@
         }
         // This import uses fetch directly, so it must also invalidate navigation
         // response handoffs before the normal post-import reload.
-        invalidateStartupReads();
         shared.brokerRealizedFeedController.markSelectedRowsImported(tossWtsIncomeState, snapshot, payload);
         closeTossWtsIncomeImportModal();
         renderTossWtsIncomeTable();
@@ -319,8 +318,7 @@
           `${Number(payload.imported || 0)}건을 가져왔습니다. 이미 가져옴 ${Number(payload.already_imported || 0)}건, 중복 제외 ${Number(payload.possible_duplicate_skipped || 0)}건.`,
           'success',
         );
-        if (typeof loadActualDividends === 'function') await loadActualDividends(getOwner(), getDividendYear());
-        if (typeof updateOverviewCardsAllTime === 'function') await updateOverviewCardsAllTime(getOwner());
+        await shared.refreshImportedResults('income');
       } catch (error) {
         showTossWtsIncomeMessage('배당·이자 가져오기 중 네트워크 오류가 발생했습니다.', 'error');
       } finally {

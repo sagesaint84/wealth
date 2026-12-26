@@ -355,29 +355,23 @@
       }));
 
       // 4. 자산기록 [콤보 차트] / [월별 자산] 뷰 모드 탭
-      document.getElementById('recordViewTabs')?.addEventListener('click', (e) => {
-        const tab = e.target.closest('.heatmap-tab');
-        if (!tab) return;
-        window.WealthIncomeTabsController.applyTabSelection(
-          document.querySelectorAll('#recordViewTabs .heatmap-tab'), 'view', tab.dataset.view, false,
-        );
-        currentRecordView = tab.dataset.view || 'combo';
-        renderAssetRecords(assetRecords);
+      window.WealthIncomeTabsController.bindViewTabs(document.getElementById('recordViewTabs'), {
+        key:'view', onSelect(value) {
+          currentRecordView = value || 'combo';
+          renderAssetRecords(assetRecords);
+        }
       });
 
       // 5. 자산기록 기간 탭
       bindPeriodTabList('recordPeriodTabs');
 
       // 6. 히트맵 [면적형] / [카드형] 뷰 전환 탭
-      document.getElementById('heatmapViewTabs')?.addEventListener('click', (e) => {
-        const tab = e.target.closest('.heatmap-tab');
-        if (!tab) return;
-        window.WealthIncomeTabsController.applyTabSelection(
-          document.querySelectorAll('#heatmapViewTabs .heatmap-tab'), 'view', tab.dataset.view, false,
-        );
-        heatmapViewMode = tab.dataset.view || 'treemap';
-        localStorage.setItem("heatmap_view_mode", heatmapViewMode);
-        if (app.dashboard) renderHeatmaps(app.dashboard);
+      window.WealthIncomeTabsController.bindViewTabs(document.getElementById('heatmapViewTabs'), {
+        key:'view', onSelect(value) {
+          heatmapViewMode = value || 'treemap';
+          localStorage.setItem("heatmap_view_mode", heatmapViewMode);
+          if (app.dashboard) renderHeatmaps(app.dashboard);
+        }
       });
 
       // 7. 히트맵 기간 탭 & 셀렉트 박스

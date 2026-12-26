@@ -553,11 +553,7 @@
           renderTossWtsFeedTable(tossWtsState.rows, tossWtsState.fetchedBasis, 'ok');
           updateWtsSelectionUI();
 
-          if (typeof loadRealizedPnl === 'function') {
-            loadRealizedPnl();
-          } else if (typeof loadDashboard === 'function') {
-            loadDashboard();
-          }
+          void shared.refreshImportedResults('realized');
         },
         finish() {
           tossWtsState.importing = false;

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
+HTML = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8") + (ROOT / "app/static/wealth-settings-panels.js").read_text(encoding="utf-8")
 JS = (ROOT / "app/static/wealth-settings.js").read_text(encoding="utf-8")
 DISCORD_JS = (ROOT / "app/static/wealth-settings-discord.js").read_text(encoding="utf-8")
 KAKAO_JS = (ROOT / "app/static/wealth-settings-kakao.js").read_text(encoding="utf-8")
@@ -65,7 +65,7 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
         self.assertIn("autocomplete=\"new-password\"", HTML)
         self.assertIn("Wealth에 저장됨", JS)
 
-    def test_settings_help_text_uses_muted_compact_typography(self):
+    def test_settings_help_text_uses_contextual_help_and_compact_typography(self):
         for text in (
             "Kakao Developers에 아래 Redirect URI를 등록하고",
             "남은 세션 시간이 기준값 이내이면 Wealth가 Toss 세션 연장을 요청합니다.",
@@ -77,6 +77,10 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
         self.assertIn("font-weight:400!important", CSS)
         self.assertIn("line-height:1.6!important", CSS)
         self.assertIn("color:var(--muted,#91a0c1)", CSS)
+        help_css = (ROOT / "app/static/wealth-ui-density.css").read_text(encoding="utf-8")
+        self.assertIn("WealthUiHelp.markup", HTML)
+        self.assertIn(".wealth-ui-help-tip", help_css)
+        self.assertIn("font-size:12px", help_css)
         self.assertIn(
             '[data-theme="white"] .settings-surface .settings-help{color:#64748b}',
             CSS,

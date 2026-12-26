@@ -37,6 +37,25 @@
     if (options.markets) await app.loadMarkets();
   }
 
+  async function afterBrokerImport(app, kind) {
+    const session = window.WealthAuthSession;
+    const captured = session?.capture();
+    const current = () => !session || (!!captured && session.isCurrent(captured));
+    if (!current()) return;
+    app.invalidateStartupReads?.();
+    const run = async action => {
+      if (!current() || typeof action !== 'function') return;
+      try { await action(); } catch (_) { /* A committed import remains committed. */ }
+    };
+    if (kind === 'income') {
+      await run(() => app.loadActualDividends?.(app.getOwner(), app.getDividendYear()));
+      await run(() => app.updateOverviewCardsAllTime?.(app.getOwner()));
+    } else if (kind === 'realized') {
+      await run(app.loadRealizedPnl);
+      await run(app.loadDashboard);
+    }
+  }
+
   function bindFocus(app) {
     const onFocus = () => {
       const session = window.WealthAuthSession;
@@ -54,5 +73,5 @@
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('wealth:auth-session', () => { lastFocusRead = 0; });
   }
-  window.WealthFinancialRefresh = Object.freeze({refresh, refreshViews, bindFocus});
+  window.WealthFinancialRefresh = Object.freeze({refresh, refreshViews, afterBrokerImport, bindFocus});
 })();
