@@ -26,4 +26,3 @@ listener({target:{closest:()=>tab}});
 assert.equal(selected,'cards');
 assert.equal(active,true);
 """)
-
