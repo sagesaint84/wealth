@@ -4,7 +4,7 @@
       const result = [], years = new Set();
       rows.forEach(row => {
         const year = row.year.trim();
-        const raw = row.raw.trim();
+        const raw = row.raw.trim().replace(/,/g, '');
         if (!year && !raw) return;
         const amount = Number(raw);
         if (!/^\d{4}$/.test(year) || Number(year) < 1988 || Number(year) > currentYear || years.has(year)) throw new Error('1988년부터 당해연도까지 중복 없는 연도를 입력하세요.');

@@ -67,3 +67,24 @@ def test_national_pension_history_edit_restore_missing_zero_and_mobile(chrome_pr
     evaluate("renderInsuranceWithOwner('엄마')")
     assert evaluate("document.querySelector('[data-national-history-id]').dataset.nationalHistoryId") == 'synthetic-mom'
     no_overflow(evaluate, width)
+
+@pytest.mark.parametrize('width', [1280,390])
+def test_inline_grouped_premium(chrome_preview,width):
+    call,evaluate=prepare(chrome_preview,width)
+    evaluate("""
+const view=WealthNationalPensionHistoryView.create({refreshDialogKoreanHints:()=>{}});
+document.getElementById('nationalPensionYearlyList').replaceChildren();
+view.addRow({year:new Date().getFullYear(),deposit:7387080},999);
+document.getElementById('nationalPensionHistoryDialog').showModal();
+""")
+    assert evaluate("document.querySelector('[data-np-amount]').value")=="7,387,080"
+    assert evaluate("document.querySelector('.np-amount-hint').textContent.length>0")
+    assert evaluate("""(()=>{const input=document.querySelector('[data-np-amount]').getBoundingClientRect();
+const hint=document.querySelector('.np-amount-hint').getBoundingClientRect();
+return hint.left>=input.right&&hint.top<input.bottom;})()""")
+    assert evaluate("WealthNationalPensionHistoryModel.parseRows([{year:String(new Date().getFullYear()),raw:'7,387,080'}])[0].deposit")==7387080
+    import base64
+    from pathlib import Path
+    directory=Path('docs/mockups/pension-inline-amount')
+    directory.mkdir(parents=True,exist_ok=True)
+    (directory/f'{width}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot',{'format':'png'})['data']))

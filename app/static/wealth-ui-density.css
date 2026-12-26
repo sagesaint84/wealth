@@ -396,3 +396,10 @@
 .tax-fields label{display:grid;gap:7px}.tax-fields input{width:100%;min-width:0;background:var(--surface-1);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px}
 .tax-result-row{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 @media(max-width:750px){.tax-stats,.tax-annual,.tax-fields{grid-template-columns:1fr}.tax-heading{flex-wrap:wrap}}
+
+#nationalPensionHistoryDialog .np-history-edit-row{align-items:start;grid-template-columns:minmax(75px,.6fr) minmax(0,2fr) auto}
+#nationalPensionHistoryDialog .np-history-edit-row>button{margin-top:24px}
+.np-amount-inline{display:flex;gap:10px;align-items:center;min-width:0}
+#nationalPensionHistoryDialog .np-amount-inline input{width:50%;flex:1 1 130px;color:#38bdf8}
+.np-amount-hint{flex:1 1 140px;color:#38bdf8;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:480px){#nationalPensionHistoryDialog .np-history-edit-row{grid-template-columns:70px minmax(0,1fr)}#nationalPensionHistoryDialog .np-history-edit-row>button{margin-top:0}.np-amount-inline{gap:6px}.np-amount-hint{flex-basis:95px}#nationalPensionHistoryDialog .np-amount-inline input{min-width:65px;flex-basis:80px}}
