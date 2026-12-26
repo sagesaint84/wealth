@@ -21,3 +21,7 @@
 `wealth-toss-dividend-reconciliation.js`의 `scaleOtherAccounts`와 `mergeWts`가 타 계좌 환산 정책을 담당한다. 환산을 중단할 때는 scaled 추가와 기존 예상 교체를 함께 해제한다. 기존 공시·이력 자료와 WTS 원본은 유지한다. 변경 후 계좌별 중복, 수량 누락, 실제 입금 제외를 확인한다.
 
 조사 근거·공공데이터·공시 파싱·지급기한 정책과 과거 목업 설명은 [배당 상세 보존본](archive/consolidated-history/DIVIDEND_FORECAST.md)에 있다. 현재 지원 범위는 이 문서와 [PROJECT_STATE](PROJECT_STATE.md)를 우선한다.
+
+## 실제 입금과 WTS 예상 제외
+
+토스 계좌가 하나인 경우 해당 계좌의 종목·통화·지급월이 실제 입금과 일치하면 WTS 예상에서도 제외한다. 다른 계좌의 예상과 이후 지급월은 유지한다. 미래 날짜의 입금 기록은 제외 근거로 사용하지 않는다. 토스 계좌가 여러 개면 자동 제외하지 않는다.

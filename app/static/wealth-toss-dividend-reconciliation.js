@@ -154,7 +154,13 @@
     }
     return schedule.map(bucket => {
       const items = bucket.items.filter(item => {
-        if (item.forecast_source === 'toss_wts_annual') return true;
+        if (item.forecast_source === 'toss_wts_annual') {
+          const tossAccounts = eligible.filter(isToss);
+          if (tossAccounts.length !== 1) return true;
+          const account = tossAccounts[0];
+          const currency = String(item.currency || 'KRW').toUpperCase();
+          return !received.has(identity(account.id, item.code, currency, bucket.period));
+        }
         const currency = String(item.currency || 'KRW').toUpperCase();
         let id = item.account_id;
         if (id == null) {
