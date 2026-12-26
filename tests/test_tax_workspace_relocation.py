@@ -34,11 +34,9 @@ class TaxWorkspaceRelocationStaticTest(unittest.TestCase):
         self.assertIn('if (category === \'tax\') renderAssetTaxInformation();', core)
         self.assertIn('} = insuranceFeature.publicActions;', core)
         self.assertIn("panel.querySelector('#assetTaxInformation')", renderer)
-        self.assertIn('information.replaceChildren()', renderer)
-        self.assertIn('information.append(card)', renderer)
+        self.assertIn('window.WealthTaxWorkspaceView.render(', renderer)
         self.assertNotIn('panel.replaceChildren()', renderer)
         self.assertNotIn('panel.innerHTML', renderer)
-        self.assertIn("['national_pension','yellow_umbrella','pension','irp']", renderer)
 
     def test_family_risk_mounts_into_tax_workspace_not_dividend_panel(self):
         self.assertIn("workspace.insertAdjacentHTML('beforeend', panelMarkup())", self.risk)

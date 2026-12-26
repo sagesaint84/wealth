@@ -76,3 +76,15 @@ WealthTaxWorkspaceView.render({panel:__liveTax,owner:'예시',accounts:[],insura
         target.mkdir(parents=True,exist_ok=True)
         evaluate("__liveTax.scrollIntoView({block:'start'})")
         (target/"mobile.png").write_bytes(base64.b64decode(call("Page.captureScreenshot",{"format":"png"})["data"]))
+
+
+def test_national_pension_history_without_tax_analysis():
+    run_js("""
+load('wealth-tax-workspace-model.js');
+load('wealth-insurance-form-model.js');
+load('wealth-pension-tax-model.js');
+const data=window.WealthTaxWorkspaceModel.history([{owner:'a',insurance_type:'national_pension',yearly_contributions:[{year:2026,deposit:7387080}]}],[],'a',window.WealthPensionTaxModel,window.WealthInsuranceFormModel);
+assert.equal(data.products[0].deposit,7387080);
+assert.equal(data.products[0].unknown,true);
+assert.equal(data.years[0].values['국민연금'],null);
+""")
