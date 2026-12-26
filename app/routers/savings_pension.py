@@ -11,6 +11,34 @@ def create_savings_pension_router(
 ) -> APIRouter:
     router = APIRouter()
 
+    @router.post("/api/tax-workspace/calculate")
+    async def calculate_tax_workspace(request: Request) -> dict:
+        from app.services.tax_workspace import calculate
+        get_current_username(request)
+        body = await request.json()
+        try:
+            if not isinstance(body, dict) or not isinstance(body.get('values'), dict) or not isinstance(body.get('basic'), dict):
+                raise ValueError('계산 입력을 확인하세요.')
+            return calculate(body['values'], body['basic'], body.get('year'))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @router.get("/api/tax-workspace")
+    async def get_tax_workspace(request: Request, owner: str, year: int) -> dict:
+        from app.services.tax_workspace import read
+        try:
+            return read(get_current_username(request), owner, year)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @router.put("/api/tax-workspace")
+    async def put_tax_workspace(request: Request, owner: str, year: int) -> dict:
+        from app.services.tax_workspace import save
+        try:
+            return save(get_current_username(request), owner, year, await request.json())
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @router.get("/api/savings")
     async def get_savings_endpoint(request: Request) -> dict:
         from app.services.savings import get_savings_data

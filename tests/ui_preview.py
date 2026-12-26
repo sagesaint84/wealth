@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 ALLOWED = {
+    'wealth-tax-workspace-model.js','wealth-tax-workspace-view.js',
     "wealth-overrides-overview-market.css",
     "wealth-overrides-responsive-controls.css",
     "wealth-overrides-investment-accounts-income.css",

@@ -79,36 +79,9 @@
         information=document.createElement('div');information.id='assetTaxInformation';
         panel.prepend(information);
       }
-      // This renderer owns product information only, not the independent tax tools.
-      information.replaceChildren();
-      const intro=document.createElement('p');intro.className='dialog-description';
-      intro.textContent='소득공제와 세액공제는 서로 다른 제도입니다. 확인된 입력과 기존 계산 화면을 구분하여 확인하세요. 이 화면은 세금을 새로 계산하지 않습니다.';information.append(intro);
-      const accounts=(app.rawDashboard?.accounts||[]).filter(item=>app.isTaxAdvantagedAccount(item));
-      const insurances=rawInsuranceAccounts.filter(item=>['national_pension','yellow_umbrella','pension','irp'].includes(item.insurance_type));
-      [...insurances,...accounts].filter(item=>app.currentOwner==='모두'||(item.owner||'모두')===app.currentOwner).forEach(item=>{
-        const card=document.createElement('article');card.className='np-tax-card';
-        const title=document.createElement('h3');title.textContent=item.product_name||item.name||'연금 상품';card.append(title);
-        const text=document.createElement('p');
-        const national=item.insurance_type==='national_pension', umbrella=item.insurance_type==='yellow_umbrella';
-        text.textContent=national?'국민연금: 연금보험료 소득공제. 실제 본인 인정액과 해당 연도 과세표준이 필요합니다.':umbrella?'노란우산: 소득공제. 기존 소유자별 공제 한도·세금 계산을 유지합니다.':'연금저축·IRP: 세액공제. 국민연금 소득공제와 합산하지 않습니다. ISA는 별도 비과세·분리과세 제도입니다.';card.append(text);
-        if(umbrella){
-          const detail=document.createElement("div");detail.innerHTML=umbrellaTaxMarkup(item);card.append(detail);
-        }
-        if(!national&&!umbrella){
-          const note=document.createElement('p');
-          note.textContent=`공제 설정: ${item.tax_deductible===false?'비공제':item.tax_deductible===true?'공제 대상 설정':'확인 필요'} · 연간 납입 참고값 ${item.annual_deposit==null?'미확인':app.number(item.annual_deposit,0)+'원'}`;card.append(note);
-          (item.yearly_contributions||[]).forEach(row=>{const line=document.createElement('p');line.textContent=`${row.year}년 납부액 ${row.deposit==null?'미확인':app.number(row.deposit,0)+'원'} · ${row.is_deductible===false?'비공제':'개별 인정 한도·신고 자료 확인 필요'}`;card.append(line);});
-        }
-        if(national){
-          const button=document.createElement('button');button.type='button';button.className='button secondary compact';
-          button.dataset.nationalAnalysisId=item.id;button.textContent='가입유형·세금·수익 분석';card.append(button);
-          (item.national_pension_analysis?.tax_years||[]).forEach(row=>{
-            const note=document.createElement('p');note.textContent=`${row.year}년 · 인정 공제액 ${row.allowed_deduction==null?'미확인':app.number(row.allowed_deduction,0)+'원'} · ${row.source==='tax_return'&&row.verified?'신고 자료 확인':'신고 확인 미완료'}`;card.append(note);
-          });
-        }
-        information.append(card);
-      });
-      if(!information.querySelector('article')){const empty=document.createElement('p');empty.textContent='등록된 연금·공제 상품이 없습니다.';information.append(empty);}
+      window.WealthTaxWorkspaceView.render({panel:information,insurances:rawInsuranceAccounts,
+        accounts:app.rawDashboard?.accounts||app.dashboard?.accounts||[],owner:app.currentOwner||'모두',app});
+
     }
 
     const history = window.WealthNationalPensionHistoryController.create(app, renderInsuranceWithOwner);
