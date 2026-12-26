@@ -452,3 +452,5 @@ python -m pytest -q @browser --tb=short -rs -o junit_logging=system-out --junitx
 600px 이하에서는 모달의 금액 항목을 한 행 너비로 넓힌다. 자유입출금 통장의 현재 잔고와 메모는 각각 독립된 행으로 표시한다. 합성 브라우저 예시는 [은행 PC](mockups/shared-money-inline/bank-1280.png), [은행 모바일](mockups/shared-money-inline/bank-412.png), [보험·연금 PC](mockups/shared-money-inline/insurance-1280.png), [보험·연금 모바일](mockups/shared-money-inline/insurance-412.png)에 보관한다. 실제 개인 금융자료는 사용하지 않았다.
 
 금액 안내는 만·억·조 단위로 구분하고 각 묶음은 숫자로 표시한다. 예를 들어 111,111,111원은 1억 1,111만 1,111원이다. 달러 환산에도 같은 형식을 사용한다.
+
+금액 안내는 입력과 안내가 함께 들어갈 너비가 있으면 오른쪽에 배치하고, 부족하면 다음 줄로 이동한다. 순자산·주식기록 폼은 PC 2열, 600px 이하 1열을 사용하고 메모는 전체 너비로 표시한다.
