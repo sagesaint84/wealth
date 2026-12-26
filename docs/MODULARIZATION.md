@@ -8,6 +8,7 @@
 | 배당 일정과 화면 | `app/static/wealth-dividend-forecast-model.js` 일정, `wealth-dividend-feature-controller.js` 조회·화면 연결 |
 | 배당 계좌 결합 | `app/static/wealth-toss-dividend-reconciliation.js` WTS 결합·타 계좌 환산·실제 입금 제외 |
 | 배당 조회 상태 | `app/static/wealth-dividend-read-state.js` WTS 연간 예상·실제 입금 조회, 소유자·조회 세대 검증, 재시도 |
+| 운용사 지급표 | `additional_etf_issuers.py` KIWOOM·PLUS·WON 상품 식별과 지급표, `hana_distribution_history.py` 1Q 공지, `issuer_distribution_history.py` 조회·캐시·KIND 대체 |
 | 공개 배당 이력 | `app/services/dividend_history_projection.py` 이력 추정, `tiger_distribution_history.py` TIGER 공식 조회·표 파싱 |
 | 실현손익 | `app/static/wealth-realized-pnl-feature-controller.js` 화면 제어, `wealth-realized-pnl-view.js` 표시 |
 | 부동산 | `app/static/wealth-real-estate-*.js` 계산·자료·화면·폼·매도·시세 책임 분리 |
