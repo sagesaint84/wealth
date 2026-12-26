@@ -374,3 +374,12 @@
 @media (max-width: 600px) {
   .wealth-layout .wealth-ui-section-header[data-ui="section-header"] { --section-header-title-size: 18px; gap: var(--ui-gap-sm); }
 }
+
+/* Compact contextual help for secondary explanations. */
+.wealth-ui-help { display:inline-flex; vertical-align:middle; align-items:center; }
+.wealth-ui-help-button { border:0; background:transparent; color:var(--muted,#91a0c1); padding:3px 6px; cursor:help; font:inherit; font-size:14px; }
+.wealth-ui-help-button:focus-visible { outline:2px solid var(--accent,#8b7aff); border-radius:4px; }
+.wealth-ui-help-tip { position:fixed; z-index:2147483646; width:max-content; max-width:min(340px,calc(100vw - 16px)); padding:10px 12px; border:1px solid var(--line,#334155); border-radius:8px; background:var(--surface-1,#172238); color:var(--text,#e5edff); box-shadow:0 4px 16px #0004; font-size:12px; line-height:1.6; font-weight:400; pointer-events:auto; white-space:normal; }
+.wealth-ui-help-tip[hidden] { display:none !important; }
+
+.wealth-title-with-help { display:flex; align-items:center; gap:4px; min-width:0; }

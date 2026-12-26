@@ -57,5 +57,96 @@
     return Object.freeze({ renderList });
   }
 
-  window.WealthLedgerRecurringView = Object.freeze({ create });
+  function createForm({document,toggleRecurringAccountSelect}) {
+    function recurringFormControls() {
+      return {
+        editIdEl: document.getElementById("recEditId"),
+        nameEl: document.getElementById("recName"),
+        amountEl: document.getElementById("recAmount"),
+        dayEl: document.getElementById("recDay"),
+        catEl: document.getElementById("recCategory"),
+        ownerEl: document.getElementById("recOwner"),
+        payMethodEl: document.getElementById("recPayMethod"),
+        acctSel: document.getElementById("recAccountSelect"),
+        autoDeductEl: document.getElementById("recAutoDeduct"),
+        titleEl: document.getElementById("recurringFormTitle"),
+        addBtn: document.getElementById("addRecurringBtn"),
+        cancelBtn: document.getElementById("cancelRecurringEditBtn"),
+      };
+    }
+
+    function editRecurringForm(rec) {
+      if (!rec) return;
+
+      const {
+        editIdEl, nameEl, amountEl, dayEl, catEl, ownerEl, payMethodEl,
+        acctSel, autoDeductEl, titleEl, addBtn, cancelBtn,
+      } = recurringFormControls();
+
+      if (editIdEl) editIdEl.value = rec.id;
+      if (nameEl) nameEl.value = rec.name || "";
+      if (amountEl) amountEl.value = rec.amount || "";
+      if (dayEl) dayEl.value = rec.day_of_month || 1;
+      if (catEl) catEl.value = rec.category || "주거/통신";
+      if (ownerEl) ownerEl.value = rec.owner || "모두";
+      if (payMethodEl) payMethodEl.value = rec.pay_method || "자동이체";
+
+      toggleRecurringAccountSelect();
+      if (acctSel && rec.linked_account_id) {
+        acctSel.value = rec.linked_account_id;
+      }
+      if (autoDeductEl) {
+        autoDeductEl.checked = rec.auto_deduct ?? true;
+      }
+
+      if (titleEl) {
+        titleEl.textContent = "✎ 고정지출 항목 수정";
+        titleEl.style.color = "#38bdf8";
+      }
+      if (addBtn) {
+        addBtn.textContent = "고정지출 항목 저장";
+        addBtn.style.background = "linear-gradient(135deg, #0284c7, #0369a1)";
+      }
+      if (cancelBtn) {
+        cancelBtn.style.display = "inline-block";
+      }
+
+      nameEl?.focus();
+    }
+
+    function cancelRecurringEdit() {
+      const {
+        editIdEl, nameEl, amountEl, dayEl, catEl, ownerEl, payMethodEl,
+        acctSel, autoDeductEl, titleEl, addBtn, cancelBtn,
+      } = recurringFormControls();
+
+      if (editIdEl) editIdEl.value = "";
+      if (nameEl) nameEl.value = "";
+      if (amountEl) amountEl.value = "";
+      if (dayEl) dayEl.value = "1";
+      if (catEl) catEl.value = "주거/통신";
+      if (ownerEl) ownerEl.value = "모두";
+      if (payMethodEl) payMethodEl.value = "자동이체";
+
+      toggleRecurringAccountSelect();
+      if (acctSel) acctSel.value = "";
+      if (autoDeductEl) autoDeductEl.checked = true;
+
+      if (titleEl) {
+        titleEl.textContent = "➕ 새 고정지출 추가";
+        titleEl.style.color = "#c084fc";
+      }
+      if (addBtn) {
+        addBtn.textContent = "고정지출 항목 추가";
+        addBtn.style.background = "linear-gradient(135deg, #a855f7, #7c3aed)";
+      }
+      if (cancelBtn) {
+        cancelBtn.style.display = "none";
+      }
+    }
+
+    return Object.freeze({editRecurringForm,cancelRecurringEdit});
+  }
+
+  window.WealthLedgerRecurringView = Object.freeze({ create,createForm });
 })();

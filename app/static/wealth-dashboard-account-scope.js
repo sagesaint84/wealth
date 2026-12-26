@@ -1,7 +1,10 @@
 (() => {
   'use strict';
-  function selectOwnedAccounts(accounts, owner) {
-    return owner === '모두' ? accounts : accounts.filter(account => (account.owner || '모두') === owner);
+  function selectOwnedAccounts(accounts, owner, {includeUnassigned = false} = {}) {
+    return owner === '모두' ? accounts : accounts.filter(account => {
+      const assigned = account.owner || '모두';
+      return assigned === owner || (includeUnassigned && assigned === '모두');
+    });
   }
 
   function accountCashKrw(account, fxRates = {}) {

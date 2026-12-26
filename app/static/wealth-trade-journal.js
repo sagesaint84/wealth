@@ -7,7 +7,7 @@
   const $ = id => panel.querySelector('#' + id);
   const view = window.WealthTradeJournalView;
   const feedback = window.WealthOperationFeedback;
-  const { createTextMatcher, formatRecordCount } = window.WealthFormat;
+  const { formatRecordCount } = window.WealthFormat;
   const ui = window.WealthBrokerUI.create({document, html:window.WealthFormat.escapeHtml});
   const fixture = JSON.parse(document.head.querySelector('#tradePreviewData[type="application/json"]')?.textContent || 'null');
   const date = $('tradeDate'), range = $('tradeRange'), start = $('tradeStart'), end = $('tradeEnd');
@@ -53,7 +53,10 @@
   };
   const demo = fixture?.journal;
   let plans = [], records = [], accounts = [], owners = [];
-  let revision, editorTicket, busy = false, serial = 0, pending, scopeVersion = 0;
+  let revision, editorTicket, busy = false, scopeVersion = 0;
+  const reads = window.WealthTradeJournalReadState.create({
+    family, isCurrent: session => window.WealthAuthSession.isCurrent(session)
+  });
   let chartGroup = 'stock', autoState = null;
   let committing = false, refreshNeeded = false;
   let sort = 'order_day', direction = 'desc';
@@ -64,9 +67,9 @@
   const safeMessage = error => Object.values(errors).includes(error.message) ? error.message :
     '응답을 확인할 수 없습니다. 다시 조회하세요.';
   let visible = [];
-  let fxController = null;
-  const fxAttempted = new Set();
-  const picked = new Set();
+  const fx = window.WealthTradeJournalFx.create({base, visible:() => visible,
+    session:window.WealthAuthSession, visiblePanel:journalVisible, render});
+  const picked = window.WealthTradeJournalRows.createSelection();
   function updatePicks() {
     const blocked = busy || !revision || refreshNeeded;
     const all = $('tradePickAll');
@@ -104,23 +107,15 @@
       {ariaBusy:committing});
   }
   function invalidate() {
-    serial++;
-    fxController?.abort();
-    fxController = null;
-    fxAttempted.clear();
-    pending?.abort();
-    pending = null;
+    reads.invalidate();
+    fx.invalidate();
     busy = committing = false;
   }
   function begin() {
     invalidate();
     const session = window.WealthAuthSession.capture();
     if (!session || fixture) return null;
-    const id = serial;
-    pending = new AbortController();
-    const signal = pending.signal;
-    const owner = family();
-    const current = () => id === serial && family() === owner && window.WealthAuthSession.isCurrent(session);
+    const {signal,current} = reads.begin(session);
     busy = true;
     buttons();
     const request=window.WealthTradeJournalReadTransport.create({signal,current,label,onDenied(status) {
@@ -137,80 +132,25 @@
       accounts.filter(a => family() === '모두' || a.owner === family()));
     choices('tradeSide',[['buy','매수'],['sell','매도']],'거래 전체');
   }
-  function compareNumbers(a,b) {
-    const [wholeA,partA=''] = String(a ?? '').split('.');
-    const [wholeB,partB=''] = String(b ?? '').split('.');
-    const length = Math.max(partA.length,partB.length);
-    return wholeA.localeCompare(wholeB,'en',{numeric:true}) ||
-      partA.padEnd(length,'0').localeCompare(partB.padEnd(length,'0'));
-  }
   const { tradeKrwAmount, tradeBreakdown, amountSummary, showAmount } =
     window.WealthTradeJournalSummary.create({ document, panel, $, view });
 
-  async function resolveVisibleFx() {
-    if (fixture || fxController || busy || !revision || !journalVisible()) return;
-    const session = window.WealthAuthSession.capture();
-    if (!session) return;
-    const controller = fxController = new AbortController(), version = serial;
-    let changedSinceRender = false, lastRender = Date.now();
-    try {
-      while (version === serial && window.WealthAuthSession.isCurrent(session) &&
-             journalVisible()) {
-        const batch = visible.filter(r => r.currency === 'USD' && r.filled_at && !fxAttempted.has(r.id)).slice(0,5);
-        if (!batch.length) break;
-        batch.forEach(r => fxAttempted.add(r.id));
-        const response = await fetch(base + 'fx/resolve',{method:'POST',cache:'no-store',signal:controller.signal,
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch.map(r => r.id)})});
-        if (!response.ok || version !== serial || !window.WealthAuthSession.isCurrent(session)) break;
-        const data = await response.json();
-        if (version !== serial || !window.WealthAuthSession.isCurrent(session)) break;
-        let changed = false;
-        for (const row of batch) {
-          const quote = data.quotes?.[row.id];
-          if (quote?.display_fx_source === 'TOSS' && Number(quote.display_fx_rate) > 0) {
-            Object.assign(row,quote); changed = true;
-          }
-        }
-        changedSinceRender ||= changed;
-        if (changedSinceRender && Date.now() - lastRender >= 1000) {
-          changedSinceRender = false; lastRender = Date.now(); render();
-        }
-      }
-    } catch (_) {
-      // The daily cached rate remains available when Toss cannot be reached.
-    } finally {
-      if (fxController === controller) {
-        fxController = null;
-        if (changedSinceRender && version === serial && journalVisible()) render();
-      }
-    }
+  function resolveVisibleFx() {
+    if (fixture || busy || !revision) return;
+    return fx.resolve();
   }
-  const scrollHint = $('tradeScrollHint');
-  function updateScrollHint() {
-    const table = $('tradeResults').querySelector('.journal-record-table');
-    scrollHint.hidden = !table || !table.clientWidth || table.scrollWidth - table.clientWidth - table.scrollLeft <= 1;
-  }
-  const tableSize = window.ResizeObserver ? new ResizeObserver(updateScrollHint) : null;
+  const tableMonitor = view.createTableMonitor($('tradeResults'),$('tradeScrollHint'));
 
   function render() {
     const [from,to] = bounds();
-    const matches = createTextMatcher($('tradeSearch').value);
-    const rows = records.filter(r => (fixture || family() === '모두' || r.owner === family()) &&
-      (chartPeriod === 'ALL' || (from && to && r.order_day >= from && r.order_day <= to)) &&
-      window.WealthDashboardOwnerModel.matchesStockScope(r,{account:$('tradeAccount').value,market:$('tradeMarket').value}) &&
-      (!$('tradeSide').value || r.side === $('tradeSide').value) &&
-      matches([r.name,r.code,r.memo,r.reason,r.sector,r.account].join(' ')));
-    rows.sort((a,b) => {
-      const key = r => sort === 'order_day' ? r.order_day + r.order_time : String(r[sort] ?? '');
-      const cmp =
-        (sort === 'amount' && a.currency.localeCompare(b.currency)) ||
-        (['amount','quantity'].includes(sort) ? compareNumbers(key(a),key(b)) : key(a).localeCompare(key(b),'ko',{numeric:true}));
-      return direction === 'asc' ? cmp : -cmp;
+    const rows = window.WealthTradeJournalRows.select(records, {
+      from, to, all: chartPeriod === 'ALL', owner: family(), fixture,
+      scope: {account:$('tradeAccount').value, market:$('tradeMarket').value},
+      side:$('tradeSide').value, search:$('tradeSearch').value, sort, direction
     });
     const ready = !!revision;
     visible = ready ? rows : [];
-    const visibleIds = new Set(visible.map(r => r.id));
-    for (const id of picked) if (!visibleIds.has(id)) picked.delete(id);
+    picked.prune(visible);
     tradeBreakdown(ready ? rows : [], chartGroup);
     $('tradeAuto').hidden = family() !== '모두';
     $('tradeCount').textContent = ready ? formatRecordCount(rows.length) : '—';
@@ -235,24 +175,18 @@
       const active = button.dataset.tradePeriod === chartPeriod;
       button.classList.toggle('active',active); button.setAttribute('aria-pressed',String(active));
     });
-    tableSize?.disconnect();
+    tableMonitor.disconnect();
     const out = $('tradeResults');
     if (!ready || !rows.length) feedback.renderEmpty(out,ready ? '현재 조건에 표시할 거래가 없습니다.' : '저장 목록을 확인해 주세요.');
-    const pages = Math.max(1, Math.ceil(visible.length / pageSize));
-    pageIndex = Math.min(pageIndex, pages - 1);
-    const first = pageIndex * pageSize;
-    if (ready && rows.length) view.render(out,rows.slice(first, first + pageSize),plans,sort,direction);
+    const page = view.page(visible,pageIndex,pageSize);
+    const {pages,first} = page;
+    pageIndex = page.current;
+    if (ready && rows.length) view.render(out,page.rows,plans,sort,direction);
     $('tradePagination').hidden = pages <= 1;
     $('tradePageStatus').textContent = pages > 1 ? `${first + 1}–${Math.min(first + pageSize, visible.length)} / ${visible.length}건 · ${pageIndex + 1} / ${pages}` : '';
     $('tradePagePrev').disabled = pageIndex === 0;
     $('tradePageNext').disabled = pageIndex >= pages - 1;
-    const table = out.querySelector('.journal-record-table');
-    if (table) {
-      table.onscroll = updateScrollHint;
-      tableSize?.observe(table);
-      tableSize?.observe(table.firstElementChild);
-    }
-    updateScrollHint();
+    tableMonitor.reconnect();
     buttons();
     queueMicrotask(() => void resolveVisibleFx());
   }
@@ -261,12 +195,11 @@
     const [from,to] = bounds();
     const query = from && to && from <= to ? '?' + new URLSearchParams({from_date:from,to_date:to}) : '';
     if (chartPeriod !== 'ALL' && !query) throw new Error(label('INVALID_REQUEST'));
-    const [p,r] = await Promise.all([op.request(base+'plans'),op.request(base+'records'+query)]);
+    const snapshot = await window.WealthTradeJournalReadState.readSnapshot(op,{base,query,label});
     if (!op.current()) throw new Error(label('DENIED'));
-    if (p.revision !== r.revision || JSON.stringify(p.accounts) !== JSON.stringify(r.accounts) || JSON.stringify(p.owners) !== JSON.stringify(r.owners)) throw new Error(label('CONFLICT'));
     picked.clear();
-    revision = p.revision; editorTicket = p.editor; refreshNeeded = false;
-    plans = p.items; records = r.items; accounts = p.accounts; owners = p.owners;
+    revision = snapshot.revision; editorTicket = snapshot.editor; refreshNeeded = false;
+    plans = snapshot.plans; records = snapshot.records; accounts = snapshot.accounts; owners = snapshot.owners;
   }
 
   const {showSchedule,fetchSchedule,syncJournal,afterAccounts}=window.WealthTradeJournalSyncController.create({
@@ -473,15 +406,17 @@
       date.dispatchEvent(new Event('change',{bubbles:true}));
     }
   });
+  function reloadPeriod() {
+    pageIndex = 0;
+    records = []; revision = null;
+    picked.clear(); render();
+    if (!fixture) void load();
+  }
   function filterChanged(event) {
     if (committing) return;
     const el = event.target;
     if (el === $('tradePickAll') || el.dataset.pickTrade) {
-      for (const row of visible) {
-        if (el === $('tradePickAll') || el.dataset.pickTrade === row.id) {
-          if (el.checked) picked.add(row.id); else picked.delete(row.id);
-        }
-      }
+      picked.toggle(visible,el.dataset.pickTrade,el.checked,el === $('tradePickAll'));
       updatePicks();
       return;
     }
@@ -494,9 +429,7 @@
     }
     if ([date,range,start,end].includes(el)) {
       chartPeriod = range.checked ? null : '1D';
-      records = []; revision = null;
-      picked.clear(); render();
-      if (!fixture) void load();
+      reloadPeriod();
       return;
     }
     picked.clear();
@@ -509,8 +442,7 @@
     date.value=scope.anchor; start.value=scope.from; end.value=scope.to;
     range.checked=scope.mode!=='1D'; chartPeriod=scope.mode==='RANGE'?null:scope.mode;
     $('tradeRangeFields').hidden=!range.checked; $('tradeDayFields').hidden=range.checked;
-    pageIndex=0; records=[]; revision=null; picked.clear(); render();
-    if (!fixture) void load();
+    reloadPeriod();
   });
   if (window.WealthDateScope?.get('trades')) $('tradePeriodTabs').hidden=true;
   periodTabs.addEventListener('click',event => {
@@ -527,8 +459,7 @@
     if (range.checked) { start.value = selected.from; end.value = selected.to; }
     $('tradeRangeFields').hidden = !range.checked;
     $('tradeDayFields').hidden = range.checked || mode === 'ALL';
-    records = []; revision = null; picked.clear(); render();
-    if (!fixture) void load();
+    reloadPeriod();
   });
   $('tradeSearch').addEventListener('input',filterChanged);
   $('tradePagePrev').onclick = () => { if (pageIndex > 0) { pageIndex--; render(); } };

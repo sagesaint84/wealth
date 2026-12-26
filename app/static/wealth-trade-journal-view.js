@@ -100,6 +100,31 @@
     ];
   }
 
+  function createTableMonitor(output, hint) {
+    const update = () => {
+      const table = output.querySelector('.journal-record-table');
+      hint.hidden = !table || !table.clientWidth || table.scrollWidth - table.clientWidth - table.scrollLeft <= 1;
+    };
+    const observer = window.ResizeObserver ? new ResizeObserver(update) : null;
+    function reconnect() {
+      observer?.disconnect();
+      const table = output.querySelector('.journal-record-table');
+      if (table) {
+        table.onscroll = update;
+        observer?.observe(table);
+        if (table.firstElementChild) observer?.observe(table.firstElementChild);
+      }
+      update();
+    }
+    return {disconnect:() => observer?.disconnect(), reconnect};
+  }
+  function page(rows, index, size) {
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    const current = Math.max(0, Math.min(index, pages - 1));
+    const first = current * size;
+    return {pages,current,first,rows:rows.slice(first, first + size)};
+  }
+
   function render(output, rows, plans, sort, direction) {
     const oldTable = output.querySelector('.journal-record-table');
     const scrollLeft = oldTable?.scrollLeft || 0;
@@ -464,5 +489,5 @@
     };
     shell.openForm(dialog, () => {});
   }
-  window.WealthTradeJournalView = Object.freeze({render,removalDialog,reviewDialog,planPicker,buyChart,editor,compatible,options,money});
+  window.WealthTradeJournalView = Object.freeze({render,createTableMonitor,page,removalDialog,reviewDialog,planPicker,buyChart,editor,compatible,options,money});
 })();

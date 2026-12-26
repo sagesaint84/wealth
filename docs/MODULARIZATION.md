@@ -11,6 +11,7 @@
 | 공개 배당 이력 | `app/services/dividend_history_projection.py` 이력 추정, `tiger_distribution_history.py` TIGER 공식 조회·표 파싱 |
 | 실현손익 | `app/static/wealth-realized-pnl-feature-controller.js` 화면 제어, `wealth-realized-pnl-view.js` 표시 |
 | 부동산 | `app/static/wealth-real-estate-*.js` 계산·자료·화면·폼·매도·시세 책임 분리 |
+| 상세 도움말 | `wealth-ui-help.js`와 `wealth-ui-density.css`의 공통 툴팁 |
 | 금융 갱신 | `app/static/wealth-financial-refresh.js` 시세·계좌 갱신 후 공통 처리 |
 | 기간 조회 | `wealth-period-filter-core.js` 날짜 범위·기간 버튼, `wealth-date-scope.js` 화면별 선택 상태·이동·알림, `wealth-period-header.js` 상단 선택 연결 |
 | 시계열 차트 | `wealth-timeseries-period-core.js` 집계 키·그룹화, `wealth-timeseries-presentation.js` 차트 선택·상세 표시 |
@@ -29,6 +30,12 @@
 | M250~M259 | 배당 분석 |
 | M260~M261 | 배당 조회 상태·일정 결합, 로컬 구현·검증 완료, 미병합 |
 | M262~M266 | 배당 상세·폼·갱신·API 대조 분리 및 의존성 점검 |
+| M267~M271 | 매매일지 조회 상태·환율·행 선택·표 표시 책임 분리 및 의존성 점검. 아래 단계별 기록 참조 |
+| M272~M273 | 매매일지 조회 스냅샷 검증과 합성 회귀 검사 |
+| M274~M275 | 매매일지 선택 상태와 기간 재조회 처리 통합 |
+| M276~M278 | 증권사 가져오기 후 갱신 공통화와 설정 상세 안내 툴팁 |
+| M279~M283 | 설정 패널·가계부 계좌 범위·차트 툴팁·투자 탭·상세 도움말 |
+| M284 | 가계부 반복 거래 폼 표시 책임 통합 |
 
 각 단계 원문은 [통합 상세 기록](archive/consolidated-history/MODULARIZATION.md)에 보존한다. 문서에서 `원문`과 단계 번호로 검색한다. M145의 독립 완료 기록은 이번 점검에서 확정하지 않았다. 코드 통합과 실제 서버 검증은 구분하며 최신 결과는 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.
 
@@ -41,6 +48,32 @@
 | M264 | 저장·삭제 후 목록과 요약 갱신을 컨트롤러의 공통 함수로 연결. 계좌 전환 시 후속 갱신 중단 |
 | M265 | 숨김 OpenAPI 대조 조회와 표 표시를 `wealth-dividend-api-comparison.js`로 이동. 기존 수동 조회 연결 유지 |
 | M266 | 스크립트 의존성, 구문 및 관련 회귀 검사 점검. 검증 결과는 PROJECT_STATE에 기록 |
+
+| M267 | 조회 세대·취소·가족·인증 상태 검증을 `wealth-trade-journal-read-state.js`로 이동. 기존 조회 전송 모듈과 연결 |
+| M268 | 표시 거래의 토스 환율 보강·취소·실패 시 기존 환율 유지 책임을 `wealth-trade-journal-fx.js`로 이동 |
+| M269 | 가족·계좌·기간·검색 필터와 숫자 정렬을 `wealth-trade-journal-rows.js`로 이동 |
+| M270 | 페이지 범위와 표 스크롤 감시를 기존 `wealth-trade-journal-view.js`에 연결. 기존 표·카드와 가로 위치 보존 유지 |
+| M271 | 스크립트 순서·의존성 목록 및 관련 구문 점검. API·저장·디자인 계약 유지 |
+
+| M272 | 계획·거래 응답의 revision·계좌·가족 일치 검사를 기존 조회 상태 모듈의 readSnapshot으로 이동. 컨트롤러는 검증 후 일괄 반영 |
+| M273 | 조회 취소·범위 변경·스냅샷 불일치·환율 실패·정렬·페이지 경계를 합성 검사로 확인 |
+
+| M274 | 선택 ID 추가·해제·표시 범위 정리를 기존 행 모델의 createSelection으로 이동 |
+| M275 | 날짜 입력·공통 기간 선택·기존 기간 탭의 재조회 초기화를 reloadPeriod로 통합. 선택 초기화와 조회 순서 유지 |
+
+| M276 | 증권사별 가져오기 후 갱신을 기존 WealthFinancialRefresh.afterBrokerImport로 연결 |
+| M277 | 토스 WTS·한국투자·OpenAPI 실현손익과 WTS 배당·이자 호출자를 공통 갱신에 연결. 세션 변경 시 후속 갱신 중단 |
+| M278 | 설정의 정적 상세 안내를 공통 WealthUiHelp 툴팁으로 이동. 상태·오류는 본문 유지. 키보드·터치·마우스 지원 |
+
+| M279 | 설정 셸의 API·알림·시스템 마크업과 필드 렌더러를 wealth-settings-panels.js로 이동 |
+| M280 | 가계부 계좌·카드의 소유자 필터를 WealthDashboardAccountScope에 연결. 공동 계좌 포함 정책은 호출자가 명시 |
+| M281 | 차트 렌더러의 툴팁 생성·포인터·키보드 수명 관리를 wealth-timeseries-tooltip.js로 이동. 확대·이동은 기존 경로 유지 |
+| M282 | 투자 기록·히트맵 보기 탭을 기존 WealthIncomeTabsController.bindViewTabs로 연결 |
+| M283 | 주식기록·계좌·예적금·가족 관리의 정적 설명을 공통 툴팁으로 전환. 동적 제목과 도움말 노드를 분리 |
+
+M283 합성 화면 증거는 [PC](mockups/record-context-help/record-1280.png)와 [모바일](mockups/record-context-help/record-390.png)에 보존한다. 금융 경고·입력 필수 안내는 본문에 유지한다.
+
+| M284 | wealth-ledger-screen-controller.js의 반복 거래 입력 채우기·수정 취소를 기존 WealthLedgerRecurringView.createForm으로 이동. 추가·수정 후 초기화가 같은 소유자를 사용 |
 
 기존 보존 기록에서 확인한 마지막 단계는 M259다. 이후 기간 선택 공통화는 PR #579, 배당 식별 수정은 PR #580, TIGER 연동은 PR #581로 추적하며 소급하여 별도 M단계로 계산하지 않는다. 이번 후속 모듈화부터 M260을 사용한다.
 
