@@ -34,10 +34,30 @@
       const list = document.getElementById('nationalPensionYearlyList');
       const row = document.createElement('div'); row.className = 'np-history-edit-row';
       row.innerHTML = `<label for="npYear${id}">연도<input id="npYear${id}" data-np-year type="number" min="1988" max="${new Date().getFullYear()}" step="1" placeholder="2013"></label>
-    <label for="npAmount${id}">실제 납부액<input id="npAmount${id}" data-np-amount type="number" min="0" step="any" data-korean-currency placeholder="미확인: 비워 두기"></label>
+    <label for="npAmount${id}" class="np-amount-label">실제 납부액<span class="np-amount-inline"><input id="npAmount${id}" data-np-amount type="text" inputmode="decimal" data-money-preview-off placeholder="미확인: 비워 두기" aria-describedby="npAmountHint${id}"><span id="npAmountHint${id}" class="np-amount-hint"></span></span></label>
     <button type="button" class="button secondary compact" aria-label="납부 이력 행 삭제">삭제</button>`;
       row.querySelector('[data-np-year]').value = record.year ?? '';
-      row.querySelector('[data-np-amount]').value = record.deposit ?? '';
+      const amount=row.querySelector('[data-np-amount]');
+      amount.value = record.deposit ?? '';
+      const hint=row.querySelector('.np-amount-hint');
+      const update=()=>{
+        const raw=amount.value.replace(/,/g,'');
+        if(!/^\d*(?:\.\d*)?$/.test(raw)){
+          amount.setCustomValidity('0원 이상의 숫자를 입력하세요.');hint.textContent='';return;
+        }
+        amount.setCustomValidity('');
+        const caret=amount.selectionStart??amount.value.length;
+        const before=amount.value.slice(0,caret).replace(/,/g,'').length;
+        const [whole,fraction]=raw.split('.');
+        const formatted=whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction===undefined?'':'.'+fraction);
+        amount.value=formatted;
+        let position=0,count=0;
+        while(position<formatted.length&&count<before){if(formatted[position]!==',')count++;position++;}
+        if(document.activeElement===amount)amount.setSelectionRange(position,position);
+        hint.textContent=raw?window.WealthMoneyInput.formatKoreanAmount(raw):'';
+      };
+      amount.addEventListener('input',update);
+      update();
       row.querySelector('button').onclick = () => { if (confirm('이 연도의 납부 이력을 삭제할까요? 저장 전까지 실제 기록은 유지됩니다.')) row.remove(); };
       list.append(row);
       app.refreshDialogKoreanHints(document.getElementById('nationalPensionHistoryDialog'));
