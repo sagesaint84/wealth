@@ -212,3 +212,28 @@ def test_wts_single_account_received_dividend_exclusion():
     """
     path=Path(__file__).resolve().parents[1]/'app/static/wealth-toss-dividend-reconciliation.js'
     subprocess.run(['node','-e',script,str(path)],check=True)
+
+
+def test_legacy_toss_receipt_resolves_only_unique_owner_account():
+    script = """
+    const assert=require('node:assert/strict');global.window={};require(process.argv[1]);
+    const {excludeReceived}=window.WealthTossDividendReconciliation;
+    const accounts=[
+      {id:'t',broker:'토스증권',name:'토스 일반 계좌',owner:'아빠',source:'toss_api'},
+      {id:'c',broker:'토스증권',name:'토스 자녀 계좌',owner:'자녀',source:'import'}];
+    const holdings=accounts.map(a=>({account_id:a.id,code:'QQQM',currency:'USD',quantity:10}));
+    const schedule=[{period:'2026-12',items:[
+      {code:'QQQM',currency:'USD',forecast_source:'toss_wts_annual',payout_krw:100},
+      {code:'QQQM',currency:'USD',account_id:'c',payout_krw:50}]}];
+    const receipt={date:'2026-12-10',code:'QQQM',currency:'USD',amount:1,
+      broker:'토스증권',owner:'아빠',account_name:'토스종합계좌'};
+    const result=excludeReceived(schedule,[receipt],accounts,holdings,'모두','2026-12-25');
+    assert.equal(result[0].items.length,1);
+    assert.equal(result[0].items[0].account_id,'c');
+    const ambiguous=[...accounts,{id:'t2',broker:'토스증권',name:'다른 계좌',owner:'아빠'}];
+    assert.equal(excludeReceived(schedule,[receipt],ambiguous,holdings,'모두')[0].items.length,2);
+    assert.equal(excludeReceived(schedule,[{...receipt,owner:'자녀'}],accounts,holdings,'모두')[0].items.length,2);
+    assert.equal(excludeReceived(schedule,[{...receipt,date:'2026-12-30'}],accounts,holdings,'모두','2026-12-25')[0].items.length,2);
+    """
+    path=Path(__file__).resolve().parents[1]/'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node','-e',script,str(path)],check=True)

@@ -147,17 +147,25 @@
       const currency = String(r.currency || 'KRW').toUpperCase();
       const symbol = r.code || r.symbol;
       if (!symbol || !/^\d{4}-\d{2}$/.test(month) || !(Number(r.amount) > 0)) continue;
-      const matches = r.account_id ? eligible.filter(a => String(a.id) === String(r.account_id))
+      let matches = r.account_id ? eligible.filter(a => String(a.id) === String(r.account_id))
         : eligible.filter(a => a.name === r.account_name && (a.owner || '모두') === (r.owner || '모두')
           && (!r.broker || a.broker === r.broker));
+      // Older Toss imports used a different account label. Resolve only when
+      // the receipt explicitly names Toss and its owner has one Toss account.
+      if (!r.account_id && matches.length === 0 && ['토스', '토스증권'].includes(String(r.broker || '').trim())) {
+        const candidates = eligible.filter(a => isToss(a) && (a.owner || '모두') === (r.owner || '모두'));
+        if (candidates.length === 1 && candidates[0].source === 'toss_api') matches = candidates;
+      }
       if (matches.length === 1) received.add(identity(matches[0].id, symbol, currency, month));
     }
     return schedule.map(bucket => {
       const items = bucket.items.filter(item => {
         if (item.forecast_source === 'toss_wts_annual') {
           const tossAccounts = eligible.filter(isToss);
-          if (tossAccounts.length !== 1) return true;
-          const account = tossAccounts[0];
+          const primary = tossAccounts.filter(a => a.source === 'toss_api');
+          const candidates = primary.length ? primary : tossAccounts;
+          if (candidates.length !== 1) return true;
+          const account = candidates[0];
           const currency = String(item.currency || 'KRW').toUpperCase();
           return !received.has(identity(account.id, item.code, currency, bucket.period));
         }
