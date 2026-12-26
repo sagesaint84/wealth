@@ -40,7 +40,7 @@
       const row=years.get(String(year))||{year:String(year),values:{},deposit:0,saved:0,unknown:false};
       row.deposit+=positive(deposit);
       if(saved==null)row.unknown=true;else row.saved+=positive(saved);
-      row.values[type]=(row.values[type]||0)+positive(saved);years.set(String(year),row);
+      row.values[type]=saved==null?(row.values[type]??null):(row.values[type]||0)+positive(saved);years.set(String(year),row);
       const product=products.get(type)||{type,deposit:0,saved:0,unknown:false};
       product.deposit+=positive(deposit);if(saved==null)product.unknown=true;else product.saved+=positive(saved);
       products.set(type,product);
@@ -51,7 +51,13 @@
         const rows=formModel.yellowYearRows(item.yearly_contributions||[],item.income_bracket||'40m_to_100m',Number(item.marginal_tax_rate)||26.4);
         rows.rows.forEach(row=>add(row.yr,'노란우산공제',row.dep,row.saved));
       }else if(item.insurance_type==='national_pension'){
-        (item.national_pension_analysis?.tax_years||[]).forEach(row=>add(row.year,'국민연금',row.allowed_deduction,(row.verified&&row.source==='tax_return'?row.actual_tax_saving:null)??null));
+        const taxRows=item.national_pension_analysis?.tax_years||[];
+        const deposits=new Map((item.yearly_contributions||[]).map(r=>[String(r.year),r.deposit]));
+        const taxByYear=new Map(taxRows.map(r=>[String(r.year),r]));
+        for(const year of new Set([...deposits.keys(),...taxByYear.keys()])){
+          const row=taxByYear.get(year);
+          add(year,'국민연금',deposits.get(year)??row?.allowed_deduction,(row?.verified&&row.source==='tax_return'?row.actual_tax_saving:null)??null);
+        }
       }
     });
     const acc=selected(accounts), benefits=pensionModel.calculateOwnerYearPensionTaxBenefits(acc);

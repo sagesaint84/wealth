@@ -53,6 +53,7 @@
             );
             // Apply only history; enriched valuation and the owner's original totals stay unchanged.
             item.yearly_contributions = result.insurance.yearly_contributions;
+            item.national_pension_analysis = result.insurance.national_pension_analysis;
             renderInsuranceWithOwner(app.currentOwner);
             app.closeDialog('nationalPensionHistoryDialog'); app.toast('국민연금 납부 이력이 저장되었습니다.');
           } catch (error) { notice.textContent = error.message; app.toast(error.message, true); }

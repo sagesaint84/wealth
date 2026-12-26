@@ -15,7 +15,7 @@
    const total=data.products.reduce((s,r)=>s+r.saved,0);
    const row=type=>data.products.find(p=>p.type===type);
    const legacyBody=document.getElementById('taxWorkspaceBody');legacyBody?.remove();
-   panel.innerHTML='<div class="tax-heading"><h2>세금</h2><select id="taxYear" aria-label="귀속연도">'+[2026,2025,2024,2023].map(y=>'<option '+(Number(state.year)===y?'selected':'')+'>'+y+'</option>').join('')+'</select></div>'+
+   panel.innerHTML='<div class="tax-heading"><h2>세금</h2><select id="taxYear" class="wealth-ui-select" data-ui="select" data-select-variant="compact" aria-label="귀속연도">'+[2026,2025,2024,2023].map(y=>'<option '+(Number(state.year)===y?'selected':'')+'>'+y+'</option>').join('')+'</select></div>'+
     '<div class="tax-tabs"><button class="button '+(state.tab==='history'?'primary':'secondary')+'" data-tax-tab="history">누적 절세</button><button class="button '+(state.tab==='annual'?'primary':'secondary')+'" data-tax-tab="annual">올해 세금 예상</button></div>'+
     '<section '+(state.tab==='history'?'':'hidden')+'><div class="tax-stats"><div>누적 절세액 '+help('기존 상품 설정과 연도별 이력의 추정 결과입니다. 신고 확정액이 아닙니다. 자료가 없는 값은 합산하지 않습니다.')+'<strong>'+money(total)+'</strong></div><div>집계 기간<strong>'+(data.years.length?esc(data.years.at(-1).year)+'~'+esc(data.years[0].year):'—')+'</strong></div><div>절세 상품<strong>'+data.products.length+'종</strong></div></div>'+
     '<div class="tax-box"><h3>상품별 절세</h3><div class="tax-table-wrap"><table><thead><tr><th>상품</th><th>누적 납입·인정액</th><th>누적 절세액</th></tr></thead><tbody>'+['노란우산공제','국민연금','연금저축','IRP'].map(type=>{const r=row(type);return '<tr><td>'+type+'</td><td>'+money(r?.deposit)+'</td><td>'+money(r&&(!r.unknown||r.saved?r.saved:null))+(r?.unknown?help('계산 자료가 없는 연도는 절세 합계에서 제외했습니다.'): '')+'</td></tr>';}).join('')+'</tbody></table></div></div>'+
@@ -49,7 +49,11 @@
      let umbrella=0,national=0;
      insurances.filter(i=>(i.owner||'모두')===owner).forEach(i=>{
        if(i.insurance_type==='yellow_umbrella'){const r=(i.yearly_contributions||[]).find(r=>Number(r.year)===year);if(r&&r.is_deductible!==false)umbrella+=Math.min(Number(r.deposit)||0,window.WealthInsuranceFormModel.yellowLimit(i.income_bracket));}
-       if(i.insurance_type==='national_pension'){const r=(i.national_pension_analysis?.tax_years||[]).find(r=>Number(r.year)===year);national+=Number(r?.allowed_deduction)||0;}
+       if(i.insurance_type==='national_pension'){
+         const r=(i.national_pension_analysis?.tax_years||[]).find(r=>Number(r.year)===year);
+         const personal=(i.national_pension_analysis?.annual_details||[]).find(r=>Number(r.year)===year);
+         national+=Number(r?.allowed_deduction??personal?.personal_paid)||0;
+       }
      });
      const pensions=window.WealthPensionTaxModel.calculateOwnerYearPensionTaxBenefits(accounts.filter(a=>(a.owner||'모두')===owner));
      const pension=pensions.cumulative.byOwnerYear[owner+'\u0000'+year];
