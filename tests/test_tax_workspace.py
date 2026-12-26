@@ -76,4 +76,3 @@ WealthTaxWorkspaceView.render({panel:__liveTax,owner:'예시',accounts:[],insura
         target.mkdir(parents=True,exist_ok=True)
         evaluate("__liveTax.scrollIntoView({block:'start'})")
         (target/"mobile.png").write_bytes(base64.b64decode(call("Page.captureScreenshot",{"format":"png"})["data"]))
-
