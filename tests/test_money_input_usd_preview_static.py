@@ -25,7 +25,7 @@ class MoneyInputUsdPreviewStaticTests(unittest.TestCase):
         self.assertNotIn("fxRates?.USDKRW", self.js)
         self.assertIn("setUsdKrwRate", self.js)
         self.assertIn("원화 환산 대기", self.js)
-        self.assertIn("약 ₩", self.js)
+        self.assertIn("약 ${formatKoreanAmount", self.js)
 
     def test_preview_formats_usd_without_mutating_input_value(self) -> None:
         self.assertIn("formatUsdDigits", self.js)

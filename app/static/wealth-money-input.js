@@ -41,42 +41,20 @@
     return `$${parsed.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   }
 
-  function formatChunk(value) {
-    const n = Math.trunc(value);
-    if (!n) return '';
-    const parts = [];
-    const thousands = Math.floor(n / 1000);
-    const hundreds = Math.floor((n % 1000) / 100);
-    const remainder = n % 100;
-    if (thousands) parts.push(`${thousands}천`);
-    if (hundreds) parts.push(`${hundreds}백`);
-    if (remainder) parts.push(String(remainder));
-    return parts.join(' ');
-  }
-
-  function formatKoreanChunks(integer, format) {
-    const units = ['', '만', '억', '조', '경'];
-    const chunks = [];
-    let amount = integer;
-    for (const unit of units) {
-      if (!(amount > 0)) break;
-      const chunk = amount % 10000;
-      if (chunk) chunks.unshift(format(chunk) + unit);
-      amount = Math.floor(amount / 10000);
-    }
-    return chunks.join(' ');
-  }
-
   function formatKoreanAmount(value) {
     const parsed = parseAmount(value);
     if (parsed === null || parsed === 0) return '';
-    const negative = parsed < 0;
-    const integer = Math.abs(Math.round(parsed));
-    if (!integer) return '';
-
-    const joined = formatKoreanChunks(integer, formatChunk);
-    const rendered = integer % 10000 ? `${joined}원` : `${joined} 원`;
-    return negative ? `-${rendered} (마이너스)` : rendered;
+    let amount = Math.abs(Math.round(parsed));
+    if (!amount) return '';
+    const parts = [];
+    const units = ['', '만', '억', '조', '경'];
+    for (const unit of units) {
+      const chunk = amount % 10000;
+      if (chunk) parts.unshift(chunk.toLocaleString('ko-KR') + unit);
+      amount = Math.floor(amount / 10000);
+      if (!amount) break;
+    }
+    return (parsed < 0 ? '−' : '') + parts.join(' ') + '원';
   }
 
   function labelText(input) {
@@ -239,49 +217,8 @@
     if (hint?.dataset?.[marker] === 'true') hint.style.display = 'none';
   }
 
-  function formatKoreanMoneyFriendly(val) {
-    if (val === null || val === undefined || val === '') return '';
-    const num = Number(val);
-    if (isNaN(num) || num === 0) return '';
-
-    const isNegative = num < 0;
-    const rawNum = Math.abs(Math.round(num));
-    if (rawNum === 0) return '';
-
-    if (rawNum < 10000) {
-      return `${isNegative ? '-' : ''}${rawNum.toLocaleString()}원`;
-    }
-
-    let result = formatKoreanChunks(rawNum, chunk => {
-      if (chunk >= 1000 && chunk % 1000 === 0) return `${chunk / 1000}천`;
-      if (chunk >= 100 && chunk % 100 === 0 && chunk < 1000) return `${chunk / 100}백`;
-      return chunk.toLocaleString();
-    }) + ' 원';
-
-    // 1,000만 ~ 9,999만 또는 1억 ~ 9.9억일 때 상세 한글 독음 (예: "1,500만 원 (1천 5백만 원)")
-    if (rawNum >= 10000000 && rawNum < 100000000) {
-      const cheon = Math.floor(rawNum / 10000000);
-      const baek = Math.floor((rawNum % 10000000) / 1000000);
-      let spoken = `${cheon}천`;
-      if (baek > 0) spoken += ` ${baek}백`;
-      spoken += '만 원';
-      if (!result.includes(spoken)) {
-        result += ` (${spoken})`;
-      }
-    } else if (rawNum >= 100000000 && rawNum < 1000000000) {
-      const eok = Math.floor(rawNum / 100000000);
-      const cheon = Math.floor((rawNum % 100000000) / 10000000);
-      const baek = Math.floor((rawNum % 10000000) / 1000000);
-      let spoken = `${eok}억`;
-      if (cheon > 0) spoken += ` ${cheon}천`;
-      if (baek > 0) spoken += ` ${baek}백`;
-      spoken += '만 원';
-      if (!result.includes(spoken)) {
-        result += ` (${spoken})`;
-      }
-    }
-
-    return isNegative ? `-${result} (마이너스)` : result;
+  function formatKoreanMoneyFriendly(value) {
+    return formatKoreanAmount(value);
   }
 
   function updateKoreanCurrencyHint(input, format) {
@@ -362,7 +299,7 @@
     const krw = document.createElement('span');
     krw.className = 'usd-money-preview-krw';
     krw.textContent = Number.isFinite(usdKrwRate) && usdKrwRate > 0
-      ? `약 ₩${window.WealthFormat.roundGroupedKoKr(parsed * usdKrwRate)}`
+      ? `약 ${formatKoreanAmount(parsed * usdKrwRate)}`
       : '원화 환산 대기';
 
     hint.style.display = 'flex';

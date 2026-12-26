@@ -450,3 +450,5 @@ python -m pytest -q @browser --tb=short -rs -o junit_logging=system-out --junitx
 기존 이름·ID·number 타입의 원본 입력은 숫자값을 보유하고 이름이 없는 편집 입력이 쉼표를 표시한다. 편집 이벤트는 원본 입력에 전달하므로 기존 Number·FormData·저장 API 계약을 유지한다. 소수점 문자열과 음수를 유지하며 한글 안내에서만 기존 반올림 규칙을 사용한다. 입력 제약·필수값·범위는 원본 입력에서 검사하고 표시 입력으로 오류를 안내한다. 새 화면에서는 금액 입력에 `data-korean-currency` 또는 `data-auto-usd-preview`를 사용하고 별도 쉼표 저장 파서를 만들지 않는다. 외부 코드가 값을 변경하면 기존 input/change 이벤트나 `WealthMoneyInput.scan(form)`으로 표시를 갱신한다.
 
 600px 이하에서는 모달의 금액 항목을 한 행 너비로 넓힌다. 자유입출금 통장의 현재 잔고와 메모는 각각 독립된 행으로 표시한다. 합성 브라우저 예시는 [은행 PC](mockups/shared-money-inline/bank-1280.png), [은행 모바일](mockups/shared-money-inline/bank-412.png), [보험·연금 PC](mockups/shared-money-inline/insurance-1280.png), [보험·연금 모바일](mockups/shared-money-inline/insurance-412.png)에 보관한다. 실제 개인 금융자료는 사용하지 않았다.
+
+금액 안내는 만·억·조 단위로 구분하고 각 묶음은 숫자로 표시한다. 예를 들어 111,111,111원은 1억 1,111만 1,111원이다. 달러 환산에도 같은 형식을 사용한다.
