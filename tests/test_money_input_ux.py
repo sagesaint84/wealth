@@ -101,6 +101,11 @@ class MoneyInputUxStaticTests(unittest.TestCase):
         ):
             self.assertIn(token, js)
 
+    def test_korean_unit_formatting(self):
+        import subprocess
+        script = "const m=require('./app/static/wealth-money-input.js'); for(const [n,s] of [[10229907,'1,022만 9,907원'],[111111111,'1억 1,111만 1,111원'],[1322597078,'13억 2,259만 7,078원'],[7387080,'738만 7,080원'],[9164,'9,164원'],[-10000,'−1만원']]) if(m.formatKoreanAmount(n)!==s) throw Error(String(n));"
+        subprocess.run(['node', '-e', script], cwd=ROOT, check=True)
+
     def test_money_module_exposes_comma_and_korean_formatters(self):
         js = MONEY_JS.read_text(encoding="utf-8")
         self.assertIn("function formatKrwDigits", js)
