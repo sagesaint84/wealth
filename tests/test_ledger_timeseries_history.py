@@ -7,7 +7,7 @@ class LedgerTimeseriesHistoryTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         cls.js = (root / "app/static/wealth-ledger-timeseries-history.js").read_text(encoding="utf-8")
-        cls.screen = (root / "app/static/wealth-ledger-screen-controller.js").read_text(encoding="utf-8")
+        cls.screen = (root / "app/static/wealth-ledger-screen-controller.js").read_text(encoding="utf-8") + (root / "app/static/wealth-ledger-analysis-view.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
     def test_expansion_is_triggered_only_at_loaded_widest_range(self):

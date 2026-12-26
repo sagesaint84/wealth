@@ -93,6 +93,16 @@
     "wealth-timeseries-tooltip.js"
   ],
   "wealth-ledger-screen-controller.js": [
-    "wealth-ledger-recurring-view.js"
+    "wealth-ledger-recurring-view.js",
+    "wealth-ledger-form-view.js",
+    "wealth-ledger-account-options-view.js",
+    "wealth-ledger-analysis-view.js"
+  ],
+  "wealth-ledger-account-options-view.js": [
+    "wealth-bank-account-options.js",
+    "wealth-ledger-cards-view.js"
+  ],
+  "wealth-ledger-form-view.js": [
+    "wealth-ledger-cards-view.js"
   ]
 }

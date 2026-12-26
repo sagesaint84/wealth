@@ -26,3 +26,32 @@ listener({target:{closest:()=>tab}});
 assert.equal(selected,'cards');
 assert.equal(active,true);
 """)
+
+def test_history_rebinding_keeps_one_toggle_listener():
+    run_js("""
+globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
+load('wealth-settings-notification-history.js');
+const button=new EventTarget();
+button.setAttribute=(key,value)=>{button[key]=value;};
+const list={hidden:false};
+const nodes={settingsNotificationHistoryToggle:button,settingsNotificationHistoryList:list};
+const history=window.WealthSettingsNotificationHistory.create({byId:id=>nodes[id]});
+history.bindEvents();
+history.bindEvents();
+button.dispatchEvent(new Event('click'));
+assert.equal(list.hidden,false);
+assert.equal(button['aria-expanded'],'true');
+""")
+
+
+def test_balance_preview_rebinding_calls_latest_handler_once():
+    run_js("""
+load('wealth-ledger-form-view.js');
+const input=new EventTarget(), form={querySelector:()=>input};
+let old=0,current=0;
+window.WealthLedgerFormView.bindBalancePreview(form,()=>old++);
+window.WealthLedgerFormView.bindBalancePreview(form,()=>current++);
+input.dispatchEvent(new Event('input'));
+assert.equal(old,0);
+assert.equal(current,1);
+""")
