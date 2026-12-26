@@ -251,10 +251,17 @@ class DividendBenefitApiTests(unittest.TestCase):
     def test_get_preserves_forecast_numbers_and_adds_separate_readonly_preview(self):
         from copy import deepcopy
         with (patch.object(main, 'get_dashboard', return_value=deepcopy(self.full)),
+              patch("app.services.dividend_records.get_actual_dividend_summary", return_value={"records": []}),
+              patch("app.services.dividend_forecast_live_cache.save"),
               patch.object(main, 'get_web_dividend_summary', new=AsyncMock(return_value=deepcopy(self.summary)))):
-            response = self.client.get('/api/dividends', params={'owner': '아빠'})
+            response = self.client.get('/api/dividends', params={'owner': '아빠', 'refresh': 'true'})
         self.assertEqual(response.status_code, 200)
         data = response.json(); data.pop('dividend_tax_benefits')
+        data.pop('forecast_cache', None)
+        for bucket in data.get('monthly_schedule', []):
+            for item in bucket.get('items', []):
+                item.pop('high_dividend_qualification', None)
+                item.pop('high_dividend_auto', None)
         self.assertEqual(data, self.summary)
 
 

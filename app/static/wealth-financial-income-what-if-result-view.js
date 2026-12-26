@@ -50,6 +50,14 @@
     if (!root) return;
 
     const actualHtml = registeredThresholdHtml(data?.baseline_projection?.actual_financial_income, data?.owner, data?.baseline_projection?.year);
+    const high = data?.baseline_projection?.projected_high_dividend;
+    const highHtml = high?.special_tax?.special_rule_applied
+      ? `<section><strong>고배당 분리과세 예상</strong><div class="fi-result-grid dashboard">
+        <div class="fi-result-card"><span>실제 적용액</span><strong>${money(high.actual_excluded_krw)}</strong></div>
+        <div class="fi-result-card"><span>향후 예상 적용액</span><strong>${money(high.future_excluded_krw)}</strong></div>
+        <div class="fi-result-card"><span>분리과세 예상 국세</span><strong>${money(high.special_tax.national_income_tax_krw)}</strong></div>
+        </div><small title="공시와 일반계좌가 확인된 배당에 신고 신청을 가정합니다. 지방소득세 별도.">공시 기준 · 지방소득세 별도</small></section>` : '';
+
     if (data?.baseline_projection?.owner === '모두') {
       root.innerHTML = actualHtml + '<p>가족 합계에는 개인별 2천만원 기준을 적용하지 않습니다. 소유자를 선택해 확인하세요.</p>';
       return;
@@ -80,7 +88,7 @@
           ? '2천만원 기준에 정확히 도달했습니다.'
           : `2천만원까지 ${money(scenarioRemaining)} 남음`));
 
-    let html = actualHtml + `
+    let html = actualHtml + highHtml + `
       <div class="fi-result-grid dashboard">
         <div class="fi-result-card">
           <span>연말 예상 기준 포함액</span>

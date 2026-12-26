@@ -249,24 +249,19 @@ class FinancialIncomeProjectionTests(unittest.TestCase):
             ],
         }
         forecast = {"monthly_schedule": _schedule({10: 3000})}
-        forecast_mock = AsyncMock(return_value=forecast)
-
         with patch("app.services.portfolio.get_dashboard", return_value=dashboard), patch(
-            "app.services.dividend_records.get_actual_dividend_summary",
-            return_value=actual,
-        ) as actual_mock, patch(
-            "app.services.web_finance.get_web_dividend_summary",
-            forecast_mock,
-        ):
-            result = asyncio.run(
-                get_financial_income_projection_for_user(
-                    "alice", owner="아빠", as_of="2026-09-26"
-                )
-            )
+            "app.services.dividend_records.get_actual_dividend_summary", return_value=actual,
+        ) as actual_mock, patch("app.services.dividend_forecast_live_cache.load",
+            return_value={"summary": {}}), patch("app.services.dividend_forecast_live_cache.project",
+            return_value=forecast) as project_mock, patch(
+            "app.services.web_finance.get_web_dividend_summary", new=AsyncMock()) as network_mock:
+            result = asyncio.run(get_financial_income_projection_for_user(
+                "alice", owner="아빠", as_of="2026-09-26"))
 
-        scoped_holdings = forecast_mock.await_args.args[0]
+        scoped_holdings = project_mock.call_args.args[1]
         self.assertEqual({item["id"] for item in scoped_holdings}, {"h1", "h3"})
-        self.assertEqual(forecast_mock.await_args.kwargs["fx_rate"], 1400.0)
+        self.assertEqual(project_mock.call_args.args[2], 1400.0)
+        network_mock.assert_not_awaited()
         actual_mock.assert_called_once_with(
             owner="아빠", year="2026", username="alice"
         )

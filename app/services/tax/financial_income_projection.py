@@ -62,6 +62,32 @@ def build_financial_income_projection(actual_summary, forecast_summary, *, as_of
         actual_records=actual_summary.get("records"),
     )
 
+    # Apply only verified, account-scoped future events. Never apply a family
+    # aggregate as one taxpayer or subtract an already received event twice.
+    future_high = 0
+    if future_dividend_gross is not None:
+        actual_records = actual_summary.get('records') or []
+        for bucket in forecast_summary.get('monthly_schedule') or []:
+            if int(bucket.get('month') or 0) <= day.month:
+                continue
+            for item in bucket.get('items') or []:
+                if not item.get('high_dividend_auto'):
+                    continue
+                identity = item.get('event_identity')
+                if any((identity and r.get('event_identity') == identity) or
+                       (r.get('code') == item.get('code') and r.get('date') == item.get('payment_date'))
+                       for r in actual_records):
+                    continue
+                future_high += max(0, float(item.get('payout_krw') or 0))
+        future_high = min(future_high, future_dividend_gross)
+
+    future_included = None if future_dividend_gross is None else future_dividend_gross - future_high
+    total_high = actual_screening['high_dividend_excluded_krw'] + future_high
+    from app.services.tax.high_dividend_2026 import calculate_high_dividend_separate_tax_2026
+    projected_special = (calculate_high_dividend_separate_tax_2026(total_high,
+        high_dividend_company_confirmed=True, separate_taxation_requested=True)
+        if owner != '모두' and total_high else None)
+
     known_gross_screening = (
         actual_gross_screening
         + expected_interest_gross
@@ -69,7 +95,7 @@ def build_financial_income_projection(actual_summary, forecast_summary, *, as_of
     )
     forecast_complete = future_dividend_gross is not None
     projected_gross_screening = (
-        known_gross_screening + future_dividend_gross
+        known_gross_screening + future_included
         if forecast_complete
         else None
     )
@@ -93,6 +119,13 @@ def build_financial_income_projection(actual_summary, forecast_summary, *, as_of
             'high_dividend_special_tax': actual_screening['high_dividend_special_tax'] if owner != '모두' else None,
             'high_dividend_application_basis': 'user_selection_and_filing_assumption',
             'basis': 'registered_records_only',
+        },
+        "projected_high_dividend": {
+            "actual_excluded_krw": round(actual_screening['high_dividend_excluded_krw']),
+            "future_excluded_krw": round(future_high),
+            "total_excluded_krw": round(total_high) if owner != '모두' else None,
+            "special_tax": projected_special,
+            "application_basis": "official_event_and_general_account_filing_assumed",
         },
         "actual_gross_screening_income_krw": round(actual_gross_screening),
         "known_gross_screening_income_krw": round(known_gross_screening),
@@ -143,7 +176,7 @@ def build_financial_income_projection(actual_summary, forecast_summary, *, as_of
             ),
             "actual_basis_sources": dict(actual_screening["basis_sources"]),
             "tax_treatment_classification_complete": False,
-            "high_dividend_special_rule_applied": actual_screening["high_dividend_excluded_krw"] > 0,
+            "high_dividend_special_rule_applied": total_high > 0,
             "screening_only": True,
             "dividend_event_identity_supported": True,
             "heuristic_forecast_event_dedup_applied": False,

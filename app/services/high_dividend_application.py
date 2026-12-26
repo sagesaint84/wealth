@@ -1,0 +1,114 @@
+"""Conservative high-dividend screening shared by actuals and forecasts."""
+from datetime import date
+from urllib.parse import urlsplit
+
+from app.services.dividend_event_identity import build_dividend_event_identity, normalize_dividend_code
+
+
+def _day(value):
+    try:
+        return date.fromisoformat(str(value))
+    except (ValueError, TypeError):
+        return None
+
+
+def general_account(record, accounts):
+    if record.get("account_id") is not None:
+        matches = [a for a in accounts if str(a.get("id")) == str(record["account_id"])]
+    else:
+        name, broker, owner = (str(record.get(k) or "").strip() for k in ("account_name", "broker", "owner"))
+        if not name or not broker or not owner or owner == "모두":
+            return False
+        matches = [a for a in accounts if str(a.get("name") or "").strip() == name
+                   and str(a.get("broker") or "").strip() == broker and a.get("owner") == owner]
+    return len(matches) == 1 and matches[0].get("account_type") == "general"
+
+
+def qualifies(item, qualification, *, as_of, general):
+    """Require the same verified dividend event and disclosed business year."""
+    if not general or not isinstance(qualification, dict) or item.get("currency", "KRW") != "KRW":
+        return False
+    code = normalize_dividend_code(item.get("code"))
+    record, paid = _day(item.get("record_date")), _day(item.get("payment_date"))
+    decision, published = _day(qualification.get("decision_date")), _day(qualification.get("receipt_date"))
+    try:
+        url = urlsplit(str(qualification.get("source_url") or ""))
+    except ValueError:
+        return False
+    identity = build_dividend_event_identity(code=code, record_date=record)
+    return bool(code and len(code) == 6 and code[0].isdigit() and item.get("event_identity_confidence") == "official"
+        and identity and item.get("event_identity") == identity and item.get("receipt_no")
+        and record and paid and decision and published and paid.year == 2026
+        and qualification.get("status") == "official_qualified"
+        and qualification.get("source") == "official_valueup_disclosure"
+        and qualification.get("correction_review") == "no_correction_indicated"
+        and qualification.get("receipt_no") and url.scheme == "https" and url.hostname == "dart.fss.or.kr"
+        and not url.username and qualification.get("business_year") == paid.year - 1 == record.year
+        and decision.year == published.year == paid.year and record <= decision <= paid
+        and decision <= as_of and published <= as_of)
+
+
+def actual_event(record, evidence):
+    """Match an actual deposit to an explicitly dated, confirmed DART decision."""
+    if evidence.get("cache_stale") or record.get("income_type", "dividend") != "dividend":
+        return {}
+    for d in [evidence.get("structured_decision_disclosure") or {},
+              *(evidence.get("additional_structured_decisions") or [])]:
+        if not isinstance(d, dict) or not (d.get("structured_verification") is True
+            and d.get("confirmed_amount") is True and d.get("confirmed_payment_date") is True
+            and d.get("payment_date") == record.get("date") and d.get("receipt_no")):
+            continue
+        identity = build_dividend_event_identity(code=record.get("code"), record_date=d.get("record_date"),
+            source="opendart", source_event_id=d.get("receipt_no"))
+        if record.get("event_identity") and record["event_identity"] != identity:
+            continue
+        return {"code": record.get("code"), "currency": record.get("currency"),
+            "record_date": d.get("record_date"), "payment_date": d.get("payment_date"),
+            "receipt_no": d.get("receipt_no"), "event_identity": identity, "event_identity_confidence": "official"}
+    return {}
+
+
+async def refresh_evidence(records, username):
+    from app.services.dividend_records import get_record_tax_evidence
+    from app.services import dividend_forecast_live_cache as cache
+    from app.services.financial_json import FinancialStorageError
+    fresh = await get_record_tax_evidence(records, username, force_refresh=True)
+    previous = cached_evidence(username)
+    for code, row in fresh.items():
+        # Failed source lookups must not promote stale evidence to a new confirmation.
+        previous[code] = row
+    try:
+        cache.save(username, 'tax_evidence', 'official', previous)
+    except (FinancialStorageError, OSError, ValueError, TypeError):
+        return {'status': 'save_failed', 'count': len(fresh)}
+    return {'status': 'ok', 'count': len(fresh), 'checked_at': cache.timestamp()}
+
+def annotate_actual(records, evidence, accounts, *, as_of):
+    result = []
+    for record in records:
+        official = evidence.get(str(record.get('code'))) or {}
+        event = actual_event(record, official)
+        eligible = qualifies(event, official.get('high_dividend_qualification'), as_of=as_of,
+                             general=general_account(record, accounts)) if event else False
+        result.append({**record, '_high_dividend_auto': eligible})
+    return result
+
+
+def annotate_forecast(summary, accounts, *, as_of):
+    instruments = (summary.get('dividend_intelligence') or {}).get('instruments') or []
+    qualifications = {str(r.get('code')): r.get('high_dividend_qualification') for r in instruments}
+    for bucket in summary.get('monthly_schedule') or []:
+        for item in bucket.get('items') or []:
+            item['high_dividend_qualification'] = qualifications.get(str(item.get('code'))) or {}
+            item['high_dividend_auto'] = qualifies(item, item['high_dividend_qualification'],
+                as_of=as_of, general=general_account(item, accounts))
+    return summary
+
+
+def cached_evidence(username):
+    from app.services import dividend_forecast_live_cache as cache
+    from app.services.financial_json import FinancialStorageError
+    try:
+        return cache.load(username, 'tax_evidence', 'official') or {}
+    except (FinancialStorageError, OSError, ValueError):
+        return {}

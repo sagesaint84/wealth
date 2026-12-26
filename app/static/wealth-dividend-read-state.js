@@ -31,11 +31,13 @@
       const read = {owner, epoch, year};
       reportRead = read;
       try {
-        const readiness = await ensureWtsReady();
-        if (!readiness.confirmed) throw new Error('WTS unavailable');
+        if (force) {
+          const readiness = await ensureWtsReady();
+          if (!readiness.confirmed) throw new Error('WTS unavailable');
+        }
         if (!current(read, reportRead)) return;
         const result = await Promise.all([year, year + 1].map(y =>
-          api(`/api/toss/wts-dividend-report?year=${y}`, {cache:'no-store'})
+          api(`/api/toss/wts-dividend-report?year=${y}${force ? "&refresh=true" : ""}`, {cache:'no-store'})
             .catch(() => ({status:'lookup_failed', year:y}))));
         if (!current(read, reportRead)) return;
         reports = {owner, epoch, reports:result};

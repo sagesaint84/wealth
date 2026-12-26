@@ -38,9 +38,14 @@ def test_dividend_read_state_isolates_owner_epoch_and_retries():
         assert.equal(changes, 1);
         await state.loadReceipts();
         assert.equal(calls, 2);
+        // Normal navigation reads the server cache without opening a WTS session.
         await state.loadReports();
+        assert.equal(state.reportsFor('B').length, 2);
+        // Explicit refresh requires WTS readiness; a failed attempt may be retried.
+        await state.loadReports({force:true});
+        assert.deepEqual(state.reportsFor('B'), []);
         ready = true;
-        const reports = await state.loadReports();
+        const reports = await state.loadReports({force:true});
         assert.equal(reports.length, 2);
         assert.equal(state.reportsFor('B').length, 2);
         epoch++;

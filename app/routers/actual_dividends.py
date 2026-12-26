@@ -39,14 +39,26 @@ def create_actual_dividends_router(
         """Return actual dividend records and 12-month summary."""
         username = get_current_username(request)
         summary = get_actual_dividend_summary(owner=owner, year=year, username=username)
-        if include_tax_evidence:
-            from app.services.dividend_records import estimate_record_dividend
-            evidence = await _actual_dividend_evidence(summary['records'], username)
-            # Enrich response copies only. Never persist inferred tax values.
-            summary['records'] = [{**r, 'tax_estimate': estimate_record_dividend(r, evidence.get(r.get('code')))}
-                for r in summary['records']]
+        from datetime import date
+        from zoneinfo import ZoneInfo
+        from app.services.high_dividend_application import cached_evidence, annotate_actual
+        from app.services.dividend_records import estimate_record_dividend
+        evidence = cached_evidence(username)
+        accounts = get_dashboard(username=username).get('accounts', [])
+        records = annotate_actual(summary['records'], evidence, accounts, as_of=now().date())
+        summary['records'] = [{**r, 'tax_estimate': estimate_record_dividend(r, evidence.get(r.get('code')))}
+            if include_tax_evidence or r.get('_high_dividend_auto') else r for r in records]
         return summary
 
+
+    @router.post('/api/dividend-tax-evidence/refresh')
+    async def refresh_dividend_tax_evidence(request: Request, owner: str = "모두", year: str = "2026") -> dict:
+        from app.services.high_dividend_application import refresh_evidence
+        username = get_current_username(request)
+        if year != '2026':
+            return {'status': 'unsupported_year'}
+        summary = get_actual_dividend_summary(owner=owner, year=year, username=username)
+        return await refresh_evidence(summary.get('records') or [], username)
 
     @router.post('/api/actual-dividends/estimate')
     async def preview_actual_dividend_estimate(request: Request) -> JSONResponse:
@@ -57,8 +69,12 @@ def create_actual_dividends_router(
             if not isinstance(body, dict):
                 raise ValueError('invalid record')
             _record_tax_metadata(body)
-            evidence = await _actual_dividend_evidence([body], username)
-            result = estimate_record_dividend(body, evidence.get(body.get('code')))
+            from app.services.high_dividend_application import cached_evidence, annotate_actual
+            evidence = cached_evidence(username)
+            clean = {k: v for k, v in body.items() if not k.startswith('_')}
+            annotated = annotate_actual([clean], evidence, get_dashboard(username=username).get('accounts', []),
+                                        as_of=now().date())[0]
+            result = estimate_record_dividend(annotated, evidence.get(body.get('code')))
         except (ValueError, TypeError):
             raise HTTPException(400, '배당 세금 입력값을 확인해 주세요.') from None
         return JSONResponse(result, headers={'Cache-Control': 'no-store'})

@@ -169,7 +169,7 @@ def test_projection_service_and_what_if_agree_without_writes_or_user_leakage():
             assert a['actual_financial_income'] == b['baseline_projection']['actual_financial_income']
             assert a['actual_financial_income']['included_krw'] == 17000000
             assert [call.kwargs['username'] for call in reader.call_args_list] == ['alice', 'bob']
-            assert [call.args[1] for call in evidence.await_args_list] == ['alice', 'bob']
+            evidence.assert_not_awaited()
             writer.assert_not_called()
     asyncio.run(check())
 

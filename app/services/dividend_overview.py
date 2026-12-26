@@ -19,9 +19,79 @@ def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
                 if (h.get("owner") == owner) or (acct_map.get(h.get("account_id")) == owner)
             ]
         fx_rate = full.get("fx_rates", {}).get("USD", 1385.0)
-        summary = await runtime.get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username, force_refresh=force_refresh, full_scan=full_scan)
+        from app.services import dividend_forecast_live_cache as cache
+        from app.services.financial_json import FinancialStorageError
+        from app.services.dividend_official_sources import _attach_portfolio_after_tax, _attach_dividend_intelligence
+        from copy import deepcopy
+        now = runtime.datetime.now(runtime.ZoneInfo('Asia/Seoul'))
+        try:
+            saved = cache.load(username, 'forecasts', owner)
+            if saved is None and owner != '모두':
+                saved = cache.load(username, 'forecasts', '모두')
+        except (FinancialStorageError, OSError, ValueError):
+            saved = None
+        if force_refresh or full_scan:
+            try:
+                fresh = await runtime.get_web_dividend_summary(holdings, fx_rate=fx_rate, username=username,
+                    force_refresh=True, full_scan=full_scan)
+            except Exception:
+                fresh = {'unavailable': True}
+            if fresh.get('unavailable') and saved:
+                fresh = cache.project(saved, holdings, fx_rate) or fresh
+                fresh.setdefault('forecast_cache', {})['status'] = 'refresh_failed'
+
+            if not fresh.get('unavailable') and fresh.get('forecast_cache', {}).get('status') != 'refresh_failed':
+                try:
+                    cache.save(username, 'forecasts', owner, {'checked_at': cache.timestamp(), 'summary': fresh})
+                except (FinancialStorageError, OSError, ValueError, TypeError):
+                    fresh['forecast_cache'] = {'status': 'save_failed'}
+                else:
+                    fresh['forecast_cache'] = {'status': 'refreshed', 'checked_at': cache.timestamp()}
+            summary = fresh
+        else:
+            summary = cache.project(saved, holdings, fx_rate)
+            if summary is None:
+                summary = {'holding_dividends': [], 'monthly_schedule': [
+                    {'month': m, 'total_krw': 0, 'items': []} for m in range(1, 13)],
+                    'total_annual_dividend_krw': 0, 'monthly_avg_dividend_krw': 0,
+                    'portfolio_yield': 0, 'dividend_paying_count': 0,
+                    'forecast_cache': {'status': 'not_cached'}}
+            else:
+                old_intelligence = saved['summary'].get('dividend_intelligence') or {}
+                _attach_portfolio_after_tax(summary, holdings)
+                _attach_dividend_intelligence(summary, holdings, username=username, as_of=now.date())
+                # Reuse official filing evidence, keeping quantities and tax estimates current.
+                old_rows = {str(r.get('code')): r.get('high_dividend_qualification')
+                    for r in old_intelligence.get('instruments', [])}
+                for row in summary.get('dividend_intelligence', {}).get('instruments', []):
+                    evidence = old_rows.get(str(row.get('code')))
+                    if evidence:
+                        row['high_dividend_qualification'] = deepcopy(evidence)
+                high = old_intelligence.get('high_dividend')
+                if isinstance(high, dict):
+                    high = deepcopy(high)
+                    instruments = summary.get('dividend_intelligence', {}).get('instruments', [])
+                    statuses = [r.get('high_dividend_qualification', {}).get('status', 'not_confirmed') for r in instruments]
+                    for status in ('official_qualified', 'official_not_qualified', 'not_confirmed', 'source_unavailable', 'not_applicable'):
+                        high[status + '_count'] = statuses.count(status)
+                    gross = sum(float(r.get('gross_annual_dividend_krw') or 0) for r in instruments
+                        if r.get('high_dividend_qualification', {}).get('status') == 'official_qualified')
+                    total = float(summary.get('total_annual_dividend_krw') or 0)
+                    high['qualified_projected_gross_krw'] = round(gross)
+                    high['qualified_projected_gross_share_pct'] = round(gross / total * 100, 2) if total else None
+                    summary['dividend_intelligence']['high_dividend'] = high
+        from app.services.high_dividend_application import annotate_forecast, refresh_evidence
+        if force_refresh or full_scan:
+            from app.services.dividend_records import get_actual_dividend_summary
+            try:
+                actual = get_actual_dividend_summary(owner=owner, year=str(now.year), username=username)
+                if actual.get('records'):
+                    await refresh_evidence(actual['records'], username)
+            except (RuntimeError, OSError, ValueError):
+                pass
+        annotate_forecast(summary, accounts, as_of=now.date())
         return {**summary, 'dividend_tax_benefits': runtime._dividend_benefit_context(
-            summary, full, username=username, owner=owner, tax_year=runtime.datetime.now(runtime.ZoneInfo('Asia/Seoul')).year)}
+            summary, full, username=username, owner=owner, tax_year=now.year)}
 
     def _dividend_benefit_context(summary, full, *, username, owner, tax_year, selections=None):
         import hashlib

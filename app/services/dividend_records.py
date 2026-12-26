@@ -134,11 +134,14 @@ def estimate_record_dividend(record: dict[str, Any], official: dict[str, Any] | 
     capital_amount = (min(gross, partial) if partial is not None else
         gross * (ratio if mode == 'AUTO' else 1)) if applied else 0
     high_selected = record.get('high_dividend_mode') == 'MANUAL_ON'
+    high_auto = record.get('_high_dividend_auto') is True
     high_supported = currency == 'KRW' and str(record.get('date', '')).startswith('2026-')
-    high_amount = (min(max(0, gross - capital_amount), number(record.get('high_dividend_amount'), gross))
-        if high_selected and high_supported else 0)
+    high_amount = (min(max(0, gross - capital_amount), gross if high_auto else number(record.get('high_dividend_amount'), gross))
+        if (high_selected or high_auto) and high_supported else 0)
     qualification = evidence.get('high_dividend_qualification') or {}
-    if high_selected:
+    if high_auto and high_supported:
+        label = '고배당 분리과세 · 공시 기준 자동 계산'
+    elif high_selected:
         label = '고배당 분리과세 · 사용자 선택·신청 가정' if high_supported else '고배당 선택 · 적용 연도/통화 미지원'
     return {'capital_dividend_mode': mode, 'capital_official_confirmed': confirmed,
         'capital_applied': applied, 'tax_type_label': label,
@@ -146,13 +149,13 @@ def estimate_record_dividend(record: dict[str, Any], official: dict[str, Any] | 
         'gross_amount_krw': round(gross * fx), 'estimated_tax_rate': rate,
         'personal_tax_eligibility_confirmed': False,
         'capital_exempt_amount_krw': round(capital_amount * fx),
-        'high_dividend_selected': high_selected, 'high_dividend_supported': high_supported,
+        'high_dividend_selected': high_selected or high_auto, 'high_dividend_auto': high_auto, 'high_dividend_supported': high_supported,
         'high_dividend_applied_amount_krw': round(high_amount * fx),
         'high_dividend_qualification': qualification,
-        'high_dividend_application_assumption': high_selected}
+        'high_dividend_application_assumption': high_selected or high_auto}
 
 
-async def get_record_tax_evidence(records, username):
+async def get_record_tax_evidence(records, username, *, force_refresh=False):
     """Reuse official readers; qualifications never imply a filing selection."""
     from app.services.dividend_official_sources import get_official_dividend_evidence
     from app.services.high_dividend_qualification import enrich_dividend_intelligence_with_high_dividend_qualification
@@ -169,10 +172,11 @@ async def get_record_tax_evidence(records, username):
     if not codes:
         return {}
     holdings = [{'code': code, 'currency': 'KRW'} for code in codes]
-    result = await get_official_dividend_evidence(holdings, username=username)
+    result = await get_official_dividend_evidence(holdings, username=username, force_refresh=force_refresh)
     summary = {'dividend_intelligence': {'instruments': [
         {**r, 'tax_engine_asset_type': 'domestic_dividend_stock'} for r in holdings]}}
-    summary = await enrich_dividend_intelligence_with_high_dividend_qualification(summary, holdings, username=username)
+    options = {'force_refresh': True} if force_refresh else {}
+    summary = await enrich_dividend_intelligence_with_high_dividend_qualification(summary, holdings, username=username, **options)
     evidence = {code: dict(row) for code, row in (result.get('evidence') or {}).items()}
     for row in summary['dividend_intelligence']['instruments']:
         evidence.setdefault(row['code'], {})['high_dividend_qualification'] = row.get('high_dividend_qualification') or {}

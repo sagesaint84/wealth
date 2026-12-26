@@ -1383,7 +1383,9 @@
             </select>
           </div>
           <div class="toolbar wealth-ui-section-header__actions">
-            <button id="tossWtsAnnualBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="토스 WTS 올해·내년 배당 예상 조회" style="display:none;">↻ 조회</button>
+            <button id="dividendTaxRefreshBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 배당의 고배당 공시 갱신">↻ 공시 갱신</button>
+            <button id="dividendRefreshBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="외부 배당 자료 조회" style="display:none;">↻ 배당 조회</button>
+            <button id="tossWtsAnnualBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="토스 WTS 올해·내년 배당 예상 조회" style="display:none;">↻ 토스 조회</button>
             <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
             <button id="importDividendBtn" class="button secondary compact" type="button" title="실제 배당금 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
             <button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
@@ -3623,7 +3625,7 @@
     <script src="/static/wealth-sortable-table-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-realized-pnl-view.js?v=2.2.3-m159"></script>
     <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
-    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.5-detail266"></script>
+    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.6-high-dividend-auto"></script>
     <script src="/static/wealth-stock-records-view.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm1"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
@@ -3737,9 +3739,9 @@
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.3-dividend-read1"></script>
     <script src="/static/wealth-dividend-forecast-model.js?v=2.2.5-account-identity1"></script>
     <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.6-legacy-account"></script>
-    <script src="/static/wealth-dividend-read-state.js?v=2.2.5-modules266"></script>
+    <script src="/static/wealth-dividend-read-state.js?v=2.2.5-dividend-live-cache"></script>
     <script src="/static/wealth-dividend-api-comparison.js?v=2.2.5-comparison1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.5-modules266"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.6-high-dividend-auto"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.5-m239"></script>
@@ -3778,7 +3780,7 @@
     <script src="/static/wealth-financial-income-what-if-form-view.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-financial-income-what-if-model.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if-request.js?v=2.2.3-m183"></script>
-    <script src="/static/wealth-financial-income-what-if-result-view.js?v=2.2.3-m183"></script>
+    <script src="/static/wealth-financial-income-what-if-result-view.js?v=2.2.6-high-dividend-auto"></script>
     <script src="/static/wealth-financial-income-what-if-benefits.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if.js?v=2.2.3-future1"></script>
     <script src="/static/wealth-family-financial-income-risk.js?v=2.2.5-tax1"></script>
