@@ -403,3 +403,14 @@
 #nationalPensionHistoryDialog .np-amount-inline input{width:50%;flex:1 1 130px;color:#38bdf8}
 .np-amount-hint{flex:1 1 140px;color:#38bdf8;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:480px){#nationalPensionHistoryDialog .np-history-edit-row{grid-template-columns:70px minmax(0,1fr)}#nationalPensionHistoryDialog .np-history-edit-row>button{margin-top:0}.np-amount-inline{gap:6px}.np-amount-hint{flex-basis:95px}#nationalPensionHistoryDialog .np-amount-inline input{min-width:65px;flex-basis:80px}}
+
+/* One shared amount editor. Numeric sources retain existing form contracts. */
+.wealth-money-inline{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.wealth-money-inline>.wealth-money-source{display:none!important}
+.wealth-money-inline>.wealth-money-editor{flex:1 1 150px;min-width:0;width:60%;color:#38bdf8}
+.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{flex:1 1 90px;min-width:0;margin-top:0!important;overflow-wrap:anywhere;font-size:12px!important}
+@media(max-width:480px){.wealth-money-inline{gap:6px}.wealth-money-inline>.wealth-money-editor{flex-basis:145px}.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{flex-basis:90px;font-size:11px!important}}
+
+@media(max-width:600px){dialog label:has(>.wealth-money-inline){grid-column:1/-1}}
+
+#bankAccountDialog :is(.bank-balance-field,.bank-memo-field){grid-column:1/-1}

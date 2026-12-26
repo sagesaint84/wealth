@@ -30,7 +30,8 @@ class MoneyInputUsdPreviewStaticTests(unittest.TestCase):
     def test_preview_formats_usd_without_mutating_input_value(self) -> None:
         self.assertIn("formatUsdDigits", self.js)
         self.assertIn("toLocaleString('en-US'", self.js)
-        self.assertNotIn("input.value =", self.js)
+        self.assertIn("visible.value = groupAmount(input.value)", self.js)
+        self.assertNotIn("input.value = groupAmount", self.js)
         self.assertNotIn("target.value =", self.js)
 
     def test_no_hardcoded_fx_rate_is_added(self) -> None:

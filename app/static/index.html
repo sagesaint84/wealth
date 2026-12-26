@@ -110,7 +110,7 @@
     <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
     <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.5-shared-costs1" />
     <link rel="stylesheet" href="/static/wealth-date-scope.css?v=2.2.5-header4" />
-    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.5-inline-amount" />
+    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.5-money-inline-global" />
     <link rel="stylesheet" href="/static/wealth-bucket-compare.css?v=2.2.3-compare1" />
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
@@ -2101,10 +2101,10 @@
               <option value="자녀">자녀</option>
             </select>
           </label>
-          <label>현재 잔고 (KRW)
+          <label class="bank-balance-field">현재 잔고 (KRW)
             <input name="balance" id="bankBalanceInput" type="number" step="any" placeholder="예: 5000000 또는 -3500000 (마통)" data-korean-currency required />
           </label>
-          <label>메모
+          <label class="bank-memo-field">메모
             <input name="memo" placeholder="생활비 및 결제 전용" />
           </label>
         </div>
@@ -3717,7 +3717,7 @@
     <script src="/static/wealth-securities-tax-form-controller.js?v=2.1.23-securities-tax-form1"></script>
     <script src="/static/wealth-account-feature-controller.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-national-pension-history-model.js?v=2.2.5-inline-amount"></script>
-    <script src="/static/wealth-national-pension-history-view.js?v=2.2.5-inline-amount"></script>
+    <script src="/static/wealth-national-pension-history-view.js?v=2.2.5-money-inline-global"></script>
     <script src="/static/wealth-national-pension-history-controller.js?v=2.2.3-m195"></script>
     <script src="/static/wealth-tax-workspace-model.js?v=2.2.5-tax2"></script>
     <script src="/static/wealth-tax-workspace-view.js?v=2.2.5-tax3"></script>
@@ -3774,7 +3774,7 @@
     <script src="/static/wealth-dividend-after-tax-summary-view.js?v=2.2.3-m189"></script>
     <script src="/static/wealth-dividend-intelligence-view.js?v=2.2.3-future1"></script>
     <script src="/static/wealth-dividend-source.js?v=2.2.3-future1"></script>
-    <script src="/static/wealth-money-input.js?v=2.2.2-dataflow2"></script>
+    <script src="/static/wealth-money-input.js?v=2.2.5-money-inline-global"></script>
     <script src="/static/wealth-financial-income-what-if-form-view.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-financial-income-what-if-model.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if-request.js?v=2.2.3-m183"></script>

@@ -439,3 +439,14 @@ python -m pytest -q @browser --tb=short -rs -o junit_logging=system-out --junitx
 리밸런싱 선택지는 portfolio의 `accounts` 배열 순서와 `name`을 사용한다. 종합자산 증권 화면은 별도 `settings.account_display_order`의 기관/계좌 ID 순서로 DOM을 정렬한다. 따라서 이름 원본은 같지만 표시 순서는 현재 자동 공유되지 않는다. 성능 문제 확인 후 표시 순서의 공통 적용을 검토한다.
 
 계좌 선택·리밸런싱 목표는 내부 계좌 ID를 사용한다. 동기화 매칭은 공급자별로 다르다. 나무는 동일 증권사 내 전체 번호 일치, account_key, 이름 후보를 순서대로 확인하며 토스는 accountSeq 기반 key와 유일한 번호 끝자리 후보 등을 확인한다. 복수 후보는 검증 실패로 처리한다. 계좌번호 입력만으로 모든 공급자의 연결을 보장하지 않으며 같은 끝자리나 연금 공제/비공제 계좌를 임의 병합하면 안 된다. 운영 자료에서 실제 연결 상태는 확인하지 않았다.
+
+
+## 공통 금액 입력 표시
+
+`wealth-money-input.js`가 금액 판별, 쉼표 편집, 커서 복원, 한글 금액과 달러 환산 안내를 소유한다. `wealth-ui-density.css`가 입력과 오른쪽 안내의 배치를 담당한다. 국민연금 납부 이력도 같은 `groupAmount` 함수를 사용한다.
+
+순자산·주식기록, 보유종목의 평균매입가·현재가, 리밸런싱 납입예정금액, 증권계좌 예수금과 연금 납입액, 은행·예적금·대출, 보험·연금 및 기존 금액 표시 대상에 공통 적용한다. 수량·연도·기간·비율·환율은 금액으로 판별하지 않는다. 국내 금액에는 한글 독음, USD 금액에는 포트폴리오 환율을 사용한 원화 환산을 오른쪽에 표시한다. 빈 값과 0에는 안내를 표시하지 않는다.
+
+기존 이름·ID·number 타입의 원본 입력은 숫자값을 보유하고 이름이 없는 편집 입력이 쉼표를 표시한다. 편집 이벤트는 원본 입력에 전달하므로 기존 Number·FormData·저장 API 계약을 유지한다. 소수점 문자열과 음수를 유지하며 한글 안내에서만 기존 반올림 규칙을 사용한다. 입력 제약·필수값·범위는 원본 입력에서 검사하고 표시 입력으로 오류를 안내한다. 새 화면에서는 금액 입력에 `data-korean-currency` 또는 `data-auto-usd-preview`를 사용하고 별도 쉼표 저장 파서를 만들지 않는다. 외부 코드가 값을 변경하면 기존 input/change 이벤트나 `WealthMoneyInput.scan(form)`으로 표시를 갱신한다.
+
+600px 이하에서는 모달의 금액 항목을 한 행 너비로 넓힌다. 자유입출금 통장의 현재 잔고와 메모는 각각 독립된 행으로 표시한다. 합성 브라우저 예시는 [은행 PC](mockups/shared-money-inline/bank-1280.png), [은행 모바일](mockups/shared-money-inline/bank-412.png), [보험·연금 PC](mockups/shared-money-inline/insurance-1280.png), [보험·연금 모바일](mockups/shared-money-inline/insurance-412.png)에 보관한다. 실제 개인 금융자료는 사용하지 않았다.

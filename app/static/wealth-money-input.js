@@ -80,7 +80,7 @@
   }
 
   function labelText(input) {
-    return input?.closest?.('label')?.textContent || '';
+    return input?.closest?.('label')?.textContent || [...(input?.labels || [])].map(label => label.textContent).join(' ');
   }
 
   function contextualCurrency(input) {
@@ -102,7 +102,7 @@
 
   function isKrwMoneyInput(input) {
     if (!input || input.tagName !== 'INPUT') return false;
-    if (input.type !== 'number' || input.readOnly || input.disabled) return false;
+    if (input.type !== 'number' || input.disabled) return false;
     if (input.hasAttribute('data-money-preview-off')) return false;
     if (isExcluded(input)) return false;
 
@@ -110,7 +110,7 @@
     if (CONTEXTUAL_KRW_IDS.has(input.id)) {
       return contextCurrency ? String(contextCurrency).toUpperCase() === 'KRW' : true;
     }
-    if (input.hasAttribute(ATTRIBUTE)) return true;
+    if (input.hasAttribute(ATTRIBUTE) || /^(?:avg_price|current_price|gross_amount|tax|fee|sell_amount|high_dividend_amount|capital_exempt_amount)$/.test(input.name || '') || input.classList.contains('yu-yearly-deposit')) return !contextCurrency || contextCurrency.toUpperCase() === 'KRW';
     if (/(?:^|_)krw(?:$|_)/i.test(input.name || '') || /Krw$/.test(input.id || '')) return true;
     if (!KRW_LABEL.test(labelText(input))) return false;
     if (contextCurrency && String(contextCurrency).toUpperCase() !== 'KRW') return false;
@@ -119,10 +119,93 @@
 
   function isUsdMoneyInput(input) {
     if (!input || input.tagName !== 'INPUT') return false;
-    if (input.type !== 'number' || input.readOnly || input.disabled) return false;
+    if (input.type !== 'number' || input.disabled) return false;
     if (input.hasAttribute('data-money-preview-off')) return false;
     if (input.hasAttribute(USD_ATTRIBUTE)) return true;
-    return String(input.name || '').toLowerCase() === 'cash_usd';
+    if (String(input.name || '').toLowerCase() === 'cash_usd') return true;
+    return contextualCurrency(input)?.toUpperCase() === 'USD' && (input.hasAttribute(ATTRIBUTE) || CONTEXTUAL_KRW_IDS.has(input.id) || /^(?:avg_price|current_price|gross_amount|tax|fee|sell_amount|high_dividend_amount|capital_exempt_amount)$/.test(input.name || ''));
+  }
+
+  // Keep the numeric source (name, validation and events) for existing form consumers.
+  // Only this unnamed editor displays grouping; no financial parser reads commas.
+  const editors = new WeakMap();
+  let editorSequence = 0;
+  function groupAmount(value) {
+    const raw = String(value ?? '').replace(/,/g, '');
+    if (!/^-?\d*(?:\.\d*)?$/.test(raw)) return raw;
+    const [whole, fraction] = raw.split('.');
+    return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction === undefined ? '' : '.' + fraction);
+  }
+  function ensureEditor(input) {
+    let editor = editors.get(input);
+    if (editor) {
+      if (!editor.editing) editor.visible.value = groupAmount(input.value);
+      if (editor.visible.disabled !== input.disabled) editor.visible.disabled = input.disabled;
+      if (editor.visible.readOnly !== input.readOnly) editor.visible.readOnly = input.readOnly;
+      return editor;
+    }
+    const parent = input.parentElement;
+    const oldHints = [...parent.children].filter(child => child.classList?.contains(KRW_HINT) || child.classList?.contains(USD_HINT));
+    const row = document.createElement('span');
+    row.className = 'wealth-money-inline';
+    const visible = document.createElement('input');
+    visible.type = 'text';
+    visible.inputMode = 'decimal';
+    visible.className = 'wealth-money-editor';
+    visible.id = 'wealthMoneyEditor' + (++editorSequence);
+    visible.placeholder = input.placeholder;
+    visible.autocomplete = 'off';
+    visible.value = groupAmount(input.value);
+    visible.readOnly = input.readOnly;
+    visible.setAttribute('aria-label', input.getAttribute('aria-label') || labelText(input).trim() || input.name || '금액');
+    for (const attribute of ['aria-describedby', 'aria-labelledby']) {
+      if (input.hasAttribute(attribute)) visible.setAttribute(attribute, input.getAttribute(attribute));
+    }
+    parent.insertBefore(row, input);
+    row.append(input, visible, ...oldHints);
+    input.classList.add('wealth-money-source');
+    input.tabIndex = -1;
+    editor = {visible, row, editing:false};
+    editors.set(input, editor);
+    for (const label of input.labels || []) {
+      if (!label.htmlFor || label.htmlFor === input.id) label.htmlFor = visible.id;
+    }
+    const sync = event => {
+      event.stopPropagation();
+      const typed = visible.value;
+      const raw = typed.replace(/,/g, '');
+      const valid = /^-?\d*(?:\.\d*)?$/.test(raw);
+      const error = !valid ? '숫자로 금액을 입력해주세요.' : ['-', '.', '-.'].includes(raw) ? '금액을 완성해주세요.' : '';
+      visible.setCustomValidity(error);
+      input.setCustomValidity(error);
+      if (!valid) return;
+      const position = visible.selectionStart ?? typed.length;
+      const logical = typed.slice(0, position).replace(/,/g, '').length;
+      const grouped = groupAmount(raw);
+      visible.value = grouped;
+      let cursor = 0, count = 0;
+      while (cursor < grouped.length && count < logical) {
+        if (grouped[cursor] !== ',') count++;
+        cursor++;
+      }
+      visible.setSelectionRange(cursor, cursor);
+      input.value = raw === '-' || raw === '.' || raw === '-.' ? '' : raw.replace(/\.$/, '');
+      editor.editing = true;
+      input.dispatchEvent(new Event(event.type, {bubbles:true}));
+      editor.editing = false;
+    };
+    visible.addEventListener('input', sync);
+    visible.addEventListener('change', sync);
+    visible.addEventListener('focus', () => renderMoneyHints(input));
+    input.addEventListener('invalid', event => {
+      event.preventDefault();
+      visible.setCustomValidity(input.validationMessage);
+      visible.reportValidity();
+    });
+    visible.addEventListener('input', () => {
+      if (input.validity.valid) visible.setCustomValidity('');
+    });
+    return editor;
   }
 
   function findHint(input, className) {
@@ -140,6 +223,13 @@
   function ensurePreview(input, className, marker, color) {
     const hint = findHint(input, className) || createHint(input, className);
     hint.dataset[marker] = 'true';
+    const editor = editors.get(input);
+    if (editor) {
+      hint.id ||= editor.visible.id + '-' + marker;
+      const ids = new Set((editor.visible.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+      ids.add(hint.id);
+      editor.visible.setAttribute('aria-describedby', [...ids].join(' '));
+    }
     hint.style.cssText = `font-size:11.5px;font-weight:700;color:${color};${PREVIEW_LAYOUT}`;
     return hint;
   }
@@ -196,7 +286,8 @@
 
   function updateKoreanCurrencyHint(input, format) {
     if (!input) return;
-    // Imperative callers keep the legacy icon and reading layout until a preview refresh.
+    if (isKrwMoneyInput(input)) { renderKrwHint(input); return; }
+    // Preserve explicitly opted-out legacy consumers.
     const existing = input.parentElement?.querySelector('.' + KRW_HINT);
     const hintEl = existing || createHint(input, KRW_HINT);
     if (!existing) {
@@ -234,6 +325,7 @@
       hidePreview(input, KRW_HINT, 'moneyPreview');
       return;
     }
+    ensureEditor(input);
     const parsed = parseAmount(input.value);
     const hint = ensurePreview(input, KRW_HINT, 'moneyPreview', '#38bdf8');
     if (parsed === null || parsed === 0) {
@@ -243,19 +335,13 @@
     }
 
     const negative = parsed < 0;
-    const numeric = document.createElement('span');
-    numeric.className = 'krw-money-preview-numeric';
-    numeric.textContent = formatKrwDigits(parsed);
-    const separator = document.createElement('span');
-    separator.className = 'krw-money-preview-separator';
-    separator.textContent = '·';
     const friendly = document.createElement('span');
     friendly.className = 'krw-money-preview-friendly';
     friendly.textContent = formatKoreanAmount(parsed);
 
     hint.style.display = 'flex';
     hint.style.color = negative ? '#fb7185' : '#38bdf8';
-    hint.replaceChildren(numeric, separator, friendly);
+    hint.replaceChildren(friendly);
     hint.setAttribute('aria-live', 'polite');
   }
 
@@ -264,6 +350,7 @@
       hidePreview(input, USD_HINT, 'usdMoneyPreview');
       return;
     }
+    ensureEditor(input);
     const parsed = parseAmount(input.value);
     const hint = ensurePreview(input, USD_HINT, 'usdMoneyPreview', '#60a5fa');
     if (parsed === null || parsed === 0) {
@@ -272,12 +359,6 @@
       return;
     }
 
-    const numeric = document.createElement('span');
-    numeric.className = 'usd-money-preview-numeric';
-    numeric.textContent = formatUsdDigits(parsed);
-    const separator = document.createElement('span');
-    separator.className = 'usd-money-preview-separator';
-    separator.textContent = '·';
     const krw = document.createElement('span');
     krw.className = 'usd-money-preview-krw';
     krw.textContent = Number.isFinite(usdKrwRate) && usdKrwRate > 0
@@ -286,11 +367,13 @@
 
     hint.style.display = 'flex';
     hint.style.color = parsed < 0 ? '#fb7185' : '#60a5fa';
-    hint.replaceChildren(numeric, separator, krw);
+    hint.replaceChildren(krw);
     hint.setAttribute('aria-live', 'polite');
   }
 
   function renderMoneyHints(input) {
+    if (input.classList?.contains('wealth-money-editor')) return;
+    if (editors.has(input)) ensureEditor(input);
     renderHint(input);
     renderUsdHint(input);
   }
@@ -313,16 +396,16 @@
     document.addEventListener('input', event => {
       const target = event.target;
       if (target?.tagName !== 'INPUT') return;
-      // Non-number marked inputs still use the legacy layout.
-      // Eligible inputs only render the final preview once.
-      renderKrwHint(target, true);
-      renderUsdHint(target);
+      // Refresh sibling calculations after existing source handlers have run.
+      if (target.type === 'number') scan(target.form || target);
+      else if (!target.classList.contains('wealth-money-editor')) renderKrwHint(target, true);
     });
     inputEventsBound = true;
   }
 
   const api = {
     parseAmount,
+    groupAmount,
     formatKrwDigits,
     formatUsdDigits,
     formatKoreanAmount,
@@ -343,6 +426,9 @@
   if (typeof document === 'undefined') return;
 
   bindInputEvents();
+  document.addEventListener('reset', event => {
+    setTimeout(() => scan(event.target), 0);
+  });
   document.addEventListener('change', event => {
     const target = event.target;
     if (target?.tagName === 'SELECT' && (target.name === 'currency' || target.id === 'divFormCurrency' || target.id === 'pnlFormCurrency')) {
@@ -364,7 +450,7 @@
           record.addedNodes.forEach(node => {
             if (node?.nodeType === 1) scan(node);
           });
-        } else if (record.type === 'attributes' && record.attributeName === 'open') {
+        } else if (record.type === 'attributes' && ['open', 'disabled', 'readonly'].includes(record.attributeName)) {
           scan(record.target);
         }
       });
@@ -373,7 +459,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['open'],
+      attributeFilter: ['open', 'disabled', 'readonly'],
     });
   };
 
