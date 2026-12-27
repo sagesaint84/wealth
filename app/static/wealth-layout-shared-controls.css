@@ -230,8 +230,8 @@
 .wealth-asset-secondary-row .is-positive, .wealth-asset-kpi strong.is-positive { color: var(--red, #ef4444); }
 .wealth-asset-secondary-row .is-negative, .wealth-asset-kpi strong.is-negative { color: #3b82f6; }
 .wealth-asset-secondary-row.is-debt em, .wealth-asset-secondary-row.is-debt small { color: #d6a85f; }
-.wealth-asset-secondary-row:has(> small.is-positive) > em { color:var(--red,#ef4444); }
-.wealth-asset-secondary-row:has(> small.is-negative) > em { color:#3b82f6; }
+.wealth-asset-secondary-row:has(> small.is-positive:not(.wealth-dividend-tone):not(.wealth-debt-tone)) > em { color:var(--red,#ef4444); }
+.wealth-asset-secondary-row:has(> small.is-negative:not(.wealth-dividend-tone):not(.wealth-debt-tone)) > em { color:#3b82f6; }
 .wealth-asset-secondary-row:has(> .wealth-dividend-tone) > em { color:var(--wealth-dividend-color,#FFE082); }
 .wealth-asset-secondary-row:has(> .wealth-debt-tone) > em { color:var(--wealth-debt-color,#C4A1F5); }
 .wealth-asset-secondary-row:has(> :is(#wealthAssetStockDetail,#wealthAssetPropertyDetail,#wealthAssetInsuranceDetail,#wealthAssetDepositDetail,#wealthAssetSafeDetail)) > :is(em,small) {
