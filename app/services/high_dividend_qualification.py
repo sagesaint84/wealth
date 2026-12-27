@@ -423,14 +423,20 @@ async def enrich_dividend_intelligence_with_high_dividend_qualification(
             if own_client:
                 await http.aclose()
 
+    # KIND publishes the exchange's current positive list independently of
+    # OpenDART credentials. Consult it only on an explicit refresh.
+    kind_evidence = {}
+    if applicable and network_allowed and force_refresh:
+        from app.services.high_dividend_kind import fetch_kind_qualifications
+        kind_evidence = await fetch_kind_qualifications(applicable, as_of=day)
+        if kind_evidence:
+            source_status = "ok"
+
     for code, rows in applicable.items():
         result = results.get(code, {"status": "not_confirmed"})
         status = str(result.get("status") or "not_confirmed")
         for row in rows:
-            row["high_dividend_qualification"] = _qualification_payload(
-                status,
-                result=result,
-            )
+            row["high_dividend_qualification"] = kind_evidence.get(code) or _qualification_payload(status, result=result)
 
     counts = {
         "official_qualified": 0,

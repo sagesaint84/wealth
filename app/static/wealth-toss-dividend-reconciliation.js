@@ -23,6 +23,17 @@
     const named = eligible.filter(h => normalizedName(h.name) === name);
     return new Set(named.map(h => code(h.code, currency)).filter(Boolean)).size === 1 ? named : [];
   }
+
+  function wtsCode(stock, currency, holdings, accounts) {
+    const matched = matchingHoldings(stock, currency, holdings);
+    const tossIds = new Set(accounts.filter(a => isToss(a) && a.source === 'toss_api').map(a => String(a.id)));
+    const primary = matched.filter(h => tossIds.has(String(h.account_id)));
+    const ticker = String(stock.name || '').trim().toUpperCase();
+    const raw = stock.code || stock.isin || '';
+    return code(primary[0]?.code || matched[0]?.code ||
+      (currency === 'USD' && /^US[0-9A-Z]{9,12}$/.test(raw) && /^[A-Z][A-Z0-9.]{0,5}$/.test(ticker)
+        ? ticker : raw), currency);
+  }
   function scaleOtherAccounts(entries, accounts, holdings, period, fx) {
     const byId = new Map(accounts.map(a => [String(a.id), a]));
     const groups = new Map();
@@ -229,16 +240,28 @@
         if (!month) return {...bucket, items:nonTossItems,
           total_krw:nonTossItems.reduce((n, item) => n + Number(item.payout_krw || 0), 0)};
         const additions = [];
-        const {entries, unallocated} = stockEntries(month);
+        const parsed = stockEntries(month);
+        const seenEntries = new Set();
+        const entries = parsed.entries.filter(({stock, currency}) => {
+          const identity = JSON.stringify([wtsCode(stock, currency, holdings, accounts), currency, Number(stock.quantity || 0)]);
+          if (seenEntries.has(identity)) return false;
+          seenEntries.add(identity);
+          return true;
+        });
+        const unallocated = parsed.unallocated;
         const scaled = scaleOtherAccounts(entries, accounts, holdings, bucket.period, fx);
         const scaledKeys = new Set(scaled.map(item => JSON.stringify([String(item.account_id), item.code, item.currency])));
         const remaining = nonTossItems.filter(item => !scaledKeys.has(JSON.stringify([
           String(item.account_id), code(item.code, item.currency), item.currency
         ])));
+        const seenWts = new Set();
         for (const {stock, amount, currency, amountUnavailable} of entries) {
           const rate = currency === 'USD' ? fx : 1;
-          const matched = matchingHoldings(stock, currency, holdings);
-          const resolvedCode = matched.length ? matched[0].code : stock.code || stock.isin || '';
+          const resolvedCode = wtsCode(stock, currency, holdings, accounts);
+          const identity = JSON.stringify([code(resolvedCode, currency), currency, Number(stock.quantity || 0)]);
+          // WTS can report the same holding as both an ISIN and a ticker.
+          if (seenWts.has(identity)) continue;
+          seenWts.add(identity);
           additions.push({
             code:resolvedCode, name:stock.name || stock.code || '토스 WTS',
             currency, quantity:stock.quantity || 0, payout_orig:amount, amountUnavailable,

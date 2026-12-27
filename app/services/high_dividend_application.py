@@ -39,6 +39,14 @@ def qualifies(item, qualification, *, as_of, general):
     except ValueError:
         return False
     identity = build_dividend_event_identity(code=code, record_date=record)
+    kind = (qualification.get("source") == "kind_high_dividend_list"
+        and qualification.get("correction_review") == "latest_kind_listing"
+        and url.scheme == "https" and url.hostname == "kind.krx.co.kr"
+        and not url.username and qualification.get("receipt_no") and published and published <= as_of
+        and qualification.get("status") == "official_qualified")
+    if kind:
+        return bool(code and len(code) == 6 and code[0].isdigit() and paid and paid.year == 2026
+            and qualification.get("business_year") == paid.year - 1 and qualification.get("fiscal_month") == 12)
     return bool(code and len(code) == 6 and code[0].isdigit() and item.get("event_identity_confidence") == "official"
         and identity and item.get("event_identity") == identity and item.get("receipt_no")
         and record and paid and decision and published and paid.year == 2026
@@ -94,6 +102,14 @@ def annotate_actual(records, evidence, accounts, *, as_of):
         event = actual_event(record, official)
         eligible = qualifies(event, official.get('high_dividend_qualification'), as_of=as_of,
                              general=general_account(record, accounts)) if event else False
+        qualification = official.get('high_dividend_qualification') or {}
+        # KIND directly identifies the qualified company and business year.
+        # An actual dividend already identifies its issuer and payment date.
+        if (not official.get('cache_stale') and record.get('income_type', 'dividend') == 'dividend'
+                and qualification.get('source') == 'kind_high_dividend_list'):
+            eligible = qualifies({'code': record.get('code'), 'currency': record.get('currency'),
+                'payment_date': record.get('date')}, qualification, as_of=as_of,
+                general=general_account(record, accounts))
         status = ('분리과세 적용' if eligible else '일반과세' if record.get('currency') != 'KRW'
                   else '공시 확인 대기')
         reason = ('분리과세 신청을 가정한 계산' if eligible else
@@ -104,14 +120,27 @@ def annotate_actual(records, evidence, accounts, *, as_of):
     return result
 
 
-def annotate_forecast(summary, accounts, *, as_of):
+def annotate_forecast(summary, accounts, *, as_of, holdings=()):
     instruments = (summary.get('dividend_intelligence') or {}).get('instruments') or []
     qualifications = {str(r.get('code')): r.get('high_dividend_qualification') for r in instruments}
     for bucket in summary.get('monthly_schedule') or []:
         for item in bucket.get('items') or []:
             item['high_dividend_qualification'] = qualifications.get(str(item.get('code'))) or {}
-            item['high_dividend_auto'] = qualifies(item, item['high_dividend_qualification'],
-                as_of=as_of, general=general_account(item, accounts))
+            account_item = item
+            if item.get('account_id') is None:
+                matches = [h for h in holdings if normalize_dividend_code(h.get('code')) == normalize_dividend_code(item.get('code'))
+                    and h.get('currency') == item.get('currency') and h.get('quantity') == item.get('quantity')
+                    and h.get('account_id') is not None]
+                if len(matches) == 1:
+                    account_item = {**item, 'account_id': matches[0]['account_id']}
+            payment_item = account_item
+            if not item.get('payment_date') and item['high_dividend_qualification'].get('source') == 'kind_high_dividend_list':
+                month = bucket.get('month')
+                if isinstance(month, int) and 1 <= month <= 12:
+                    year = as_of.year + (month < as_of.month)
+                    payment_item = {**account_item, 'payment_date': f'{year}-{month:02d}-01'}
+            item['high_dividend_auto'] = qualifies(payment_item, item['high_dividend_qualification'],
+                as_of=as_of, general=general_account(account_item, accounts))
     return summary
 
 
@@ -120,7 +149,7 @@ def share_qualifications(summary, evidence):
     intelligence = summary.get('dividend_intelligence') or {}
     for row in intelligence.get('instruments') or []:
         qualification = (evidence.get(str(row.get('code'))) or {}).get('high_dividend_qualification')
-        if qualification:
+        if qualification and (row.get('high_dividend_qualification') or {}).get('status') != 'not_applicable':
             row['high_dividend_qualification'] = qualification
     high = intelligence.get('high_dividend')
     if isinstance(high, dict):
