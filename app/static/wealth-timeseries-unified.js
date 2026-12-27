@@ -1,6 +1,16 @@
 /* Unified period/bucketing controls for Wealth financial time-series charts. */
 (() => {
   'use strict';
+  function incomeColor(key) {
+    const dividend = window.WealthColorPreferences?.resolve('calendar_event_colors', 'dividend', '#FFE082') || '#FFE082';
+    if (key === 'dividend') return dividend;
+    // Keep interest related to the configured dividend hue while remaining distinguishable.
+    const rgb = dividend.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (!rgb) return '#FFAB40';
+    const warm = [255, 171, 64];
+    return '#' + warm.map((channel, i) =>
+      Math.round(parseInt(rgb[i + 1], 16) * 0.3 + channel * 0.7).toString(16).padStart(2, '0')).join('');
+  }
 
   const core = window.WealthTimeseriesPeriodCore;
   const chartRenderer = window.WealthTimeseriesChartRenderer;
@@ -455,8 +465,8 @@
       host.innerHTML = '<div class="wealth-unified-empty" role="alert">배당 차트를 불러오지 못했습니다. 배당 탭을 다시 선택해 주세요.</div>';
     } else {
       flow.draw('dividend', host, prepared.aggregated, [
-        {key:'dividend_value', label:'배당', color:'#fb7185'},
-        {key:'interest_value', label:'이자', color:'#f6b84a'},
+        {key:'dividend_value', label:'배당', color:incomeColor('dividend')},
+        {key:'interest_value', label:'이자', color:incomeColor('interest')},
       ], {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
         onBucketClick:(bucket, mode) => {
           if (!window.WealthDateScope?.selectBucket('dividend',bucket.key,mode)) selectBucket('dividend',bucket,mode);
@@ -651,6 +661,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
   else install();
 
+  window.addEventListener('wealth:colors', () => {
+    if (dividendMode() === 'actual') {
+      committedDividend = null;
+      void renderDividend();
+    }
+  });
+
   function setNavigationMode(kind, mode) {
     if (!['pnl','dividend'].includes(kind) || !MODE_ORDER.includes(mode)) return;
     modes[kind] = mode;
@@ -672,7 +689,7 @@
         date: row.period + '-01', forecast_value: row.total_krw,
       })), MODES.MONTH, {fields:['forecast_value']});
       renderFlowChart(host, aggregated, [
-        {key:'forecast_value', label:'예상 배당', color:'#9d7bff'},
+        {key:'forecast_value', label:'예상 배당', color:incomeColor('dividend')},
       ], {kind:'dividend-forecast', compactYearMarkers:true, ariaLabel:'향후 12개월 예상 배당금',
         onBucketClick: bucket => onSelect(Number(bucket.key.slice(5, 7)))});
       host?.querySelectorAll('[data-bucket-key]').forEach(node => {
