@@ -3,7 +3,7 @@
   --wealth-font-scale:1;
   --wealth-title-scale:1;
   --wealth-title-font:var(--font-ui);
-  --ui-text-caption:calc(10px * var(--wealth-font-scale));
+  --ui-text-caption:var(--wealth-caption-size,calc(10px * var(--wealth-font-scale)));
   --ui-text-compact:calc(11.5px * var(--wealth-font-scale));
   --ui-text-body:calc(12px * var(--wealth-font-scale));
   --ui-text-label:calc(14px * var(--wealth-font-scale));
@@ -14,11 +14,29 @@
 }
 .design-options,.design-color-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .design-options label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.design-options button,.design-color-row button { border:1px solid var(--line); border-radius:7px; padding:6px 10px; background:var(--panel); color:var(--text); cursor:pointer; }
-.design-options button[aria-pressed=true] { border-color:var(--purple); }
 .design-preview { display:grid; gap:6px; padding:14px; margin:12px 0; border:1px solid var(--line); border-radius:10px; font-size:var(--ui-text-body); }
-.design-preview strong { font-size:var(--ui-text-title); }
-.design-preview span { color:var(--wealth-dividend-color,#FFE082); }
+.design-preview-title { font-size:var(--ui-text-title); font-family:var(--wealth-title-font); font-weight:var(--wealth-title-weight,800); }
+.design-preview .wealth-design-number { color:var(--wealth-dividend-color,#FFE082); }
+.design-preview-body { margin:0; font-size:var(--ui-text-body); }
+.design-preview-examples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:10px; margin-top:6px; }
+.design-preview-examples > div { min-width:0; display:grid; align-content:start; gap:5px; padding:8px; border:1px solid var(--line); border-radius:7px; }
+.design-preview-examples small { color:var(--muted); }
+.design-preview-examples table { min-width:0; width:100%; margin:0; }
+.design-preview-examples :is(th,td) { padding:4px; text-align:left; }
+.design-preview-examples button:disabled { opacity:1; cursor:default; }
+.design-preview-chart { width:100%; max-width:180px; color:var(--text); }
+.design-preview-chart text { fill:currentColor; font-size:calc(10px * var(--wealth-font-scale,1)); }
+
+/* SVG presentation attributes use unitless pixel sizes. Preserve each label's
+   base size while connecting chart text to the shared scale. */
+.wealth-layout svg text[font-size="9"] { font-size:calc(9px * var(--wealth-font-scale,1)); }
+.wealth-layout svg text[font-size="9.5"] { font-size:calc(9.5px * var(--wealth-font-scale,1)); }
+.wealth-layout svg text[font-size="10"] { font-size:calc(10px * var(--wealth-font-scale,1)); }
+.wealth-layout svg text[font-size="10.5"] { font-size:calc(10.5px * var(--wealth-font-scale,1)); }
+.wealth-layout svg text[font-size="11"] { font-size:calc(11px * var(--wealth-font-scale,1)); }
+.wealth-layout svg text[font-size="11.5"] { font-size:calc(11.5px * var(--wealth-font-scale,1)); }
+:root[data-chart-font="custom"] .wealth-layout svg text { font-family:var(--wealth-chart-font) !important; }
+:root[data-chart-size="custom"] .wealth-layout svg text { font-size:var(--wealth-chart-size) !important; }
 .design-color-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; }
 .design-color-grid section { min-width:0; }
 .design-color-row { margin:6px 0; }
@@ -75,7 +93,46 @@
 :where(h3) { font-size:calc(18.72px * var(--wealth-title-scale,1)); }
 :where(h4,h5,h6) { font-size:calc(16px * var(--wealth-title-scale,1)); }
 
-body { line-height:var(--wealth-body-leading,normal); }
+body { font-size:calc(16px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,normal); }
+:root[data-caption-size="custom"] :is(.wealth-caption,.settings-help,.dialog-description,
+  .wealth-ui-help-tip,.wealth-help,.admin-help-text,.saving-auto-help,.stock-suggestions-hint,
+  .toss-wts-stale-hint,.settings-history-summary) {
+  font-size:var(--wealth-caption-size) !important;
+}
+:root[data-caption-font="custom"] :is(.wealth-caption,.settings-help,.dialog-description,
+  .wealth-ui-help-tip,.wealth-help,.admin-help-text,.saving-auto-help,.stock-suggestions-hint,
+  .toss-wts-stale-hint,.settings-history-summary) { font-family:var(--wealth-caption-font) !important; }
+:root[data-control-font="custom"] .wealth-layout :is(button,select,textarea,input:not([type="checkbox"]):not([type="radio"])) {
+  font-family:var(--wealth-control-font) !important;
+}
+:root[data-control-size="custom"] .wealth-layout :is(button,select,textarea,input:not([type="checkbox"]):not([type="radio"])) {
+  font-size:var(--wealth-control-size) !important;
+}
+:root[data-table-font="custom"] .wealth-layout table :is(th,td) { font-family:var(--wealth-table-font) !important; }
+:root[data-table-size="custom"] .wealth-layout table :is(th,td) { font-size:var(--wealth-table-size) !important; }
+:root[data-chart-font="custom"] .wealth-layout :is(.wealth-unified-chart text,.wealth-unified-axis-label,
+  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend,.wealth-history-legend) {
+  font-family:var(--wealth-chart-font) !important;
+}
+:root[data-chart-size="custom"] .wealth-layout :is(.wealth-unified-chart text,.wealth-unified-axis-label,
+  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend,.wealth-history-legend) {
+  font-size:var(--wealth-chart-size) !important;
+}
+:root[data-chart-font="custom"] .wealth-layout :is([class*="chart"] svg text,svg[class*="chart"] text,.legend-text,.wealth-mix-legend) {
+  font-family:var(--wealth-chart-font) !important;
+}
+:root[data-chart-size="custom"] .wealth-layout :is([class*="chart"] svg text,svg[class*="chart"] text,.legend-text,.wealth-mix-legend) {
+  font-size:var(--wealth-chart-size) !important;
+}
+:root[data-code-font="custom"] .wealth-layout :is(code,pre,kbd,samp,.ipo-code-badge,.stock-suggestion-code) {
+  font-family:var(--wealth-code-font) !important;
+}
+:root[data-code-size="custom"] .wealth-layout :is(code,pre,kbd,samp,.ipo-code-badge,.stock-suggestion-code) {
+  font-size:calc(12px * var(--wealth-code-scale)) !important;
+}
+:root[data-icon-size="custom"] .wealth-layout .wealth-ui-icon::before {
+  font-size:calc(var(--icon-size,16px) * var(--wealth-icon-scale));
+}
 :is(.wealth-design-number,.value-highlight,.wealth-profit-numbers > strong,
 .wealth-asset-kpi strong,.wealth-asset-breakdown strong,.wealth-asset-breakdown b,
 .wealth-portfolio-legend-amount,.wealth-portfolio-metric,.wealth-latest-amount,

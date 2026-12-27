@@ -7,7 +7,7 @@
 /* Scoped record summaries: preserve numeric precision and chart geometry. */
 .wealth-unified-latest { display:grid; gap:4px; padding:8px 0; grid-column:1 / -1; min-width:0; font-variant-numeric:tabular-nums; }
 .wealth-latest-label { font-size:calc(13px * var(--wealth-font-scale,1)); color:var(--muted); }
-.wealth-latest-amount { font-size:clamp(18px,2.2vw,26px); line-height:1.35; overflow-wrap:anywhere; }
+.wealth-latest-amount { font-size:calc(clamp(18px,2.2vw,26px) * var(--wealth-number-scale,1)); line-height:1.35; overflow-wrap:anywhere; }
 .wealth-latest-date { font-size:calc(12px * var(--wealth-font-scale,1)); color:var(--muted); }
 /* Stock-profit presentation only: keep the label beside one amount/rate group. */
 #expectedProfitRow .wealth-profit-total { display:flex; align-items:baseline; justify-content:flex-end; gap:6px; min-width:0; }
@@ -112,7 +112,7 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 #ipoSharedDetailDialog .ipo-applicant-account-status:empty { display:none; }
 #accountsPanel #savingsSummaryCards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:12px; }
 #savingsSummaryCards .saving-stat-card { min-width:0; }
-#savingsSummaryCards strong { overflow-wrap:anywhere; font-size:clamp(18px,1.8vw,24px); }
+#savingsSummaryCards strong { overflow-wrap:anywhere; font-size:calc(clamp(18px,1.8vw,24px) * var(--wealth-number-scale,1)); }
 #savingsSummaryCards .bank-summary-sub { color:var(--muted); font-size:calc(12px * var(--wealth-font-scale,1)); margin-top:6px; }
 @media(max-width:980px) { #accountsPanel #savingsSummaryCards { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
 @media(max-width:620px) { #accountsPanel #savingsSummaryCards { grid-template-columns:minmax(0,1fr) !important; } #ipoSharedDetailDialog .ipo-applicant-accounts { grid-template-columns:minmax(0,1fr); } #ipoSharedDetailDialog.dialog { padding:14px !important; } }

@@ -15,9 +15,9 @@ ${window.WealthSettingsPanels.notifications()}
     <div class="settings-section">
       <h3>화면 테마</h3>
       <div class="design-options" id="designThemeOptions">
-        <button type="button" data-design-theme="purple">Purple</button>
-        <button type="button" data-design-theme="oled">OLED</button>
-        <button type="button" data-design-theme="white">White</button>
+        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="purple">Purple</button>
+        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="oled">OLED</button>
+        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="white">White</button>
       </div>
       <p class="settings-help">테마는 이 브라우저에 적용됩니다.</p>
     </div>
@@ -38,6 +38,29 @@ ${window.WealthSettingsPanels.notifications()}
           <label>줄 간격 <select id="designBodyLeading"><option value="default">기존 유지</option><option value="compact">좁게</option><option value="normal">보통</option><option value="relaxed">넓게</option></select></label>
         </div>
       </fieldset>
+      <fieldset class="design-type-group"><legend>보조 설명</legend>
+        <div class="design-options">
+          <label>글꼴 <select id="designCaptionFont"><option value="inherit">일반 글과 동일</option><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option></select></label>
+          <label>크기 <select id="designCaptionSize"><option value="inherit">기존 크기 · 일반 글 배율</option><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+        </div>
+        <p class="settings-help">도움말과 입력 안내에 적용됩니다.</p>
+      </fieldset>
+      <details class="design-type-group"><summary>세부 글꼴 설정</summary>
+        <p class="settings-help">기존 설정을 유지하거나 컨트롤·표·차트의 글꼴과 크기를 별도로 지정합니다.</p>
+        ${[['Control','버튼·입력'],['Table','표 텍스트'],['Chart','차트 축·범례']].map(([key,label])=>`
+          <fieldset class="design-type-group"><legend>${label}</legend><div class="design-options">
+            <label>글꼴 <select id="design${key}Font"><option value="inherit">기존 유지</option><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option></select></label>
+            <label>크기 <select id="design${key}Size"><option value="inherit">기존 유지</option><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+          </div></fieldset>`).join('')}
+        <fieldset class="design-type-group"><legend>코드·식별자</legend><div class="design-options">
+          <label>글꼴 <select id="designCodeFont"><option value="inherit">기존 유지</option><option value="mono">고정폭</option><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option></select></label>
+          <label>크기 <select id="designCodeSize"><option value="inherit">기존 유지</option><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+        </div></fieldset>
+        <fieldset class="design-type-group"><legend>아이콘·이모지</legend><div class="design-options">
+          <label>크기 <select id="designIconSize"><option value="inherit">기존 유지</option><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+        </div></fieldset>
+        <p class="settings-help">아이콘·이모지 글꼴은 기호 표시를 위해 전용 글꼴을 유지합니다.</p>
+      </details>
       <fieldset class="design-type-group"><legend>숫자·금액</legend>
         <div class="design-options">
           <label>글꼴 <select id="designNumberFont"><option value="body">일반 글과 동일</option><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option><option value="mono">고정폭</option></select></label>
@@ -46,7 +69,22 @@ ${window.WealthSettingsPanels.notifications()}
           <label><input type="checkbox" id="designNumberTabular"> 숫자 폭 통일</label>
         </div>
       </fieldset>
-      <div class="design-preview"><strong>자산 포트폴리오</strong><span>배당·이자 <b class="wealth-design-number">+123,456원</b></span><small>화면 디자인 미리보기</small></div>
+      <div class="design-preview">
+        <strong class="design-preview-title">자산 포트폴리오</strong>
+        <div>배당·이자 <b class="wealth-design-number">+123,456원</b></div>
+        <p class="design-preview-body">일반 글 · 보유 자산의 수익을 확인합니다.</p>
+        <small class="wealth-caption">보조 설명 · 금액은 예시 자료입니다.</small>
+        <div class="design-preview-examples">
+          <div><small>버튼·입력</small><input class="wealth-ui-input" data-ui="input" readonly aria-label="입력 글꼴 예시" value="종목 검색 예시">
+            <button type="button" class="button primary wealth-ui-button" data-ui="button" disabled>저장 예시</button></div>
+          <div><small>표 텍스트</small><table><tbody><tr><th>종목</th><td>예시 종목</td></tr></tbody></table></div>
+          <div><small>차트 축·범례</small><svg class="design-preview-chart" viewBox="0 0 160 48" role="img" aria-label="차트 글꼴 예시">
+            <path d="M8 32 L48 20 L84 25 L122 8" fill="none" stroke="var(--purple)" stroke-width="2"/>
+            <text x="8" y="45">1월</text><text x="108" y="45">2월</text>
+          </svg></div>
+          <div><small>코드·아이콘</small><code>ABC123</code> <span class="wealth-ui-icon" data-icon="portfolio" aria-label="포트폴리오"></span></div>
+        </div>
+      </div>
       <div class="settings-actions"><button type="button" class="button primary" id="designSave">글꼴 설정 저장</button><button type="button" class="button secondary" id="designReset">글꼴 기본값 복원</button></div>
     </div>
     <div class="settings-section">

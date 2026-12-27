@@ -59,6 +59,7 @@ def reload_page(call, evaluate):
     call('Page.reload', {})
     wait_for(evaluate, f"window.__qLoad==={generation + 1}&&document.readyState==='complete'&&typeof window.WealthAssetCategoryState?.current==='function'&&!!window.WealthSettings&&!!document.querySelector('[data-bucket-filter=core]')")
     evaluate(FRAMES)
+    wait_for(evaluate, "window.WealthStartup?.canRead() && startupReadPending.size===0 && !loadAssetDataForUser.pending")
 
 
 @pytest.mark.parametrize('width', [1280, 390])
@@ -119,6 +120,11 @@ def test_direct_assignment_modes_filters_cash_and_reload(chrome_preview, width):
     assert evaluate("document.querySelectorAll('[aria-label=\"예수금은 현금 버킷으로 고정됩니다\"]').length") == 2
     assert evaluate("document.querySelector('[aria-label=\"예수금은 현금 버킷으로 고정됩니다\"]').tagName") == 'SMALL'
     click(call, evaluate, '[data-bucket-add-toggle]')
+    # The preview's dashboard can publish after the synthetic post-reload event.
+    # Reapply this test's portfolio after navigation has settled.
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:__qView}))")
+    assert evaluate("!!document.querySelector('#wealthAccountAssignments select[data-id=a]')"), evaluate(
+      "[...document.querySelectorAll('#wealthAccountAssignments select')].map(e=>e.dataset.id)")
     evaluate("(()=>{const s=document.querySelector('#wealthAccountAssignments select[data-id=a]');s.value='growth';s.dispatchEvent(new Event('change',{bubbles:true}))})()")
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.accounts.a==='growth'")

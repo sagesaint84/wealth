@@ -6,7 +6,15 @@
 
 ## 화면 디자인 설정
 
+단일 선택 상자의 배경·테두리·포커스와 버튼의 선택 상태는 `wealth-layout-shared-controls.css`에서 관리한다. 화면 디자인 설정은 같은 공통 버튼과 선택 상자를 사용한다. 다중 선택 및 크기 지정 목록은 기존 배치를 유지한다.
+
+보조 설명 크기는 `display_preferences.py`에서 검증·저장하고 `wealth-display-settings.js`가 CSS 변수로 적용한다. 도움말과 안내의 적용 대상은 `wealth-display-settings.css`에서 관리한다.
+
+세부 글꼴 역할도 같은 사용자 설정과 CSS 변수로 관리한다. 아이콘 글꼴은 전용 글리프를 유지하고 공통 아이콘 크기만 조절한다.
+
 `wealth-display-settings.js`는 설정 UI와 공통 글꼴 적용을 담당한다. `wealth-display-settings.css`는 공통 크기 배율과 설정 화면 스타일을 제공한다. 색상은 기존 `wealth-color-preferences.js`와 색상 API를 재사용한다. 사용자별 글꼴 저장은 `app/services/display_preferences.py`가 담당한다.
+
+SVG 차트의 글자 크기 속성도 공통 스타일에서 배율에 연결한다. 차트 개별 설정은 일반 글 배율보다 우선한다. 차트 렌더러는 좌표와 데이터 표시를 계속 담당한다.
 
 ## 현재 구조
 
