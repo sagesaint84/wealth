@@ -89,6 +89,8 @@ def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
                     await refresh_evidence(actual['records'], username)
             except (RuntimeError, OSError, ValueError):
                 pass
+        from app.services.high_dividend_application import cached_evidence, share_qualifications
+        share_qualifications(summary, cached_evidence(username))
         annotate_forecast(summary, accounts, as_of=now.date())
         return {**summary, 'dividend_tax_benefits': runtime._dividend_benefit_context(
             summary, full, username=username, owner=owner, tax_year=now.year)}

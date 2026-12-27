@@ -171,7 +171,7 @@
 
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
-      void dividendReads.loadReceipts({force:forceRefresh || fullScan});
+      await dividendReads.loadReceipts({force:true});
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
       if (reuse && dividendData && dividendDataOwner === owner && dividendDataEpoch === app.startupReadEpoch) {
@@ -351,6 +351,19 @@
         : '해당 기간에 표시할 배당 예상이 없습니다.';
       if (!items.length && policy.stock_rights_status === 'ok') container.replaceChildren();
       else window.WealthActualDividendDetailView.renderEstimated({ container, title, items, month:hasMonth ? selectedMonth : null, html: app.html, money: detailMoney, number: app.number, emptyMessage });
+      const excluded = buckets.flatMap(bucket => bucket.received_excluded || []);
+      if (excluded.length) {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = `입금 완료로 제외 ${excluded.length}건 · ${detailMoney(excluded.reduce((n, row) => n + Number(row.payout_krw || 0), 0))}`;
+        details.append(summary);
+        for (const row of excluded) {
+          const line = document.createElement('div');
+          line.textContent = `${row.name || row.code} · ${row.period} · ${detailMoney(row.payout_krw)}`;
+          details.append(line);
+        }
+        container.append(details);
+      }
       if (buckets.some(bucket => bucket.wts_unallocated_krw > 0)) {
         container.title = '종목별 금액을 확인할 수 없는 일부 예상액은 그래프 합계에만 반영됩니다.';
       } else {
@@ -417,7 +430,8 @@
       const enriched = new Map((actualDividendData?.records || []).map(r => [String(r.id), r]));
       for (let i = 0; i < items.length; i++) {
         const record = enriched.get(String(items[i].id));
-        if (record?.tax_estimate) items[i] = {...items[i], tax_estimate:record.tax_estimate};
+        if (record) items[i] = {...items[i], tax_estimate:record.tax_estimate,
+          high_dividend_status:record.high_dividend_status, high_dividend_reason:record.high_dividend_reason};
       }
       month = prepared.month;
       bucketDetail = prepared.bucketDetail;
@@ -642,6 +656,7 @@
         const result = await app.api('/api/dividend-tax-evidence/refresh?owner=' + encodeURIComponent(app.currentOwner) + '&year=2026', {method:'POST'});
         if (result.status !== 'ok') throw new Error('공시 갱신에 실패했습니다.');
         await loadActualDividends(app.currentOwner, selectedDividendYear);
+        button.title = '공시 갱신 ' + (result.checked_at || '') + ' · ' + result.count + '종목';
         return {message:'공시 갱신 완료 · ' + result.count + '종목'};
       });
     });

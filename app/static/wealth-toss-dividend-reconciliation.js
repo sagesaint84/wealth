@@ -180,7 +180,7 @@
         }
         return !received.has(identity(id, item.code, currency, bucket.period));
       });
-      return {...bucket, items, total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0) + Number(bucket.wts_unallocated_krw || 0)};
+      return {...bucket, items, received_excluded:bucket.items.filter(item => !items.includes(item)), total_krw:items.reduce((sum, item) => sum + Number(item.payout_krw || 0), 0) + Number(bucket.wts_unallocated_krw || 0)};
     });
   }
   // WTS is a separate, unverified primary-account report. Keep Toss legacy
@@ -237,8 +237,10 @@
         ])));
         for (const {stock, amount, currency, amountUnavailable} of entries) {
           const rate = currency === 'USD' ? fx : 1;
+          const matched = matchingHoldings(stock, currency, holdings);
+          const resolvedCode = matched.length ? matched[0].code : stock.code || stock.isin || '';
           additions.push({
-            code:stock.code || '', name:stock.name || stock.code || '토스 WTS',
+            code:resolvedCode, name:stock.name || stock.code || '토스 WTS',
             currency, quantity:stock.quantity || 0, payout_orig:amount, amountUnavailable,
             payout_krw:Math.round(amount * rate), period:bucket.period,
             forecast_source:'toss_wts_annual', basis_label:'토스 WTS · 기본 계좌',

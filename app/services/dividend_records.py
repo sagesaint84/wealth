@@ -172,7 +172,8 @@ async def get_record_tax_evidence(records, username, *, force_refresh=False):
     if not codes:
         return {}
     holdings = [{'code': code, 'currency': 'KRW'} for code in codes]
-    result = await get_official_dividend_evidence(holdings, username=username, force_refresh=force_refresh)
+    result = await get_official_dividend_evidence(holdings, username=username, force_refresh=force_refresh,
+        **({'full_scan': True, 'include_past_payments': True} if force_refresh else {}))
     summary = {'dividend_intelligence': {'instruments': [
         {**r, 'tax_engine_asset_type': 'domestic_dividend_stock'} for r in holdings]}}
     options = {'force_refresh': True} if force_refresh else {}

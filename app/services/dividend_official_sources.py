@@ -371,6 +371,7 @@ async def get_official_dividend_evidence(
     client: httpx.AsyncClient | None = None,
     force_refresh: bool = False,
     full_scan: bool = False,
+    include_past_payments: bool = False,
 ) -> dict[str, Any]:
     """Return official evidence keyed by domestic stock code.
 
@@ -546,7 +547,8 @@ async def get_official_dividend_evidence(
                         if (parsed.get("structured_verification") is True
                             and parsed.get("confirmed_amount") is True
                             and record and record not in seen_records
-                            and future_timing):
+                            and (future_timing or (include_past_payments and isinstance(payment, str)
+                                 and payment.startswith(str(day.year)) and payment <= day.isoformat()))):
                             seen_records.add(record)
                             additional.append(parsed)
                         else:

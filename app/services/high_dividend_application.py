@@ -17,11 +17,14 @@ def general_account(record, accounts):
         matches = [a for a in accounts if str(a.get("id")) == str(record["account_id"])]
     else:
         name, broker, owner = (str(record.get(k) or "").strip() for k in ("account_name", "broker", "owner"))
-        if not name or not broker or not owner or owner == "모두":
+        if not broker or not owner or owner == "모두":
             return False
         matches = [a for a in accounts if str(a.get("name") or "").strip() == name
                    and str(a.get("broker") or "").strip() == broker and a.get("owner") == owner]
-    return len(matches) == 1 and matches[0].get("account_type") == "general"
+        if not matches and broker in {'토스', '토스증권'}:
+            matches = [a for a in accounts if a.get('owner') == owner
+                       and a.get('broker') in {'토스', '토스증권'} and a.get('source') == 'toss_api']
+    return len(matches) == 1 and (matches[0].get("account_type") or "general") == "general"
 
 
 def qualifies(item, qualification, *, as_of, general):
@@ -43,8 +46,9 @@ def qualifies(item, qualification, *, as_of, general):
         and qualification.get("source") == "official_valueup_disclosure"
         and qualification.get("correction_review") == "no_correction_indicated"
         and qualification.get("receipt_no") and url.scheme == "https" and url.hostname == "dart.fss.or.kr"
-        and not url.username and qualification.get("business_year") == paid.year - 1 == record.year
-        and decision.year == published.year == paid.year and record <= decision <= paid
+        and not url.username and qualification.get("business_year") == paid.year - 1
+        and record.year in {paid.year - 1, paid.year} and record <= paid
+        and decision.year == published.year == paid.year
         and decision <= as_of and published <= as_of)
 
 
@@ -90,7 +94,13 @@ def annotate_actual(records, evidence, accounts, *, as_of):
         event = actual_event(record, official)
         eligible = qualifies(event, official.get('high_dividend_qualification'), as_of=as_of,
                              general=general_account(record, accounts)) if event else False
-        result.append({**record, '_high_dividend_auto': eligible})
+        status = ('분리과세 적용' if eligible else '일반과세' if record.get('currency') != 'KRW'
+                  else '공시 확인 대기')
+        reason = ('분리과세 신청을 가정한 계산' if eligible else
+                  '일반계좌 연결 확인 필요' if not general_account(record, accounts) else
+                  '해당 지급 건 공시 확인 필요' if not event else '해당 사업연도 고배당 공시 확인 필요')
+        result.append({**record, '_high_dividend_auto': eligible,
+                       'high_dividend_status': status, 'high_dividend_reason': reason})
     return result
 
 
@@ -102,6 +112,25 @@ def annotate_forecast(summary, accounts, *, as_of):
             item['high_dividend_qualification'] = qualifications.get(str(item.get('code'))) or {}
             item['high_dividend_auto'] = qualifies(item, item['high_dividend_qualification'],
                 as_of=as_of, general=general_account(item, accounts))
+    return summary
+
+
+def share_qualifications(summary, evidence):
+    """Use the same explicitly refreshed evidence in each projection."""
+    intelligence = summary.get('dividend_intelligence') or {}
+    for row in intelligence.get('instruments') or []:
+        qualification = (evidence.get(str(row.get('code'))) or {}).get('high_dividend_qualification')
+        if qualification:
+            row['high_dividend_qualification'] = qualification
+    high = intelligence.get('high_dividend')
+    if isinstance(high, dict):
+        rows = intelligence.get('instruments') or []
+        for status in ('official_qualified', 'official_not_qualified', 'not_confirmed', 'source_unavailable'):
+            high[status + '_count'] = sum(r.get('high_dividend_qualification', {}).get('status') == status for r in rows)
+        high['qualified_projected_gross_krw'] = round(sum(float(r.get('gross_annual_dividend_krw') or 0)
+            for r in rows if r.get('high_dividend_qualification', {}).get('status') == 'official_qualified'))
+        total = sum(float(r.get('gross_annual_dividend_krw') or 0) for r in rows)
+        high['qualified_projected_gross_share_pct'] = round(high['qualified_projected_gross_krw'] / total * 100, 2) if total else None
     return summary
 
 

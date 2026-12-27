@@ -51,6 +51,8 @@
 
     const actualHtml = registeredThresholdHtml(data?.baseline_projection?.actual_financial_income, data?.owner, data?.baseline_projection?.year);
     const high = data?.baseline_projection?.projected_high_dividend;
+    const taxRecords = data?.baseline_projection?.high_dividend_records || [];
+    const statusHtml = taxRecords.length ? `<details><summary>고배당 실제 배당 적용 내역 ${taxRecords.length}건</summary>${taxRecords.map(row => `<div title="${escapeHtml(row.high_dividend_reason || '')}">${escapeHtml(row.date)} · ${escapeHtml(row.name || row.code)} · ${escapeHtml(row.high_dividend_status)} ⓘ</div>`).join('')}</details>` : '';
     const highHtml = high?.special_tax?.special_rule_applied
       ? `<section><strong>고배당 분리과세 예상</strong><div class="fi-result-grid dashboard">
         <div class="fi-result-card"><span>실제 적용액</span><strong>${money(high.actual_excluded_krw)}</strong></div>
@@ -88,7 +90,7 @@
           ? '2천만원 기준에 정확히 도달했습니다.'
           : `2천만원까지 ${money(scenarioRemaining)} 남음`));
 
-    let html = actualHtml + highHtml + `
+    let html = actualHtml + highHtml + statusHtml + `
       <div class="fi-result-grid dashboard">
         <div class="fi-result-card">
           <span>연말 예상 기준 포함액</span>

@@ -474,6 +474,8 @@ async def get_financial_income_projection_for_user(
         quals = {str(r.get('code')): r.get('high_dividend_qualification') for r in old}
         for row in forecast.get('dividend_intelligence', {}).get('instruments', []):
             row['high_dividend_qualification'] = quals.get(str(row.get('code'))) or {}
+        from app.services.high_dividend_application import share_qualifications
+        share_qualifications(forecast, cached_evidence(username))
         annotate_forecast(forecast, accounts, as_of=day)
     actual = get_actual_dividend_summary(owner=normalized_owner, year=str(day.year), username=username)
     evidence = cached_evidence(username)
@@ -496,4 +498,8 @@ async def get_financial_income_projection_for_user(
         "actual_interest_records": int(actual.get("interest_record_count") or 0),
         "forecast_holdings": len(scoped_holdings),
     }
+    result['high_dividend_records'] = [
+        {key: record.get(key) for key in ('code', 'name', 'date', 'high_dividend_status', 'high_dividend_reason')}
+        for record in actual['records'] if record.get('currency') == 'KRW'
+    ]
     return result

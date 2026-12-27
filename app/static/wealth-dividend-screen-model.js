@@ -14,10 +14,10 @@
 
   function estimatedSummary(data, holdings, owner, fxUsd, schedule) {
     const scheduleTotal = schedule.reduce((sum, item) => sum + Number(item.total_krw || 0), 0);
-    const totalAnnual = Number(data.total_annual_dividend_krw ?? scheduleTotal ?? 0) || scheduleTotal;
+    const totalAnnual = scheduleTotal;
     const totalAnnualUsd = fxUsd > 0 ? totalAnnual / fxUsd : 0;
     const yieldRate = Number(data.portfolio_yield || 0);
-    const monthlyAvg = Number(data.monthly_avg_dividend_krw ?? (totalAnnual / 12)) || (totalAnnual / 12);
+    const monthlyAvg = totalAnnual / 12;
     const payingCount = Number(data.dividend_paying_count ?? (data.holding_dividends || []).filter(h => Number(h.annual_payout_krw || 0) > 0).length) || 0;
     const totalHoldings = owner === '모두' ? holdings.length : holdings.filter(h => (h.owner || '모두') === owner).length;
     return {totalAnnual, totalAnnualUsd, yieldRate, monthlyAvg, payingCount, totalHoldings};
