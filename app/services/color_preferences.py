@@ -20,7 +20,7 @@ def validate_key(group, key):
         raise ValueError("색상 분류 키가 유효하지 않습니다.")
     if group == "calendar_event_colors" and key not in CALENDAR_KEYS:
         raise ValueError("캘린더 이벤트 종류가 유효하지 않습니다.")
-    if group == "financial_semantic_colors" and key != "debt":
+    if group == "financial_semantic_colors" and key not in {"debt", "interest", "special_dividend", "general_dividend"}:
         raise ValueError("금융 의미 색상 종류가 유효하지 않습니다.")
 
 

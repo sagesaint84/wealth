@@ -89,14 +89,32 @@
       if(current(captured)){apply(saved);controls();status(error.message);}
     } finally {buttons.forEach(b=>b.disabled=false);}
   }
+  let bucketColors=[], bucketLoad=0, bucketError='';
+  async function loadBucketColors() {
+    const ticket=++bucketLoad, captured=session();
+    if(!current(captured))return;
+    try {
+      const entries=await window.WealthBucketColors.list();
+      if(ticket!==bucketLoad || !current(captured))return;
+      bucketColors=entries;bucketError='';
+    } catch(error) {
+      if(ticket!==bucketLoad || !current(captured))return;
+      bucketColors=[];bucketError=error.message;
+    }
+    if(byId('settingsDesignPanel')&&!byId('settingsDesignPanel').hidden)renderColors();
+  }
   function renderColors() {
     const container=byId('designColors'), colors=window.WealthColorPreferences;
     if(!container||!colors||!colors.loaded)return;
     container.replaceChildren();
-    const groups={calendar_event_colors:'수익과 캘린더',financial_semantic_colors:'금융 의미',
-      asset_category_colors:'자산 분류',stock_category_colors:'주식 분류'};
-    for(const group of ['calendar_event_colors','asset_category_colors','stock_category_colors','financial_semantic_colors']) {
-      const entries=colors.entries(group);
+    const groups={calendar_event_colors:'수익과 캘린더',income_colors:'배당·이자',asset_category_colors:'자산 분류',
+      stock_category_colors:'주식 분류',planning_bucket_colors:'전략 버킷'};
+    for(const group of ['calendar_event_colors','asset_category_colors','stock_category_colors','planning_bucket_colors','income_colors']) {
+      const income=colors.incomeColors();
+      const entries=group==='planning_bucket_colors'?bucketColors:
+        group==='income_colors'?[['interest','이자',income.interest],['special_dividend','분리과세 대상 배당금',income.special],
+          ['general_dividend','일반 배당금',income.general]].map(([key,label,defaultColor])=>({key,label,defaultColor,sourceGroup:'financial_semantic_colors'})):
+        group==='asset_category_colors'?[...colors.entries(group),{key:'debt',label:'부채',defaultColor:'#C4A1F5',sourceGroup:'financial_semantic_colors'}]:colors.entries(group);
       if(!entries.length)continue;
       const section=document.createElement('section');
       const heading=document.createElement('h4');heading.textContent=groups[group];section.append(heading);
@@ -104,7 +122,7 @@
         const row=document.createElement('div');row.className='design-color-row';
         const label=document.createElement('label');label.textContent=item.label;
         const input=document.createElement('input');input.type='color';
-        input.value=colors.resolve(group,item.key,item.defaultColor);
+        input.value=group==='planning_bucket_colors'?item.color:colors.resolve(item.sourceGroup||group,item.key,item.defaultColor);
         const name=document.createElement('span');name.className='design-color-name';
         name.textContent=item.label;label.replaceChildren(name,input);row.append(label);
         const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='저장';
@@ -112,14 +130,23 @@
         async function change(color) {
           const captured=session();if(!current(captured))return;
           saveButton.disabled=reset.disabled=true;
-          try {await colors.persist(group,item.key,color);if(current(captured)){input.value=colors.resolve(group,item.key,item.defaultColor);status(item.label+' 색상을 저장했습니다.');}}
-          catch(error){if(current(captured)){input.value=colors.resolve(group,item.key,item.defaultColor);status(error.message);}}
+          try {
+            if(group==='planning_bucket_colors') {
+              await window.WealthBucketColors.save(item.id,color);
+              await loadBucketColors();
+            } else await colors.persist(item.sourceGroup||group,item.key,color);
+            if(current(captured))status(item.label+' 색상을 저장했습니다.');
+          }
+          catch(error){if(current(captured)){input.value=group==='planning_bucket_colors'?item.color:colors.resolve(item.sourceGroup||group,item.key,item.defaultColor);status(error.message);}}
           finally {saveButton.disabled=reset.disabled=false;}
         }
         saveButton.onclick=()=>change(input.value);reset.onclick=()=>change(null);
         row.append(saveButton,reset);section.append(row);
       }
       container.append(section);
+    }
+    if(bucketError) {
+      const message=document.createElement('p');message.textContent='전략 버킷 색상 조회 실패 · '+bucketError;container.append(message);
     }
   }
   function mount() {
@@ -132,7 +159,7 @@
     controls();void load();renderColors();
   }
   window.addEventListener('wealth:settings-tab',event=>{
-    if(event.detail.name==='design'){mount();controls();void load();renderColors();
+    if(event.detail.name==='design'){mount();controls();void load();renderColors();void loadBucketColors();
       if(!window.WealthColorPreferences?.loaded)window.WealthColorPreferences?.load().then(renderColors).catch(()=>status('색상 설정을 불러오지 못했습니다.'));}
     else if(mounted)apply(saved);
   });
@@ -142,7 +169,7 @@
     if(mounted && event.detail!=='settings')apply(saved);
   });
   window.addEventListener('wealth:auth-session',()=>{
-    revision++;owner=null;saved={...defaults};apply(saved);controls();void load();
+    bucketLoad++;bucketColors=[];bucketError='';revision++;owner=null;saved={...defaults};apply(saved);controls();void load();
   });
   document.addEventListener('DOMContentLoaded',()=>{void load();});
 })();

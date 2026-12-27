@@ -45,15 +45,20 @@
   function incomeColors() {
     const dividend=resolve('calendar_event_colors','dividend','#FFE082');
     const rgb=dividend.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-    const interest=rgb ? '#' + [255,171,64].map((channel,i)=>
-      Math.round(parseInt(rgb[i+1],16)*0.3+channel*0.7).toString(16).padStart(2,'0')).join('') : '#FFAB40';
-    return {dividend,interest};
+    const blend=(channels,ratio)=>'#'+channels.map((channel,i)=>
+      Math.round(parseInt(rgb[i+1],16)*ratio+channel*(1-ratio)).toString(16).padStart(2,'0')).join('').toUpperCase();
+    return {dividend,
+      interest:resolve('financial_semantic_colors','interest',blend([255,171,64],0.3)),
+      special:resolve('financial_semantic_colors','special_dividend',blend([85,214,190],0.25)),
+      general:resolve('financial_semantic_colors','general_dividend',blend([196,205,224],0.35))};
   }
   function paintIncomeColors() {
     if (!host?.document) return;
     const colors=incomeColors(), style=host.document.documentElement.style;
     style.setProperty('--wealth-dividend-color',colors.dividend);
     style.setProperty('--wealth-interest-color',colors.interest);
+    style.setProperty('--wealth-special-dividend-color',colors.special);
+    style.setProperty('--wealth-general-dividend-color',colors.general);
     style.setProperty('--wealth-debt-color',resolve('financial_semantic_colors','debt','#C4A1F5'));
   }
   const replace = data => {
@@ -204,7 +209,6 @@
   Object.defineProperty(api,'loaded',{get:()=>loaded});
   function mount() {
     for(const [key,name,color] of calendar)register(groups[0],{key,name},color);
-    register('financial_semantic_colors',{key:'debt',name:'부채'},'#C4A1F5');
     let queued=false;
     const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;bindControls();});};
     const controlRoots = '[data-journal-color],[data-bucket-color],#calendarPanel .calendar-legend-item[data-color-key],#homeAssetAllocationLegend,#wealthMixLegend,.classification-row[data-color-key],.sector-legend-item[data-color-key]';
