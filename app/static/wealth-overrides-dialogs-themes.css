@@ -19,8 +19,8 @@ dialog.dialog .dialog-head {
 }
 
 dialog.dialog .dialog-head h2 {
-  font-size: 17.5px;
-  font-weight: 700;
+  font-size:calc(17.5px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,700);
   color: #f8fafc;
   margin: 0;
   white-space: nowrap;
@@ -36,9 +36,9 @@ dialog.dialog .form-grid label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   color: #94a3b8;
-  font-weight: 500;
+  font-weight:var(--wealth-body-weight,500);
 }
 
 dialog.dialog input,
@@ -46,7 +46,7 @@ dialog.dialog select {
   width: 100%;
   box-sizing: border-box;
   padding: 9px 12px;
-  font-size: 13px;
+  font-size:calc(13px * var(--wealth-font-scale,1));
   border-radius: 7px;
   background: #0f172a;
   border: 1px solid #334155;

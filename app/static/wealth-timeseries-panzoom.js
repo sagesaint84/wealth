@@ -115,7 +115,7 @@
         width: 68px;
         min-width: 68px;
         color: #8291b4;
-        font-size: 10px;
+        font-size:calc(10px * var(--wealth-font-scale,1));
         font-variant-numeric: tabular-nums;
         line-height: 1;
         user-select: none;
@@ -175,7 +175,7 @@
         .${AXIS_CLASS} {
           width: 58px;
           min-width: 58px;
-          font-size: 9px;
+          font-size:calc(9px * var(--wealth-font-scale,1));
         }
         .${VIEWPORT_CLASS}::-webkit-scrollbar { height: 6px; }
       }

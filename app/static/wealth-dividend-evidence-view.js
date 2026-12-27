@@ -20,7 +20,7 @@
     const url = status === 'not_applicable'
       ? null
       : safeLink(qualification?.source_url || qualification?.kind_reference_url);
-    return `<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><span style="display:inline-flex;padding:3px 7px;border:1px solid ${spec[3]};border-radius:999px;background:${spec[2]};color:${spec[1]};font-size:10.5px;font-weight:700;white-space:nowrap;">${spec[0]}</span>${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-size:10.5px;white-space:nowrap;">공식 근거 ↗</a>` : ''}</div>`;
+    return `<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><span style="display:inline-flex;padding:3px 7px;border:1px solid ${spec[3]};border-radius:999px;background:${spec[2]};color:${spec[1]};font-size:calc(10.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);white-space:nowrap;">${spec[0]}</span>${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-size:calc(10.5px * var(--wealth-font-scale,1));white-space:nowrap;">공식 근거 ↗</a>` : ''}</div>`;
   }
 
   function highDividendSummaryHtml(high) {
@@ -41,13 +41,13 @@
           <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;"><strong>고배당기업 공식 자격</strong>${chip(ok ? '공식 조회' : '조회 상태', ok ? '확인' : '제한', ok ? 'official' : 'warning')}</div>
           <span title="공식 공시·지급 건·일반계좌가 확인된 배당에 분리과세 신청을 가정해 자동 계산합니다. 지방소득세 별도.">ⓘ</span>
         </div>
-        ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-size:11px;white-space:nowrap;">KIND 고배당기업 현황 ↗</a>` : ''}
+        ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-size:calc(11px * var(--wealth-font-scale,1));white-space:nowrap;">KIND 고배당기업 현황 ↗</a>` : ''}
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin-top:9px;">
-        <div style="padding:8px;border-radius:8px;background:rgba(5,150,105,.08);border:1px solid rgba(52,211,153,.16);"><div style="color:#94a3b8;font-size:10.5px;">공식 해당</div><strong style="display:block;margin-top:2px;">${qualified}종목</strong></div>
-        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:10.5px;">관련 예상 배당</div><strong style="display:block;margin-top:2px;">${money(high.qualified_projected_gross_krw || 0)}</strong><small style="color:#94a3b8;">전체 예상의 ${share}</small></div>
-        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:10.5px;">공식 미해당 / 확인 대기</div><strong style="display:block;margin-top:2px;">${notQualified} / ${pending}</strong></div>
-        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:10.5px;">공식 조회 불가</div><strong style="display:block;margin-top:2px;">${unavailable}종목</strong></div>
+        <div style="padding:8px;border-radius:8px;background:rgba(5,150,105,.08);border:1px solid rgba(52,211,153,.16);"><div style="color:#94a3b8;font-size:calc(10.5px * var(--wealth-font-scale,1));">공식 해당</div><strong style="display:block;margin-top:2px;">${qualified}종목</strong></div>
+        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:calc(10.5px * var(--wealth-font-scale,1));">관련 예상 배당</div><strong style="display:block;margin-top:2px;">${money(high.qualified_projected_gross_krw || 0)}</strong><small style="color:#94a3b8;">전체 예상의 ${share}</small></div>
+        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:calc(10.5px * var(--wealth-font-scale,1));">공식 미해당 / 확인 대기</div><strong style="display:block;margin-top:2px;">${notQualified} / ${pending}</strong></div>
+        <div style="padding:8px;border-radius:8px;background:rgba(30,41,59,.34);"><div style="color:#94a3b8;font-size:calc(10.5px * var(--wealth-font-scale,1));">공식 조회 불가</div><strong style="display:block;margin-top:2px;">${unavailable}종목</strong></div>
       </div>
     `;
   }
@@ -67,9 +67,9 @@
       <details style="margin-top:5px;">
         <summary style="cursor:pointer;color:#cbd5e1;">계좌별 추정 보기</summary>
         <div style="margin-top:4px;min-width:490px;">
-          <div style="display:grid;grid-template-columns:minmax(150px,1fr) repeat(3,minmax(95px,auto));gap:8px;color:#64748b;font-size:10.5px;"><span>계좌</span><span style="text-align:right;">세전</span><span style="text-align:right;">알려진 세금</span><span style="text-align:right;">예상 수령</span></div>
+          <div style="display:grid;grid-template-columns:minmax(150px,1fr) repeat(3,minmax(95px,auto));gap:8px;color:#64748b;font-size:calc(10.5px * var(--wealth-font-scale,1));"><span>계좌</span><span style="text-align:right;">세전</span><span style="text-align:right;">알려진 세금</span><span style="text-align:right;">예상 수령</span></div>
           ${items}
-          <div style="margin-top:5px;color:#64748b;font-size:10.5px;">계좌별 금액은 현재 보유수량 비례 추정이며 배당 권리(entitlement) 확정이 아닙니다.</div>
+          <div style="margin-top:5px;color:#64748b;font-size:calc(10.5px * var(--wealth-font-scale,1));">계좌별 금액은 현재 보유수량 비례 추정이며 배당 권리(entitlement) 확정이 아닙니다.</div>
         </div>
       </details>
     `;

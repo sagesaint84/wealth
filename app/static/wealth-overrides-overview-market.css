@@ -77,8 +77,8 @@
 }
 
 .summary-row-label strong {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size:calc(13.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #e4e9f7;
   white-space: nowrap;
 }
@@ -93,8 +93,8 @@
   border-radius: 6px;
   background: #a687ff22;
   color: #bdaeff;
-  font-weight: 800;
-  font-size: 13px;
+  font-weight:var(--wealth-body-weight,800);
+  font-size:calc(13px * var(--wealth-font-scale,1));
   text-align: center;
   flex-shrink: 0;
 }
@@ -121,45 +121,45 @@
 }
 
 .summary-row-val .val-line.stacked .sub-rate {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
+  line-height:var(--wealth-body-leading,1.25);
 }
 
 .summary-row-val strong {
-  font-size: 15px;
-  font-weight: 700;
+  font-size:calc(15px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #f3f5ff;
 }
 
 .summary-row.featured strong.value-highlight {
-  font-size: 18px;
-  font-weight: 800;
+  font-size:calc(18px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1)))));
+  font-weight:var(--wealth-number-weight,800);
   color: #ffffff;
 }
 
 .summary-row-val .sub-rate {
-  font-size: 12px;
-  font-weight: 700;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .summary-row-val .cash-badge-inline {
-  font-size: 11px;
-  font-weight: 600;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   color: #c4b5fd;
 }
 
 .summary-row-val small {
   display: block;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: var(--muted);
   margin-top: 2px;
 }
 
 
-.account-group-cash { display: block; font-size: 12px; font-weight: 600; color: #38bdf8; margin-top: 4px; }
+.account-group-cash { display: block; font-size:calc(12px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,600); color: #38bdf8; margin-top: 4px; }
 .account-actions { display: flex; gap: 4px; align-items: center; }
-.account-actions .icon-button { font-size: 13px; padding: 2px 4px; border-radius: 4px; transition: background 0.15s; }
+.account-actions .icon-button { font-size:calc(13px * var(--wealth-font-scale,1)); padding: 2px 4px; border-radius: 4px; transition: background 0.15s; }
 .account-actions .icon-button:hover { background: #1f2c4d; }
 .account-cash-button { color: #38bdf8; }
 
@@ -242,9 +242,9 @@
 
 .tile-name {
   display: block;
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1.25;
+  font-weight:var(--wealth-body-weight,700);
+  font-size:calc(13px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.25);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,28 +252,28 @@
 }
 
 .tile-name.med {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
 }
 
 .tile-name.small {
-  font-size: 10px;
-  font-weight: 600;
+  font-size:calc(10px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
 }
 
 .tile-rate {
   display: block;
-  font-weight: 800;
-  font-size: 12px;
+  font-weight:var(--wealth-body-weight,800);
+  font-size:calc(12px * var(--wealth-font-scale,1));
   margin-top: 2px;
   white-space: nowrap;
 }
 
 .tile-rate.med {
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
 }
 
 .tile-rate.small {
-  font-size: 9.5px;
+  font-size:calc(9.5px * var(--wealth-font-scale,1));
 }
 
 .tile-tiny-dot {
@@ -309,19 +309,19 @@
 }
 
 .legend-cap {
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #aebcdb;
 }
 
 .legend-text {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: var(--muted);
   margin-left: 6px;
 }
 
 .heatmap-tip-note {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #7b8cae;
 }
 
@@ -335,7 +335,7 @@
   padding: 10px 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
   pointer-events: none;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   color: #f0f3fc;
   min-width: 180px;
   transform: translate(-50%, -100%);
@@ -353,12 +353,12 @@
 }
 
 .heatmap-tooltip-title strong {
-  font-size: 13px;
+  font-size:calc(13px * var(--wealth-title-scale,1));
   color: #fff;
 }
 
 .heatmap-tooltip-title span {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-title-scale,1));
   color: #8da1c7;
 }
 
@@ -366,8 +366,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  line-height: 1.55;
-  font-size: 11.5px;
+  line-height:var(--wealth-body-leading,1.55);
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
 }
 
 .heatmap-tooltip-row .label {
@@ -375,7 +375,7 @@
 }
 
 .heatmap-tooltip-row .val {
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 
 @media (max-width: 900px) {
@@ -420,13 +420,13 @@
     height: 40px !important;
   }
   .market-title {
-    font-size: 13px !important;
+    font-size:calc(13px * var(--wealth-title-scale,1)) !important;
   }
   .market-price {
-    font-size: 14px !important;
+    font-size:calc(14px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1)))) !important;
   }
   .market-change {
-    font-size: 11px !important;
+    font-size:calc(11px * var(--wealth-font-scale,1)) !important;
   }
 }
 
@@ -447,7 +447,7 @@
 .compact-heatmap-tabs .heatmap-tab,
 .compact-chart-tabs .heatmap-tab {
   padding: 3px 8px !important;
-  font-size: 11px !important;
+  font-size:calc(11px * var(--wealth-font-scale,1)) !important;
   line-height: 1.2 !important;
   min-height: 24px !important;
   border-radius: 6px !important;
@@ -498,8 +498,8 @@
 }
 
 .market-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size:calc(12px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,700);
   color: #f0f3fc;
   white-space: nowrap;
   overflow: hidden;
@@ -508,8 +508,8 @@
 }
 
 .market-price {
-  font-size: 12px;
-  font-weight: 800;
+  font-size:calc(12px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))));
+  font-weight:var(--wealth-number-weight,800);
   letter-spacing: -0.2px;
   line-height: 1.25;
   color: #ffffff;
@@ -517,17 +517,17 @@
 }
 
 .market-change-point {
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   letter-spacing: -0.2px;
-  line-height: 1.2;
+  line-height:var(--wealth-body-leading,1.2);
   white-space: nowrap;
 }
 
 .market-change-rate {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   letter-spacing: -0.2px;
-  line-height: 1.2;
+  line-height:var(--wealth-body-leading,1.2);
   white-space: nowrap;
 }

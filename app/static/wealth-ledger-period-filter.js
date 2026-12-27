@@ -23,7 +23,7 @@
       select.id = 'ledgerYearSelect';
       select.className = 'heatmap-select';
       select.style.minWidth = '104px';
-      select.style.fontSize = '12px';
+      select.style.fontSize = 'calc(12px * var(--wealth-font-scale,1))';
       select.setAttribute('aria-label', '가계부 연도 선택');
       select.title = '연도를 선택하면 해당 연도 전체를 조회합니다.';
       monthControl.appendChild(select);

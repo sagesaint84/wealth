@@ -24,14 +24,14 @@
 }
 
 .div-card-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   color: #8da0c7;
 }
 
 .div-card-val {
-  font-size: 18px;
-  font-weight: 700;
+  font-size:calc(18px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #f1f4fb;
 }
 
@@ -53,8 +53,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  font-weight: 700;
+  font-size:calc(13px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #c4b5fd;
   flex-wrap: wrap;
   gap: 8px;
@@ -87,8 +87,8 @@
 }
 
 .div-detail-header {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size:calc(13.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #f1f4fb;
   margin-bottom: 10px;
   display: flex;
@@ -126,12 +126,12 @@
 }
 
 .div-item-info strong {
-  font-size: 13px;
+  font-size:calc(13px * var(--wealth-font-scale,1));
   color: #f1f4fb;
 }
 
 .div-item-info span {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #8da0c7;
 }
 
@@ -143,13 +143,13 @@
 }
 
 .div-item-val strong {
-  font-size: 13.5px;
+  font-size:calc(13.5px * var(--wealth-font-scale,1));
   color: #f43f5e;
-  font-weight: 700;
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .div-item-val small {
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
   color: #788bab;
 }
 
@@ -242,14 +242,14 @@
 .detail-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--wealth-font-scale,1));
   text-align: left;
 }
 
 .detail-table th {
   background: #111a33;
   color: #8da0c7;
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   padding: 10px 12px;
   border-bottom: 1px solid #1f2b48;
   white-space: nowrap;
@@ -279,7 +279,7 @@
 .detail-table td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 
 .detail-table td.center {
@@ -291,7 +291,7 @@
 .div-forecast-detail-grid .div-item-info { min-width:0; overflow-wrap:anywhere; }
 .div-forecast-detail-grid .div-item-info small {
   font-size:var(--ui-text-compact, 11.5px);
-  line-height:1.5;
+  line-height:var(--wealth-body-leading,1.5);
   color:var(--muted);
 }
 .div-forecast-detail-grid .div-item-info a { color:var(--blue); font-size:inherit; }

@@ -100,7 +100,7 @@
 
       let typeBadge = '<span class="td-normal-badge">일반거래</span>';
       if (item.asset_type === 'real_estate' || item.code === 'REAL_ESTATE') {
-        typeBadge = '<span class="saving-type-badge badge-sold" style="background:rgba(245,158,11,0.18);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);font-size:11px;padding:2px 6px;border-radius:4px;font-weight:700;">🏷️ 부동산</span>';
+        typeBadge = '<span class="saving-type-badge badge-sold" style="background:rgba(245,158,11,0.18);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 6px;border-radius:4px;font-weight:var(--wealth-body-weight,700);">🏷️ 부동산</span>';
       } else if (item.is_ipo) {
         typeBadge = '<span class="td-ipo-badge">📦 공모주</span>';
       }
@@ -118,7 +118,7 @@
           </td>
           <td class="center"><span class="td-currency">${html(item.currency || 'KRW')}</span></td>
           <td class="num td-orig-amt">${isUsd ? origText : krwPnlDisplay}${fxInfo}</td>
-          <td class="num ${colorClass}" style="font-size:13.5px;font-weight:700;">${krwPnlDisplay}</td>
+          <td class="num ${colorClass}" style="font-size:calc(13.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">${krwPnlDisplay}</td>
           <td class="td-memo">${html(item.memo || '-')}</td>
           <td class="center" style="white-space:nowrap;">
             <div class="account-row-actions" style="justify-content:center;">

@@ -3,8 +3,8 @@
 .np-card-actions > button { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 #npImportPanel { min-width:0; margin:16px 0; }
 #npImportFields { min-width:0; padding:0; border:0; }
-#npImportPanel p, #catPanelTax p { font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
-#npImportPanel summary { padding:10px 0; font-size:14px; font-weight:700; cursor:pointer; }
+#npImportPanel p, #catPanelTax p { font-size:calc(12px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); overflow-wrap:anywhere; }
+#npImportPanel summary { padding:10px 0; font-size:calc(14px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); cursor:pointer; }
 #npImportPanel label { min-width:0; display:block; margin:8px 0; }
 #npImportPanel input:not([type=checkbox]), #npImportPanel select { min-width:0; max-width:100%; width:100%; box-sizing:border-box; }
 #npImportPanel input[type=checkbox] { width:18px; height:18px; }
@@ -12,7 +12,7 @@
 .np-import-row, .np-tax-card { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; margin:10px 0; overflow-wrap:anywhere; }
 .np-import-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .np-import-row > p, .np-import-row > strong { grid-column:1/-1; }
-#catPanelTax h3 { font-size:15px; }
+#catPanelTax h3 { font-size:calc(15px * var(--wealth-title-scale,1)); }
 html[data-wealth-asset-category]:not([data-wealth-asset-category="tax"]) #catPanelTax { display:none !important; }
 html[data-wealth-asset-category="tax"] #catPanelTax { display:block !important; }
 @media(max-width:480px) { .np-import-row { grid-template-columns:minmax(0,1fr); } }
@@ -38,13 +38,13 @@ html[data-wealth-asset-category="tax"] #catPanelTax { display:block !important; 
     overflow-x:auto;
   }
 }
-.insurance-roi-scope { font-size: 10px; line-height: 1.5; color: var(--muted); max-width: 180px; overflow-wrap: anywhere; }
+.insurance-roi-scope { font-size:calc(10px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.5); color: var(--muted); max-width: 180px; overflow-wrap: anywhere; }
 .wealth-asset-breakdown .insurance-roi-scope { margin-left: 0; text-align: right; }
 #npAnalysisPanel { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
 #npAnalysisFields { border: 0; padding: 0; margin: 0; min-width: 0; }
 #npAnalysisPanel details { margin: 12px 0; min-width: 0; }
-#npAnalysisPanel summary { cursor: pointer; font-size: 14px; font-weight: 700; padding: 8px 0; }
-#npAnalysisPanel p { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+#npAnalysisPanel summary { cursor: pointer; font-size:calc(14px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); padding: 8px 0; }
+#npAnalysisPanel p { font-size:calc(12px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); overflow-wrap: anywhere; }
 #npAnalysisPanel .np-analysis-row, #npAnalysis-scenario { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 #npAnalysisPanel label { min-width: 0; overflow-wrap: anywhere; }
 #npAnalysisPanel input:not([type=checkbox]), #npAnalysisPanel select { min-width: 0; width: 100%; box-sizing: border-box; }
@@ -52,7 +52,7 @@ html[data-wealth-asset-category="tax"] #catPanelTax { display:block !important; 
 #npAnalysisPanel .np-analysis-row > button { justify-self: start; }
 #npAnalysisPanel .np-analysis-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 #npAnalysisPanel .np-analysis-result { padding: 10px; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
-#npAnalysisPanel .np-analysis-result h4 { font-size: 14px; margin: 0; }
+#npAnalysisPanel .np-analysis-result h4 { font-size:calc(14px * var(--wealth-title-scale,1)); margin: 0; }
 #npAnalysisPanel a { color: var(--purple); overflow-wrap: anywhere; }
 @media(max-width:480px) {
   #npAnalysisPanel .np-analysis-row, #npAnalysis-scenario { grid-template-columns: minmax(0,1fr); }

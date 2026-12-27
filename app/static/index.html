@@ -92,32 +92,33 @@
     <script src="/static/wealth-invest-tab-state.js?v=2.2.2-account-share1"></script>
     <script src="/static/wealth-asset-category-state.js?v=2.0.2"></script>
     <link rel="manifest" href="/manifest.json" />
-    <link rel="stylesheet" href="/static/wealth-ledger-ocr.css?v=2.0.2-review1" />
+    <link rel="stylesheet" href="/static/wealth-ledger-ocr.css?v=display-detail5" />
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
     <link rel="stylesheet" href="/static/fonts/pretendard/1.3.9/pretendardvariable.css?v=1.3.9" />
-    <link rel="stylesheet" href="/static/wealth.css?v=2.1.21-ui1" />
-    <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
-    <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.15-income-palette" />
-    <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.6-label-income-fix" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.3-journal-left2" />
-    <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.6-property-debt" />
+    <link rel="stylesheet" href="/static/wealth.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-overrides.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-layout.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=display-detail5" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=10.9r2" />
-    <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=2.1.0-b2" />
-    <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-system-update.css?v=2.2.1-update-dialog2" />
-    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=2.2.5-shared-costs1" />
-    <link rel="stylesheet" href="/static/wealth-date-scope.css?v=2.2.5-header4" />
-    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=2.2.5-responsive-money" />
-    <link rel="stylesheet" href="/static/wealth-bucket-compare.css?v=2.2.3-compare1" />
+    <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-family-financial-income-risk.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-family-financial-income-allocation.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-system-update.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-rebalancing.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-date-scope.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-ui-density.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-bucket-compare.css?v=display-detail5" />
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
-    <link rel="stylesheet" href="/static/wealth-national-pension.css?v=2.0.2-r2" />
-    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=2.1.9-ui-foundation1" />
+    <link rel="stylesheet" href="/static/wealth-national-pension.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=display-detail5" />
   <style>.wealth-page-head[hidden] { display:none !important; }</style>
-  </head>
+  <link rel="stylesheet" href="/static/wealth-display-settings.css?v=5" />
+</head>
   <body class="wealth-layout">
     <main class="shell">
       <header class="topbar">
@@ -126,14 +127,14 @@
           <div class="title"><p>Wealth</p><h1>자산</h1></div>
         </div>
         <div class="topbar-actions top-actions" style="margin-left:auto;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <button id="pwaInstallButton" class="button primary compact" type="button" onclick="triggerPwaInstall()" style="display:none;font-size:11.5px;padding:5px 10px;gap:4px;border-radius:8px;background:linear-gradient(135deg, #6366f1, #8b5cf6);color:#fff;border:none;box-shadow:0 2px 8px rgba(99,102,241,0.35);cursor:pointer;">📱 앱 설치</button>
-          <div class="user-pill" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid #263558;font-size:12px;color:#dbe4ff;">
+          <button id="pwaInstallButton" class="button primary compact" type="button" onclick="triggerPwaInstall()" style="display:none;font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 10px;gap:4px;border-radius:8px;background:linear-gradient(135deg, #6366f1, #8b5cf6);color:#fff;border:none;box-shadow:0 2px 8px rgba(99,102,241,0.35);cursor:pointer;">📱 앱 설치</button>
+          <div class="user-pill" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid #263558;font-size:calc(12px * var(--wealth-font-scale,1));color:#dbe4ff;">
             <span>👤</span> <strong id="topbarUsername">사용자</strong>
           </div>
 
-          <button id="adminUserBtn" class="button secondary compact" type="button" onclick="openAdminUsersModal()" style="display:none;font-size:11.5px;padding:5px 9px;border-radius:8px;color:#c4b5fd;border-color:#4c3e80;" title="사용자 관리">⚙️ 사용자 관리</button>
-          <button id="changePwBtn" class="button secondary compact" type="button" onclick="openChangePasswordModal()" style="font-size:11.5px;padding:5px 9px;border-radius:8px;color:#aeb8d8;" title="비밀번호 변경">🔑 비번 변경</button>
-          <a href="/logout" class="button secondary compact" style="font-size:11.5px;padding:5px 9px;border-radius:8px;color:#ff8ca0;text-decoration:none;display:inline-flex;align-items:center;" title="로그아웃">로그아웃</a>
+          <button id="adminUserBtn" class="button secondary compact" type="button" onclick="openAdminUsersModal()" style="display:none;font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 9px;border-radius:8px;color:#c4b5fd;border-color:#4c3e80;" title="사용자 관리">⚙️ 사용자 관리</button>
+          <button id="changePwBtn" class="button secondary compact" type="button" onclick="openChangePasswordModal()" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 9px;border-radius:8px;color:#aeb8d8;" title="비밀번호 변경">🔑 비번 변경</button>
+          <a href="/logout" class="button secondary compact" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 9px;border-radius:8px;color:#ff8ca0;text-decoration:none;display:inline-flex;align-items:center;" title="로그아웃">로그아웃</a>
         </div>
       </header>
 
@@ -146,51 +147,51 @@
         <div id="adminUsersView" role="tabpanel" aria-labelledby="adminUsersTab">
         <div class="panel-head admin-panel-head" style="padding-bottom:16px;">
           <div>
-            <h2 style="font-size:22px;display:flex;align-items:center;gap:10px;">
+            <h2 style="font-size:calc(22px * var(--wealth-title-scale,1));display:flex;align-items:center;gap:10px;">
               👑 시스템 사용자 계정 관리
-              <span class="admin-badge" style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;">Admin Only</span>
+              <span class="admin-badge" style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,600);padding:3px 9px;border-radius:6px;">Admin Only</span>
             </h2>
           </div>
-          <div class="admin-desc" style="font-size:12px;">
+          <div class="admin-desc" style="font-size:calc(12px * var(--wealth-font-scale,1));">
             각 사용자의 자산 데이터는 <code>data/users/{username}/</code>에 완전 격리되어 안전하게 보관됩니다.
           </div>
         </div>
 
         <!-- 관리자 통계 요약 카드 3종 -->
         <div class="admin-stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:14px;margin:20px 0 24px;">
-          <div class="metric-card admin-stat-card">
+          <div class="wealth-design-number metric-card admin-stat-card">
             <div class="admin-stat-label">총 등록 사용자</div>
-            <div id="adminStatTotalUsers" class="admin-stat-value">-</div>
+            <div id="adminStatTotalUsers" class="wealth-design-number admin-stat-value">-</div>
           </div>
-          <div class="metric-card admin-stat-card">
+          <div class="wealth-design-number metric-card admin-stat-card">
             <div class="admin-stat-label">정상 활성 사용자</div>
-            <div id="adminStatActiveUsers" class="admin-stat-value success">-</div>
+            <div id="adminStatActiveUsers" class="wealth-design-number admin-stat-value success">-</div>
           </div>
-          <div class="metric-card admin-stat-card">
+          <div class="wealth-design-number metric-card admin-stat-card">
             <div class="admin-stat-label">초기 비번 변경 대기</div>
-            <div id="adminStatPendingUsers" class="admin-stat-value warning">-</div>
+            <div id="adminStatPendingUsers" class="wealth-design-number admin-stat-value warning">-</div>
           </div>
         </div>
 
         <!-- 1) 신규 사용자 생성 영역 -->
         <div class="admin-box admin-create-box" style="border-radius:12px;padding:20px;margin-bottom:24px;">
-          <h3 class="admin-box-title" style="margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;">
+          <h3 class="admin-box-title" style="margin:0 0 12px;font-size:calc(15px * var(--wealth-title-scale,1));display:flex;align-items:center;gap:8px;">
             ➕ 새 사용자 아이디 추가
           </h3>
           <form id="adminMainCreateUserForm" onsubmit="handleAdminCreateUser(event)" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
             <label class="admin-form-label" style="flex:1;min-width:180px;">
-              <span class="admin-label-text" style="display:block;font-size:12px;margin-bottom:6px;">사용자 아이디</span>
+              <span class="admin-label-text" style="display:block;font-size:calc(12px * var(--wealth-font-scale,1));margin-bottom:6px;">사용자 아이디</span>
               <input id="adminMainNewUsername" class="admin-input" type="text" placeholder="예: user2, family" required style="width:100%;box-sizing:border-box;" />
             </label>
             <label class="admin-form-label" style="width:160px;">
-              <span class="admin-label-text" style="display:block;font-size:12px;margin-bottom:6px;">초기 비밀번호 (4자리)</span>
+              <span class="admin-label-text" style="display:block;font-size:calc(12px * var(--wealth-font-scale,1));margin-bottom:6px;">초기 비밀번호 (4자리)</span>
               <input id="adminMainNewPassword" class="admin-input" type="password" placeholder="숫자/문자 4자리" maxlength="4" minlength="4" required style="width:100%;box-sizing:border-box;" />
             </label>
-            <button class="button primary" type="submit" style="height:42px;white-space:nowrap;padding:0 20px;font-weight:700;">
+            <button class="button primary" type="submit" style="height:42px;white-space:nowrap;padding:0 20px;font-weight:var(--wealth-body-weight,700);">
               사용자 등록
             </button>
           </form>
-          <div class="admin-help-text" style="margin-top:10px;font-size:12px;line-height:1.5;">
+          <div class="admin-help-text" style="margin-top:10px;font-size:calc(12px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.5);">
             * 생성된 사용자는 첫 로그인 시 <strong>새 비밀번호(4자 이상) 변경을 필수로 완료</strong>해야 자산 대시보드를 사용할 수 있습니다.<br>
             * 등록 즉시 <code>data/users/{username}/</code> 격리 폴더가 자동 생성됩니다.
           </div>
@@ -199,11 +200,11 @@
         <!-- 2) 사용자 계정 목록 테이블 -->
         <div style="margin-top:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3 class="admin-table-title" style="margin:0;font-size:15px;">📋 등록된 사용자 계정 목록</h3>
-            <button type="button" class="button secondary compact" onclick="refreshAdminUserList()" style="font-size:11.5px;padding:4px 10px;">🔄 새로고침</button>
+            <h3 class="admin-table-title" style="margin:0;font-size:calc(15px * var(--wealth-title-scale,1));">📋 등록된 사용자 계정 목록</h3>
+            <button type="button" class="button secondary compact" onclick="refreshAdminUserList()" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:4px 10px;">🔄 새로고침</button>
           </div>
           <div class="admin-table-wrap" style="overflow-x:auto;border-radius:10px;">
-            <table class="admin-user-table" style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+            <table class="admin-user-table" style="width:100%;border-collapse:collapse;font-size:calc(13px * var(--wealth-font-scale,1));text-align:left;">
               <thead>
                 <tr class="admin-thead-tr">
                   <th style="padding:12px 16px;">아이디</th>
@@ -308,14 +309,14 @@
               <div class="summary-row featured" id="totalInvestRow" style="background:rgba(167,139,250,0.06);border-left:3px solid #a78bfa;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(167,139,250,0.2);color:#a78bfa;">◈</span>
-                  <strong id="totalInvestLabelText" style="font-size:14.5px;">주식 자산</strong>
+                  <strong id="totalInvestLabelText" style="font-size:calc(14.5px * var(--wealth-font-scale,1));">주식 자산</strong>
                 </div>
                 <div class="summary-row-val">
-                  <div class="portfolio-primary-value">
-                    <strong id="totalValue" class="value-highlight" style="font-size:19px;font-weight:800;">—</strong>
+                  <div class="wealth-design-number portfolio-primary-value">
+                    <strong id="totalValue" class="wealth-design-number value-highlight" style="font-size:calc(19px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))));font-weight:var(--wealth-number-weight,800);">—</strong>
                     <span id="totalStockCount" class="portfolio-holding-count">—</span>
                   </div>
-                  <div class="portfolio-secondary-value"><span id="totalStockProfit">—</span></div>
+                  <div class="wealth-design-number portfolio-secondary-value"><span id="totalStockProfit" class="wealth-design-number">—</span></div>
                 </div>
               </div>
 
@@ -323,14 +324,14 @@
               <div class="summary-row featured" id="krwStockRow" style="background:rgba(56,189,248,0.06);border-left:3px solid #38bdf8;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(56,189,248,0.2);color:#38bdf8;">🇰🇷</span>
-                  <strong style="font-size:14.5px;">국내 주식</strong>
+                  <strong style="font-size:calc(14.5px * var(--wealth-font-scale,1));">국내 주식</strong>
                 </div>
                 <div class="summary-row-val">
-                  <div class="portfolio-primary-value">
-                    <strong id="summaryKrwStockVal" class="value-highlight">—</strong>
+                  <div class="wealth-design-number portfolio-primary-value">
+                    <strong id="summaryKrwStockVal" class="wealth-design-number value-highlight">—</strong>
                     <span id="summaryKrwStockCount" class="portfolio-holding-count">—</span>
                   </div>
-                  <div class="portfolio-secondary-value"><span id="summaryKrwStockProfit">—</span></div>
+                  <div class="wealth-design-number portfolio-secondary-value"><span id="summaryKrwStockProfit" class="wealth-design-number">—</span></div>
                 </div>
               </div>
 
@@ -338,14 +339,14 @@
               <div class="summary-row featured" id="usdStockRow" style="background:rgba(45,212,191,0.06);border-left:3px solid #2dd4bf;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(45,212,191,0.2);color:#2dd4bf;">🇺🇸</span>
-                  <strong style="font-size:14.5px;">해외 주식</strong>
+                  <strong style="font-size:calc(14.5px * var(--wealth-font-scale,1));">해외 주식</strong>
                 </div>
                 <div class="summary-row-val">
-                  <div class="portfolio-primary-value">
-                    <strong id="summaryUsdStockValUsd" class="value-highlight">—</strong>
+                  <div class="wealth-design-number portfolio-primary-value">
+                    <strong id="summaryUsdStockValUsd" class="wealth-design-number value-highlight">—</strong>
                     <span id="summaryUsdStockCount" class="portfolio-holding-count">—</span>
                   </div>
-                  <div class="portfolio-secondary-value"><span id="summaryUsdStockProfit">—</span></div>
+                  <div class="wealth-design-number portfolio-secondary-value"><span id="summaryUsdStockProfit" class="wealth-design-number">—</span></div>
                 </div>
               </div>
 
@@ -353,15 +354,15 @@
               <div class="summary-row featured" id="expectedProfitRow" style="background:rgba(244,63,94,0.06);border-left:3px solid #f43f5e;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(244,63,94,0.2);color:#f43f5e;">↗</span>
-                  <strong id="profitLabelText" style="font-size:14.5px;">기대 수익</strong>
+                  <strong id="profitLabelText" style="font-size:calc(14.5px * var(--wealth-font-scale,1));">기대 수익</strong>
                 </div>
                 <div class="summary-row-val">
                   <div class="val-line wealth-profit-total">
-                    <span class="wealth-profit-label" tabindex="0" title="미실현 평가손익입니다. 실현손익은 포함하지 않습니다.">총 수익</span><span class="wealth-profit-numbers"><strong id="totalProfit" style="font-size:16px;">—</strong>
-                    <span id="profitRate" class="sub-rate" style="font-size:13.5px;font-weight:700;">—</span></span>
+                    <span class="wealth-profit-label" tabindex="0" title="미실현 평가손익입니다. 실현손익은 포함하지 않습니다.">총 수익</span><span class="wealth-profit-numbers"><strong id="totalProfit" style="font-size:calc(16px * var(--wealth-number-scale,var(--wealth-font-scale,1)));" class="wealth-design-number">—</strong>
+                    <span id="profitRate" class="sub-rate" style="font-size:calc(13.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">—</span></span>
                   </div>
-                  <div id="dayProfitSubLine" style="margin-top:4px;font-size:12px;line-height:1.5;display:flex;flex-direction:column;align-items:flex-end;">
-                    <span id="dayProfitVal" style="font-weight:700;display:block;">일 수익 —</span>
+                  <div id="dayProfitSubLine" style="margin-top:4px;font-size:calc(12px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.5);display:flex;flex-direction:column;align-items:flex-end;">
+                    <span id="dayProfitVal" style="font-weight:var(--wealth-number-weight,700);display:block;" class="wealth-design-number">일 수익 —</span>
                   </div>
                 </div>
               </div>
@@ -370,10 +371,10 @@
               <div class="summary-row featured" id="realizedPnlRow" style="background:rgba(245,158,11,0.06);border-left:3px solid #f59e0b;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(245,158,11,0.2);color:#f59e0b;">📈</span>
-                  <strong id="pnlLabelText" style="font-size:14.5px;">실현 손익</strong>
+                  <strong id="pnlLabelText" style="font-size:calc(14.5px * var(--wealth-font-scale,1));">실현 손익</strong>
                 </div>
                 <div class="summary-row-val portfolio-period-values">
-                  <span class="portfolio-period-label">누적</span><strong id="summaryRealizedPnl">—</strong>
+                  <span class="portfolio-period-label">누적</span><strong id="summaryRealizedPnl" class="wealth-design-number">—</strong>
                   <span class="portfolio-period-label" id="pnlYearLabel">—</span><strong id="summaryRealizedPnlYear">—</strong>
                   <span class="portfolio-period-label" id="pnlMonthLabel">—</span><strong id="summaryRealizedPnlMonth">—</strong>
                 </div>
@@ -383,7 +384,7 @@
               <div class="summary-row featured" id="dividendRow" style="background:rgba(234,179,8,0.06);border-left:3px solid #eab308;">
                 <div class="summary-row-label">
                   <span class="card-icon mini" style="background:rgba(234,179,8,0.2);color:#eab308;">💰</span>
-                  <strong id="divLabelText" style="font-size:14.5px;" class="wealth-dividend-tone">배당 이자</strong>
+                  <strong id="divLabelText" style="font-size:calc(14.5px * var(--wealth-font-scale,1));" class="wealth-dividend-tone">배당 이자</strong>
                 </div>
                 <div class="summary-row-val portfolio-period-values">
                   <span class="portfolio-period-label">누적</span><strong id="summaryActualDividend" class="wealth-dividend-tone">—</strong>
@@ -558,8 +559,8 @@
   </div>
   <div class="trade-journal-summary">
     <div><span>전체 거래</span><strong id="tradeCount">0건</strong></div>
-    <div><div class="trade-summary-heading"><span>매수 금액</span><strong id="tradeBuyCount">0건</strong></div><b id="tradeBuyAmount" class="trade-summary-amount">—</b><small id="tradeBuyUsd" hidden></small></div>
-    <div><div class="trade-summary-heading"><span>매도 금액</span><strong id="tradeSellCount">0건</strong></div><b id="tradeSellAmount" class="trade-summary-amount">—</b><small id="tradeSellUsd" hidden></small></div>
+    <div><div class="trade-summary-heading"><span>매수 금액</span><strong id="tradeBuyCount">0건</strong></div><b id="tradeBuyAmount" class="wealth-design-number trade-summary-amount">—</b><small id="tradeBuyUsd" hidden></small></div>
+    <div><div class="trade-summary-heading"><span>매도 금액</span><strong id="tradeSellCount">0건</strong></div><b id="tradeSellAmount" class="wealth-design-number trade-summary-amount">—</b><small id="tradeSellUsd" hidden></small></div>
   </div>
   <div id="tradePeriodTabs"></div>
   <section id="tradeBuys" hidden>
@@ -662,23 +663,23 @@
             <div class="savings-summary-grid loan-summary-grid" id="savingsSummaryCards">
               <div class="saving-stat-card">
                 <span class="saving-stat-label">🏦 자유통장 잔고</span>
-                <strong id="totalBankBalanceVal">₩0</strong>
+                <strong id="totalBankBalanceVal" class="wealth-design-number">₩0</strong>
                 <small id="bankAccountSummarySub" class="bank-summary-sub"></small>
               </div>
               <div class="saving-stat-card">
                 <span class="saving-stat-label">💰 예·적금 불입액</span>
-                <strong id="totalSavingsPaidVal">₩0</strong>
+                <strong id="totalSavingsPaidVal" class="wealth-design-number">₩0</strong>
                 <small id="savingsAccountSummarySub" class="bank-summary-sub"></small>
               </div>
               <div class="saving-stat-card highlight">
                 <span class="saving-stat-label">🎯 만기 예상 실수령액</span>
-                <strong id="totalSavingsMaturityVal">₩0</strong>
+                <strong id="totalSavingsMaturityVal" class="wealth-design-number">₩0</strong>
               </div>
               <div class="saving-stat-card danger">
                 <span class="saving-stat-label" style="color:#fb7185;">🔴 총 대출·마통 부채</span>
-                <strong id="totalLoanBalanceVal" style="color:#fb7185;">₩0</strong>
+                <strong id="totalLoanBalanceVal" style="color:#fb7185;" class="wealth-design-number">₩0</strong>
                 <small id="loanAccountSummarySub" class="bank-summary-sub"></small>
-                <small id="totalLoanInterestSub" style="font-size:11px;color:#94a3b8;margin-top:2px;">월 예상 이자: ₩0</small>
+                <small id="totalLoanInterestSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">월 예상 이자: ₩0</small>
               </div>
             </div>
 
@@ -691,21 +692,21 @@
 
             <!-- 은행 계좌 서브 섹션들 (전체 탭에서는 세 섹션이 소제목과 함께 모두 표시됨) -->
             <div id="bankSectionFree" class="bank-sub-section" style="margin-top:12px;">
-              <div class="bank-section-title" id="bankTitleFree" style="display:none;margin-bottom:8px;font-size:13px;font-weight:700;color:#38bdf8;align-items:center;gap:6px;">
+              <div class="bank-section-title" id="bankTitleFree" style="display:none;margin-bottom:8px;font-size:calc(13px * var(--wealth-title-scale,1));font-weight:var(--wealth-title-weight,700);color:#38bdf8;align-items:center;gap:6px;">
                 <span>🏦 자유입출금 통장</span>
               </div>
               <div id="banksListWrap" class="banks-table-wrap"></div>
             </div>
 
             <div id="bankSectionSavings" class="bank-sub-section" style="margin-top:16px;">
-              <div class="bank-section-title" id="bankTitleSavings" style="display:none;margin-bottom:8px;font-size:13px;font-weight:700;color:#38bdf8;align-items:center;gap:6px;">
+              <div class="bank-section-title" id="bankTitleSavings" style="display:none;margin-bottom:8px;font-size:calc(13px * var(--wealth-title-scale,1));font-weight:var(--wealth-title-weight,700);color:#38bdf8;align-items:center;gap:6px;">
                 <span>💰 예·적금 상품</span>
               </div>
               <div id="savingsGrid" class="savings-card-grid"></div>
             </div>
 
             <div id="bankSectionLoans" class="bank-sub-section" style="margin-top:16px;">
-              <div class="bank-section-title" id="bankTitleLoans" style="display:none;margin-bottom:8px;font-size:13px;font-weight:700;color:#fb7185;align-items:center;gap:6px;">
+              <div class="bank-section-title" id="bankTitleLoans" style="display:none;margin-bottom:8px;font-size:calc(13px * var(--wealth-title-scale,1));font-weight:var(--wealth-title-weight,700);color:#fb7185;align-items:center;gap:6px;">
                 <span>💳 대출 · 마이너스통장</span>
               </div>
               <div id="loansGrid" class="savings-card-grid"></div>
@@ -717,34 +718,34 @@
             <!-- 🎯 연간 절세 혜택 종합 요약 배너 -->
             <div id="taxBenefitSummaryBanner" class="tax-benefit-banner" style="background:linear-gradient(135deg, rgba(234,179,8,0.12) 0%, rgba(56,189,248,0.1) 100%);border:1px solid rgba(234,179,8,0.35);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
               <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:24px;">🎯</span>
+                <span style="font-size:calc(24px * var(--wealth-font-scale,1));">🎯</span>
                 <div>
-                  <div style="font-size:13px;font-weight:700;color:#facc15;display:flex;align-items:center;gap:6px;">
+                  <div style="font-size:calc(13px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#facc15;display:flex;align-items:center;gap:6px;">
                     <span>2026 연간 절세 혜택 종합 요약 (연말정산 · 종합소득세)</span>
                   </div>
-                  <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
+                  <div style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">
                     노란우산 소득공제 + 연금저축/IRP 세액공제 + ISA 만기이전 추가공제
                   </div>
                 </div>
               </div>
               <div style="text-align:right;">
-                <div style="font-size:11px;color:#94a3b8;">예상 총 세금 절감(환급)액</div>
-                <strong id="grandTotalTaxBenefitVal" style="font-size:19px;font-weight:800;color:#4ade80;">₩0</strong>
+                <div style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;">예상 총 세금 절감(환급)액</div>
+                <strong id="grandTotalTaxBenefitVal" style="font-size:calc(19px * var(--wealth-number-scale,var(--wealth-font-scale,1)));font-weight:var(--wealth-number-weight,800);color:#4ade80;" class="wealth-design-number">₩0</strong>
               </div>
             </div>
 
             <div class="savings-summary-grid" id="insuranceSummaryCards">
               <div class="saving-stat-card">
                 <span class="saving-stat-label">🛡️ 총 월 납입액</span>
-                <strong id="totalInsuranceMonthlyVal">₩0</strong>
+                <strong id="totalInsuranceMonthlyVal" class="wealth-design-number">₩0</strong>
               </div>
               <div class="saving-stat-card">
                 <span class="saving-stat-label">💰 총 누적 납입액</span>
-                <strong id="totalInsurancePaidVal">₩0</strong>
+                <strong id="totalInsurancePaidVal" class="wealth-design-number">₩0</strong>
               </div>
               <div class="saving-stat-card highlight">
                 <span class="saving-stat-label">🎯 예상 수령액 / 해약환급금</span>
-                <strong id="totalInsuranceExpectedVal">₩0</strong>
+                <strong id="totalInsuranceExpectedVal" class="wealth-design-number">₩0</strong>
               </div>
             </div>
 
@@ -756,31 +757,31 @@
             <div class="savings-summary-grid loan-summary-grid" id="realEstateSummaryCards">
               <div class="saving-stat-card">
                 <span class="saving-stat-label">🏢 총 부동산 평가액</span>
-                <strong id="totalRealEstateVal">₩0</strong>
-                <small id="totalRealEstateCountSub" style="font-size:11px;color:#94a3b8;margin-top:2px;">보유: 0건 (자가 0 · 임대 0)</small>
+                <strong id="totalRealEstateVal" class="wealth-design-number">₩0</strong>
+                <small id="totalRealEstateCountSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">보유: 0건 (자가 0 · 임대 0)</small>
               </div>
               <div class="saving-stat-card">
                 <span class="saving-stat-label">💰 총 매입금액 (취득원가)</span>
-                <strong id="totalPurchaseVal">₩0</strong>
-                <small id="totalTenantDepositSub" style="font-size:11px;color:#38bdf8;margin-top:2px;">임차 전세보증금: ₩0</small>
+                <strong id="totalPurchaseVal" class="wealth-design-number">₩0</strong>
+                <small id="totalTenantDepositSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#38bdf8;margin-top:2px;">임차 전세보증금: ₩0</small>
               </div>
               <div class="saving-stat-card highlight">
                 <span class="saving-stat-label">📈 평가손익 (시세차익)</span>
-                <strong id="totalRealEstateProfitVal">₩0</strong>
-                <small id="totalRealEstateRateSub" style="font-size:11px;color:#94a3b8;margin-top:2px;">수익률: 0.0%</small>
+                <strong id="totalRealEstateProfitVal" class="wealth-design-number">₩0</strong>
+                <small id="totalRealEstateRateSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">수익률: 0.0%</small>
               </div>
               <div class="saving-stat-card danger">
                 <span class="saving-stat-label"><button type="button" class="wealth-debt-color-button" data-semantic-color data-color-group="financial_semantic_colors" data-color-key="debt" data-color-label="부채">부동산 연결 부채</button></span>
-                <strong id="totalRealEstateDebtVal" class="wealth-debt-tone">₩0</strong>
-                <small id="totalRealEstateDebtSub" style="font-size:11px;color:#94a3b8;margin-top:2px;">담보대출: ₩0 · 전세보증금: ₩0</small>
+                <strong id="totalRealEstateDebtVal" class="wealth-design-number wealth-debt-tone">₩0</strong>
+                <small id="totalRealEstateDebtSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">담보대출: ₩0 · 전세보증금: ₩0</small>
               </div>
               <div class="saving-stat-card highlight-sold" id="cardRealEstateRealized" style="border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.06);cursor:pointer;" title="클릭하여 매도 부동산 내역 보기">
                 <span class="saving-stat-label" style="color:#f59e0b;display:flex;align-items:center;justify-content:space-between;">
                   <span>🏷️ 부동산 실현손익</span>
-                  <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(245,158,11,0.2);color:#fbbf24;font-weight:700;">매도</span>
+                  <span style="font-size:calc(10px * var(--wealth-font-scale,1));padding:1px 6px;border-radius:4px;background:rgba(245,158,11,0.2);color:#fbbf24;font-weight:var(--wealth-body-weight,700);">매도</span>
                 </span>
-                <strong id="totalRealEstateRealizedVal" style="color:#f59e0b;">+₩0</strong>
-                <small id="totalRealEstateRealizedSub" style="font-size:11px;color:#94a3b8;margin-top:2px;">매도: 0건 (수익률: 0.0%)</small>
+                <strong id="totalRealEstateRealizedVal" style="color:#f59e0b;" class="wealth-design-number">+₩0</strong>
+                <small id="totalRealEstateRealizedSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">매도: 0건 (수익률: 0.0%)</small>
               </div>
             </div>
 
@@ -790,7 +791,7 @@
               <button type="button" class="real-estate-subtab" data-subtab="rental">임대 (<span id="reRentalCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="lease">임차 (<span id="reLeaseCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="sold" style="border-color:rgba(245,158,11,0.4);color:#f59e0b;">🏷️ 매도 (<span id="reSoldCount">0</span>)</button>
-              <button type="button" class="button secondary compact" id="btnDirectAddSoldRe" onclick="openDirectAddSoldReDialog()" style="margin-left:auto;display:none;font-size:11.5px;color:#f59e0b;border-color:rgba(245,158,11,0.4);padding:4px 9px;border-radius:7px;"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 매도 기록 추가</button>
+              <button type="button" class="button secondary compact" id="btnDirectAddSoldRe" onclick="openDirectAddSoldReDialog()" style="margin-left:auto;display:none;font-size:calc(11.5px * var(--wealth-font-scale,1));color:#f59e0b;border-color:rgba(245,158,11,0.4);padding:4px 9px;border-radius:7px;"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 매도 기록 추가</button>
             </div>
 
             <div id="realEstateGrid" class="savings-card-grid" style="margin-top:12px;"></div>
@@ -830,7 +831,7 @@
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
             <div class="family-tabs" id="pnlFamilyTabs" style="margin-left:4px;"></div>
             <!-- 월 컨트롤러 -->
-            <div class="money-month-nav pnl-month-control" role="group" aria-label="실현손익 월 선택" style="margin-left:4px;">
+            <div class="wealth-design-number money-month-nav pnl-month-control" role="group" aria-label="실현손익 월 선택" style="margin-left:4px;">
               <button id="pnlPrevMonthBtn" class="button secondary compact money-month-nav-btn money-month-nav-prev" type="button" title="이전 달" aria-label="이전 달">◀</button>
               <button type="button" id="pnlCurrentMonthText" class="money-month-text" title="클릭하여 원하는 년/월 직접 선택" aria-label="조회 월 선택">—</button>
               <input type="month" id="pnlMonthPicker" class="money-month-picker" aria-label="실현손익 년/월 선택" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;" />
@@ -843,7 +844,7 @@
             <button type="button" class="heatmap-tab" data-trade-type="ipo">📦 공모주</button>
           </div>
           <div class="wealth-ui-section-header__auxiliary">
-            <select id="pnlYearSelect" class="heatmap-select" style="min-width:90px;font-size:12px;" aria-label="실현손익 연도 선택">
+            <select id="pnlYearSelect" class="heatmap-select" style="min-width:90px;font-size:calc(12px * var(--wealth-font-scale,1));" aria-label="실현손익 연도 선택">
               <option value="">—</option>
               <option value="all">전체 기간</option>
             </select>
@@ -894,13 +895,13 @@
 
                     <!-- 증권사 실현손익 연동 탭 스위처 -->
           <div class="broker-feed-switcher" style="display: flex; gap: 8px; margin-top: 24px; margin-bottom: -12px;">
-            <button type="button" id="btnTabBrokerToss" class="button secondary compact active" style="font-weight: 600;">토스증권 (WTS)</button>
+            <button type="button" id="btnTabBrokerToss" class="button secondary compact active" style="font-weight:var(--wealth-body-weight,600);">토스증권 (WTS)</button>
             <!-- Restore the comparison tab when WTS is unavailable. -->
-            <button type="button" id="btnTabBrokerTossApi" class="button secondary compact" style="display:none;font-weight: 600;">토스증권 (OpenAPI)</button>
-            <button type="button" id="btnTabBrokerKis" class="button secondary compact" style="font-weight: 600;">한국투자증권 (OpenAPI)</button>
-            <button type="button" id="btnTabBrokerNh" class="button secondary compact" style="font-weight: 600;">NH투자증권 (OpenAPI)</button>
-            <button type="button" id="btnTabBrokerKiwoom" class="button secondary compact" style="font-weight: 600;">키움증권 (OpenAPI)</button>
-            <button type="button" id="btnTabBrokerKb" class="button secondary compact" style="font-weight: 600;">KB증권 (OpenAPI)</button>
+            <button type="button" id="btnTabBrokerTossApi" class="button secondary compact" style="display:none;font-weight:var(--wealth-body-weight,600);">토스증권 (OpenAPI)</button>
+            <button type="button" id="btnTabBrokerKis" class="button secondary compact" style="font-weight:var(--wealth-body-weight,600);">한국투자증권 (OpenAPI)</button>
+            <button type="button" id="btnTabBrokerNh" class="button secondary compact" style="font-weight:var(--wealth-body-weight,600);">NH투자증권 (OpenAPI)</button>
+            <button type="button" id="btnTabBrokerKiwoom" class="button secondary compact" style="font-weight:var(--wealth-body-weight,600);">키움증권 (OpenAPI)</button>
+            <button type="button" id="btnTabBrokerKb" class="button secondary compact" style="font-weight:var(--wealth-body-weight,600);">KB증권 (OpenAPI)</button>
           </div>
 
           <!-- 토스 WTS 실현손익 (읽기 전용 피드) -->
@@ -1003,8 +1004,8 @@
                     </span>
                   </div>
                   <div>
-                    <span class="muted" style="font-size:12px;">귀속 대상 계좌:</span>
-                    <strong id="wtsModalDestAccountName" style="font-size:13px;margin-left:6px;"></strong>
+                    <span class="muted" style="font-size:calc(12px * var(--wealth-font-scale,1));">귀속 대상 계좌:</span>
+                    <strong id="wtsModalDestAccountName" style="font-size:calc(13px * var(--wealth-font-scale,1));margin-left:6px;"></strong>
                   </div>
                   <div class="toss-wts-counts-grid">
                     <div class="toss-wts-count-card new">
@@ -1024,7 +1025,7 @@
                       <strong id="wtsCountInvalid">0건</strong>
                     </div>
                   </div>
-                  <div id="wtsDupOverrideWrap" style="display:none;font-size:12px;margin-top:4px;">
+                  <div id="wtsDupOverrideWrap" style="display:none;font-size:calc(12px * var(--wealth-font-scale,1));margin-top:4px;">
                     <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                       <input type="checkbox" id="wtsIncludePossibleDuplicates">
                       <span>중복 가능성이 있는 기록도 추가</span>
@@ -1364,7 +1365,7 @@
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
             <div class="family-tabs" id="dividendFamilyTabs" style="margin-left:4px;"></div>
             <!-- 월 컨트롤러 -->
-            <div class="money-month-nav dividend-month-control" role="group" aria-label="배당 월 선택" style="margin-left:4px;">
+            <div class="wealth-design-number money-month-nav dividend-month-control" role="group" aria-label="배당 월 선택" style="margin-left:4px;">
               <button id="dividendPrevMonthBtn" class="button secondary compact money-month-nav-btn money-month-nav-prev" type="button" title="이전 달" aria-label="이전 달">◀</button>
               <button type="button" id="dividendCurrentMonthText" class="money-month-text" title="클릭하여 원하는 년/월 직접 선택" aria-label="조회 월 선택">—</button>
               <input type="month" id="dividendMonthPicker" class="money-month-picker" aria-label="배당 년/월 선택" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;" />
@@ -1377,7 +1378,7 @@
             <button type="button" class="heatmap-tab" data-div-mode="estimated">🔮 예상</button>
           </div>
           <div class="wealth-ui-section-header__auxiliary">
-            <select id="dividendYearSelect" class="heatmap-select" style="min-width:90px;font-size:12px;" aria-label="배당 연도 선택">
+            <select id="dividendYearSelect" class="heatmap-select" style="min-width:90px;font-size:calc(12px * var(--wealth-font-scale,1));" aria-label="배당 연도 선택">
               <option value="">—</option>
               <option value="all">전체 기간</option>
             </select>
@@ -1549,7 +1550,7 @@
             <!-- 가족 구성원 선택 탭 (모두 아빠 엄마 자녀) -->
             <div class="family-tabs" id="ledgerFamilyTabs" style="margin-left:4px;"></div>
             <!-- 월 컨트롤러 -->
-            <div class="ledger-month-control money-month-nav" role="group" aria-label="가계부 월 선택">
+            <div class="wealth-design-number ledger-month-control money-month-nav" role="group" aria-label="가계부 월 선택">
               <button id="ledgerPrevMonthBtn" class="button secondary compact ledger-month-btn money-month-nav-btn money-month-nav-prev" type="button" title="이전 달" aria-label="이전 달">◀</button>
               <button type="button" id="ledgerCurrentMonthText" class="ledger-month-text money-month-text" title="클릭하여 원하는 년/월 직접 선택" aria-label="조회 월 선택">2026년 8월</button>
               <input type="month" id="ledgerMonthPicker" class="ledger-month-picker money-month-picker" aria-label="가계부 년/월 선택" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;" />
@@ -1571,20 +1572,20 @@
           <div class="savings-summary-grid loan-summary-grid ledger-summary-grid">
             <div class="saving-stat-card ledger-stat-income">
               <span class="saving-stat-label">💰 이번 달 총 수입</span>
-              <strong id="ledgerTotalIncomeVal">₩0</strong>
+              <strong id="ledgerTotalIncomeVal" class="wealth-design-number">₩0</strong>
             </div>
             <div class="saving-stat-card ledger-stat-expense">
               <span class="saving-stat-label">💳 이번 달 총 지출</span>
-              <strong id="ledgerTotalExpenseVal">₩0</strong>
+              <strong id="ledgerTotalExpenseVal" class="wealth-design-number">₩0</strong>
             </div>
             <div class="saving-stat-card highlight ledger-stat-savings">
               <span class="saving-stat-label">📈 순저축 / 잉여자금</span>
-              <strong id="ledgerNetSavingsVal">₩0</strong>
-              <small id="ledgerSavingsRateVal" class="ledger-stat-sub" style="font-size:11px;display:block;margin-top:2px;">저축률 0%</small>
+              <strong id="ledgerNetSavingsVal" class="wealth-design-number">₩0</strong>
+              <small id="ledgerSavingsRateVal" class="wealth-design-number ledger-stat-sub" style="font-size:calc(11px * var(--wealth-number-scale,var(--wealth-font-scale,1)));display:block;margin-top:2px;">저축률 0%</small>
             </div>
             <div class="saving-stat-card ledger-stat-recurring">
               <span class="saving-stat-label">🛡️ 등록된 고정지출</span>
-              <strong id="ledgerRecurringTotalVal">₩0</strong>
+              <strong id="ledgerRecurringTotalVal" class="wealth-design-number">₩0</strong>
             </div>
           </div>
 
@@ -1594,7 +1595,7 @@
             <div class="sub-panel ledger-sub-panel" style="padding:16px 18px;border-radius:12px;">
               <div class="panel-head" style="margin-bottom:10px;padding:0;">
                 <div>
-                  <h3 style="font-size:15px;margin:0;">카테고리별 지출 분석</h3>
+                  <h3 style="font-size:calc(15px * var(--wealth-title-scale,1));margin:0;">카테고리별 지출 분석</h3>
                 </div>
               </div>
               <div id="ledgerCategoryContainer" style="min-height:180px;display:flex;flex-direction:column;gap:8px;"></div>
@@ -1604,7 +1605,7 @@
             <div class="sub-panel ledger-sub-panel" style="padding:16px 18px;border-radius:12px;">
               <div class="panel-head" style="margin-bottom:10px;padding:0;">
                 <div>
-                  <h3 style="font-size:15px;margin:0;">월간 현금흐름 추이</h3>
+                  <h3 style="font-size:calc(15px * var(--wealth-title-scale,1));margin:0;">월간 현금흐름 추이</h3>
                 </div>
               </div>
               <div id="ledgerTrendContainer" style="min-height:180px;"></div>
@@ -1615,7 +1616,7 @@
           <div class="sub-panel ledger-history-panel" style="margin-top:14px;border-radius:12px;padding:16px 18px;">
             <div class="panel-head" style="flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0;">
               <div>
-                <h3 style="font-size:15px;display:flex;align-items:center;gap:8px;margin:0;">
+                <h3 style="font-size:calc(15px * var(--wealth-title-scale,1));display:flex;align-items:center;gap:8px;margin:0;">
                   상세 거래 내역
                   <span id="ledgerTxCountBadge" class="ledger-tx-count-badge">0건</span>
                 </h3>
@@ -1651,7 +1652,7 @@
           <p class="empty-text" data-ui="loading-state" style="padding:24px;text-align:center;">공모주 일정을 불러오는 중입니다...</p>
         </div>
       </section>
-</section><section data-wealth-page="settings" aria-label="설정" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script><article class="wealth-settings-card"><h3>계정과 데이터</h3><p class="wealth-help">가족 구성원, 비밀번호, 테마와 백업을 관리합니다.</p><div class="wealth-settings-actions"><button id="topbarFamilyBtn" class="button secondary compact" type="button" title="가족 구성원 관리" style="font-size:11.5px;padding:5px 9px;border-radius:8px;color:#cbd5e1;border-color:#334155;">👨‍👩‍👧‍👦 가족</button></div></article></section>
+</section><section data-wealth-page="settings" aria-label="설정" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script><article class="wealth-settings-card"><h3>계정과 데이터</h3><p class="wealth-help">가족 구성원, 비밀번호, 테마와 백업을 관리합니다.</p><div class="wealth-settings-actions"><button id="topbarFamilyBtn" class="button secondary compact" type="button" title="가족 구성원 관리" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 9px;border-radius:8px;color:#cbd5e1;border-color:#334155;">👨‍👩‍👧‍👦 가족</button></div></article></section>
     </div></div>
         <!-- 1. 주요지수 (상단 마켓 오버뷰 & 기간별 지수 변화 탭) -->
 
@@ -1758,7 +1759,7 @@
       <form id="accountImportForm" method="dialog">
         <div class="dialog-head"><h2>증권계좌 파일 가져오기</h2><button value="cancel" class="close" aria-label="닫기">×</button></div>
         <p class="dialog-description">엑셀(.xlsx) 또는 CSV 파일로 증권계좌를 일괄 등록합니다.<br><strong>[소유자 / 증권사 / 계좌명 / 계좌번호 / 계좌유형 / 원화예수금 / 달러예수금 / 세액공제적용 / 소득구간 / 올해연금납입액 / ISA전환입금액 / ISA전환연도]</strong></p>
-        <div style="margin:4px 0 12px;"><a href="/api/sample/accounts" download="샘플_증권계좌.xlsx" class="button text compact" style="color:#a78bfa;font-size:12px;text-decoration:underline;">📥 샘플_증권계좌.xlsx 다운로드</a></div>
+        <div style="margin:4px 0 12px;"><a href="/api/sample/accounts" download="샘플_증권계좌.xlsx" class="button text compact" style="color:#a78bfa;font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;">📥 샘플_증권계좌.xlsx 다운로드</a></div>
         <label>파일 선택<input id="accountImportFile" name="file" type="file" accept=".csv,.xlsx,.xlsm" required /></label>
         <div class="dialog-actions"><button class="button secondary" value="cancel" type="button">취소</button><button class="button primary" type="submit">가져오기</button></div>
       </form>
@@ -1775,7 +1776,7 @@
           <strong>[소유자 / 증권사 / 계좌명 / 종목코드 / 종목명 / 보유수량 / 평균매입가 / 현재가 / 통화]</strong>
         </p>
         <div style="margin:4px 0 12px;">
-          <a href="/api/sample/holdings" download="샘플_타증권사_보유종목.xlsx" class="button text compact" style="color:#a78bfa;font-size:12px;text-decoration:underline;">
+          <a href="/api/sample/holdings" download="샘플_타증권사_보유종목.xlsx" class="button text compact" style="color:#a78bfa;font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;">
             📥 샘플_타증권사_보유종목.xlsx 다운로드
           </a>
         </div>
@@ -1800,7 +1801,7 @@
           <strong>[소유자 / 증권사 / 계좌명 / 입금일 / 종목코드 / 종목명 / 통화 / 실제 배당금 / 메모]</strong>
         </p>
         <div style="margin:4px 0 12px;">
-          <a href="/api/sample/dividends" download="샘플_배당.xlsx" class="button text compact" style="color:#34d399;font-size:12px;text-decoration:underline;">
+          <a href="/api/sample/dividends" download="샘플_배당.xlsx" class="button text compact" style="color:#34d399;font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;">
             📥 샘플_배당.xlsx 다운로드
           </a>
         </div>
@@ -1907,20 +1908,20 @@
 
         <!-- 연금저축 / IRP 세액공제 및 ISA 전환 설정 구역 -->
         <div class="pension-tax-benefit-group" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:12px;margin-top:10px;">
-          <div style="font-size:12.5px;font-weight:700;color:#38bdf8;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-size:calc(12.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#38bdf8;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
             <span>💎 연금계좌 세액공제 & ISA 만기이전 설정</span>
-            <span style="font-size:11px;color:#94a3b8;font-weight:normal;">(연간 납입한도 1,800만원)</span>
+            <span style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;font-weight:normal;">(연간 납입한도 1,800만원)</span>
           </div>
 
           <!-- 상단: 연도별 납입 정보 입력 구역 -->
           <div class="pension-input-subbox" style="border-radius:8px;padding:10px;margin-bottom:10px;">
-            <div style="font-size:11.5px;font-weight:700;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+            <div style="font-size:calc(11.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
               <span>📝</span> <span>납입 연도 및 공제 설정 입력</span>
             </div>
 
             <div class="form-grid" style="grid-template-columns:100px 1fr;gap:8px;margin-bottom:8px;">
               <label>납입 연도
-                <input type="text" id="accountInputYear" class="pension-entry-year" placeholder="예: 2024 또는 24년" maxlength="10" value="2026" style="font-weight:700;text-align:center;" />
+                <input type="text" id="accountInputYear" class="pension-entry-year" placeholder="예: 2024 또는 24년" maxlength="10" value="2026" style="font-weight:var(--wealth-body-weight,700);text-align:center;" />
               </label>
               <label>해당 연도 납입액 (KRW)
                 <input type="number" id="accountInputDeposit" name="annual_deposit" class="pension-annual-deposit pension-entry-deposit" placeholder="예: 6000000" min="0" max="18000000" step="any" data-korean-currency />
@@ -1945,10 +1946,10 @@
             <!-- ISA 만기 전환 (선택 사항) -->
             <div style="padding:6px 8px;background:rgba(0,0,0,0.25);border-radius:6px;margin-bottom:8px;">
               <div class="form-grid" style="grid-template-columns:1fr 100px;gap:8px;">
-                <label style="font-size:11px;">🔄 ISA 만기 연금 전환 입금액 (선택)
+                <label style="font-size:calc(11px * var(--wealth-font-scale,1));">🔄 ISA 만기 연금 전환 입금액 (선택)
                   <input type="number" name="isa_transfer_amount" class="pension-isa-transfer" placeholder="전환액 (10% 추가공제)" min="0" step="any" data-korean-currency />
                 </label>
-                <label style="font-size:11px;">ISA 전환 연도
+                <label style="font-size:calc(11px * var(--wealth-font-scale,1));">ISA 전환 연도
                   <input type="number" name="isa_transfer_year" class="pension-isa-year" placeholder="2026" min="2020" max="2050" value="2026" style="text-align:center;" />
                 </label>
               </div>
@@ -1957,11 +1958,11 @@
             <!-- 입력 행 실시간 환급액 프리뷰 & 추가 버튼 -->
             <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:rgba(56,189,248,0.08);border-radius:6px;border:1px solid rgba(56,189,248,0.25);">
               <div>
-                <span style="font-size:11.5px;color:#94a3b8;">입력 연도 예상 환급액: </span>
-                <strong class="pension-tax-refund-text" style="color:#4ade80;font-size:13px;font-weight:700;">₩0</strong>
-                <span class="pension-deduction-target-text" style="font-size:10.5px;color:#38bdf8;margin-left:4px;"></span>
+                <span style="font-size:calc(11.5px * var(--wealth-font-scale,1));color:#94a3b8;">입력 연도 예상 환급액: </span>
+                <strong class="pension-tax-refund-text" style="color:#4ade80;font-size:calc(13px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">₩0</strong>
+                <span class="pension-deduction-target-text" style="font-size:calc(10.5px * var(--wealth-font-scale,1));color:#38bdf8;margin-left:4px;"></span>
               </div>
-              <button type="button" class="button primary compact" id="addAccountYearlyBtn" onclick="handleAddAccountYearly()" style="padding:6px 12px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;background:linear-gradient(135deg, #0284c7, #0ea5e9);border:none;border-radius:5px;color:#fff;">
+              <button type="button" class="button primary compact" id="addAccountYearlyBtn" onclick="handleAddAccountYearly()" style="padding:6px 12px;font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);display:flex;align-items:center;gap:4px;cursor:pointer;background:linear-gradient(135deg, #0284c7, #0ea5e9);border:none;border-radius:5px;color:#fff;">
                 <span>➕</span> <span>연도 추가 / 반영</span>
               </button>
             </div>
@@ -1970,13 +1971,13 @@
           <!-- 하단: 연도별 납입 및 절세 이력 목록 -->
           <div class="pension-yearly-history-section" style="border-top:1px dashed rgba(56,189,248,0.3);padding-top:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="font-size:12px;font-weight:700;color:#38bdf8;">📅 등록된 연도별 납입 및 절세 이력</span>
-              <span style="font-size:11px;color:#94a3b8;">(항목 클릭 시 상단에서 수정 가능)</span>
+              <span style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#38bdf8;">📅 등록된 연도별 납입 및 절세 이력</span>
+              <span style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;">(항목 클릭 시 상단에서 수정 가능)</span>
             </div>
             <div id="accountYearlyList" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;padding-right:2px;"></div>
-            <div style="margin-top:8px;padding:8px 12px;background:rgba(0,0,0,0.3);border-radius:6px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,0.06);">
+            <div style="margin-top:8px;padding:8px 12px;background:rgba(0,0,0,0.3);border-radius:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,0.06);">
               <span style="color:#94a3b8;">총 납입원금: <strong id="accountCumulativeDepositText" style="color:#f8fafc;">₩0</strong></span>
-              <span style="color:#e2e8f0;font-weight:600;">누적 절세액: <strong id="accountCumulativeSavedText" style="color:#4ade80;font-size:13.5px;">₩0</strong></span>
+              <span style="color:#e2e8f0;font-weight:var(--wealth-body-weight,600);">누적 절세액: <strong id="accountCumulativeSavedText" style="color:#4ade80;font-size:calc(13.5px * var(--wealth-font-scale,1));">₩0</strong></span>
             </div>
           </div>
         </div>
@@ -2021,9 +2022,9 @@
 
         <!-- 연금저축 / IRP 세액공제 및 ISA 전환 설정 구역 -->
         <div class="pension-tax-benefit-group" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:12px;margin-top:10px;">
-          <div style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#38bdf8;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span>💎 연금계좌 세액공제 & ISA 만기이전 설정</span>
-            <span style="font-size:11px;color:#94a3b8;font-weight:normal;">(연간 납입한도 1,800만원)</span>
+            <span style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;font-weight:normal;">(연간 납입한도 1,800만원)</span>
           </div>
           <div class="form-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px;">
             <label style="grid-column:1/-1;">세액공제 적용 여부
@@ -2048,14 +2049,14 @@
               <input type="number" name="isa_transfer_year" class="pension-isa-year" placeholder="예: 2026" min="2020" max="2050" value="2026" />
             </label>
           </div>
-          <div class="pension-preview-box" style="background:rgba(0,0,0,0.25);border-radius:6px;padding:8px 12px;font-size:11.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+          <div class="pension-preview-box" style="background:rgba(0,0,0,0.25);border-radius:6px;padding:8px 12px;font-size:calc(11.5px * var(--wealth-font-scale,1));color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">
             <div>
               <span>총 세액공제 대상: </span>
               <strong class="pension-deduction-target-text" style="color:#38bdf8;">₩0</strong>
             </div>
             <div>
               <span>예상 세액 환급액: </span>
-              <strong class="pension-tax-refund-text" style="color:#4ade80;font-size:13px;">₩0</strong>
+              <strong class="pension-tax-refund-text" style="color:#4ade80;font-size:calc(13px * var(--wealth-font-scale,1));">₩0</strong>
             </div>
           </div>
         </div>
@@ -2078,7 +2079,7 @@
         <input type="hidden" name="id" />
         <div class="form-grid bank-type-select-row" style="margin-bottom:12px;">
           <label style="grid-column:1/-1;">계좌 유형
-            <select class="bank-category-switcher" data-current-type="free" style="font-weight:700;padding:8px 10px;border-color:#38bdf8;">
+            <select class="bank-category-switcher" data-current-type="free" style="font-weight:var(--wealth-body-weight,700);padding:8px 10px;border-color:#38bdf8;">
               <option value="free" selected>🏦 자유입출금 통장 (수시입출금 / 마이너스통장)</option>
               <option value="savings">💰 예·적금 상품 (정기예금 / 적금)</option>
               <option value="loans">💳 대출 · 마이너스통장 (신용 / 담보 / 한도대출)</option>
@@ -2113,9 +2114,9 @@
 
         <!-- 마이너스통장(한도대출) 옵션 영역 -->
         <div id="bankMinusOptionsBox" style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(244,63,94,0.06);border:1px solid rgba(244,63,94,0.2);">
-          <div style="font-size:12px;font-weight:700;color:#fb7185;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+          <div style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#fb7185;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
             <span>💳 마이너스통장 설정 (한도 / 금리)</span>
-            <span style="font-size:11px;font-weight:400;color:#94a3b8;">— 마통일 때 입력 (선택)</span>
+            <span style="font-size:calc(11px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,400);color:#94a3b8;">— 마통일 때 입력 (선택)</span>
           </div>
           <div class="form-grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
             <label>설정 한도금액 (KRW)
@@ -2128,7 +2129,7 @@
               <input name="maturity_date" id="bankMaturityDate" type="date" />
             </label>
           </div>
-          <div id="bankMinusPreviewBox" style="display:none;margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,0.2);font-size:11.5px;color:#cbd5e1;justify-content:space-between;align-items:center;">
+          <div id="bankMinusPreviewBox" style="display:none;margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,0.2);font-size:calc(11.5px * var(--wealth-font-scale,1));color:#cbd5e1;justify-content:space-between;align-items:center;">
             <span>월 예상 이자: <strong id="bankMinusMonthlyInterest" style="color:#fb7185;">₩0</strong></span>
             <span>한도 소진율: <strong id="bankMinusUtilPercent" style="color:#38bdf8;">0%</strong></span>
           </div>
@@ -2151,7 +2152,7 @@
         <input type="hidden" name="id" />
         <div class="form-grid bank-type-select-row" style="margin-bottom:12px;">
           <label style="grid-column:1/-1;">계좌 유형
-            <select class="bank-category-switcher" data-current-type="savings" style="font-weight:700;padding:8px 10px;border-color:#38bdf8;">
+            <select class="bank-category-switcher" data-current-type="savings" style="font-weight:var(--wealth-body-weight,700);padding:8px 10px;border-color:#38bdf8;">
               <option value="free">🏦 자유입출금 통장 (수시입출금 / 마이너스통장)</option>
               <option value="savings" selected>💰 예·적금 상품 (정기예금 / 적금)</option>
               <option value="loans">💳 대출 · 마이너스통장 (신용 / 담보 / 한도대출)</option>
@@ -2187,7 +2188,7 @@
           <label id="savingEndDateLabel">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;">
               <span>만기일</span>
-              <label style="font-size:11px;color:#38bdf8;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:400;">
+              <label style="font-size:calc(11px * var(--wealth-font-scale,1));color:#38bdf8;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:var(--wealth-body-weight,400);">
                 <input type="checkbox" id="savingNoMaturityCheck" style="cursor:pointer;" />
                 <span>만기 없음 (주택청약)</span>
               </label>
@@ -2246,12 +2247,12 @@
         </div>
 
         <div id="savingCalcPreviewBox" class="saving-calc-preview-box" style="margin:16px 0;padding:12px 16px;background:rgba(20,29,51,0.7);border:1px solid #28375c;border-radius:10px;">
-          <h4 style="margin:0 0 8px;font-size:13px;color:#38bdf8;display:flex;align-items:center;gap:6px;">📊 실시간 예상 만기 수령액 시뮬레이션</h4>
+          <h4 style="margin:0 0 8px;font-size:calc(13px * var(--wealth-title-scale,1));color:#38bdf8;display:flex;align-items:center;gap:6px;">📊 실시간 예상 만기 수령액 시뮬레이션</h4>
           <div class="saving-calc-preview-grid">
-            <div><span style="color:#8fa0c5;display:block;">총 납입원금</span><strong id="prevTotalPrincipal" style="font-size:13px;color:#e2e8f0;">₩0</strong></div>
-            <div><span style="color:#8fa0c5;display:block;">세전 이자</span><strong id="prevPreTaxInterest" style="font-size:13px;color:#38bdf8;">₩0</strong></div>
-            <div><span style="color:#8fa0c5;display:block;">이자소득세</span><strong id="prevTaxAmount" style="font-size:13px;color:#f43f5e;">₩0</strong></div>
-            <div><span style="color:#8fa0c5;display:block;">만기 실수령액</span><strong id="prevMaturityTotal" style="font-size:14px;color:#42d5a3;">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">총 납입원금</span><strong id="prevTotalPrincipal" style="font-size:calc(13px * var(--wealth-font-scale,1));color:#e2e8f0;">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">세전 이자</span><strong id="prevPreTaxInterest" style="font-size:calc(13px * var(--wealth-font-scale,1));color:#38bdf8;">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">이자소득세</span><strong id="prevTaxAmount" style="font-size:calc(13px * var(--wealth-number-scale,var(--wealth-font-scale,1)));color:#f43f5e;" class="wealth-design-number">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">만기 실수령액</span><strong id="prevMaturityTotal" style="font-size:calc(14px * var(--wealth-font-scale,1));color:#42d5a3;">₩0</strong></div>
           </div>
         </div>
 
@@ -2332,15 +2333,15 @@
           </label>
           <!-- 수령 방식 선택 (일시금 vs 월지급식 연금형) -->
           <div style="grid-column: 1 / -1; background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 4px;">
-            <div style="font-size: 12px; font-weight: 700; color: #94a3b8; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <div style="font-size:calc(12px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); color: #94a3b8; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
               <span>💰 만기/수령 방식 선택</span>
             </div>
             <div style="display: flex; gap: 18px; flex-wrap: wrap;">
-              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 500;">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size:calc(13px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,500);">
                 <input type="radio" name="payout_type" value="lump_sum" checked id="payoutTypeLumpSum" />
                 <span>일시금 / 해약환급금형 <small style="color:#94a3b8;">(일반 보장성·만기적금)</small></span>
               </label>
-              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: #38bdf8;">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size:calc(13px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,600); color: #38bdf8;">
                 <input type="radio" name="payout_type" value="monthly_pension" id="payoutTypeMonthlyPension" />
                 <span>💎 월 지급식 / 연금형 <small style="color:#7dd3fc;">(국민연금·연금보험·주택연금)</small></span>
               </label>
@@ -2355,9 +2356,9 @@
 
           <!-- 2) 월지급식 연금형 전용 입력 & 자동 20년 환산 구역 -->
           <div id="pensionPayoutGroup" style="display:none; grid-column: 1 / -1; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 14px; margin-bottom: 4px;">
-            <div style="font-size: 12.5px; font-weight: 700; color: #38bdf8; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+            <div style="font-size:calc(12.5px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); color: #38bdf8; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
               <span>💎 월 지급식 연금 자산 환산 설정</span>
-              <span style="font-size: 11px; font-weight: 400; color: #94a3b8;">※ 월 수령액 × 총 수령 개월수로 안전자산에 자동 합산</span>
+              <span style="font-size:calc(11px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,400); color: #94a3b8;">※ 월 수령액 × 총 수령 개월수로 안전자산에 자동 합산</span>
             </div>
             <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 10px;">
               <label>
@@ -2375,14 +2376,14 @@
                 </select>
               </label>
             </div>
-            <div id="pensionAssetPreviewBox" style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+            <div id="pensionAssetPreviewBox" style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 6px; padding: 10px 14px; font-size:calc(12px * var(--wealth-font-scale,1)); color: #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
               <div>
                 <span>총 수령 기간: </span>
                 <strong id="pensionDurationText" style="color: #f1f5f9;">20년 (240개월)</strong>
               </div>
               <div>
                 <span>총자산 환산 가치: </span>
-                <strong id="pensionConvertedTotalText" style="color: #38bdf8; font-size: 14px;">₩0</strong>
+                <strong id="pensionConvertedTotalText" style="color: #38bdf8; font-size:calc(14px * var(--wealth-font-scale,1));">₩0</strong>
               </div>
             </div>
           </div>
@@ -2396,7 +2397,7 @@
           </label>
           <!-- 노란우산공제 전용 소득공제 설정 구역 -->
           <div id="yellowUmbrellaTaxGroup" style="display:none;grid-column:1/-1;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.3);border-radius:8px;padding:12px;margin-top:4px;">
-            <div style="font-size:12px;font-weight:700;color:#facc15;margin-bottom:8px;display:flex;align-items:center;gap:5px;">
+            <div style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#facc15;margin-bottom:8px;display:flex;align-items:center;gap:5px;">
               <span>🟡 노란우산공제 소득공제 & 절세 혜택 설정</span>
             </div>
             <div class="form-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px;">
@@ -2420,27 +2421,27 @@
                 </select>
               </label>
             </div>
-            <div id="yuTaxBenefitPreview" style="background:rgba(0,0,0,0.25);border-radius:6px;padding:8px 12px;font-size:11.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+            <div id="yuTaxBenefitPreview" style="background:rgba(0,0,0,0.25);border-radius:6px;padding:8px 12px;font-size:calc(11.5px * var(--wealth-font-scale,1));color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">
               <div>
                 <span>연간 소득공제 대상: </span>
                 <strong id="yuDeductionAmountText" style="color:#facc15;">₩3,000,000</strong>
               </div>
               <div>
                 <span>예상 세금 절감(환급)액: </span>
-                <strong id="yuTaxSavedText" style="color:#4ade80;font-size:13px;">₩792,000</strong>
+                <strong id="yuTaxSavedText" style="color:#4ade80;font-size:calc(13px * var(--wealth-font-scale,1));">₩792,000</strong>
               </div>
             </div>
 
             <!-- 노란우산공제 연도별 납입 & 절세 이력 관리 -->
             <div class="yu-yearly-history-section" style="margin-top:10px;border-top:1px dashed rgba(234,179,8,0.3);padding-top:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <span style="font-size:12px;font-weight:700;color:#facc15;">📅 연도별 납입 및 소득공제 이력 (과거~현재)</span>
-                <button type="button" class="button secondary compact" id="addYuYearlyBtn" style="font-size:11px;padding:2px 8px;">+ 연도 추가</button>
+                <span style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);color:#facc15;">📅 연도별 납입 및 소득공제 이력 (과거~현재)</span>
+                <button type="button" class="button secondary compact" id="addYuYearlyBtn" style="font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 8px;">+ 연도 추가</button>
               </div>
               <div id="yuYearlyList" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;padding-right:2px;"></div>
-              <div style="margin-top:8px;padding:6px 10px;background:rgba(0,0,0,0.2);border-radius:6px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;">
+              <div style="margin-top:8px;padding:6px 10px;background:rgba(0,0,0,0.2);border-radius:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:#94a3b8;">※ 비공제 선택 시 해당 연도 소득공제 및 절세액 ₩0 제외</span>
-                <span style="color:#e2e8f0;font-weight:600;">누적 절세액: <strong id="yuCumulativeSavedText" style="color:#4ade80;font-size:13px;">₩0</strong></span>
+                <span style="color:#e2e8f0;font-weight:var(--wealth-body-weight,600);">누적 절세액: <strong id="yuCumulativeSavedText" style="color:#4ade80;font-size:calc(13px * var(--wealth-font-scale,1));">₩0</strong></span>
               </div>
             </div>
           </div>
@@ -2492,7 +2493,7 @@
         <input type="hidden" name="id" value="" />
         <div class="form-grid bank-type-select-row" style="margin-bottom:12px;">
           <label style="grid-column:1/-1;">계좌 유형
-            <select class="bank-category-switcher" data-current-type="loans" style="font-weight:700;padding:8px 10px;border-color:#38bdf8;">
+            <select class="bank-category-switcher" data-current-type="loans" style="font-weight:var(--wealth-body-weight,700);padding:8px 10px;border-color:#38bdf8;">
               <option value="free">🏦 자유입출금 통장 (수시입출금 / 마이너스통장)</option>
               <option value="savings">💰 예·적금 상품 (정기예금 / 적금)</option>
               <option value="loans" selected>💳 대출 · 마이너스통장 (신용 / 담보 / 한도대출)</option>
@@ -2571,11 +2572,11 @@
 
         <!-- 실시간 월 예상 이자 시뮬레이션 박스 -->
         <div id="loanCalcPreviewBox" style="margin:16px 0 8px;padding:12px 16px;background:rgba(30,15,25,0.7);border:1px solid #4a1d2e;border-radius:10px;">
-          <h4 style="margin:0 0 8px;font-size:13px;color:#fb7185;display:flex;align-items:center;gap:6px;">📊 실시간 월 상환액 및 이자 시뮬레이션</h4>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
-            <div><span style="color:#8fa0c5;display:block;">현재 대출원금</span><strong id="prevLoanBalance" style="font-size:13px;color:#f1f4fb;">₩0</strong></div>
-            <div><span style="color:#8fa0c5;display:block;">월 예상 이자 (연 <span id="prevLoanRateText">0</span>%)</span><strong id="prevLoanInterest" style="font-size:13px;color:#fb7185;">₩0</strong></div>
-            <div><span style="color:#8fa0c5;display:block;">월 총 예상 상환액</span><strong id="prevLoanMonthlyPayment" style="font-size:14px;color:#f43f5e;">₩0</strong></div>
+          <h4 style="margin:0 0 8px;font-size:calc(13px * var(--wealth-title-scale,1));color:#fb7185;display:flex;align-items:center;gap:6px;">📊 실시간 월 상환액 및 이자 시뮬레이션</h4>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:calc(12px * var(--wealth-font-scale,1));">
+            <div><span style="color:#8fa0c5;display:block;">현재 대출원금</span><strong id="prevLoanBalance" style="font-size:calc(13px * var(--wealth-number-scale,var(--wealth-font-scale,1)));color:#f1f4fb;" class="wealth-design-number">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">월 예상 이자 (연 <span id="prevLoanRateText">0</span>%)</span><strong id="prevLoanInterest" style="font-size:calc(13px * var(--wealth-font-scale,1));color:#fb7185;">₩0</strong></div>
+            <div><span style="color:#8fa0c5;display:block;">월 총 예상 상환액</span><strong id="prevLoanMonthlyPayment" style="font-size:calc(14px * var(--wealth-font-scale,1));color:#f43f5e;">₩0</strong></div>
           </div>
         </div>
 
@@ -2607,8 +2608,8 @@
           </label>
           <div class="re-ownership-section" style="grid-column:1/-1;background:rgba(255,255,255,0.03);padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);">
             <div class="re-ownership-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="font-size:12.5px;font-weight:600;color:#e2e8f0;">소유자 명의 설정</span>
-              <label style="font-size:12px;color:#38bdf8;cursor:pointer;display:flex;align-items:center;gap:4px;margin:0;">
+              <span style="font-size:calc(12.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,600);color:#e2e8f0;">소유자 명의 설정</span>
+              <label style="font-size:calc(12px * var(--wealth-font-scale,1));color:#38bdf8;cursor:pointer;display:flex;align-items:center;gap:4px;margin:0;">
                 <input type="checkbox" id="reIsJointCheck" style="cursor:pointer;" />
                 <span>부부·가족 공동명의</span>
               </label>
@@ -2626,19 +2627,19 @@
             <div id="reJointOwnershipWrap" style="display:none;margin-top:8px;">
               <div id="reJointRows" style="display:flex;flex-direction:column;gap:6px;"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-                <small id="reJointTotalRatio" style="font-size:11.5px;color:#38bdf8;font-weight:600;">지분율 합계: 100%</small>
-                <button type="button" id="reAddJointRowBtn" class="button secondary compact" style="font-size:11px;padding:2px 8px;">+ 구성원 추가</button>
+                <small id="reJointTotalRatio" style="font-size:calc(11.5px * var(--wealth-font-scale,1));color:#38bdf8;font-weight:var(--wealth-body-weight,600);">지분율 합계: 100%</small>
+                <button type="button" id="reAddJointRowBtn" class="button secondary compact" style="font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 8px;">+ 구성원 추가</button>
               </div>
             </div>
           </div>
 
           <label>단지명 / 건물명 (시세 연동)
             <input name="name" id="reNameInput" placeholder="예: 마포 래미안 푸르지오 또는 현대아파트" required />
-            <small style="font-size:11px;color:#94a3b8;margin-top:2px;">동·호수를 빼고 단지명만 적으면 시세 검색이 정확합니다.</small>
+            <small style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">동·호수를 빼고 단지명만 적으면 시세 검색이 정확합니다.</small>
           </label>
           <label>상세 동·호수 (선택)
             <input name="dong_ho" id="reDongHoInput" placeholder="예: 105동 1204호" />
-            <small style="font-size:11px;color:#94a3b8;margin-top:2px;">카드에만 표시되고 시세 검색어에서는 자동 제외됩니다.</small>
+            <small style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">카드에만 표시되고 시세 검색어에서는 자동 제외됩니다.</small>
           </label>
 
           <label style="grid-column:1/-1;">소재지 주소 (선택)
@@ -2650,19 +2651,19 @@
             <input name="purchase_price" id="rePurchasePrice" type="number" step="any" placeholder="예: 1200000000 (12억)" data-korean-currency />
           </label>
           <label id="reCurrentPriceLabel">현재 시세 / 평가액 (KRW)
-            <div class="re-price-controls">
+            <div class="wealth-design-number re-price-controls">
               <input name="current_price" id="reCurrentPrice" type="number" step="any" placeholder="예: 1450000000 (14.5억)" data-korean-currency />
-              <button type="button" id="reFetchKbBtn" class="button secondary compact" style="white-space:nowrap;padding:7px 10px;font-size:11.5px;font-weight:700;background:rgba(234,179,8,0.12);border-color:#eab308;color:#facc15;" title="KB부동산 공식 시세 자동 조회">🔍 KB시세 조회</button>
+              <button type="button" id="reFetchKbBtn" class="button secondary compact" style="white-space:nowrap;padding:7px 10px;font-size:calc(11.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);background:rgba(234,179,8,0.12);border-color:#eab308;color:#facc15;" title="KB부동산 공식 시세 자동 조회">🔍 KB시세 조회</button>
             </div>
-            <div id="reKbResultBox" style="display:none;margin-top:6px;padding:8px 10px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.3);border-radius:6px;font-size:11.5px;">
+            <div id="reKbResultBox" style="display:none;margin-top:6px;padding:8px 10px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.3);border-radius:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span id="reKbResultTitle" style="font-weight:700;color:#facc15;">KB부동산 시세</span>
-                <button type="button" id="reApplyKbPriceBtn" class="button primary compact" style="font-size:10.5px;padding:2px 8px;background:#eab308;border-color:#eab308;color:#000;font-weight:700;">시세 적용</button>
+                <span id="reKbResultTitle" style="font-weight:var(--wealth-body-weight,700);color:#facc15;">KB부동산 시세</span>
+                <button type="button" id="reApplyKbPriceBtn" class="button primary compact" style="font-size:calc(10.5px * var(--wealth-font-scale,1));padding:2px 8px;background:#eab308;border-color:#eab308;color:#000;font-weight:var(--wealth-body-weight,700);">시세 적용</button>
               </div>
-              <div id="reKbResultDetail" style="margin-top:4px;color:#e2e8f0;line-height:1.4;"></div>
+              <div id="reKbResultDetail" style="margin-top:4px;color:#e2e8f0;line-height:var(--wealth-body-leading,1.4);"></div>
               <div id="reKbTypeSelectWrap" style="display:none;margin-top:6px;">
-                <label style="font-size:11px;color:#94a3b8;margin-bottom:2px;display:block;">평형 직접 선택:
-                  <select id="reKbTypeSelect" style="font-size:11.5px;padding:4px;margin-top:2px;"></select>
+                <label style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-bottom:2px;display:block;">평형 직접 선택:
+                  <select id="reKbTypeSelect" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:4px;margin-top:2px;"></select>
                 </label>
               </div>
             </div>
@@ -2671,7 +2672,7 @@
           <!-- 임대/임차용 보증금 필드 -->
           <label id="reDepositLabel" style="display:none;">임대차 보증금 (KRW)
             <input name="deposit_amount" id="reDepositAmount" type="number" step="any" placeholder="예: 700000000 (전세금 7억)" data-korean-currency />
-            <small id="reDepositHint" style="font-size:11px;color:#94a3b8;margin-top:2px;">임대 시 만기 상환 부채, 임차 시 돌려받을 자산</small>
+            <small id="reDepositHint" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">임대 시 만기 상환 부채, 임차 시 돌려받을 자산</small>
           </label>
           <label id="reMonthlyRentLabel" style="display:none;">월세 (KRW, 전세면 0)
             <input name="monthly_rent" id="reMonthlyRent" type="number" step="any" placeholder="0" data-korean-currency />
@@ -2701,12 +2702,12 @@
         <!-- 실시간 시뮬레이션 박스 -->
         <div id="rePreviewBox" style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span style="font-size:11.5px;color:#94a3b8;">부동산 순에퀴티(순자산): </span>
-            <strong id="rePreviewEquity" style="font-size:14px;color:#38bdf8;">₩0</strong>
+            <span style="font-size:calc(11.5px * var(--wealth-font-scale,1));color:#94a3b8;">부동산 순에퀴티(순자산): </span>
+            <strong id="rePreviewEquity" style="font-size:calc(14px * var(--wealth-font-scale,1));color:#38bdf8;">₩0</strong>
           </div>
           <div id="rePreviewProfitWrap">
-            <span style="font-size:11.5px;color:#94a3b8;">예상 시세차익: </span>
-            <strong id="rePreviewProfit" style="font-size:14px;color:#42d5a3;">+₩0 (0.0%)</strong>
+            <span style="font-size:calc(11.5px * var(--wealth-font-scale,1));color:#94a3b8;">예상 시세차익: </span>
+            <strong id="rePreviewProfit" style="font-size:calc(14px * var(--wealth-number-scale,var(--wealth-font-scale,1)));color:#42d5a3;" class="wealth-design-number">+₩0 (0.0%)</strong>
           </div>
         </div>
 
@@ -2754,16 +2755,16 @@
           <!-- 실현손익 프리뷰 박스 -->
           <div style="grid-column: 1 / -1; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3); border-radius: 8px; padding: 12px; margin-top: 4px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:12.5px; color:#cbd5e1; font-weight:600;">예상 실현손익 (양도차익):</span>
-              <strong id="reSellPnlPreview" style="font-size:16px; color:#38bdf8;">+₩0</strong>
+              <span style="font-size:calc(12.5px * var(--wealth-font-scale,1)); color:#cbd5e1; font-weight:var(--wealth-body-weight,600);">예상 실현손익 (양도차익):</span>
+              <strong id="reSellPnlPreview" style="font-size:calc(16px * var(--wealth-font-scale,1)); color:#38bdf8;">+₩0</strong>
             </div>
-            <div id="reSellCalcFormula" style="font-size:11px; color:#94a3b8; margin-top:4px;">
+            <div id="reSellCalcFormula" style="font-size:calc(11px * var(--wealth-font-scale,1)); color:#94a3b8; margin-top:4px;">
               매도가 ₩0 - 매수가 ₩0 - 필요경비 ₩0
             </div>
           </div>
 
           <div id="reSellRemoveFromAssetsWrap" style="grid-column: 1 / -1;">
-            <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+            <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:calc(12px * var(--wealth-font-scale,1)); color:#cbd5e1; cursor:pointer;">
               <input type="checkbox" id="reSellRemoveFromAssets" checked />
               <span>매각 완료 후 보유 자산 목록에서 <strong>해당 부동산 제외(정리)</strong></span>
             </label>
@@ -2800,14 +2801,14 @@
     </div>
 
     <div class="bottom-actions" style="text-align:center; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-bottom:8px;">
-      <button id="exportButton" class="button secondary" type="button" style="font-size:14px;">💾 데이터 저장하기</button>
-      <button id="importBackupBtn" class="button secondary" type="button" style="font-size:14px;"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 데이터 불러오기</button>
-      <button id="clearButton" class="button secondary danger" type="button" style="font-size:14px;"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 데이터 지우기</button>
+      <button id="exportButton" class="button secondary" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));">💾 데이터 저장하기</button>
+      <button id="importBackupBtn" class="button secondary" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 데이터 불러오기</button>
+      <button id="clearButton" class="button secondary danger" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 데이터 지우기</button>
       <input id="importBackupFile" type="file" accept=".json" style="display:none;" />
     </div>
     <div style="text-align:center;">
-      <p id="updatedAt" class="muted" style="margin:0;font-size:12px;opacity:0.75;">데이터를 불러오는 중입니다.</p>
-      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:12px;opacity:0.65;">앱 버전 v2.2.6</p>
+      <p id="updatedAt" class="muted" style="margin:0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.75;">데이터를 불러오는 중입니다.</p>
+      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.65;">앱 버전 v2.2.6</p>
     </div>
   </footer>
 
@@ -2866,20 +2867,20 @@
         <!-- 신용카드 선택 박스 (지출 - 신용카드일 때) -->
         <div id="ledgerTxCardSelectBox" style="grid-column:1/-1;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <label style="margin:0;font-weight:700;font-size:12.5px;" class="ledger-dialog-label">💳 신용카드 선택</label>
-            <button type="button" class="button secondary compact" onclick="openLedgerCardsModal()" style="font-size:11px;padding:2px 8px;border-radius:6px;">⚙️ 카드 등록·관리</button>
+            <label style="margin:0;font-weight:var(--wealth-body-weight,700);font-size:calc(12.5px * var(--wealth-font-scale,1));" class="ledger-dialog-label">💳 신용카드 선택</label>
+            <button type="button" class="button secondary compact" onclick="openLedgerCardsModal()" style="font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 8px;border-radius:6px;">⚙️ 카드 등록·관리</button>
           </div>
           <select name="card_id" id="ledgerTxCardSelect" onchange="onLedgerCardSelectChanged()">
             <option value="">-- 등록된 신용카드 선택 --</option>
           </select>
-          <div class="ledger-tip-box" style="margin-top:6px;font-size:11.5px;padding:6px 10px;border-radius:6px;">
+          <div class="ledger-tip-box" style="margin-top:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));padding:6px 10px;border-radius:6px;">
             💡 신용카드로 지출 시 당월 카드값으로 누적되며, 결제일에 연결 결제계좌에서 일괄 출금(정산)됩니다.
           </div>
         </div>
 
         <!-- 연동 계좌 선택 박스 (수입 또는 계좌/체크카드 지출 시) -->
         <div id="ledgerTxAccountSelectBox" style="grid-column:1/-1;display:none;">
-          <label style="margin:0 0 6px 0;font-weight:700;font-size:12.5px;" id="ledgerTxAccountSelectLabel" class="ledger-dialog-label">
+          <label style="margin:0 0 6px 0;font-weight:var(--wealth-body-weight,700);font-size:calc(12.5px * var(--wealth-font-scale,1));" id="ledgerTxAccountSelectLabel" class="ledger-dialog-label">
             🏦 연동 계좌 선택 (선택 시 출금/입금 잔액 자동 변동)
           </label>
           <select name="account_id" id="ledgerTxAccountSelect" onchange="updateLedgerBalancePreview()">
@@ -2897,14 +2898,14 @@
           <label style="display:flex;align-items:center;gap:8px;"><input id="ledgerInterestLink" type="checkbox" style="width:auto;flex:none;" /> 은행 이자로 배당·이자에도 반영</label>
           <small id="ledgerInterestLinkHint"></small>
         </div>
-        <div id="ledgerBalancePreviewBox" class="ledger-balance-preview-box" style="display:none;grid-column:1/-1;border-radius:8px;padding:10px 14px;font-size:12.5px;">
+        <div id="ledgerBalancePreviewBox" class="wealth-design-number ledger-balance-preview-box" style="display:none;grid-column:1/-1;border-radius:8px;padding:10px 14px;font-size:calc(12.5px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))));">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <span class="ledger-preview-label">기존 계좌 잔액:</span>
             <strong id="ledgerPrevBalanceText">₩0</strong>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span id="ledgerNextBalanceLabel" style="font-weight:700;">적용 후 예상 잔액:</span>
-            <strong id="ledgerNextBalanceText" style="font-size:14px;font-weight:800;">₩0</strong>
+            <span id="ledgerNextBalanceLabel" style="font-weight:var(--wealth-body-weight,700);">적용 후 예상 잔액:</span>
+            <strong id="ledgerNextBalanceText" style="font-size:calc(14px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,800);">₩0</strong>
           </div>
         </div>
 
@@ -3021,7 +3022,7 @@
         </div>
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
           <span style="color:#94a3b8;">미결제 청구 누적액:</span>
-          <strong id="ledgerPayUnpaidAmount" style="color:#f43f5e;font-size:15px;font-weight:800;">₩0</strong>
+          <strong id="ledgerPayUnpaidAmount" style="color:#f43f5e;font-size:calc(15px * var(--wealth-number-scale,var(--wealth-font-scale,1)));font-weight:var(--wealth-number-weight,800);" class="wealth-design-number">₩0</strong>
         </div>
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
           <span style="color:#94a3b8;">출금 은행 계좌:</span>
@@ -3062,7 +3063,7 @@
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <p class="dialog-description">매월 정기적으로 나가는 공과금, 보험료, 구독료 등을 관리합니다.</p>
-        <button id="triggerRecurringBtn" class="button compact secondary" type="button" onclick="triggerRecurringProcess()" title="지정일 도래 항목 즉시 출금 정산" style="font-size:11px;padding:3px 8px;border-color:#38bdf8;color:#38bdf8;">
+        <button id="triggerRecurringBtn" class="button compact secondary" type="button" onclick="triggerRecurringProcess()" title="지정일 도래 항목 즉시 출금 정산" style="font-size:calc(11px * var(--wealth-font-scale,1));padding:3px 8px;border-color:#38bdf8;color:#38bdf8;">
           ⚡ 이번 달 자동이체 즉시 실행
         </button>
       </div>
@@ -3110,13 +3111,13 @@
 
           <!-- 자동이체 선택 시 노출되는 출금 통장 연동 구역 -->
           <div id="recAccountGroup" style="grid-column:1/-1;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:10px 12px;margin-top:2px;">
-            <label style="margin:0;font-size:12px;font-weight:600;color:#38bdf8;">
+            <label style="margin:0;font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,600);color:#38bdf8;">
               🏦 출금 연동 통장 선택
               <select id="recAccountSelect" style="margin-top:4px;width:100%;">
                 <option value="">-- 출금 통장 선택 (은행/증권 계좌) --</option>
               </select>
             </label>
-            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:calc(12px * var(--wealth-font-scale,1));color:#cbd5e1;cursor:pointer;">
               <input type="checkbox" id="recAutoDeduct" checked />
               <span>매월 이체일에 위 통장에서 <strong>금액 자동 차감 & 가계부 지출 등록</strong></span>
             </label>
@@ -3149,20 +3150,20 @@
 
       <!-- 샘플 엑셀 다운로드 링크 영역 -->
       <div class="ledger-sample-box" style="border-radius:10px;padding:12px 14px;margin:12px 0;">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px;" class="ledger-sample-title">📋 표준 샘플 엑셀 서식 다운로드</div>
+        <div style="font-size:calc(12px * var(--wealth-title-scale,1));font-weight:var(--wealth-title-weight,700);margin-bottom:6px;" class="ledger-sample-title">📋 표준 샘플 엑셀 서식 다운로드</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="/api/sample/card-statement" download="샘플_카드내역.xlsx" class="button text compact" style="font-size:12px;text-decoration:underline;display:inline-flex;align-items:center;gap:4px;padding:2px 0;">
+          <a href="/api/sample/card-statement" download="샘플_카드내역.xlsx" class="button text compact" style="font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;display:inline-flex;align-items:center;gap:4px;padding:2px 0;">
             <span>📥 샘플_카드내역.xlsx 다운로드</span>
           </a>
           <span style="color:#64748b;">·</span>
-          <a href="/api/sample/ledger-transactions" download="샘플_거래내역.xlsx" class="button text compact" style="font-size:12px;text-decoration:underline;display:inline-flex;align-items:center;gap:4px;padding:2px 0;">
+          <a href="/api/sample/ledger-transactions" download="샘플_거래내역.xlsx" class="button text compact" style="font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;display:inline-flex;align-items:center;gap:4px;padding:2px 0;">
             <span>📥 샘플_거래내역.xlsx 다운로드</span>
           </a>
         </div>
       </div>
 
       <div style="margin:12px 0;">
-        <label style="display:block;font-size:12px;margin-bottom:6px;">소유자 지정 (엑셀에 소유자 열이 없을 때 기본 적용)</label>
+        <label style="display:block;font-size:calc(12px * var(--wealth-font-scale,1));margin-bottom:6px;">소유자 지정 (엑셀에 소유자 열이 없을 때 기본 적용)</label>
         <select id="ledgerImportOwner" class="ledger-dialog-select" style="width:100%;padding:9px;border-radius:7px;">
           <option value="아빠">아빠</option>
           <option value="엄마">엄마</option>
@@ -3173,14 +3174,14 @@
 
       <!-- 1. 엑셀 파일 업로드 영역 -->
       <div class="ledger-upload-box" style="border-radius:10px;padding:20px;text-align:center;margin:14px 0;">
-        <span style="font-size:32px;display:block;margin-bottom:6px;">📂</span>
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px;" class="ledger-upload-title">엑셀(.xlsx, .xls) 또는 CSV 파일 선택</div>
-        <div style="font-size:11px;margin-bottom:12px;" class="ledger-upload-sub">카드사/은행 거래내역 원본 파일을 그대로 업로드할 수 있습니다.</div>
+        <span style="font-size:calc(32px * var(--wealth-font-scale,1));display:block;margin-bottom:6px;">📂</span>
+        <div style="font-size:calc(13px * var(--wealth-title-scale,1));font-weight:var(--wealth-title-weight,700);margin-bottom:4px;" class="ledger-upload-title">엑셀(.xlsx, .xls) 또는 CSV 파일 선택</div>
+        <div style="font-size:calc(11px * var(--wealth-font-scale,1));margin-bottom:12px;" class="ledger-upload-sub">카드사/은행 거래내역 원본 파일을 그대로 업로드할 수 있습니다.</div>
         <input type="file" id="ledgerFileInput" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleLedgerFileSelect(this)" />
-        <button class="button primary compact" type="button" onclick="document.getElementById('ledgerFileInput').click()" style="padding:8px 18px;font-size:12.5px;">
+        <button class="button primary compact" type="button" onclick="document.getElementById('ledgerFileInput').click()" style="padding:8px 18px;font-size:calc(12.5px * var(--wealth-font-scale,1));">
           파일 선택하기
         </button>
-        <div id="ledgerSelectedFileName" style="margin-top:10px;font-size:12px;color:#38bdf8;font-weight:600;display:none;"></div>
+        <div id="ledgerSelectedFileName" style="margin-top:10px;font-size:calc(12px * var(--wealth-font-scale,1));color:#38bdf8;font-weight:var(--wealth-body-weight,600);display:none;"></div>
       </div>
 
       <!-- 문서 분석은 읽기 전용; 확인한 선택 행만 별도 저장 -->
@@ -3209,9 +3210,9 @@
 
       <!-- 2. 간편 텍스트 붙여넣기 (접기/펼치기) -->
       <details class="ledger-details-box" style="margin:12px 0;border-radius:8px;padding:8px 12px;">
-        <summary style="font-size:12px;cursor:pointer;font-weight:600;">또는 텍스트 직접 복사·붙여넣기로 가져오기</summary>
+        <summary style="font-size:calc(12px * var(--wealth-font-scale,1));cursor:pointer;font-weight:var(--wealth-body-weight,600);">또는 텍스트 직접 복사·붙여넣기로 가져오기</summary>
         <div style="margin-top:10px;">
-          <textarea id="ledgerImportText" class="ledger-dialog-textarea" placeholder="예:&#10;2026-08-15 이마트 45000&#10;2026-08-16 스타벅스 6500&#10;2026-08-20 급여입금 5000000" rows="5" style="width:100%;box-sizing:border-box;border-radius:8px;padding:8px;font-family:monospace;font-size:12px;"></textarea>
+          <textarea id="ledgerImportText" class="ledger-dialog-textarea" placeholder="예:&#10;2026-08-15 이마트 45000&#10;2026-08-16 스타벅스 6500&#10;2026-08-20 급여입금 5000000" rows="5" style="width:100%;box-sizing:border-box;border-radius:8px;padding:8px;font-family:monospace;font-size:calc(12px * var(--wealth-font-scale,1));"></textarea>
           <button class="button secondary compact" type="button" onclick="processLedgerTextImport()" style="margin-top:6px;width:100%;">
             텍스트 내역 등록
           </button>
@@ -3249,8 +3250,8 @@
     <dialog id="stockChartDialog" class="dialog dialog--xwide">
       <div class="dialog-head" style="flex-wrap:wrap;gap:8px;align-items:center;">
         <div>
-          <h2 id="stockChartTitle" style="margin:0;font-size:18px;">종목 차트</h2>
-          <small id="stockChartCode" class="muted" style="font-size:12px;"></small>
+          <h2 id="stockChartTitle" style="margin:0;font-size:calc(18px * var(--wealth-title-scale,1));">종목 차트</h2>
+          <small id="stockChartCode" class="muted" style="font-size:calc(12px * var(--wealth-font-scale,1));"></small>
         </div>
         <div class="heatmap-period-tabs compact-chart-tabs" id="stockChartPeriodTabs" style="margin-left:auto;margin-right:10px;">
           <button type="button" class="heatmap-tab" data-period="1D">일간</button>
@@ -3261,8 +3262,8 @@
         <button value="cancel" class="close" aria-label="닫기">×</button>
       </div>
       <div id="stockChartPriceRow" style="padding:10px 24px 0;display:flex;align-items:baseline;gap:12px;">
-        <strong id="stockChartPrice" style="font-size:22px;"></strong>
-        <span id="stockChartChange" class="sub-rate" style="font-size:14px;"></span>
+        <strong id="stockChartPrice" style="font-size:calc(22px * var(--wealth-number-scale,var(--wealth-font-scale,1)));" class="wealth-design-number"></strong>
+        <span id="stockChartChange" class="sub-rate" style="font-size:calc(14px * var(--wealth-font-scale,1));"></span>
       </div>
       <div id="stockChartContainer" style="padding:12px 24px 20px;min-height:300px;"></div>
     </dialog>
@@ -3476,7 +3477,7 @@
           <strong>[소유자 / 증권사 / 계좌명 / 매도일 / 종목코드 / 종목명 / 통화 / 실현손익 / 환차손익 / 공모주 여부 / 메모]</strong>
         </p>
         <div style="margin:4px 0 12px;">
-          <a href="/api/sample/realized-pnl" download="샘플_매도실현손익.xlsx" class="button text compact" style="color:#f59e0b;font-size:12px;text-decoration:underline;">
+          <a href="/api/sample/realized-pnl" download="샘플_매도실현손익.xlsx" class="button text compact" style="color:#f59e0b;font-size:calc(12px * var(--wealth-font-scale,1));text-decoration:underline;">
             📥 샘플_매도실현손익.xlsx 다운로드
           </a>
         </div>
@@ -3495,7 +3496,7 @@
     <dialog id="forcePasswordModal" closedby="none" class="dialog dialog--compact" style="position:fixed;inset:0;margin:auto;border:1px solid #7c65dc;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.4);z-index:99999;padding:24px;">
       <form id="forcePasswordForm" onsubmit="handleForcePasswordSubmit(event); return false;">
         <div class="dialog-head" style="margin-bottom:12px;">
-          <h2 style="color:#c4b5fd;font-size:18px;display:flex;align-items:center;gap:8px;margin:0;">⚠️ 초기 비밀번호 변경 필수</h2>
+          <h2 style="color:#c4b5fd;font-size:calc(18px * var(--wealth-title-scale,1));display:flex;align-items:center;gap:8px;margin:0;">⚠️ 초기 비밀번호 변경 필수</h2>
         </div>
         <p class="dialog-description">
           현재 <strong>초기 비밀번호 상태</strong>입니다.<br>
@@ -3503,16 +3504,16 @@
         </p>
         <div style="display:flex;flex-direction:column;gap:14px;">
           <label style="display:block;">
-            <span style="display:block;font-size:12px;color:#91a0c1;margin-bottom:4px;">새 비밀번호</span>
+            <span style="display:block;font-size:calc(12px * var(--wealth-font-scale,1));color:#91a0c1;margin-bottom:4px;">새 비밀번호</span>
             <input id="forceNewPassword" type="password" placeholder="새 비밀번호 입력 (4자 이상)" required minlength="4" style="width:100%;box-sizing:border-box;" autofocus />
           </label>
           <label style="display:block;">
-            <span style="display:block;font-size:12px;color:#91a0c1;margin-bottom:4px;">새 비밀번호 확인</span>
+            <span style="display:block;font-size:calc(12px * var(--wealth-font-scale,1));color:#91a0c1;margin-bottom:4px;">새 비밀번호 확인</span>
             <input id="forceNewPasswordConfirm" type="password" placeholder="비밀번호 한 번 더 입력" required minlength="4" style="width:100%;box-sizing:border-box;" />
           </label>
         </div>
         <div class="dialog-actions" style="margin-top:22px;">
-          <button class="button primary" type="submit" style="width:100%;padding:12px;font-size:14.5px;font-weight:700;">비밀번호 변경 및 시작하기</button>
+          <button class="button primary" type="submit" style="width:100%;padding:12px;font-size:calc(14.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">비밀번호 변경 및 시작하기</button>
         </div>
       </form>
     </dialog>
@@ -3549,7 +3550,7 @@
     <dialog id="adminUsersModal" class="dialog dialog--wide">
       <div style="padding:22px;">
         <div class="dialog-head" style="margin-bottom:16px;">
-          <h2 style="display:flex;align-items:center;gap:8px;">⚙️ 사용자 계정 관리 <span class="admin-desc" style="font-size:12px;font-weight:400;">(Admin)</span></h2>
+          <h2 style="display:flex;align-items:center;gap:8px;">⚙️ 사용자 계정 관리 <span class="admin-desc" style="font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,400);">(Admin)</span></h2>
           <button class="close" type="button" aria-label="닫기" onclick="closeDialog('adminUsersModal')">×</button>
         </div>
 
@@ -3567,13 +3568,13 @@
             </label>
             <button class="button primary compact" type="submit" style="height:37px;white-space:nowrap;">사용자 등록</button>
           </form>
-          <small class="admin-help-text" style="display:block;margin-top:8px;font-size:11.5px;">* 생성된 사용자는 첫 로그인 시 새 비밀번호를 필수로 설정해야 합니다.</small>
+          <small class="admin-help-text" style="display:block;margin-top:8px;font-size:calc(11.5px * var(--wealth-font-scale,1));">* 생성된 사용자는 첫 로그인 시 새 비밀번호를 필수로 설정해야 합니다.</small>
         </div>
 
         <!-- 사용자 목록 테이블 -->
         <h3 class="admin-table-title dialog-subheading">📋 등록된 사용자 목록</h3>
         <div class="admin-table-wrap" style="overflow-x:auto;max-height:280px;border-radius:9px;">
-          <table class="admin-user-table" style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">
+          <table class="admin-user-table" style="width:100%;border-collapse:collapse;font-size:calc(12.5px * var(--wealth-font-scale,1));text-align:left;">
             <thead>
               <tr class="admin-thead-tr">
                 <th style="padding:9px 12px;">아이디</th>
@@ -3601,47 +3602,47 @@
 
 
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
-    <script src="/static/wealth-color-preferences.js?v=2.2.16-debt-color"></script>
+    <script src="/static/wealth-color-preferences.js?v=display-detail5"></script>
     <script src="/static/wealth-ui-help.js?v=2.2.5-m283"></script>
-    <script src="/static/wealth-settings-panels.js?v=2.2.5-m279"></script>
-    <script src="/static/wealth-settings-surface.js?v=2.2.5-m294"></script>
+    <script src="/static/wealth-settings-panels.js?v=display-detail5"></script>
+    <script src="/static/wealth-settings-surface.js?v=display-detail5"></script>
     <script src="/static/wealth-donut-chart.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-format.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.2.5-m282"></script>
-    <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=10.9h1":"/static/wealth-automation-status.js?v=2.1.25-settings-time1"}}</script>
+    <script type="importmap">{"imports":{"/static/wealth-automation-status.js?v=display-detail5":"/static/wealth-automation-status.js?v=display-detail5"}}</script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
     <script id="wealthPeriodFilterCoreScript" data-loaded="true" src="/static/wealth-period-filter-core.js?v=2.2.5-bucket1"></script>
-    <script src="/static/wealth-date-scope.js?v=2.2.14-color-scope"></script>
+    <script src="/static/wealth-date-scope.js?v=display-detail5"></script>
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=2.2.3-scope2"></script>
+    <script src="/static/wealth-layout.js?v=display-detail5"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
-    <script src="/static/wealth-ledger-cards-view.js?v=2.2.5-m336"></script>
-    <script src="/static/wealth-ledger-recurring-view.js?v=2.2.5-m294"></script>
+    <script src="/static/wealth-ledger-cards-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-ledger-recurring-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-data.js?v=2.2.3-scope1"></script>
     <script src="/static/wealth-ledger-transactions-model.js?v=2.1.25-list-search1"></script>
     <script src="/static/wealth-stock-records-model.js?v=2.1.9-full-integration1"></script>
-    <script src="/static/wealth-sortable-table-view.js?v=2.2.1-scope-fx4"></script>
-    <script src="/static/wealth-realized-pnl-view.js?v=2.2.3-m159"></script>
-    <script src="/static/wealth-stock-chart-view.js?v=2.1.25-single-journal1"></script>
-    <script src="/static/wealth-actual-dividend-detail-view.js?v=2.2.15-income-palette"></script>
-    <script src="/static/wealth-stock-records-view.js?v=2.2.2-historycompact1"></script>
+    <script src="/static/wealth-sortable-table-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-realized-pnl-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-stock-chart-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-actual-dividend-detail-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-stock-records-view.js?v=display-detail5"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm1"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
-    <script src="/static/wealth-market-view.js?v=2.2.3-scope2"></script>
+    <script src="/static/wealth-market-view.js?v=display-detail5"></script>
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
-    <script src="/static/wealth-broker-ui.js?v=2.2.5-income-tabs2"></script>
+    <script src="/static/wealth-broker-ui.js?v=display-detail5"></script>
     <script src="/static/wealth-holding-signals.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-income-month-navigation.js?v=2.1.9-date-owner2"></script>
     <script src="/static/wealth-ledger-form-view.js?v=2.2.5-m336"></script>
     <script src="/static/wealth-bank-account-options.js?v=2.2.5-m324"></script>
     <script src="/static/wealth-ledger-account-options-view.js?v=2.2.5-m326"></script>
-    <script src="/static/wealth-ledger-analysis-view.js?v=2.2.5-m346"></script>
+    <script src="/static/wealth-ledger-analysis-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-screen-controller.js?v=2.2.5-m346"></script>
-    <script src="/static/wealth-account-yearly-view.js?v=2.2.3-yellow-year-input1"></script>
+    <script src="/static/wealth-account-yearly-view.js?v=display-detail5"></script>
     <script src="/static/wealth-investment-summary-view.js?v=2.2.1-portfolio-summary2"></script>
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-asset-records-data-controller.js?v=2.2.3-m207"></script>
@@ -3649,8 +3650,8 @@
     <script src="/static/wealth-holdings-row-view.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-sector-view.js?v=2.2.1-portfolio-shared1"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-tax-tones"></script>
-    <script src="/static/wealth-securities-accounts-view.js?v=2.1.9-ui-foundation1"></script>
-    <script src="/static/wealth-tax-accounts-view.js?v=2.1.25-sort-headings1"></script>
+    <script src="/static/wealth-securities-accounts-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-tax-accounts-view.js?v=display-detail5"></script>
     <script src="/static/wealth-select-options-view.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-holding-account-options-view.js?v=2.1.25-shared-datalist1"></script>
     <script src="/static/wealth-holding-form-controller.js?v=2.2.3-m213"></script>
@@ -3676,18 +3677,18 @@
     <script src="/static/wealth-dashboard-pnl-model.js?v=2.2.3-fx12"></script>
     <script src="/static/wealth-dashboard-owner-model.js?v=2.2.2-fx12"></script>
     <script src="/static/wealth-stock-autocomplete.js?v=2.1.25-shared-datalist1"></script>
-    <script src="/static/wealth-ledger-transactions-view.js?v=2.1.25-list-count1"></script>
+    <script src="/static/wealth-ledger-transactions-view.js?v=display-detail5"></script>
     <script src="/static/wealth-savings-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-loan-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-savings-dialog-controller.js?v=2.1.23-banking-preview-input1"></script>
-    <script src="/static/wealth-banking-view.js?v=2.1.23-banking-form1"></script>
+    <script src="/static/wealth-banking-view.js?v=display-detail5"></script>
     <script src="/static/wealth-insurance-form-model.js?v=2.2.3-yellow-year-sort1"></script>
-    <script src="/static/wealth-insurance-view.js?v=2.1.23-form-events1"></script>
-    <script src="/static/wealth-real-estate-view.js?v=2.2.6-property-debt"></script>
+    <script src="/static/wealth-insurance-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-real-estate-view.js?v=display-detail5"></script>
     <script src="/static/wealth-operation-feedback.js?v=2.1.25-chart-style1"></script>
-    <script src="/static/wealth-family-view.js?v=2.1.25-restore-select1"></script>
+    <script src="/static/wealth-family-view.js?v=display-detail5"></script>
     <script src="/static/wealth-heatmap-model.js?v=2.2.5-m219-heatmap1"></script>
-    <script src="/static/wealth-heatmap-view.js?v=2.2.5-m219-heatmap1"></script>
+    <script src="/static/wealth-heatmap-view.js?v=display-detail5"></script>
     <script src="/static/wealth-broker-realized-screen-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-ledger-card-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-ledger-writes.js?v=2.2.3-m171"></script>
@@ -3697,7 +3698,7 @@
     <script src="/static/wealth-ledger-import-actions.js?v=2.2.3-m171"></script>
     <script src="/static/wealth-ledger-feature-controller.js?v=2.2.5-m326"></script>
     <script src="/static/wealth-toss-wts-auto-link.js?v=2.2.5-5"></script>
-    <script src="/static/wealth-toss-wts-income-controller.js?v=2.2.5-refresh276"></script>
+    <script src="/static/wealth-toss-wts-income-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.5-refresh276"></script>
@@ -3719,11 +3720,11 @@
     <script src="/static/wealth-securities-tax-form-controller.js?v=2.1.23-securities-tax-form1"></script>
     <script src="/static/wealth-account-feature-controller.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-national-pension-history-model.js?v=2.2.5-inline-amount"></script>
-    <script src="/static/wealth-national-pension-history-view.js?v=2.2.5-money-inline-global"></script>
+    <script src="/static/wealth-national-pension-history-view.js?v=display-detail5"></script>
     <script src="/static/wealth-national-pension-history-controller.js?v=2.2.5-tax-pension"></script>
     <script src="/static/wealth-tax-workspace-model.js?v=2.2.5-tax-pension"></script>
     <script src="/static/wealth-tax-workspace-view.js?v=2.2.5-tax-pension"></script>
-    <script src="/static/wealth-insurance-pension-feature-controller.js?v=2.2.5-tax1"></script>
+    <script src="/static/wealth-insurance-pension-feature-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-real-estate-calculation.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-sale-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-form-payload.js?v=2.2.5-m249"></script>
@@ -3769,24 +3770,24 @@
     <script src="/static/wealth-transaction-defaults.js?v=2.2.1-toss-default-clear"></script>
     <script src="/static/wealth-dividend-presentation-model.js?v=2.2.3-m177"></script>
     <script src="/static/wealth-dividend-preferences.js?v=2.2.3-m177"></script>
-    <script src="/static/wealth-dividend-view-format.js?v=2.2.3-m189"></script>
-    <script src="/static/wealth-dividend-source-view.js?v=2.2.3-m189"></script>
-    <script src="/static/wealth-dividend-evidence-view.js?v=2.2.7-dividend-application"></script>
-    <script src="/static/wealth-dividend-cashflow-view.js?v=2.2.3-m189"></script>
-    <script src="/static/wealth-dividend-after-tax-summary-view.js?v=2.2.3-m189"></script>
-    <script src="/static/wealth-dividend-intelligence-view.js?v=2.2.3-future1"></script>
+    <script src="/static/wealth-dividend-view-format.js?v=display-detail5"></script>
+    <script src="/static/wealth-dividend-source-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-dividend-evidence-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-dividend-cashflow-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-dividend-after-tax-summary-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-dividend-intelligence-view.js?v=display-detail5"></script>
     <script src="/static/wealth-dividend-source.js?v=2.2.3-future1"></script>
-    <script src="/static/wealth-money-input.js?v=2.2.5-korean-units"></script>
+    <script src="/static/wealth-money-input.js?v=display-detail5"></script>
     <script src="/static/wealth-financial-income-what-if-form-view.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-financial-income-what-if-model.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if-request.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if-result-view.js?v=2.2.7-dividend-application"></script>
     <script src="/static/wealth-financial-income-what-if-benefits.js?v=2.2.3-m183"></script>
     <script src="/static/wealth-financial-income-what-if.js?v=2.2.3-future1"></script>
-    <script src="/static/wealth-family-financial-income-risk.js?v=2.2.5-tax1"></script>
+    <script src="/static/wealth-family-financial-income-risk.js?v=display-detail5"></script>
     <!-- The extension loader reuses these parser-ordered scripts by ID. -->
-    <script id="wealthLedgerPeriodFilterScript" data-loaded="true" src="/static/wealth-ledger-period-filter.js?v=2.1.25-financial-select1"></script>
-    <script src="/static/wealth-family-financial-income-allocation.js?v=2.2.3-dividend-read1"></script>
+    <script id="wealthLedgerPeriodFilterScript" data-loaded="true" src="/static/wealth-ledger-period-filter.js?v=display-detail5"></script>
+    <script src="/static/wealth-family-financial-income-allocation.js?v=display-detail5"></script>
     <script src="/static/wealth-settings-notification-history.js?v=2.2.5-m336"></script>
     <script src="/static/wealth-settings-automation.js?v=2.1.23-settings-session1"></script>
     <script src="/static/wealth-settings-telegram.js?v=2.1.24-notification-test-flow2"></script>
@@ -3794,14 +3795,14 @@
     <script src="/static/wealth-settings-kakao.js?v=2.1.24-notification-test-flow1"></script>
     <script src="/static/wealth-settings-toss-session.js?v=2.1.23-toss-settings1"></script>
     <script src="/static/wealth-settings-system.js?v=2.1.23-settings-system1"></script>
-    <script src="/static/wealth-settings.js?v=2.1.24-notification-test-flow2-rights1"></script>
+    <script src="/static/wealth-settings.js?v=display-detail5"></script>
     <script src="/static/wealth-system-update.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-ipo-applicant-api.js?v=2.1.24-ipo-applicant-read1"></script>
     <script src="/static/wealth-ipo-applicant-model.js?v=2.1.23-ipo-domain1"></script>
     <script src="/static/wealth-ipo-applicant-view.js?v=2.1.25-ipo-select1"></script>
     <script src="/static/wealth-ipo-historical-preview-view.js?v=2.1.9-final-integration1"></script>
-    <script src="/static/wealth-ipo-schedule-card-view.js?v=2.1.25-ipo-past-schedule1"></script>
-    <script src="/static/wealth-ipo-schedule-controller.js?v=2.1.25-filter-pressed1"></script>
+    <script src="/static/wealth-ipo-schedule-card-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-ipo-schedule-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-ipo-application-controller.js?v=2.1.23-ipo-application1"></script>
     <script src="/static/wealth-ipo-applicant-account-controller.js?v=2.1.25-ipo-select1"></script>
     <script src="/static/wealth-ipo-detail-controller.js?v=2.1.25-form-feedback1"></script>
@@ -3810,14 +3811,14 @@
     <script src="/static/wealth-ipo-date.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
-    <script src="/static/wealth-calendar.js?v=2.2.1-modules10"></script>
+    <script src="/static/wealth-calendar.js?v=display-detail5"></script>
     <script src="/static/wealth-timeseries-tooltip.js?v=2.2.5-m281"></script>
-    <script src="/static/wealth-planning-model.js?v=2.2.15-income-palette"></script>
+    <script src="/static/wealth-planning-model.js?v=display-detail5"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-unclassified1"></script>
     <script src="/static/wealth-bucket-legend-view.js?v=2.2.3-1"></script>
     <script src="/static/wealth-bucket-assignment-view.js?v=2.2.3-1"></script>
-    <script src="/static/wealth-planning-buckets.js?v=2.2.3-unclassified1"></script>
+    <script src="/static/wealth-planning-buckets.js?v=display-detail5"></script>
     <script src="/static/wealth-trade-journal-view.js?v=2.2.5-m271"></script>
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
@@ -3825,11 +3826,12 @@
     <script src="/static/wealth-trade-journal.js?v=2.2.5-m271"></script>
     <script src="/static/wealth-trading-costs.js?v=2.2.5-shared-costs1"></script>
     <script src="/static/wealth-exit-simulation-model.js?v=2.2.5-shared-costs1"></script>
-    <script src="/static/wealth-exit-simulation-controller.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-exit-simulation-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-rebalancing-view.js?v=2.2.5-shared-costs1"></script>
     <script src="/static/wealth-rebalancing-controller.js?v=2.2.5-shared-costs1"></script>
     <script src="/static/wealth-planning.js?v=2.2.5-financial-refresh2"></script>
-  </body>
+  <script src="/static/wealth-display-settings.js?v=5"></script>
+</body>
 </html>
 
 

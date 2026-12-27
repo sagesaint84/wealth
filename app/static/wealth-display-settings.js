@@ -1,0 +1,147 @@
+/* Display preferences share the existing color store and theme controller. */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const defaults = {title_font:'pretendard',title_size:'normal',title_weight:'default',
+    body_font:'pretendard',body_size:'normal',body_weight:'default',body_leading:'default',
+    number_font:'body',number_size:'inherit',number_weight:'default',number_tabular:true};
+  const scales = {small:0.9,normal:1,large:1.12,larger:1.25};
+  const fonts = {
+    pretendard:'"Pretendard Variable", Pretendard, "Wealth Tossface", "Malgun Gothic", Arial, sans-serif',
+    system:'system-ui, "Malgun Gothic", sans-serif',
+    serif:'Georgia, "Malgun Gothic", serif'
+  };
+  let saved = {...defaults}, owner = null, revision = 0, mounted = false;
+  const byId = id => document.getElementById(id);
+  const session = () => window.WealthAuthSession?.capture();
+  const current = captured => !!captured && window.WealthAuthSession.isCurrent(captured);
+  function apply(value) {
+    const font = key => Object.hasOwn(fonts,value[key]) ? fonts[value[key]] : fonts.pretendard;
+    const scale = key => Object.hasOwn(scales,value[key]) ? scales[value[key]] : 1;
+    root.style.setProperty('--font-ui',font('body_font'));
+    root.style.setProperty('--wealth-title-font',font('title_font'));
+    root.style.setProperty('--wealth-font-scale',String(scale('body_size')));
+    root.style.setProperty('--wealth-title-scale',String(scale('title_size')));
+    const weights={regular:400,medium:500,semibold:600,bold:700};
+    for(const kind of ['title','body','number']) {
+      const weight=weights[value[kind+'_weight']];
+      const prop='--wealth-'+kind+'-weight';
+      if(weight)root.style.setProperty(prop,String(weight));else root.style.removeProperty(prop);
+      if(kind==='title') {
+        if(weight)root.dataset.titleWeight='custom';else delete root.dataset.titleWeight;
+      }
+    }
+    const leading={compact:1.25,normal:1.5,relaxed:1.75}[value.body_leading];
+    if(leading)root.style.setProperty('--wealth-body-leading',String(leading));else root.style.removeProperty('--wealth-body-leading');
+    const numberFont=value.number_font==='mono'?'var(--font-mono)':value.number_font==='body'?'var(--font-ui)':fonts[value.number_font]||'var(--font-ui)';
+    root.style.setProperty('--wealth-number-font',numberFont);
+    root.style.setProperty('--wealth-number-scale',value.number_size==='inherit'?String(scale('body_size')):String(scale('number_size')));
+    root.dataset.numberTabular=String(value.number_tabular!==false);
+    if(value.number_weight && value.number_weight!=='default')root.dataset.numberWeight='custom';else delete root.dataset.numberWeight;
+  }
+  function status(message) { const node=byId('designStatus'); if(node)node.textContent=message; }
+  function controls() {
+    if(!byId('designTitleFont'))return;
+    for(const [key,id] of Object.entries(fields)) {
+      const node=byId(id);if(node.type==='checkbox')node.checked=saved[key];else node.value=saved[key];
+    }
+    updateTheme();
+    byId('designSave').disabled=byId('designReset').disabled=!owner;
+  }
+  function updateTheme() {
+    const theme=root.dataset.theme || 'purple';
+    document.querySelectorAll('[data-design-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designTheme===theme)));
+  }
+  const fields = {title_font:'designTitleFont',title_size:'designTitleSize',title_weight:'designTitleWeight',
+    body_font:'designBodyFont',body_size:'designBodySize',body_weight:'designBodyWeight',body_leading:'designBodyLeading',
+    number_font:'designNumberFont',number_size:'designNumberSize',number_weight:'designNumberWeight',number_tabular:'designNumberTabular'};
+  function draft() {
+    return Object.fromEntries(Object.entries(fields).map(([key,id])=>{
+      const node=byId(id);return [key,node.type==='checkbox'?node.checked:node.value];
+    }));
+  }
+  async function request(url,options,captured) {
+    const response=await fetch(url,{...options,signal:captured.signal});
+    if(!response.ok)throw new Error('설정을 저장하거나 불러오지 못했습니다.');
+    return response.json();
+  }
+  async function load() {
+    const captured=session();
+    if(!captured || captured.username==='admin')return;
+    if(owner===captured)return;
+    const ticket=++revision;
+    try {
+      const data=await request('/api/display-preferences',{},captured);
+      if(!current(captured)||ticket!==revision)return;
+      owner=captured;saved=data;apply(saved);controls();
+    } catch(error) {if(current(captured)&&ticket===revision)status('글꼴 설정을 불러오지 못했습니다. 탭을 다시 열어 주세요.');}
+  }
+  async function save(value) {
+    const captured=session();
+    if(!current(captured)||owner!==captured)return;
+    const buttons=[byId('designSave'),byId('designReset')];
+    buttons.forEach(b=>b.disabled=true);
+    try {
+      const data=await request('/api/display-preferences',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)},captured);
+      if(!current(captured))return;
+      saved=data;apply(saved);controls();status('글꼴 설정을 저장했습니다.');
+    } catch(error) {
+      if(current(captured)){apply(saved);controls();status(error.message);}
+    } finally {buttons.forEach(b=>b.disabled=false);}
+  }
+  function renderColors() {
+    const container=byId('designColors'), colors=window.WealthColorPreferences;
+    if(!container||!colors||!colors.loaded)return;
+    container.replaceChildren();
+    const groups={calendar_event_colors:'수익과 캘린더',financial_semantic_colors:'금융 의미',
+      asset_category_colors:'자산 분류',stock_category_colors:'주식 분류'};
+    for(const group of colors.groups) {
+      const entries=colors.entries(group);
+      if(!entries.length)continue;
+      const section=document.createElement('section');
+      const heading=document.createElement('h4');heading.textContent=groups[group];section.append(heading);
+      for(const item of entries) {
+        const row=document.createElement('div');row.className='design-color-row';
+        const label=document.createElement('label');label.textContent=item.label;
+        const input=document.createElement('input');input.type='color';
+        input.value=colors.resolve(group,item.key,item.defaultColor);
+        label.append(input);row.append(label);
+        const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='저장';
+        const reset=document.createElement('button');reset.type='button';reset.textContent='복원';
+        async function change(color) {
+          const captured=session();if(!current(captured))return;
+          saveButton.disabled=reset.disabled=true;
+          try {await colors.persist(group,item.key,color);if(current(captured)){input.value=colors.resolve(group,item.key,item.defaultColor);status(item.label+' 색상을 저장했습니다.');}}
+          catch(error){if(current(captured)){input.value=colors.resolve(group,item.key,item.defaultColor);status(error.message);}}
+          finally {saveButton.disabled=reset.disabled=false;}
+        }
+        saveButton.onclick=()=>change(input.value);reset.onclick=()=>change(null);
+        row.append(saveButton,reset);section.append(row);
+      }
+      container.append(section);
+    }
+  }
+  function mount() {
+    if(mounted||!byId('settingsDesignPanel'))return;
+    mounted=true;
+    document.querySelectorAll('[data-design-theme]').forEach(b=>b.onclick=()=>{window.setAppTheme?.(b.dataset.designTheme);updateTheme();});
+    Object.values(fields).forEach(id=>byId(id).addEventListener('change',()=>{apply(draft());status('미리보기 중입니다. 저장하면 유지됩니다.');}));
+    byId('designSave').onclick=()=>save(draft());
+    byId('designReset').onclick=()=>save({...defaults});
+    controls();void load();renderColors();
+  }
+  window.addEventListener('wealth:settings-tab',event=>{
+    if(event.detail.name==='design'){mount();controls();void load();renderColors();
+      if(!window.WealthColorPreferences?.loaded)window.WealthColorPreferences?.load().then(renderColors).catch(()=>status('색상 설정을 불러오지 못했습니다.'));}
+    else if(mounted)apply(saved);
+  });
+  window.addEventListener('wealth:color-catalog',()=>{if(byId('settingsDesignPanel')&&!byId('settingsDesignPanel').hidden)renderColors();});
+  window.addEventListener('wealth:colors',renderColors);
+  window.addEventListener('wealth:view',event=>{
+    if(mounted && event.detail!=='settings')apply(saved);
+  });
+  window.addEventListener('wealth:auth-session',()=>{
+    revision++;owner=null;saved={...defaults};apply(saved);controls();void load();
+  });
+  document.addEventListener('DOMContentLoaded',()=>{void load();});
+})();

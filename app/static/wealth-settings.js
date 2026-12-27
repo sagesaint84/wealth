@@ -199,6 +199,7 @@
     const owner = session.capture();
     if (!owner || owner.username === 'admin') return;
     if (name === 'system') return window.WealthSystemUpdate?.load();
+    if (name === 'design') return;
     if (!force && loadedPanels.has(name)) return;
     const current = pendingPanels.get(name);
     if (current?.owner === owner) return current.promise;

@@ -50,9 +50,9 @@
     if (!panel.querySelector('#taxWorkspaceHeader') && !window.WealthTaxWorkspaceView) {
       panel.insertAdjacentHTML('beforeend', `
         <div id="taxWorkspaceHeader" style="margin-bottom:14px;padding:12px 14px;border:1px solid rgba(99,102,241,.24);border-radius:10px;background:rgba(15,23,42,.35);">
-          <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#7dd3fc;">TAX & FINANCIAL INCOME</div>
-          <div style="margin-top:3px;font-size:15px;font-weight:800;color:#e2e8f0;">세금 · 금융소득 관리</div>
-          <div style="margin-top:4px;font-size:11.5px;line-height:1.55;color:#94a3b8;">매일 입출금되는 머니로그와 분리해 금융소득 기준, 가족별 screening, 가상 배분과 배당 세금 What-if를 한곳에서 확인합니다.</div>
+          <div style="font-size:calc(11px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,800);letter-spacing:.08em;color:#7dd3fc;">TAX & FINANCIAL INCOME</div>
+          <div style="margin-top:3px;font-size:calc(15px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,800);color:#e2e8f0;">세금 · 금융소득 관리</div>
+          <div style="margin-top:4px;font-size:calc(11.5px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.55);color:#94a3b8;">매일 입출금되는 머니로그와 분리해 금융소득 기준, 가족별 screening, 가상 배분과 배당 세금 What-if를 한곳에서 확인합니다.</div>
         </div>
       `);
     }
@@ -157,7 +157,7 @@
           <span class="family-fi-risk-owner">${escapeHtml(member?.owner || '구성원')}</span>
           <span class="family-fi-risk-badge">${escapeHtml(basisText)}</span>
         </div>
-        <div class="family-fi-risk-amount">${money(member?.risk_amount_krw)}</div>
+        <div class="wealth-design-number family-fi-risk-amount">${money(member?.risk_amount_krw)}</div>
         <div class="family-fi-risk-states">
           <span class="family-fi-risk-state ${watch.cls}">${escapeHtml(watch.text)}</span>
           <span class="family-fi-risk-state ${comprehensive.cls}">${escapeHtml(comprehensive.text)}</span>

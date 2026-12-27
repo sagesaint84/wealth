@@ -44,15 +44,15 @@
     style.id = SCRIPT_STYLE_ID;
     style.textContent = `
       .ipo-manual-sale-tools { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px; }
-      .ipo-manual-sale-hint { color:#8fa4c8;font-size:11px;line-height:1.35; }
-      .ipo-manual-sale-message { color:#67e8f9;font-size:11px;line-height:1.35;min-height:14px; }
+      .ipo-manual-sale-hint { color:#8fa4c8;font-size:calc(11px * var(--wealth-font-scale,1));line-height:1.35; }
+      .ipo-manual-sale-message { color:#67e8f9;font-size:calc(11px * var(--wealth-font-scale,1));line-height:1.35;min-height:14px; }
       #${DIALOG_ID} { max-width:520px;width:94vw; }
-      #${DIALOG_ID} .ipo-manual-sale-note { margin:0 0 12px;padding:10px 12px;border:1px solid rgba(56,189,248,.22);border-radius:9px;background:rgba(14,116,144,.08);color:#9fb6d7;font-size:11.5px;line-height:1.5; }
+      #${DIALOG_ID} .ipo-manual-sale-note { margin:0 0 12px;padding:10px 12px;border:1px solid rgba(56,189,248,.22);border-radius:9px;background:rgba(14,116,144,.08);color:#9fb6d7;font-size:calc(11.5px * var(--wealth-font-scale,1));line-height:1.5; }
       #${DIALOG_ID} .ipo-manual-sale-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
-      #${DIALOG_ID} .ipo-manual-sale-grid label { display:flex;flex-direction:column;gap:5px;color:#aebbd4;font-size:12px; }
+      #${DIALOG_ID} .ipo-manual-sale-grid label { display:flex;flex-direction:column;gap:5px;color:#aebbd4;font-size:calc(12px * var(--wealth-font-scale,1)); }
       #${DIALOG_ID} .ipo-manual-sale-grid input { width:100%;box-sizing:border-box; }
       #${DIALOG_ID} .ipo-manual-sale-wide { grid-column:1/-1; }
-      #${DIALOG_ID} .ipo-manual-sale-status { min-height:18px;margin-top:8px;color:#fbbf24;font-size:11.5px; }
+      #${DIALOG_ID} .ipo-manual-sale-status { min-height:18px;margin-top:8px;color:#fbbf24;font-size:calc(11.5px * var(--wealth-font-scale,1)); }
       @media (max-width:620px) { #${DIALOG_ID} .ipo-manual-sale-grid { grid-template-columns:1fr; } #${DIALOG_ID} .ipo-manual-sale-wide { grid-column:auto; } }
     `;
     document.head.appendChild(style);

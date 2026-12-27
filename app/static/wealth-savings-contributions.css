@@ -12,10 +12,10 @@
 .saving-contribution-reference,.saving-contribution-memo { min-width:0; overflow-wrap:anywhere; }
 .saving-contribution-memo { white-space:pre-wrap; }
 .saving-contribution-actions { display:flex; gap:8px; flex-wrap:wrap; grid-column:1/-1; }
-.saving-contribution-source { font-size:12px; border:1px solid #456; border-radius:6px; padding:2px 6px; }
+.saving-contribution-source { font-size:calc(12px * var(--wealth-font-scale,1)); border:1px solid #456; border-radius:6px; padding:2px 6px; }
 .saving-contribution-card { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:12px; overflow-wrap:anywhere; }
-.saving-contribution-card > span { min-width:0; max-width:100%; font-size:12px; line-height:1.5; }
-.saving-contribution-card > span strong { font-size:13px; font-weight:700; }
+.saving-contribution-card > span { min-width:0; max-width:100%; font-size:calc(12px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.5); }
+.saving-contribution-card > span strong { font-size:calc(13px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); }
 @media(max-width:480px) {
   #savingContributionSummary,#savingContributionForm { grid-template-columns:minmax(0,1fr); }
   .saving-contribution-row { grid-template-columns:minmax(0,1fr); }
@@ -36,7 +36,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
 }
 @media (max-width: 480px) {
   #savingAccountForm .form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -44,9 +44,9 @@
   #savingEndDateLabel > div { flex-wrap: wrap; }
 }
 #savingAccountDialog .saving-auto-settings { min-width:0; margin:16px 0; padding:12px; border:1px solid var(--line); border-radius:10px; }
-#savingAccountDialog .saving-auto-toggle { display:flex; align-items:center; gap:8px; min-height:36px; font-size:12px; }
+#savingAccountDialog .saving-auto-toggle { display:flex; align-items:center; gap:8px; min-height:36px; font-size:calc(12px * var(--wealth-font-scale,1)); }
 #savingAccountDialog .saving-auto-toggle input { flex:0 0 auto; width:18px; height:18px; padding:0; margin:0; }
 #savingAccountDialog .saving-auto-toggle span { min-width:0; overflow-wrap:anywhere; }
-#savingAccountDialog .saving-auto-help, #savingAccountDialog .saving-auto-warning { font-size:11px; line-height:1.6; margin:6px 0 10px; overflow-wrap:anywhere; }
+#savingAccountDialog .saving-auto-help, #savingAccountDialog .saving-auto-warning { font-size:calc(11px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); margin:6px 0 10px; overflow-wrap:anywhere; }
 #savingAccountDialog .saving-auto-help { color:var(--muted); }
 #savingAccountDialog .saving-auto-warning { color:var(--text); border-left:2px solid var(--muted); padding-left:8px; }

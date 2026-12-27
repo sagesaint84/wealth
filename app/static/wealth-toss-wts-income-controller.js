@@ -101,7 +101,7 @@
       <td><strong>${html(row.display_name || row.stock_name || '-')}</strong>${row.display_code ? ` <small class="muted">(${html(row.display_code)})</small>` : ''}</td>
       <td class="right">${tossWtsIncomeAmount(row.gross_amount, currency)}</td>
       <td class="right">${tossWtsIncomeAmount(row.tax, currency)}</td>
-      <td class="right" style="font-weight:700;">${tossWtsIncomeAmount(row.net_amount, currency)}</td>
+      <td class="right" style="font-weight:var(--wealth-body-weight,700);">${tossWtsIncomeAmount(row.net_amount, currency)}</td>
     </tr>`;
       }).join('');
       tbody.querySelectorAll('.wts-income-row-cb').forEach(cb => {

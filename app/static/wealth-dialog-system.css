@@ -29,7 +29,7 @@ dialog.dialog .dialog-head .close {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  line-height: 1;
+  line-height:var(--wealth-body-leading,1);
 }
 dialog.dialog :is(.dialog-description, .ipo-manual-sale-note) {
   margin: 8px 0 16px !important;
@@ -122,7 +122,7 @@ dialog.dialog :is(#ledgerCardsList, #ledgerRecurringList) .empty > p {
   align-items: flex-start;
   gap: 10px;
   color: var(--text);
-  font-size: 14px;
+  font-size:calc(14px * var(--wealth-font-scale,1));
   cursor: pointer;
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-selection input {
@@ -139,28 +139,28 @@ dialog.dialog :is(#ledgerCardsList, #ledgerRecurringList) .empty > p {
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-account-number {
   color: var(--muted);
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-details {
   display: grid;
   gap: 5px;
   margin: 14px 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size:calc(13px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-details dt {
   color: var(--muted);
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-details dd { margin: 0 0 5px; }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-reference {
   display: grid;
   gap: 6px;
   margin: 12px 0;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
 }
 #accountImportDialog.accountinfo-pdf-mode .accountinfo-reference-amount {
-  font-size: 18px;
+  font-size:calc(18px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))));
   font-variant-numeric: tabular-nums;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -175,10 +175,10 @@ dialog.dialog :is(#ledgerCardsList, #ledgerRecurringList) .empty > p {
 }
 #accountImportDialog.accountinfo-pdf-mode :is(.accountinfo-note, .accountinfo-privacy, .accountinfo-balance-help) {
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.6);
 }
-#accountImportDialog.accountinfo-pdf-mode .accountinfo-summary p { margin: 6px 0; font-size: 12px; }
+#accountImportDialog.accountinfo-pdf-mode .accountinfo-summary p { margin: 6px 0; font-size:calc(12px * var(--wealth-font-scale,1)); }
 #accountImportDialog.accountinfo-pdf-mode .dialog-actions { flex-wrap: wrap; }
 #accountImportDialog.accountinfo-pdf-mode input:focus-visible {
   outline: 2px solid var(--purple);

@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>화면 디자인 목업</title>
+<link rel="stylesheet" href="../../../app/static/wealth-display-settings.css">
+<style>
+:root{--panel:#151e33;--text:#edf1ff;--line:#30405d;--purple:#a78bfa;--wealth-dividend-color:#ffe082}
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:var(--text);font-family:Arial,'Malgun Gothic',sans-serif}
+main{max-width:1050px;margin:30px auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+nav,.settings-section{padding:14px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+nav span{display:inline-block;padding:8px 16px}nav b{color:#c4b5fd}h2,h3,h4{margin:4px 0 12px}p,small{color:#aab6d2}select,button{background:#202b44;color:var(--text);border:1px solid var(--line);padding:7px;border-radius:6px}
+.design-preview{grid-template-columns:1fr 1fr}.design-preview small{grid-column:span 2}
+</style><main><h2>설정</h2><nav><span>API 연결</span><span>알림 · 자동화</span><b>화면 디자인</b></nav>
+<section class="settings-section"><h3>화면 테마</h3><div class="design-options"><button aria-pressed="true">Purple</button><button>OLED</button><button>White</button></div><p>테마는 이 브라우저에 적용됩니다.</p></section>
+<section class="settings-section"><h3>글꼴과 크기</h3><fieldset class="design-type-group"><legend>제목</legend>
+        <div class="design-options">
+          <label>글꼴 <select id="designTitleFont"><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option></select></label>
+          <label>크기 <select id="designTitleSize"><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+          <label>굵기 <select id="designTitleWeight"><option value="default">기존 유지</option><option value="regular">보통</option><option value="medium">중간</option><option value="semibold">약간 굵게</option><option value="bold">굵게</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset class="design-type-group"><legend>일반 글</legend>
+        <div class="design-options">
+          <label>글꼴 <select id="designBodyFont"><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option></select></label>
+          <label>크기 <select id="designBodySize"><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+          <label>굵기 <select id="designBodyWeight"><option value="default">기존 유지</option><option value="regular">보통</option><option value="medium">중간</option><option value="semibold">약간 굵게</option><option value="bold">굵게</option></select></label>
+          <label>줄 간격 <select id="designBodyLeading"><option value="default">기존 유지</option><option value="compact">좁게</option><option value="normal">보통</option><option value="relaxed">넓게</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset class="design-type-group"><legend>숫자·금액</legend>
+        <div class="design-options">
+          <label>글꼴 <select id="designNumberFont"><option value="body">일반 글과 동일</option><option value="pretendard">Pretendard</option><option value="system">시스템 기본</option><option value="serif">명조</option><option value="mono">고정폭</option></select></label>
+          <label>크기 <select id="designNumberSize"><option value="inherit">일반 글과 동일</option><option value="small">작게</option><option value="normal">기본</option><option value="large">크게</option><option value="larger">아주 크게</option></select></label>
+          <label>굵기 <select id="designNumberWeight"><option value="default">기존 유지</option><option value="regular">보통</option><option value="medium">중간</option><option value="semibold">약간 굵게</option><option value="bold">굵게</option></select></label>
+          <label><input type="checkbox" id="designNumberTabular"> 숫자 폭 통일</label>
+        </div>
+      </fieldset>
+<div class="design-preview"><strong>자산 포트폴리오</strong><span>배당·이자 +123,456원</span><small>화면 디자인 미리보기</small></div>
+<button>글꼴 설정 저장</button> <button>글꼴 기본값 복원</button></section>
+<section class="settings-section"><h3>공통 색상표</h3><p>수익과 캘린더 · 금융 의미 · 자산 분류 · 주식 분류</p>
+<div class="design-color-grid"><section><h4>수익과 캘린더</h4><div class="design-color-row"><label>수익 <input type="color" value="#f87171"></label><button>저장</button><button>복원</button></div><div class="design-color-row"><label>배당 <input type="color" value="#ffe082"></label><button>저장</button><button>복원</button></div></section><section><h4>금융 의미</h4><div class="design-color-row"><label>부채 <input type="color" value="#c4a1f5"></label><button>저장</button><button>복원</button></div></section></div></section>
+<small>합성 자료 목업</small></main></html>

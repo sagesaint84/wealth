@@ -72,9 +72,9 @@ function render(records, currentRecordPeriod, currentRecordView) {
 
     if (wrap) {
       wrap.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;font-size:12px;font-weight:700;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">
           <span style="color:#c4b5fd;">📊 총 투자자산 일자별 막대그래프 (${filtered.length}개 기록)</span>
-          <span class="${signClass(totalDelta)}" style="font-size:12px;">기간 변동: ${totalDelta >= 0 ? '+' : ''}${money(totalDelta)} (${totalDelta >= 0 ? '+' : ''}${number(totalDeltaRate, 2)}%)</span>
+          <span class="${signClass(totalDelta)}" style="font-size:calc(12px * var(--wealth-font-scale,1));">기간 변동: ${totalDelta >= 0 ? '+' : ''}${money(totalDelta)} (${totalDelta >= 0 ? '+' : ''}${number(totalDeltaRate, 2)}%)</span>
         </div>
         <svg class="record-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:260px;overflow:visible;">
           <defs>
@@ -159,7 +159,7 @@ function render(records, currentRecordPeriod, currentRecordView) {
 
     if (wrap) {
       wrap.innerHTML = `
-        <div style="display:flex;justify-content:flex-end;gap:14px;margin-bottom:8px;font-size:11px;">
+        <div style="display:flex;justify-content:flex-end;gap:14px;margin-bottom:8px;font-size:calc(11px * var(--wealth-font-scale,1));">
           <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:12px;height:3px;background:#8e70fa;border-radius:2px;"></i> 총 자산 (선)</span>
           <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:8px;height:8px;background:#ff5c77;border-radius:2px;"></i> 가격변동 손익 (+)</span>
           <span style="display:flex;align-items:center;gap:4px;"><i style="display:inline-block;width:8px;height:8px;background:#4f9dff;border-radius:2px;"></i> 가격변동 손실 (-)</span>

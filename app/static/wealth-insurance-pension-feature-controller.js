@@ -46,9 +46,9 @@
 
             yuYearlyRowsHtml = `
           <div class="insurance-yearly-history" style="margin-top:10px;padding:8px 10px;border:1px solid rgba(234,179,8,0.3);border-radius:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;">
-              <span style="font-weight:700;color:#facc15;">📅 연도별 소득공제 이력</span>
-              <span style="font-weight:700;color:#4ade80;font-size:12px;">누적 절세액: ₩${app.number(yuCumulativeSaved, 0)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));">
+              <span style="font-weight:var(--wealth-body-weight,700);color:#facc15;">📅 연도별 소득공제 이력</span>
+              <span style="font-weight:var(--wealth-body-weight,700);color:#4ade80;font-size:calc(12px * var(--wealth-font-scale,1));">누적 절세액: ₩${app.number(yuCumulativeSaved, 0)}</span>
             </div>
             ${rows}
           </div>
@@ -61,11 +61,11 @@
         <div class="saving-interest-box" style="background:rgba(234,179,8,0.08);border-color:rgba(234,179,8,0.35);margin-top:8px;">
           <div class="saving-interest-row">
             <span style="color:#facc15;">연간 소득공제 대상</span>
-            <span class="saving-detail-val" style="font-weight:600;">₩${app.number(deduction, 0)} (한도 ₩${app.number(limit, 0)})</span>
+            <span class="saving-detail-val" style="font-weight:var(--wealth-body-weight,600);">₩${app.number(deduction, 0)} (한도 ₩${app.number(limit, 0)})</span>
           </div>
           <div class="saving-interest-row maturity-row" style="border-top:1px dashed rgba(234,179,8,0.3);padding-top:4px;margin-top:4px;">
             <span style="color:#facc15;">예상 세금 절감(환급)액</span>
-            <span style="color:#4ade80;font-size:14px;font-weight:700;">+₩${app.number(taxSaved, 0)} (${rate}%)</span>
+            <span style="color:#4ade80;font-size:calc(14px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">+₩${app.number(taxSaved, 0)} (${rate}%)</span>
           </div>
         </div>
         ${yuYearlyRowsHtml}
@@ -187,9 +187,9 @@
 
           yearlyHistoryHtml = `
         <div class="insurance-yearly-history" style="margin-top:10px;padding:8px 10px;border:1px solid ${isTaxDeductible ? 'rgba(56,189,248,0.25)' : 'rgba(16,185,129,0.25)'};border-radius:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;">
-            <span style="font-weight:700;color:${isTaxDeductible ? '#38bdf8' : '#34d399'};">📅 연도별 절세 이력</span>
-            <span style="font-weight:700;color:#4ade80;font-size:12px;">소유자 합산 누적: ₩${app.number(ownerCumulative.taxSaved, 0)}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:calc(11.5px * var(--wealth-font-scale,1));">
+            <span style="font-weight:var(--wealth-body-weight,700);color:${isTaxDeductible ? '#38bdf8' : '#34d399'};">📅 연도별 절세 이력</span>
+            <span style="font-weight:var(--wealth-body-weight,700);color:#4ade80;font-size:calc(12px * var(--wealth-font-scale,1));">소유자 합산 누적: ₩${app.number(ownerCumulative.taxSaved, 0)}</span>
           </div>
           ${yearlyRows}
         </div>

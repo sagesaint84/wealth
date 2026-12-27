@@ -86,7 +86,7 @@
   background: #0d1424;
   z-index: 3;
   padding: 12px 10px;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -308,7 +308,7 @@
   background: rgba(245, 158, 11, 0.2) !important;
   border-color: #f59e0b !important;
   color: #fbbf24 !important;
-  font-weight: 700;
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .saving-card.real-estate-card.badge-sold {

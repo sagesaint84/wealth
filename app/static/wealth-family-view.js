@@ -44,7 +44,7 @@
           tagName: 'p',
           className: '',
           markState: false,
-          inlineStyle: 'color:var(--muted);font-size:13px;',
+          inlineStyle: 'color:var(--muted);font-size:calc(13px * var(--wealth-font-scale,1));',
         });
         return;
       }
@@ -58,7 +58,7 @@
         input.type = 'text';
         input.defaultValue = name;
         input.dataset.original = name;
-        input.style.cssText = 'flex:1;font-size:13px;';
+        input.style.cssText = 'flex:1;font-size:calc(13px * var(--wealth-font-scale,1));';
         input.maxLength = 20;
         const rename = button('button secondary compact family-rename-btn', '수정');
         const remove = button('button text danger compact family-delete-btn', '삭제');

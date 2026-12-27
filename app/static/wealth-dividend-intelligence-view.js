@@ -28,7 +28,7 @@
     const intelligence = data?.dividend_intelligence || {};
     panel.hidden = false;
     if (!view || view.calculation_status === 'unavailable') {
-      panel.innerHTML = `<div style="font-weight:750;font-size:14px;">Dividend Intelligence</div><div style="margin-top:5px;font-size:12px;color:#94a3b8;">배당 forecast 또는 알려진 세금 기준을 확인할 수 없어 계산하지 않았습니다.</div>`;
+      panel.innerHTML = `<div style="font-weight:var(--wealth-body-weight,750);font-size:calc(14px * var(--wealth-font-scale,1));">Dividend Intelligence</div><div style="margin-top:5px;font-size:calc(12px * var(--wealth-font-scale,1));color:#94a3b8;">배당 forecast 또는 알려진 세금 기준을 확인할 수 없어 계산하지 않았습니다.</div>`;
       return;
     }
 
@@ -56,19 +56,19 @@
       <div style="margin-top:9px;padding:11px;border:1px solid rgba(56,189,248,.16);border-radius:10px;background:rgba(14,116,144,.05);">${highDividendSummaryHtml(high)}</div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin-top:9px;">
-        <div style="padding:10px;border-radius:9px;background:rgba(30,41,59,.30);font-size:11.5px;line-height:1.5;">${accuracyHtml(intelligence?.accuracy)}</div>
+        <div style="padding:10px;border-radius:9px;background:rgba(30,41,59,.30);font-size:calc(11.5px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.5);">${accuracyHtml(intelligence?.accuracy)}</div>
         <div style="padding:10px;border:1px solid rgba(148,163,184,.15);border-radius:9px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-          <div><strong style="font-size:11.5px;">배당·금융소득 알림</strong><div style="margin-top:2px;color:#94a3b8;font-size:10.5px;">기본 OFF · 일일 마감 새 공식 이벤트와 개인별 금융소득 상태만 중복 없이 알림</div></div>
-          <label style="display:flex;gap:7px;align-items:center;font-size:11px;cursor:pointer;"><input id="dividendIntelligenceAlertsEnabled" type="checkbox"><span id="dividendIntelligenceAlertStatus">설정 확인 중…</span></label>
+          <div><strong style="font-size:calc(11.5px * var(--wealth-font-scale,1));">배당·금융소득 알림</strong><div style="margin-top:2px;color:#94a3b8;font-size:calc(10.5px * var(--wealth-font-scale,1));">기본 OFF · 일일 마감 새 공식 이벤트와 개인별 금융소득 상태만 중복 없이 알림</div></div>
+          <label style="display:flex;gap:7px;align-items:center;font-size:calc(11px * var(--wealth-font-scale,1));cursor:pointer;"><input id="dividendIntelligenceAlertsEnabled" type="checkbox"><span id="dividendIntelligenceAlertStatus">설정 확인 중…</span></label>
         </div>
       </div>
 
-      <div style="margin-top:9px;font-size:10.8px;line-height:1.55;color:#64748b;">평가금액은 현재 주식 평가액만 사용하며 현금·예수금은 제외합니다. 평균매입가 기준은 평균매입가×수량이고 외화자산은 현재환율로 환산합니다.${attributionNote}${complete ? '' : `<br><strong style="color:#fbbf24;">커버리지가 100%가 아니므로 포트폴리오 전체 세후 수익률은 표시하지 않습니다.</strong> 계산 제외 예상 배당: ${money(view.unsupported_gross_dividend_krw)}`}</div>
+      <div style="margin-top:9px;font-size:calc(10.8px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.55);color:#64748b;">평가금액은 현재 주식 평가액만 사용하며 현금·예수금은 제외합니다. 평균매입가 기준은 평균매입가×수량이고 외화자산은 현재환율로 환산합니다.${attributionNote}${complete ? '' : `<br><strong style="color:#fbbf24;">커버리지가 100%가 아니므로 포트폴리오 전체 세후 수익률은 표시하지 않습니다.</strong> 계산 제외 예상 배당: ${money(view.unsupported_gross_dividend_krw)}`}</div>
 
       <details style="margin-top:10px;">
-        <summary style="cursor:pointer;font-size:12px;font-weight:700;">종목·계좌별 근거와 공식 자격 보기</summary>
+        <summary style="cursor:pointer;font-size:calc(12px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">종목·계좌별 근거와 공식 자격 보기</summary>
         <div style="overflow-x:auto;margin-top:8px;">
-          <table style="width:100%;border-collapse:collapse;font-size:11.2px;min-width:1180px;">
+          <table style="width:100%;border-collapse:collapse;font-size:calc(11.2px * var(--wealth-font-scale,1));min-width:1180px;">
             <thead style="color:#94a3b8;border-bottom:1px solid rgba(148,163,184,.22);"><tr>
               <th style="padding:7px;text-align:left;">종목 / 계좌</th>
               <th style="padding:7px;text-align:left;">배당 예상 근거</th>

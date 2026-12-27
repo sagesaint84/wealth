@@ -17,21 +17,21 @@
 
 .fi-what-if-head h3 {
   margin: 2px 0 5px;
-  font-size: 17px;
+  font-size:calc(17px * var(--wealth-title-scale,1));
 }
 
 .fi-what-if-head p {
   margin: 0;
   max-width: 760px;
-  font-size: 12px;
-  line-height: 1.55;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.55);
   color: #94a3b8;
 }
 
 .fi-what-if-kicker {
   display: block;
-  font-size: 10px;
-  font-weight: 800;
+  font-size:calc(10px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,800);
   letter-spacing: 0.09em;
   color: #818cf8;
 }
@@ -39,7 +39,7 @@
 .fi-what-if-badge {
   padding: 5px 8px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
   color: #c7d2fe;
   background: rgba(99, 102, 241, 0.12);
   border: 1px solid rgba(129, 140, 248, 0.24);
@@ -76,14 +76,14 @@
 
 .fi-what-if-section-title strong,
 .fi-what-if-subhead {
-  font-size: 13px;
+  font-size:calc(13px * var(--wealth-font-scale,1));
   color: #e2e8f0;
 }
 
 .fi-what-if-section-title small,
 .fi-what-if-form label small {
   color: #7f8ea3;
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
 }
 
 .fi-dividend-input-row {
@@ -94,8 +94,8 @@
 }
 
 .fi-dividend-input input {
-  font-size: 15px;
-  font-weight: 700;
+  font-size:calc(15px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .fi-dividend-presets {
@@ -113,8 +113,8 @@
   background: rgba(99, 102, 241, 0.09);
   color: #c7d2fe;
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .fi-dividend-preset:hover,
@@ -138,7 +138,7 @@
   flex-direction: column;
   gap: 5px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   color: #b9c3d5;
 }
 
@@ -189,7 +189,7 @@
 
 .fi-what-if-subhead {
   margin-top: 2px;
-  font-weight: 700;
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .fi-what-if-details {
@@ -202,8 +202,8 @@
 .fi-what-if-details summary {
   cursor: pointer;
   color: #a5b4fc;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 
 .fi-what-if-details[open] > summary {
@@ -229,7 +229,7 @@
 
 .fi-what-if-status {
   min-height: 18px;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #94a3b8;
 }
 
@@ -246,7 +246,7 @@
   border-radius: 9px;
   background: rgba(15, 23, 42, 0.38);
   color: #94a3b8;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
 }
 
 .fi-what-if-error { color: #fca5a5; }
@@ -273,20 +273,20 @@
 }
 
 .fi-result-card > span {
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
   color: #94a3b8;
 }
 
 .fi-result-card > strong {
-  font-size: 16px;
+  font-size:calc(16px * var(--wealth-font-scale,1));
   color: #e2e8f0;
   overflow-wrap: anywhere;
 }
 
 .fi-result-card > small {
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
   color: #7f8ea3;
-  line-height: 1.45;
+  line-height:var(--wealth-body-leading,1.45);
 }
 
 .fi-result-card.emphasized {
@@ -321,8 +321,8 @@
   margin-top: 10px;
   padding: 10px 11px;
   border-radius: 9px;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.45);
 }
 
 .fi-decision-note.safe {
@@ -368,10 +368,10 @@
   margin-bottom: 9px;
 }
 
-.fi-compare-title strong { font-size: 13px; }
+.fi-compare-title strong { font-size:calc(13px * var(--wealth-title-scale,1)); }
 .fi-compare-title span,
 .fi-compare-meta {
-  font-size: 10.5px;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
   color: #7f8ea3;
 }
 
@@ -383,8 +383,8 @@
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.06);
   color: #b7a98a;
-  font-size: 10.5px;
-  line-height: 1.5;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
 }
 
 @media (max-width: 1100px) {
@@ -415,7 +415,7 @@
 /* B2 event controls share the existing dividend / What-if workspace. */
 .fi-benefits { margin: 12px 0; min-width: 0; overflow-wrap: anywhere; }
 .fi-benefits .fi-benefit-head, .fi-benefits .fi-benefit-scope { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.fi-benefits .fi-benefit-head span, .fi-benefits small { font-size: 11px; opacity: .8; }
+.fi-benefits .fi-benefit-head span, .fi-benefits small { font-size:calc(11px * var(--wealth-font-scale,1)); opacity: .8; }
 .fi-benefits .fi-benefit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 10px; }
 .fi-benefits .fi-benefit-card { min-width: 0; border: 1px solid var(--border-color, #64748b); border-radius: 9px; padding: 12px; }
 .fi-benefits .fi-benefit-choice { min-width: 0; margin: 10px 0; padding: 8px; border: 1px solid var(--border-color, #64748b); }

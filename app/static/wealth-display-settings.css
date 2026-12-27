@@ -1,0 +1,154 @@
+/* Shared type scale used by the UI tokens. Icon fonts retain their own sizes. */
+:root {
+  --wealth-font-scale:1;
+  --wealth-title-scale:1;
+  --wealth-title-font:var(--font-ui);
+  --ui-text-caption:calc(10px * var(--wealth-font-scale));
+  --ui-text-compact:calc(11.5px * var(--wealth-font-scale));
+  --ui-text-body:calc(12px * var(--wealth-font-scale));
+  --ui-text-label:calc(14px * var(--wealth-font-scale));
+  --ui-text-title:calc(20px * var(--wealth-title-scale));
+  --ui-weight-title:var(--wealth-title-weight,800);
+  --ui-weight-bold:var(--wealth-body-weight,700);
+  --ui-weight-semibold:var(--wealth-body-weight,600);
+}
+.design-options,.design-color-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.design-options label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.design-options button,.design-color-row button { border:1px solid var(--line); border-radius:7px; padding:6px 10px; background:var(--panel); color:var(--text); cursor:pointer; }
+.design-options button[aria-pressed=true] { border-color:var(--purple); }
+.design-preview { display:grid; gap:6px; padding:14px; margin:12px 0; border:1px solid var(--line); border-radius:10px; font-size:var(--ui-text-body); }
+.design-preview strong { font-size:var(--ui-text-title); }
+.design-preview span { color:var(--wealth-dividend-color,#FFE082); }
+.design-color-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; }
+.design-color-grid section { min-width:0; }
+.design-color-row { margin:6px 0; }
+.design-color-row label { flex:1; display:flex; align-items:center; gap:8px; min-width:100px; }
+.design-color-row input[type=color] { width:32px; height:28px; padding:2px; cursor:pointer; }
+
+.design-type-group { border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0; min-width:0; }
+.design-type-group legend { padding:0 5px; }
+:is(h1,h2,h3,h4,h5,h6,
+  .account-group-title,
+  .admin-box-title,
+  .admin-table-title,
+  .broker-import-item-title,
+  .cal-ipo-app-title,
+  .card-title,
+  .classification-title,
+  .dialog-subheading,
+  .event-title,
+  .family-app-title,
+  .fi-compare-title,
+  .fi-what-if-section-title,
+  .ipo-applicant-account-title,
+  .ipo-card-title,
+  .ipo-fallback-heading,
+  .ipo-score-title,
+  .ledger-recurring-title,
+  .ledger-sample-title,
+  .ledger-upload-title,
+  .market-title,
+  .panel-title,
+  .saving-card-title,
+  .section-title,
+  .settings-group-title,
+  .settings-section-title,
+  .tax-card-heading,
+  .tax-card-title,
+  .tax-filter-title,
+  .tax-heading,
+  .title,
+  .toss-wts-income-title,
+  .toss-wts-title,
+  .trade-summary-heading,
+  .wealth-bucket-panel-heading,
+  .wealth-ex-chart-heading,
+  .wealth-history-heading,
+  .wealth-rb-heading,
+  .wealth-section-heading,
+  .wealth-title,
+  .wealth-ui-section-header__heading) {
+  font-family:var(--wealth-title-font,var(--font-ui)) !important;
+}
+:where(h1) { font-size:calc(32px * var(--wealth-title-scale,1)); }
+:where(h2) { font-size:calc(24px * var(--wealth-title-scale,1)); }
+:where(h3) { font-size:calc(18.72px * var(--wealth-title-scale,1)); }
+:where(h4,h5,h6) { font-size:calc(16px * var(--wealth-title-scale,1)); }
+
+body { line-height:var(--wealth-body-leading,normal); }
+:is(.wealth-design-number,.value-highlight,.wealth-profit-numbers > strong,
+.wealth-asset-kpi strong,.wealth-asset-breakdown strong,.wealth-asset-breakdown b,
+.wealth-portfolio-legend-amount,.wealth-portfolio-metric,.wealth-latest-amount,
+.wealth-latest-value,.wealth-bucket-value,.wealth-money,.wealth-ex-pnl,
+.portfolio-primary-value,.portfolio-secondary-value,.classification-value,
+.accountinfo-balance,.accountinfo-reference-amount,.bank-balance,.event-amount,
+.family-fi-risk-amount,.info-value,.journal-value,.ledger-balance,.market-price,
+.np-amount,.trade-summary-amount,.text-profit,.tone-profit) { font-family:var(--wealth-number-font,var(--font-ui)) !important; }
+:root[data-number-tabular="true"] :is(.wealth-design-number,.value-highlight,.wealth-profit-numbers > strong,
+.wealth-asset-kpi strong,.wealth-asset-breakdown strong,.wealth-asset-breakdown b,
+.wealth-portfolio-legend-amount,.wealth-portfolio-metric,.wealth-latest-amount,
+.wealth-latest-value,.wealth-bucket-value,.wealth-money,.wealth-ex-pnl,
+.portfolio-primary-value,.portfolio-secondary-value,.classification-value,
+.accountinfo-balance,.accountinfo-reference-amount,.bank-balance,.event-amount,
+.family-fi-risk-amount,.info-value,.journal-value,.ledger-balance,.market-price,
+.np-amount,.trade-summary-amount,.text-profit,.tone-profit) { font-variant-numeric:tabular-nums; }
+:root[data-number-tabular="false"] :is(.wealth-design-number,.value-highlight,.wealth-profit-numbers > strong,
+.wealth-asset-kpi strong,.wealth-asset-breakdown strong,.wealth-asset-breakdown b,
+.wealth-portfolio-legend-amount,.wealth-portfolio-metric,.wealth-latest-amount,
+.wealth-latest-value,.wealth-bucket-value,.wealth-money,.wealth-ex-pnl,
+.portfolio-primary-value,.portfolio-secondary-value,.classification-value,
+.accountinfo-balance,.accountinfo-reference-amount,.bank-balance,.event-amount,
+.family-fi-risk-amount,.info-value,.journal-value,.ledger-balance,.market-price,
+.np-amount,.trade-summary-amount,.text-profit,.tone-profit) { font-variant-numeric:normal; }
+:root[data-number-weight="custom"] :is(.wealth-design-number,.value-highlight,.wealth-profit-numbers > strong,
+.wealth-asset-kpi strong,.wealth-asset-breakdown strong,.wealth-asset-breakdown b,
+.wealth-portfolio-legend-amount,.wealth-portfolio-metric,.wealth-latest-amount,
+.wealth-latest-value,.wealth-bucket-value,.wealth-money,.wealth-ex-pnl,
+.portfolio-primary-value,.portfolio-secondary-value,.classification-value,
+.accountinfo-balance,.accountinfo-reference-amount,.bank-balance,.event-amount,
+.family-fi-risk-amount,.info-value,.journal-value,.ledger-balance,.market-price,
+.np-amount,.trade-summary-amount,.text-profit,.tone-profit) { font-weight:var(--wealth-number-weight) !important; }
+
+:root[data-title-weight="custom"] :is(h1,h2,h3,h4,h5,h6,
+  .account-group-title,
+  .admin-box-title,
+  .admin-table-title,
+  .broker-import-item-title,
+  .cal-ipo-app-title,
+  .card-title,
+  .classification-title,
+  .dialog-subheading,
+  .event-title,
+  .family-app-title,
+  .fi-compare-title,
+  .fi-what-if-section-title,
+  .ipo-applicant-account-title,
+  .ipo-card-title,
+  .ipo-fallback-heading,
+  .ipo-score-title,
+  .ledger-recurring-title,
+  .ledger-sample-title,
+  .ledger-upload-title,
+  .market-title,
+  .panel-title,
+  .saving-card-title,
+  .section-title,
+  .settings-group-title,
+  .settings-section-title,
+  .tax-card-heading,
+  .tax-card-title,
+  .tax-filter-title,
+  .tax-heading,
+  .title,
+  .toss-wts-income-title,
+  .toss-wts-title,
+  .trade-summary-heading,
+  .wealth-bucket-panel-heading,
+  .wealth-ex-chart-heading,
+  .wealth-history-heading,
+  .wealth-rb-heading,
+  .wealth-section-heading,
+  .wealth-title,
+  .wealth-ui-section-header__heading) { font-weight:var(--wealth-title-weight) !important; }
+body { font-weight:var(--wealth-body-weight,normal); }
+.design-preview .wealth-design-number { font-size:calc(12px * var(--wealth-number-scale,var(--wealth-font-scale,1))); }

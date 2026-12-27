@@ -36,12 +36,12 @@
       .wealth-timeseries-html-xlabel {
         top: 252px;
         color: #9aacd2;
-        font-size: 10px;
+        font-size:calc(10px * var(--wealth-font-scale,1));
       }
       .wealth-timeseries-html-year {
         top: 271px;
         color: #6f82ad;
-        font-size: 9px;
+        font-size:calc(9px * var(--wealth-font-scale,1));
         font-weight: 700;
       }
       .wealth-unified-chart-shell.wealth-visible-state {
@@ -59,7 +59,7 @@
           width: 68px !important;
           min-width: 68px !important;
         }
-        .wealth-timeseries-html-xlabel { font-size: 9px; }
+        .wealth-timeseries-html-xlabel { font-size:calc(9px * var(--wealth-font-scale,1)); }
       }
     `);
   }

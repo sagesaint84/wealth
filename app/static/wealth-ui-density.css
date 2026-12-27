@@ -24,7 +24,7 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.tax-card .tax-card-selected { line-height: 1.4; }
+.tax-card .tax-card-selected { line-height:var(--wealth-body-leading,1.4); }
 .tax-card .tax-card-heading > span:not(.tax-card-selected) { flex-shrink: 0; }
 .tax-card .tax-card-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .toss-wts-controls .toss-wts-account-control {
@@ -56,7 +56,7 @@
   white-space: nowrap;
   flex-shrink: 0;
   /* Override only this component's global .button.compact !important scale. */
-  font-size: 11px !important;
+  font-size:calc(11px * var(--wealth-font-scale,1)) !important;
   padding: 4px 6px !important;
   height: 32px !important;
   min-height: 32px !important;
@@ -87,8 +87,8 @@
   box-sizing: border-box;
   clip-path: none;
   overflow: visible;
-  font-size: 11px;
-  line-height: 1.5;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
   padding: 2px 6px;
   border-radius: 6px;
   color: var(--muted);
@@ -114,7 +114,7 @@
     min-width: 0;
   }
   .toss-wts-controls .toss-wts-account-head > label {
-    font-size: 10px;
+    font-size:calc(10px * var(--wealth-font-scale,1));
     min-width: 0;
     letter-spacing: 0;
   }
@@ -126,7 +126,7 @@
     max-width: 100%;
   }
   .toss-wts-account-control .import-default-controls .button {
-    font-size: 10px !important;
+    font-size:calc(10px * var(--wealth-font-scale,1)) !important;
     padding: 4px 2px !important;
     letter-spacing: 0;
     width: 100%;
@@ -135,9 +135,9 @@
   }
 }
 
-.np-history { margin-top: 12px; font-size: 12px; min-width: 0; }
-.np-history summary { cursor: pointer; font-weight: 700; }
-.np-history p { line-height: 1.6; overflow-wrap: anywhere; }
+.np-history { margin-top: 12px; font-size:calc(12px * var(--wealth-font-scale,1)); min-width: 0; }
+.np-history summary { cursor: pointer; font-weight:var(--wealth-body-weight,700); }
+.np-history p { line-height:var(--wealth-body-leading,1.6); overflow-wrap: anywhere; }
 .np-history-list { max-height: 260px; overflow-y: auto; margin-top: 10px; }
 .np-history-line { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
 .np-history-line > span { min-width: 0; overflow-wrap: anywhere; }
@@ -145,31 +145,31 @@
 #nationalPensionHistoryDialog .np-history-edit-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
 #nationalPensionHistoryDialog .np-history-edit-row input { width: 100%; min-width: 0; }
 @media (max-width: 480px) {
-  .wealth-layout #assetCategoryTabs > button { padding: 8px; font-size: 11px; white-space: nowrap; }
+  .wealth-layout #assetCategoryTabs > button { padding: 8px; font-size:calc(11px * var(--wealth-font-scale,1)); white-space: nowrap; }
   #nationalPensionHistoryDialog .np-history-edit-row { grid-template-columns: minmax(0,1fr) minmax(0,2fr); }
   #nationalPensionHistoryDialog .np-history-edit-row button { grid-column: 1 / -1; justify-self: end; }
 }
 
 /* Phase 1: four surface-scoped fixes; global dialog sizing stays unchanged. */
 #savingContributionsDialog > p {
-  font-size: 12px;
-  line-height: 1.6;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.6);
   color: var(--muted, #94a3b8);
 }
 #savingContributionsDialog #savingContributionSummary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 12px 0 14px;
-  font-size: 11px;
-  line-height: 1.5;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
 }
 #savingContributionsDialog #savingContributionSummary > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 #savingContributionsDialog #savingContributionSummary strong {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size:calc(16px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
+  line-height:var(--wealth-body-leading,1.4);
 }
 #savingContributionsDialog #savingContributionForm {
   padding: 10px;
@@ -177,32 +177,32 @@
 }
 #savingContributionsDialog h3 {
   margin: 22px 0 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size:calc(15px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,700);
 }
 #savingContributionsDialog #savingContributionNotice {
   margin: 8px 0;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
 }
 #savingContributionsDialog .saving-contribution-row {
   padding: 10px 0;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
 }
 #savingContributionsDialog .saving-contribution-row > strong {
-  font-size: 14px;
-  font-weight: 700;
+  font-size:calc(14px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 #savingContributionsDialog .saving-contribution-source {
-  font-size: 10px;
+  font-size:calc(10px * var(--wealth-font-scale,1));
 }
 #savingContributionsDialog .empty {
   padding: 30px 12px;
-  font-size: 12px;
-  line-height: 1.6;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.6);
 }
 #openapiKrxSection .settings-data-source-fields > label {
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
 }
 @media (max-width: 480px) {
   :is(#savingsGrid, #loansGrid, #insuranceGrid, #realEstateGrid),
@@ -326,9 +326,9 @@
   color: var(--text-muted, var(--muted));
 }
 .broker-realized-screen .toss-wts-control-item:has([data-source-display]) > span {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: var(--muted);
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 
 /* Shared section headings and action icons. Titles carry the hierarchy. */
@@ -372,14 +372,14 @@
 }
 
 @media (max-width: 600px) {
-  .wealth-layout .wealth-ui-section-header[data-ui="section-header"] { --section-header-title-size: 18px; gap: var(--ui-gap-sm); }
+  .wealth-layout .wealth-ui-section-header[data-ui="section-header"] { --section-header-title-size: calc(18px * var(--wealth-title-scale,1)); gap: var(--ui-gap-sm); }
 }
 
 /* Compact contextual help for secondary explanations. */
 .wealth-ui-help { display:inline-flex; vertical-align:middle; align-items:center; }
-.wealth-ui-help-button { border:0; background:transparent; color:var(--muted,#91a0c1); padding:3px 6px; cursor:help; font:inherit; font-size:14px; }
+.wealth-ui-help-button { border:0; background:transparent; color:var(--muted,#91a0c1); padding:3px 6px; cursor:help; font:inherit; font-size:calc(14px * var(--wealth-font-scale,1)); }
 .wealth-ui-help-button:focus-visible { outline:2px solid var(--accent,#8b7aff); border-radius:4px; }
-.wealth-ui-help-tip { position:fixed; z-index:2147483646; width:max-content; max-width:min(340px,calc(100vw - 16px)); padding:10px 12px; border:1px solid var(--line,#334155); border-radius:8px; background:var(--surface-1,#172238); color:var(--text,#e5edff); box-shadow:0 4px 16px #0004; font-size:12px; line-height:1.6; font-weight:400; pointer-events:auto; white-space:normal; }
+.wealth-ui-help-tip { position:fixed; z-index:2147483646; width:max-content; max-width:min(340px,calc(100vw - 16px)); padding:10px 12px; border:1px solid var(--line,#334155); border-radius:8px; background:var(--surface-1,#172238); color:var(--text,#e5edff); box-shadow:0 4px 16px #0004; font-size:calc(12px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); font-weight:var(--wealth-body-weight,400); pointer-events:auto; white-space:normal; }
 .wealth-ui-help-tip[hidden] { display:none !important; }
 
 .wealth-title-with-help { display:flex; align-items:center; gap:4px; min-width:0; }
@@ -387,7 +387,7 @@
 .tax-heading,.tax-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
 .tax-tabs{justify-content:flex-start}.tax-stats{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
 .tax-stats>div,.tax-box{border:1px solid var(--line);background:var(--surface-1);padding:18px;border-radius:12px}
-.tax-stats strong{display:block;margin-top:12px;font-size:24px;color:var(--accent,#9c7afa)}
+.tax-stats strong{display:block;margin-top:12px;font-size:calc(24px * var(--wealth-font-scale,1));color:var(--accent,#9c7afa)}
 .tax-box{margin:18px 0}.tax-box h3{margin-top:0}.tax-table-wrap{overflow:auto}
 #assetTaxInformation table{width:100%;border-collapse:collapse;white-space:nowrap}
 #assetTaxInformation th,#assetTaxInformation td{padding:13px 9px;text-align:right;border-bottom:1px solid var(--line)}
@@ -401,15 +401,15 @@
 #nationalPensionHistoryDialog .np-history-edit-row>button{margin-top:24px}
 .np-amount-inline{display:flex;gap:10px;align-items:center;min-width:0}
 #nationalPensionHistoryDialog .np-amount-inline input{width:50%;flex:1 1 130px;color:#38bdf8}
-.np-amount-hint{flex:1 1 140px;color:#38bdf8;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.np-amount-hint{flex:1 1 140px;color:#38bdf8;font-size:calc(12px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))));line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:480px){#nationalPensionHistoryDialog .np-history-edit-row{grid-template-columns:70px minmax(0,1fr)}#nationalPensionHistoryDialog .np-history-edit-row>button{margin-top:0}.np-amount-inline{gap:6px}.np-amount-hint{flex-basis:95px}#nationalPensionHistoryDialog .np-amount-inline input{min-width:65px;flex-basis:80px}}
 
 /* Place the hint beside the editor when both fit, otherwise on the next line. */
 .wealth-money-inline{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-width:0;width:100%}
 .wealth-money-inline>.wealth-money-source{display:none!important}
 .wealth-money-inline>.wealth-money-editor{flex:1 1 145px;min-width:min(100%,145px);width:60%;color:#38bdf8}
-.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{flex:0 1 auto;min-width:0;max-width:100%;margin-top:0!important;overflow-wrap:anywhere;font-size:12px!important}
-@media(max-width:480px){.wealth-money-inline{column-gap:6px}.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{font-size:11px!important}}
+.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{flex:0 1 auto;min-width:0;max-width:100%;margin-top:0!important;overflow-wrap:anywhere;font-size:calc(12px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))))!important}
+@media(max-width:480px){.wealth-money-inline{column-gap:6px}.wealth-money-inline>.korean-currency-hint,.wealth-money-inline>.usd-currency-hint{font-size:calc(11px * var(--wealth-number-scale,var(--wealth-number-scale,var(--wealth-font-scale,1))))!important}}
 @media(max-width:600px){dialog label:has(>.wealth-money-inline){grid-column:1/-1}}
 #bankAccountDialog :is(.bank-balance-field,.bank-memo-field){grid-column:1/-1}
 #wealthHistoryEditForm .form-grid,#assetRecordForm .record-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 18px}

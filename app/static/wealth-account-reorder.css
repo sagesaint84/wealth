@@ -4,7 +4,7 @@
 .account-order-controls[hidden], #accountOrderLock[hidden] { display:none !important; }
 .account-order-group-root { display:block; min-width:0; }
 .bank-institution-group { min-width:0; margin-bottom:14px; }
-.bank-institution-head { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:13px; color:inherit; }
+.bank-institution-head { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:calc(13px * var(--wealth-font-scale,1)); color:inherit; }
 .bank-group-items { min-width:0; }
 .bank-group-items > .saving-card { min-width:0; }
 #accountOrderLock { white-space:nowrap; }
