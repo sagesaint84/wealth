@@ -73,14 +73,14 @@ class NotificationProviderSettingsFrontendTests(unittest.TestCase):
         ):
             self.assertIn(text, HTML)
         self.assertIn(".settings-surface .settings-help", CSS)
-        self.assertIn("font-size:12px!important", CSS)
-        self.assertIn("font-weight:400!important", CSS)
+        self.assertIn("font-size:calc(12px * var(--wealth-font-scale,1))!important", CSS)
+        self.assertIn("font-weight:var(--wealth-body-weight,400)!important", CSS)
         self.assertIn("line-height:1.6!important", CSS)
         self.assertIn("color:var(--muted,#91a0c1)", CSS)
         help_css = (ROOT / "app/static/wealth-ui-density.css").read_text(encoding="utf-8")
         self.assertIn("WealthUiHelp.markup", HTML)
         self.assertIn(".wealth-ui-help-tip", help_css)
-        self.assertIn("font-size:12px", help_css)
+        self.assertIn("font-size:calc(12px * var(--wealth-font-scale,1))", help_css)
         self.assertIn(
             '[data-theme="white"] .settings-surface .settings-help{color:#64748b}',
             CSS,

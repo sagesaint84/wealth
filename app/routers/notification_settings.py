@@ -139,7 +139,9 @@ def create_notification_settings_router(runtime: ModuleType) -> APIRouter:
     @router.get("/api/settings/automation")
     async def get_automation_settings(request: Request) -> dict:
         from app.services.settings import get_effective_settings
-        result=get_effective_settings(runtime.get_current_username(request)); return {"version":result["version"],"automation":result["automation"]}
+        result=get_effective_settings(runtime.get_current_username(request))
+        from app.services.notification_templates import catalog_for_ui
+        return {"version":result["version"],"automation":result["automation"],"template_catalog":catalog_for_ui()}
 
     @router.patch("/api/settings/automation")
     async def patch_automation_settings(request: Request) -> dict:
@@ -147,7 +149,8 @@ def create_notification_settings_router(runtime: ModuleType) -> APIRouter:
         body = await request.json()
         try: result=patch_settings(runtime.get_current_username(request), {"automation": body.get("automation", body)})
         except (SettingsValidationError, ValueError, AttributeError) as exc: raise runtime.HTTPException(400, detail={"code":str(exc)}) from exc
-        return {"version":result["version"],"automation":result["automation"]}
+        from app.services.notification_templates import catalog_for_ui
+        return {"version":result["version"],"automation":result["automation"],"template_catalog":catalog_for_ui()}
 
     @router.get("/api/settings/system")
     async def get_system_settings_api(request: Request) -> dict:

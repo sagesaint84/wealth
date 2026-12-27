@@ -103,6 +103,8 @@ def default_settings() -> dict[str, Any]:
     doc = _base_settings()
     doc["automation"]["startup_refresh"] = copy.deepcopy(STARTUP_DEFAULTS)
     doc["automation"]["notification_text"] = copy.deepcopy(TEXT_DEFAULTS)
+    from app.services.notification_templates import CATALOG
+    doc["automation"]["notification_templates"] = {key: "" for key in CATALOG}
     return doc
 
 
@@ -123,10 +125,12 @@ def _validate(doc: Any) -> dict:
     if type(t["enabled"]) is not bool or any(v is not None and (type(v) is not int) for k,v in t.items() if k!="enabled"): raise SettingsValidationError("INVALID_TELEGRAM_ID")
     if not isinstance(d,dict) or set(d)!={"enabled"} or type(d["enabled"]) is not bool: raise SettingsValidationError("INVALID_DISCORD_SETTINGS")
     if not isinstance(k,dict) or set(k)!={"enabled"} or type(k["enabled"]) is not bool: raise SettingsValidationError("INVALID_KAKAO_SETTINGS")
-    if not isinstance(a,dict) or set(a) - {"trade_journal","startup_refresh","notification_text"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    if not isinstance(a,dict) or set(a) - {"trade_journal","startup_refresh","notification_text","notification_templates"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
     from app.services.automation_preferences import validate_preferences
     try:
         validate_preferences(a["startup_refresh"], a["notification_text"])
+        from app.services.notification_templates import validate_templates
+        validate_templates(a["notification_templates"])
     except ValueError as exc:
         raise SettingsValidationError(str(exc)) from exc
     if "trade_journal" in a:

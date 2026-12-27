@@ -1,5 +1,9 @@
 # Wealth 현재 프로젝트 상태
 
+## 알림 발송 문구 편집
+
+공모주 10종과 일일 마감·배당·금융소득 문구를 사용자별로 편집하고 예시 미리보기를 제공한다. 저장된 봇 토큰은 원문 없이 마스킹 상태를 표시한다. 설정 계약과 합성 Chromium 화면은 [알림 설정 문서](AUTOMATION_PREFERENCES.md#발송-문구-편집)를 참고한다. 실제 외부 발송과 운영 반영은 별도 확인이 필요하다.
+
 ## 예약 작업 목록 확장 · 로컬 구현
 
 자동화 실행 상태에 사전 동기화, 국내·해외 매매일지, 예·적금 자동납입 확인, 토스 WTS 가져오기와 이벤트 알림을 표시한다. 기존 설정 소유자를 유지하고 예약 이력은 사용자별로 분리한다. [설정 계약](AUTOMATION_PREFERENCES.md)과 [PC](mockups/automation-inventory/desktop.png)·[모바일](mockups/automation-inventory/mobile.png) 합성 Chromium 캡처를 참고한다. 운영 실행과 배포는 미확인이다.

@@ -52,7 +52,7 @@ def _official_alert_events(username: str, snapshot: dict[str, Any]) -> list[Any]
                     username=username,
                     title="Wealth 공식 배당금 반영",
                     metadata={
-                        "code": code,
+                        "code": code, "name": name,
                         "event_identity": identity,
                         "payment_date": payment or None,
                         "payout_krw": amount,
@@ -85,7 +85,7 @@ def _official_alert_events(username: str, snapshot: dict[str, Any]) -> list[Any]
                 title="Wealth 배당 공시 확인",
                 action_url=_https_url(recent.get("viewer_url")),
                 action_label="공시 원문",
-                metadata={"code": code, "receipt_no": receipt, "confirmed_amount": False},
+                metadata={"code": code, "name": name, "receipt_no": receipt, "confirmed_amount": False},
             )
         )
     return events
@@ -142,6 +142,7 @@ def _member_threshold_event(
             "state": state,
             "projected_gross_screening_income_krw": _won(projected),
             "threshold_krw": _won(threshold),
+            "display_threshold_krw": _won(watch_state.get("threshold_krw")) if state == "watch" else _won(threshold),
             "remaining_krw": _won(remaining),
             "individual_threshold_only": True,
             "screening_only": True,

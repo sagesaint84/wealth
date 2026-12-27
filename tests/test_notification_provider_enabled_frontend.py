@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = (ROOT / "app" / "static" / "wealth-settings-surface.js").read_text(encoding="utf-8")
+HTML = (ROOT / "app" / "static" / "wealth-settings-panels.js").read_text(encoding="utf-8")
 DISCORD_JS = (ROOT / "app" / "static" / "wealth-settings-discord.js").read_text(encoding="utf-8")
 KAKAO_JS = (ROOT / "app" / "static" / "wealth-settings-kakao.js").read_text(encoding="utf-8")
 

@@ -335,7 +335,10 @@
           <p>일일 마감에는 10분 전 계좌 사전 동기화가 포함됩니다. 매매일지 수집과 토스 WTS 세션 확인은 각 기능의 설정을 따릅니다.</p>
           <div class="settings-task"><label><input id="settingsDividendAlerts" type="checkbox"> 배당·금융소득 알림</label></div>
           <h4>알림 문구</h4>
-          <p>자동 생성되는 금액·종목·상태는 유지됩니다. 알림 앞뒤에 표시할 문구를 수정하거나 비워 기본 알림을 사용하세요.</p>
+          <p>유형별 기본 발송 문구를 수정할 수 있습니다. 중괄호 항목은 발송 시 실제 값으로 바뀝니다. 미리보기는 예시 자료입니다.</p>
+          <div id="settingsNotificationTemplates" class="settings-notification-texts"></div>
+          <h4>알림 공통 앞뒤 문구</h4>
+          <p>각 유형의 발송 문구 앞뒤에 추가됩니다. 비워 두면 추가하지 않습니다.</p>
           <div class="settings-notification-texts">
             ${[['daily_close','일일 마감'],['ipo','공모주'],['dividend','배당 공시'],['financial_income','금융소득']].map(([key,label])=>
               `<details class="settings-management"><summary>${label} 문구</summary>

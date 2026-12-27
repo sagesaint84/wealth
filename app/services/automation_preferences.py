@@ -54,3 +54,45 @@ def apply_notification_text(event, messages):
         if len(unescape(candidate)) <= 200:
             metadata["kakao_body"] = candidate
     return replace(event, body=wrap(event.body), metadata=metadata)
+
+def apply_body_template(event, templates):
+    from app.services.notification_templates import render_template
+    keys = {
+        "daily_close_summary": "daily_close",
+        "ipo_application_confirmed": "ipo_application_confirmed",
+        "dividend_confirmed_forecast": "dividend_confirmed",
+        "dividend_official_disclosure": "dividend_disclosure",
+        "financial_income_watch_reached": "financial_watch",
+        "financial_income_threshold_reached": "financial_reached",
+        "financial_income_threshold_exceeded": "financial_exceeded",
+    }
+    key = keys.get(event.event_type)
+    if not key:
+        return event
+    from app.services.notification_templates import fields_for
+    values = {"body": event.body}
+    if key == "ipo_application_confirmed":
+        values.update(name=event.metadata.get("company_name", ""), owner=event.metadata.get("owner", ""))
+    if key in ("dividend_confirmed", "dividend_disclosure"):
+        meta = event.metadata
+        payment = meta.get("payment_date")
+        amount = meta.get("payout_krw")
+        values.update(name=meta.get("name") or meta.get("code", ""), code=meta.get("code", ""),
+                      amount=f"{amount:,}원" if isinstance(amount, (int, float)) else "",
+                      payment_line=f"지급예정일: {payment}" if payment else "")
+    if key.startswith("financial_"):
+        meta = event.metadata
+        def won(field):
+            value = meta.get(field)
+            return f"{value:,}원" if isinstance(value, (int, float)) else ""
+        values.update(owner=meta.get("owner", ""), threshold=won("display_threshold_krw" if "display_threshold_krw" in meta else "threshold_krw"),
+                      projected=won("projected_gross_screening_income_krw"), remaining=won("remaining_krw"))
+    rendered = render_template(key, values, templates, html=str(event.parse_mode or "").upper() == "HTML")
+    if rendered is None:
+        return event
+    metadata = dict(event.metadata)
+    if key == "daily_close" and isinstance(metadata.get("kakao_body"), str):
+        compact = render_template(key, {"body": metadata["kakao_body"]}, templates)
+        if compact is not None and len(compact) <= 200:
+            metadata["kakao_body"] = compact
+    return replace(event, body=rendered, metadata=metadata)
