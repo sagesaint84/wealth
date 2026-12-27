@@ -50,3 +50,41 @@ def test_projects_wts_stock_fields_from_original_response():
     assert stock['paid'] is False
     assert report['missing_identity_count'] == 0
     assert report['monthly'][0]['estimated']['krw'] == 75150
+
+
+def test_wts_refresh_persists_and_cached_read_works_without_live_session(tmp_path, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from types import SimpleNamespace
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routers.dashboard_overview import create_dashboard_overview_router
+    from app.services import dividend_forecast_live_cache as cache
+
+    monkeypatch.setattr(cache, 'USERS_DIR', tmp_path)
+    (tmp_path / 'alice').mkdir()
+    year = datetime.now(ZoneInfo('Asia/Seoul')).year
+    session = {'confirmed': True}
+    calls = []
+    class Adapter:
+        def __init__(self, username):
+            assert username == 'alice'
+        def get_annual_dividends(self, requested):
+            calls.append(requested)
+            return {'year':requested, 'by_payment_date':True, 'monthly':[
+                {'month':12, 'summary':{'estimated':{'usd':10}, 'paid':{}},
+                 'stocks':[{'code':'QQQM','name':'QQQM','quantity':1,'amount':{'usd':10}}]}]}
+    runtime = SimpleNamespace(get_current_username=lambda request:'alice',
+        check_wts_feed_runtime_confirmation_for_username=lambda *args:SimpleNamespace(confirmed=session['confirmed']),
+        get_current_runtime_generation_id_for_username=lambda *args:'generation-1',
+        TossWtsAdapter=Adapter, TossWtsAdapterError=RuntimeError,
+        get_dashboard=lambda **kw:{'holdings':[]})
+    app = FastAPI()
+    app.include_router(create_dashboard_overview_router(runtime))
+    with TestClient(app) as client:
+        url = f'/api/toss/wts-dividend-report?year={year}'
+        assert client.get(url + '&refresh=true').json()['status'] == 'ok'
+        session['confirmed'] = False
+        assert client.get(url).json()['monthly'][0]['estimated']['usd'] == 10
+        assert client.get(url + '&refresh=true').json()['status'] == 'runtime_confirmation_required'
+        assert calls == [year]

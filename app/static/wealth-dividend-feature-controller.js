@@ -112,6 +112,7 @@
     const _initDivKst = getKstYearMonth();
     let selectedDividendMonth = null;
     let wtsAnnualRead = 0;
+    let lastWtsRefresh = null;
     const dividendReads = window.WealthDividendReadState.create({
       getOwner: () => app.currentOwner,
       getEpoch: () => app.startupReadEpoch,
@@ -171,6 +172,7 @@
 
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (currentDividendMode !== 'estimated') return;
+      if (forceRefresh || fullScan) lastWtsRefresh = null;
       await dividendReads.loadReceipts({force:true});
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
@@ -191,12 +193,16 @@
         dividendDataEpoch = readEpoch;
         if (currentDividendMode === 'estimated') {
           window.renderDividends(res);
-          void loadWtsReports({force:forceRefresh || fullScan});
+          if (forceRefresh || fullScan) {
+            lastWtsRefresh = await loadWtsReports({force:true});
+          } else {
+            void loadWtsReports();
+          }
         }
         return res;
       } catch (err) {
         console.error("배당 정보를 불러오지 못했습니다.", err);
-        if (forceRefresh) throw err;
+        if (forceRefresh || fullScan) throw err;
       }
     }
 
@@ -490,7 +496,12 @@
           .reduce((n, row) => n + row.items.length, 0) - count;
         const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
         const issues = disclosureStatus(policy);
-        const message = `배당 조회 완료 · 지급일 확인 ${count}건 · 추정 ${estimateCount}건` +
+        const cacheStatus = result.forecast_cache?.status;
+        const saveLabel = cacheStatus === 'refreshed' ? '예상 자료 저장 완료'
+          : cacheStatus === 'save_failed' ? '예상 자료 저장 실패'
+          : cacheStatus === 'refresh_failed' ? '조회 실패 · 기존 자료 유지' : '저장 상태 확인 필요';
+        const wtsFailed = !lastWtsRefresh || lastWtsRefresh.some(r => r.status !== 'ok' || r.cache_status === 'save_failed');
+        const message = `${saveLabel} · WTS ${wtsFailed ? '갱신 확인 필요' : '저장 완료'} · 지급일 확인 ${count}건 · 추정 ${estimateCount}건` +
           (issues ? ` · ${issues}` : ` · 지급기한 공시 ${windowCount}건`);
         return {message};
       });

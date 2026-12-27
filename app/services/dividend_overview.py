@@ -80,12 +80,15 @@ def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
                     high['qualified_projected_gross_krw'] = round(gross)
                     high['qualified_projected_gross_share_pct'] = round(gross / total * 100, 2) if total else None
                     summary['dividend_intelligence']['high_dividend'] = high
-        from app.services.high_dividend_application import annotate_forecast, refresh_evidence
+        from app.services.high_dividend_application import annotate_forecast, refresh_evidence, refresh_kind_evidence
         if force_refresh or full_scan:
             from app.services.dividend_records import get_actual_dividend_summary
             try:
                 actual = get_actual_dividend_summary(owner=owner, year=str(now.year), username=username)
-                if actual.get('records'):
+                candidates = [*(actual.get('records') or []), *holdings]
+                if candidates:
+                    await refresh_kind_evidence(candidates, username, as_of=now.date())
+                if full_scan and actual.get('records'):
                     await refresh_evidence(actual['records'], username)
             except (RuntimeError, OSError, ValueError):
                 pass
