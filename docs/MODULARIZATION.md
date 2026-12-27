@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+KIND 전용 출구 설정은 `app/services/kind_proxy.py`가 소유한다. 고배당 목록, ETF 공시, IPO 일정·기업 목록 클라이언트와 공개 목록 생성기가 `KIND_PROXY_URL` 선택 설정을 사용한다. OpenDART 공시 수집과 자격 판정은 `high_dividend_qualification.py`가 소유하며 HTML 표의 법정 항목과 인접 값을 검증한다.
+
 자동화 사용자 설정 검증과 알림 문구 적용은 `app/services/automation_preferences.py`가 담당한다. 기존 알림 서비스가 문구를 적용하고 접속 갱신은 `wealth-automation-preferences.js`의 세션별 설정을 사용한다.
 
 색상표의 전략 버킷 목록과 저장은 `wealth-planning.js`의 기존 계획 API 연결을 사용한다. 기본 버킷 색상은 `wealth-planning-buckets.js`에서 제공한다. 화면 디자인은 별도 버킷 저장소를 만들지 않는다.

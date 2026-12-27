@@ -45,6 +45,32 @@ class HighDividendQualificationParserTests(unittest.TestCase):
         self.assertFalse(result["structured_verification"])
         self.assertEqual(result["qualification_status"], "not_confirmed")
 
+    def test_opendart_html_table_value_is_verified(self) -> None:
+        result = parse_high_dividend_valueup_document(
+            "<p>고배당기업 여부는 기업 자체 판단에 의함.</p>"
+            "<table><tr><td><span>3. 조세특례제한법 제104조의27에 따른 "
+            "고배당기업 여부</span></td><td><span>해당</span></td></tr>"
+            "<tr><td>직전 사업연도 (2025) 배당성향(%)</td><td>25.1</td></tr></table>"
+        )
+        self.assertEqual(result["qualification_status"], "official_qualified")
+        self.assertEqual(result["business_year"], 2025)
+
+    def test_opendart_html_narrative_does_not_override_table(self) -> None:
+        result = parse_high_dividend_valueup_document(
+            "<p>고배당기업 여부는 자체 판단에 의함. 해당 가능성 검토.</p>"
+            "<table><tr><td>3. 조세특례제한법 제104조의27에 따른 "
+            "고배당기업 여부</td><td>미해당</td></tr></table>"
+        )
+        self.assertEqual(result["qualification_status"], "official_not_qualified")
+
+    def test_opendart_html_ambiguous_rows_remain_unconfirmed(self) -> None:
+        result = parse_high_dividend_valueup_document(
+            "<table><tr><td>3. 조세특례제한법 제104조의27에 따른 "
+            "고배당기업 여부</td><td>해당</td></tr><tr><td>3. 조세특례제한법 "
+            "제104조의27에 따른 고배당기업 여부</td><td>미해당</td></tr></table>"
+        )
+        self.assertEqual(result["qualification_status"], "not_confirmed")
+
 
 class HighDividendQualificationEnrichmentTests(unittest.IsolatedAsyncioTestCase):
     def _summary(self) -> dict:

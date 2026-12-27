@@ -9,8 +9,12 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import sys
 
 import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.services.kind_proxy import kind_proxy_options
 
 URL = "https://kind.krx.co.kr/valueup/dividend.do"
 
@@ -56,7 +60,7 @@ def main():
     args = parser.parse_args()
     master = json.loads(args.stock_master.read_text(encoding="utf-8"))["code_to_name"]
     result = {}
-    with httpx.Client(follow_redirects=True, timeout=30) as client:
+    with httpx.Client(follow_redirects=True, timeout=30, **kind_proxy_options()) as client:
         pages = 1
         for page in range(1, 1001):
             if page > pages:

@@ -2,6 +2,8 @@ services:
   dashboard:
     image: ghcr.io/sagesaint84/wealth:latest
     container_name: wealth
+    environment:
+      KIND_PROXY_URL: ${KIND_PROXY_URL:-}
     ports:
       - "127.0.0.1:4829:4829"
     volumes:

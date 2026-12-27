@@ -386,7 +386,8 @@ class KindClient:
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
         }
         try:
-            with httpx.Client(timeout=15.0, follow_redirects=False) as client:
+            from app.services.kind_proxy import kind_proxy_options
+            with httpx.Client(timeout=15.0, follow_redirects=False, **kind_proxy_options()) as client:
                 response = client.post(url, data=payload, headers=headers)
                 response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -473,7 +474,8 @@ class KindClient:
             "location": "all",
         }
         try:
-            with httpx.Client(timeout=25.0, follow_redirects=False) as client:
+            from app.services.kind_proxy import kind_proxy_options
+            with httpx.Client(timeout=25.0, follow_redirects=False, **kind_proxy_options()) as client:
                 response = client.post(url, data=payload, headers=headers)
                 response.raise_for_status()
         except httpx.HTTPError as exc:

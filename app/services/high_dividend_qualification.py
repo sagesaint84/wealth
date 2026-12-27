@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
 import re
 import time
 from typing import Any
@@ -38,6 +39,36 @@ DART_VIEWER_URL = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcept_no}"
 _CACHE_TTL_SECONDS = 30 * 60
 _MAX_LIST_PAGES = 3
 _CACHE: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+
+
+class _DisclosureTableParser(HTMLParser):
+    """Keep table cell boundaries when OpenDART returns an HTML filing."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.rows: list[list[str]] = []
+        self._row: list[str] | None = None
+        self._cell: list[str] | None = None
+        self.text: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "tr":
+            self._row = []
+        elif tag in {"td", "th"} and self._row is not None:
+            self._cell = []
+
+    def handle_data(self, data: str) -> None:
+        self.text.append(data)
+        if self._cell is not None:
+            self._cell.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"td", "th"} and self._row is not None and self._cell is not None:
+            self._row.append(" ".join("".join(self._cell).split()))
+            self._cell = None
+        elif tag == "tr" and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
 
 
 def _now_kst() -> datetime:
@@ -106,7 +137,12 @@ def parse_high_dividend_valueup_document(
 ) -> dict[str, Any]:
     """Parse only an explicit high-dividend qualification field from a filing."""
     text = str(document_text or "")
-    compact = " ".join(text.replace("\xa0", " ").split())
+    table = _DisclosureTableParser()
+    if "<td" in text.lower() or "<th" in text.lower():
+        table.feed(text)
+        compact = " ".join(" ".join(table.text).replace("\xa0", " ").split())
+    else:
+        compact = " ".join(text.replace("\xa0", " ").split())
     normalized = _normalize(compact)
     if not compact or "고배당기업" not in normalized:
         return {
@@ -119,13 +155,25 @@ def parse_high_dividend_valueup_document(
     # "조세특례제한법 제104조의27에 따른 고배당기업 여부 | 해당".
     # Keep the match deliberately narrow so narrative uses of '해당' cannot
     # promote a security to official-qualified status.
-    match = re.search(
-        r"조세특례제한법\s*제?\s*104\s*조\s*의\s*27[^\n|]{0,120}?"
-        r"고배당기업\s*여부\s*(?:\||:|：)?\s*(미해당|해당)",
-        compact,
-        flags=re.IGNORECASE,
-    )
-    if match is None:
+    table_values = []
+    for row in table.rows:
+        for index, cell in enumerate(row[:-1]):
+            if re.fullmatch(
+                r"(?:\d+\s*\.\s*)?조세특례제한법\s*제?\s*104\s*조\s*의\s*27에\s*따른\s*고배당기업\s*여부",
+                cell,
+            ) and re.fullmatch(r"미해당|해당", row[index + 1]):
+                table_values.append(row[index + 1])
+    match = None
+    if len(table_values) == 1:
+        match = re.match(r"(미해당|해당)", table_values[0])
+    elif not table.rows:
+        match = re.search(
+            r"조세특례제한법\s*제?\s*104\s*조\s*의\s*27[^\n|]{0,120}?"
+            r"고배당기업\s*여부\s*(?:\||:|：)?\s*(미해당|해당)",
+            compact,
+            flags=re.IGNORECASE,
+        )
+    if match is None and not table.rows:
         # HTML/text extraction can collapse table delimiters. Use a bounded
         # local window around the exact field label, never a document-wide hit.
         label = re.search(r"고배당기업\s*여부", compact, flags=re.IGNORECASE)
