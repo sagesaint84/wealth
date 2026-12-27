@@ -658,7 +658,8 @@
         await loadActualDividends(app.currentOwner, selectedDividendYear);
         button.title = '공시 갱신 ' + (result.checked_at || '') + ' · ' + result.count + '종목';
         return {message:'KIND 공시 확인 · 해당 ' + (result.qualified ?? 0) + '종목'
-          + (result.failed ? ' · 조회 실패 ' + result.failed + '종목' : '')};
+          + (result.snapshot_count ? ' · 최근 공식 자료 ' + result.snapshot_count + '종목' : '')
+          + (result.failed ? ' · 실시간 조회 실패 ' + result.failed + '종목' : '')};
       });
     });
 

@@ -60,7 +60,12 @@ def create_actual_dividends_router(
             return {'status': 'unsupported_year'}
         summary = get_actual_dividend_summary(owner=owner, year=year, username=username)
         records = summary.get('records') or []
-        result, snapshot = await refresh_kind_evidence(records, username, as_of=now().date())
+        dashboard = get_dashboard(username=username)
+        account_ids = {str(a.get('id')) for a in dashboard.get('accounts', [])
+                       if owner == '모두' or a.get('owner') == owner}
+        holdings = [h for h in dashboard.get('holdings', [])
+                    if h.get('account_id') is not None and str(h['account_id']) in account_ids]
+        result, snapshot = await refresh_kind_evidence([*records, *holdings], username, as_of=now().date())
         if result.get('status') == 'ok':
             background_tasks.add_task(refresh_evidence, records, username, kind_snapshot=snapshot)
         return result

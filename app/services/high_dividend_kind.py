@@ -1,11 +1,29 @@
 """Read the exchange's official high-dividend company listing by exact stock code."""
 import asyncio
+from datetime import date
 from html.parser import HTMLParser
+import json
+from pathlib import Path
 import re
 
 import httpx
 
 KIND_LIST_URL = "https://kind.krx.co.kr/valueup/dividend.do"
+
+
+def recent_kind_snapshot(codes, *, as_of):
+    """Return only positive, recent official-list records when live KIND fails."""
+    try:
+        snapshot = json.loads(Path(__file__).with_name("kind_high_dividend_snapshot.json").read_text(encoding="utf-8"))
+        checked = date.fromisoformat(snapshot["checked_at"])
+        if not 0 <= (as_of - checked).days <= 30:
+            return {}
+        return {code: {**snapshot["qualifications"][code], "snapshot_checked_at": checked.isoformat(),
+                       "live_lookup_failed": True}
+                for code in codes if code in snapshot["qualifications"]
+                and snapshot["qualifications"][code]["receipt_date"] <= as_of.isoformat()}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 class _ListingParser(HTMLParser):
@@ -56,23 +74,33 @@ async def fetch_kind_qualifications(codes, *, as_of, client=None):
 
 async def fetch_kind_qualifications_with_status(codes, *, as_of, client=None):
     own = client is None
-    http = client or httpx.AsyncClient(follow_redirects=True, timeout=15)
+    http = client or httpx.AsyncClient(follow_redirects=True, timeout=5,
+        headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,*/*", "Accept-Language": "ko-KR,ko;q=0.9"})
     result = {}
     checked, failed = set(), set()
     try:
-        response = await http.get(KIND_LIST_URL, params={"method": "valueupHighDividendMain"})
-        response.raise_for_status()
+        # The listing accepts GET directly. Avoid making the entire lookup
+        # depend on a separate session page or an outbound POST request.
         semaphore = asyncio.Semaphore(5)
 
         async def fetch(code):
             async with semaphore:
                 try:
-                    response = await http.post(KIND_LIST_URL, data={
+                    params = {
                         "method": "valueupHighDividendSub", "forward": "valueupHighDividend_sub",
                         "pageIndex": "1", "currentPageSize": "100", "repIsuSrtCd": code,
-                    }, headers={"Referer": KIND_LIST_URL + "?method=valueupHighDividendMain",
-                                "X-Requested-With": "XMLHttpRequest"})
-                    response.raise_for_status()
+                    }
+                    headers = {"Referer": KIND_LIST_URL + "?method=valueupHighDividendMain",
+                               "X-Requested-With": "XMLHttpRequest"}
+                    try:
+                        response = await http.get(KIND_LIST_URL, params=params, headers=headers)
+                        response.raise_for_status()
+                        valid = 'list type-00' in response.text
+                    except httpx.HTTPError:
+                        valid = False
+                    if not valid:
+                        response = await http.post(KIND_LIST_URL, data=params, headers=headers)
+                        response.raise_for_status()
                     if 'list type-00' not in response.text:
                         failed.add(code)
                         return
@@ -94,7 +122,13 @@ async def fetch_kind_qualifications_with_status(codes, *, as_of, client=None):
                 except (httpx.HTTPError, ValueError):
                     failed.add(code)
                     return
-        await asyncio.gather(*(fetch(code) for code in codes if re.fullmatch(r"\d[0-9A-Z]{5}", code)))
+        tasks = [asyncio.create_task(fetch(code)) for code in codes if re.fullmatch(r"\d[0-9A-Z]{5}", code)]
+        if tasks:
+            done, pending = await asyncio.wait(tasks, timeout=8)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            failed.update(code for code in codes if code not in checked)
     except httpx.HTTPError:
         failed.update(codes)
     finally:
