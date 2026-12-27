@@ -16,6 +16,7 @@ def test_asset_portfolio_labels_follow_amount_colors(chrome_preview):
       WealthColorPreferences.replace({calendar_event_colors:{dividend:'#12AB34'},financial_semantic_colors:{debt:'#123ABC'}});
       const signed=['wealthAssetStockExpected','wealthAssetPropertyExpected','wealthAssetTradeDetail','wealthAssetPropertyRealized'];
       signed.forEach((id,i)=>{const el=document.getElementById(id);el.classList.remove('is-positive','is-negative');el.classList.add(i%2?'is-negative':'is-positive');});
+      ['wealthAssetDividendDetail','wealthAssetDebtDetail'].forEach(id=>document.getElementById(id).classList.add('is-positive'));
       return [...signed,'wealthAssetDividendDetail','wealthAssetDebtDetail'].map(id=>{
         const amount=document.getElementById(id), label=amount.parentElement.querySelector('em');
         return [getComputedStyle(label).color,getComputedStyle(amount).color];
