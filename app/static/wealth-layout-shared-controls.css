@@ -230,6 +230,13 @@
 .wealth-asset-secondary-row .is-positive, .wealth-asset-kpi strong.is-positive { color: var(--red, #ef4444); }
 .wealth-asset-secondary-row .is-negative, .wealth-asset-kpi strong.is-negative { color: #3b82f6; }
 .wealth-asset-secondary-row.is-debt em, .wealth-asset-secondary-row.is-debt small { color: #d6a85f; }
+.wealth-asset-secondary-row:has(> small.is-positive) > em { color:var(--red,#ef4444); }
+.wealth-asset-secondary-row:has(> small.is-negative) > em { color:#3b82f6; }
+.wealth-asset-secondary-row:has(> .wealth-dividend-tone) > em { color:var(--wealth-dividend-color,#FFE082); }
+.wealth-asset-secondary-row:has(> .wealth-debt-tone) > em { color:var(--wealth-debt-color,#C4A1F5); }
+.wealth-asset-secondary-row:has(> :is(#wealthAssetStockDetail,#wealthAssetPropertyDetail,#wealthAssetInsuranceDetail,#wealthAssetDepositDetail,#wealthAssetSafeDetail)) > :is(em,small) {
+  color:color-mix(in srgb,var(--text) 88%,var(--muted));
+}
 .wealth-asset-kpi.tone-net { --kpi-color:#6ea6ec; }.wealth-asset-kpi.tone-invest { --kpi-color:var(--workspace-accent); }.wealth-asset-kpi.tone-profit { --kpi-color:#ef7b8e; }.wealth-asset-kpi.tone-realized { --kpi-color:#e7bc71; }.wealth-asset-kpi.tone-safe { --kpi-color:#61c9b2; }
 .wealth-asset-allocation { min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface-2); }
 .wealth-asset-allocation-head { display:grid; grid-template-columns:154px minmax(0,1fr); gap:16px; align-items:center; }
