@@ -31,9 +31,10 @@ def test_dividend_tax_breakdown(chrome_preview, width, mode):
           ],available_years:['2026'],monthly_schedule:[]};
           window.renderActualDividends(actualDividendData);
         })()""")
-        label = "분리과세 대상 수령액"
+        label = "분리과세 대상 배당금"
     else:
         evaluate("""(() => {
+          currentDividendMode='estimated';
           const month=Number(WealthDividendForecastModel.kstToday().slice(5,7));
           window.renderDividends({holding_dividends:[],total_evaluation_krw:10000,
             dividend_intelligence:{instruments:[{code:'005930',high_dividend_qualification:{
@@ -44,19 +45,20 @@ def test_dividend_tax_breakdown(chrome_preview, width, mode):
               {code:'000001',name:'합성 미확인',currency:'KRW',quantity:1,payout_krw:50}
             ]}]});
         })()""")
-        label = "고배당 공시 해당 예상"
-    assert evaluate(f"document.getElementById('divTaxHighLabel').textContent === '{label}'")
-    assert evaluate("document.getElementById('divTaxHighAmount').textContent.includes('900')")
-    assert evaluate("document.getElementById('divTaxGeneralAmount').textContent.includes('200')")
-    assert evaluate("!document.getElementById('divTaxPendingCard').hidden")
-    assert evaluate("document.getElementById('divTaxPendingAmount').textContent.includes('50')")
-    assert evaluate("""(() => {const h=document.getElementById('dividendTaxBreakdown');
+        label = "분리과세 대상 예상"
+    assert evaluate(f"document.getElementById('divCardLabel3').textContent === '{label}'")
+    assert evaluate("document.getElementById('divMonthlyAvg').textContent.includes('900')")
+    assert evaluate("document.getElementById('divPayingCount').textContent.includes('200')")
+    assert evaluate("document.getElementById('divTotalHoldings').textContent.includes('50')")
+    assert evaluate("""(() => {const h=document.querySelector('#dividendPanel .dividend-summary-cards');
       const r=h.getBoundingClientRect();return !h.hidden && r.width>0 && r.right<=innerWidth+1;})()""")
     if os.getenv("WEALTH_CAPTURE_DIVIDEND_BREAKDOWN"):
-        evaluate("document.getElementById('dividendTaxBreakdown').scrollIntoView({block:'center',behavior:'instant'})")
-        bounds = evaluate("""(() => {const h=document.getElementById('dividendTaxBreakdown');
+        if mode == "estimated":
+            evaluate("document.getElementById('divYield').textContent='₩1,150'")
+        evaluate("document.querySelector('#dividendPanel .dividend-summary-cards').scrollIntoView({block:'center',behavior:'instant'})")
+        bounds = evaluate("""(() => {const h=document.querySelector('#dividendPanel .dividend-summary-cards');
           const r=h.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};})()""")
-        target = Path(__file__).resolve().parents[1] / "docs/mockups/dividend-tax-breakdown"
+        target = Path(__file__).resolve().parents[1] / "docs/mockups/dividend-summary-cards"
         target.mkdir(parents=True, exist_ok=True)
         image = call("Page.captureScreenshot", {"format":"png","captureBeyondViewport":False})
         from PIL import Image

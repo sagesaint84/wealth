@@ -23,22 +23,18 @@
     return {totalAnnual, totalAnnualUsd, yieldRate, monthlyAvg, payingCount, totalHoldings};
   }
 
-  function actualSummary({records, filteredRecords, periodLabel, monthLabel, money}) {
-    const totalActual = filteredRecords.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
+  function actualSummary({records, filteredRecords, periodLabel, monthLabel, money, yearLabel}) {
+    const breakdown = actualBreakdown(filteredRecords);
     const annualActual = records.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
-    const grossAvailable = records.every(r => r.tax_estimate?.gross_amount_krw != null);
-    const grossAnnual = records.reduce((sum, r) => sum + Number(r.tax_estimate?.gross_amount_krw || 0), 0);
-    const hasEstimates = records.some(r => r.tax_estimate?.estimated);
     return {
-      divCardLabel1: `${periodLabel} ${monthLabel} 실제 수령 배당금`,
-      divCardLabel2: `${periodLabel} 총 세전 배당금`,
-      divCardLabel3: `${periodLabel} 누적 실제 수령 배당금`,
-      divCardLabel4: `${monthLabel || periodLabel} 수령 종목 / 건수`,
-      divTotalAnnual: money(totalActual), divTotalAnnualUsd: '실제 입금액 기준',
-      divYield: grossAvailable ? money(grossAnnual) : '확인 불가', divYieldSub: !grossAvailable ? '세금 근거 별도 확인' : hasEstimates ? '일부 예상값 포함' : '저장된 세전 금액 기준',
-      divMonthlyAvg: money(annualActual), divMonthlyAvgSub: `${periodLabel} 전체 입금 합계`,
-      divPayingCount: `${new Set(filteredRecords.map(r => r.code || r.name).filter(Boolean)).size}종목`,
-      divTotalHoldings: `총 ${filteredRecords.length}건 입금`,
+      divCardLabel1: `${yearLabel || periodLabel} 누적 배당금`,
+      divCardLabel2: `${monthLabel || periodLabel} 실제 배당금`,
+      divCardLabel3: '분리과세 대상 배당금', divCardLabel4: '일반 배당금',
+      divTotalAnnual: money(annualActual), divTotalAnnualUsd: '연도 내 실제 입금 기준',
+      divYield: money(breakdown.high + breakdown.general + breakdown.pending), divYieldSub: '선택 기간 입금액',
+      divMonthlyAvg: money(breakdown.high), divMonthlyAvgSub: '분리과세 신청 가정',
+      divPayingCount: money(breakdown.general), divTotalHoldings: breakdown.pending > 0
+        ? `공시 확인 대기 ${money(breakdown.pending)} 제외` : '선택 기간 입금액',
     };
   }
 

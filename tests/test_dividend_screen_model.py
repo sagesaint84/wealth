@@ -28,14 +28,13 @@ assert.equal(m.estimatedDetail({holding_dividends:[{code:'A',annual_payout_krw:1
 assert.deepEqual(m.estimatedDetail({}, [{month:2,items:[{code:'B'}],total_krw:30}], 2, String).items, [{code:'B'}]);
 const records = [{code:'A',amount_krw:90,tax_estimate:{gross_amount_krw:100,estimated:false}}, {code:'B',amount_krw:10}];
 const summary = m.actualSummary({records, filteredRecords:[records[0]], periodLabel:'2026년', monthLabel:'', money:String});
-assert.equal(summary.divTotalAnnual, '90');
-assert.equal(summary.divYield, '확인 불가');
-assert.equal(summary.divMonthlyAvg, '100');
-assert.equal(summary.divYieldSub, '세금 근거 별도 확인');
-assert.equal(summary.divTotalHoldings, '총 1건 입금');
+assert.equal(summary.divTotalAnnual, '100');
+assert.equal(summary.divYield, '90');
+assert.equal(summary.divMonthlyAvg, '0');
+assert.equal(summary.divPayingCount, '0');
+assert.equal(summary.divTotalHoldings, '공시 확인 대기 90 제외');
 const complete = m.actualSummary({records:[records[0]], filteredRecords:records, periodLabel:'2026년', monthLabel:'', money:String});
 assert.equal(complete.divYield, '100');
-assert.equal(complete.divYieldSub, '저장된 세전 금액 기준');
 const forecast = m.forecastBreakdown([{total_krw:1000,items:[
   {code:'005930',currency:'KRW',payout_krw:400},
   {code:'ABC',currency:'USD',payout_krw:250},

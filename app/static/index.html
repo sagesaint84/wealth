@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth.css?v=2.1.21-ui1" />
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=2.1.9-savings-dialog-layout1" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=1.3.0" />
-    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.12-tax-breakdown" />
+    <link rel="stylesheet" href="/static/wealth-overrides.css?v=2.2.13-summary-cards" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=2.2.3-historywidth2" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=2.2.3-journal-left2" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=2.2.0-journal-daily1" />
@@ -1414,24 +1414,6 @@
               <span class="div-card-label" id="divCardLabel4">배당 지급 종목 수</span>
               <strong id="divPayingCount" class="div-card-val">0개</strong>
               <small id="divTotalHoldings" class="muted">전체 0개 종목 중</small>
-            </div>
-          </div>
-
-          <div id="dividendTaxBreakdown" class="dividend-tax-breakdown" hidden>
-            <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divTaxHighLabel"></span>
-              <strong class="div-card-val" id="divTaxHighAmount">₩0</strong>
-              <small class="muted" id="divTaxHighNote"></small>
-            </div>
-            <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divTaxGeneralLabel"></span>
-              <strong class="div-card-val" id="divTaxGeneralAmount">₩0</strong>
-              <small class="muted" id="divTaxGeneralNote"></small>
-            </div>
-            <div class="div-summary-card wealth-ui-card" id="divTaxPendingCard" data-ui="card" data-card-variant="metric" hidden>
-              <span class="div-card-label">공시 확인 대기</span>
-              <strong class="div-card-val" id="divTaxPendingAmount">₩0</strong>
-              <small class="muted">구분 미확인 금액</small>
             </div>
           </div>
 
@@ -3754,12 +3736,12 @@
     <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
     <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
-    <script src="/static/wealth-dividend-screen-model.js?v=2.2.12-tax-breakdown"></script>
+    <script src="/static/wealth-dividend-screen-model.js?v=2.2.13-summary-cards"></script>
     <script src="/static/wealth-dividend-forecast-model.js?v=2.2.5-account-identity1"></script>
     <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.10-kind-get-native"></script>
     <script src="/static/wealth-dividend-read-state.js?v=2.2.11-forecast-save"></script>
     <script src="/static/wealth-dividend-api-comparison.js?v=2.2.5-comparison1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.12-tax-breakdown"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.13-summary-cards"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.5-m239"></script>
