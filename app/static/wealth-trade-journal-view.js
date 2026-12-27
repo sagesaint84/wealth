@@ -56,9 +56,10 @@
   function buyChart(root,currency,items,total,mode = 'stock',side = '매수') {
     const chart = window.WealthDonutChart;
     const colors = window.WealthColorPreferences;
-    const colorGroup = 'stock_category_colors';
+    const colorGroup = mode === 'sector' ? 'stock_category_colors' : 'journal_stock_colors';
     const segments = chart.segments(items.map((item,i) => {
-      const category = mode === 'sector' ? {name:item.name} : {key:'journal-stock:' + item.key,name:item.name};
+      const registered = mode === 'sector' ? colors.findStockCategory(item.name) : null;
+      const category = mode === 'sector' ? {name:item.name, ...(registered?.key.startsWith('id:') ? {key:decodeURIComponent(registered.key.slice(3))} : {})} : {key:'journal-stock:' + item.key,name:item.name};
       return {...item,key:String(i+1),colorKey:colors.keyFor(colorGroup,category),
         color:colors.register(colorGroup,category,chart.palette[i % chart.palette.length])};
     }),item => item.percent);

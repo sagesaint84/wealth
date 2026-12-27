@@ -5,7 +5,7 @@ import re
 from app.services import portfolio
 from app.services.financial_json import financial_rmw
 
-GROUPS = ("calendar_event_colors", "asset_category_colors", "stock_category_colors", "financial_semantic_colors")
+GROUPS = ("calendar_event_colors", "asset_category_colors", "stock_category_colors", "financial_semantic_colors", "journal_stock_colors")
 CALENDAR_KEYS = {"ipo_subscription", "ipo_listing", "profit", "loss", "dividend", "income", "expense"}
 KEY = re.compile(r"[a-z][a-z0-9_]*|(?:id|name):[A-Za-z0-9_.!~*'()%:-]+")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
@@ -38,8 +38,13 @@ def validated(doc):
         if not isinstance(values, dict):
             raise ValueError("색상 설정 형식이 유효하지 않습니다.")
         for key, color in values.items():
-            validate_key(group, key)
-            result[group][key] = normalize(color)
+            target = "journal_stock_colors" if group == "stock_category_colors" and key.startswith("id:journal-stock%3A") else group
+            validate_key(target, key)
+            color = normalize(color)
+            if target != group:
+                result[target].setdefault(key, color)
+            else:
+                result[target][key] = color
     return result
 
 
@@ -54,6 +59,8 @@ def patch_color(username, payload):
         raise ValueError("색상 설정 입력값을 확인하세요.")
     group, key = payload["group"], payload["key"]
     validate_key(group, key)
+    if group == "stock_category_colors" and key.startswith("id:journal-stock%3A"):
+        group = "journal_stock_colors"
     color = None if payload["color"] is None else normalize(payload["color"])
     path = portfolio._get_portfolio_file(username)
     data = deepcopy(portfolio.read_financial_json(path, default=portfolio.EMPTY_PORTFOLIO))

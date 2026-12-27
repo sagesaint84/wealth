@@ -2,18 +2,29 @@
 (() => {
   'use strict';
 
-  function create({ $, html, money, number, signClass, getDashboard, getRawDashboard,
-                    renderHoldings, document, window }) {
-// Stock page remains stock-focused; the former asset/stock UI toggle is not user-facing.
 const SECTOR_COLORS = [
   '#8e70fa', '#38bdf8', '#34d399', '#f59e0b', '#ec4899',
   '#a78bfa', '#06b6d4', '#10b981', '#f97316', '#fb7185',
   '#6366f1', '#14b8a6', '#84cc16', '#eab308', '#d946ef', '#64748b'
 ];
 
+  function registerCategories(items) {
+    return (items || []).filter(item => Number(item.market_value_krw) > 0).map((item,index) => {
+      const colors=window.WealthColorPreferences;
+      return {key:colors.keyFor('stock_category_colors',item),
+        color:colors.register('stock_category_colors',item,SECTOR_COLORS[index % SECTOR_COLORS.length])};
+    });
+  }
+
+  function create({ $, html, money, number, signClass, getDashboard, getRawDashboard,
+                    renderHoldings, document, window }) {
+// Stock page remains stock-focused; the former asset/stock UI toggle is not user-facing.
+
+
 function renderAllocationDonut(items) {
   const root = $("#sectorDonutWrap");
   if (!root) return;
+  registerCategories(items);
   const rows = (items || []).filter(item => Number(item.market_value_krw) > 0).map((item,index) => ({
     ...item, key:'classification:' + String(item.name || ''), value:Number(item.market_value_krw),
     colorKey:window.WealthColorPreferences.keyFor('stock_category_colors',item),
@@ -66,5 +77,5 @@ function renderClassifications() {
     return Object.freeze({ renderClassifications, filterHoldingsByClassification });
   }
 
-  window.WealthSectorView = Object.freeze({ create });
+  window.WealthSectorView = Object.freeze({ create, registerCategories });
 })();
