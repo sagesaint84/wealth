@@ -54,6 +54,9 @@ class NotificationProviderSettingsApiTests(unittest.TestCase):
 
     def test_discord_test_uses_current_user_sender(self):
         with patch(
+            "app.services.notifications.discord.load_stored_discord_secrets",
+            return_value={"webhook_url": "https://discord.com/api/webhooks/1/TEST"},
+        ), patch(
             "app.services.notifications.discord.DiscordSender.send",
             return_value=NotificationSendResult(success=True, provider="discord"),
         ) as send, patch(

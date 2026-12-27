@@ -155,6 +155,14 @@ def _run_reminders_locked(
             keyboard.extend(web_action_rows)
         if keyboard:
             markup = {"inline_keyboard": keyboard}
+        from app.services.notification_templates import render_ipo_override
+        message = render_ipo_override(username, "ipo_subscription_reminder", {
+            "phase": phase_label, "slot": f"{reminder_slot[:2]}:{reminder_slot[2:]}",
+            "name": ipo.get("company_name") or "공모주", "start": start.isoformat() if start else "미확인",
+            "end": end.isoformat() if end else "미확인", "managers": managers, "missing": ", ".join(missing),
+            "guidance": "청약 마감 시간이 가까워지고 있습니다. 증권사별 실제 청약 접수 마감 시간을 확인하세요."
+                        if is_last_day and should_warn else "",
+        }, message)
         if client.dispatch_message(
             key,
             message,
@@ -389,6 +397,12 @@ def _run_listing_reminders_locked(
         if action_buttons:
             reply_markup = {"inline_keyboard": [[btn] for btn in action_buttons]}
 
+        from app.services.notification_templates import render_ipo_override
+        message = render_ipo_override(username, "ipo_listing_reminder", {
+            "title": title.replace("<b>", "").replace("</b>", ""),
+            "name": ipo.get("company_name") or "공모주", "listing": listing_date.isoformat(),
+            "price": price_text, "managers": managers, "owners": details_block, "guidance": guidance,
+        }, message)
         if client.dispatch_message(
             key,
             message,

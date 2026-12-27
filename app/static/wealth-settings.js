@@ -24,7 +24,9 @@
 
   function setStatus(id, configured, source) {
     const element = byId(id);
-    element.textContent = sourceLabel(configured, source);
+    element.textContent = (configured ? '•••••••• · ' : '') + sourceLabel(configured, source);
+    const input = element.closest('.settings-secret-card')?.querySelector('input[type="password"]');
+    if (input) input.placeholder = configured ? '•••••••• · 변경할 때만 새 값 입력' : '새 값 입력';
     element.className = `settings-source ${source || 'none'}`;
   }
 

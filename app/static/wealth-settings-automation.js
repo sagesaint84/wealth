@@ -53,6 +53,7 @@
     }
 
     let automationStatusSnapshot;
+    const templates = window.WealthNotificationTemplates.create(byId('settingsNotificationTemplates'));
     const messageTypes=['daily_close','ipo','dividend','financial_income'];
     const startupDefaults={prices:true,stock_record:true,snapshot:true,focus_refresh:true};
 
@@ -60,6 +61,7 @@
       automationStatusSnapshot = data.automation._status;
       window.dispatchEvent(new CustomEvent('wealth:automation-settings', {detail: automationStatusSnapshot}));
       const automation = data.automation;
+      templates.render(data.template_catalog || {}, automation.notification_templates || {});
       const startup=automation.startup_refresh || startupDefaults;
       byId('settingsStartupPrices').checked=startup.prices;
       byId('settingsStartupStock').checked=startup.stock_record ?? startup.snapshot;
@@ -104,6 +106,7 @@
           startup_refresh:{prices:byId('settingsStartupPrices').checked,stock_record:byId('settingsStartupStock').checked,snapshot:byId('settingsStartupSnapshot').checked,
             focus_refresh:byId('settingsStartupFocus').checked},
           dividend_intelligence_alerts:{enabled:byId('settingsDividendAlerts').checked},
+          ...(Object.keys(templates.values()).length ? {notification_templates:templates.values()} : {}),
           notification_text:Object.fromEntries(messageTypes.map(key=>[key,Object.fromEntries(
             ['before','after'].map(part=>[part,byId('settingsText-'+key+'-'+part).value.trim()]))])),
           ipo_refresh_morning: {enabled: byId('settingsMorningEnabled').checked, time: named[0][1].trim()},
@@ -187,6 +190,7 @@
 
     function reset() {
       automationStatusSnapshot = undefined;
+      templates.reset();
       byId('settingsReminderTimes')?.replaceChildren();
       byId('settingsListingReminderTimes')?.replaceChildren();
     }

@@ -430,6 +430,28 @@ class IpoTelegramNotifier:
                 if dry_run:
                     notifications_sent.append(k)
                     return True
+                from app.services.notification_templates import render_ipo_override
+                fields = {"name": name, "start": sub_start or "미확인", "end": sub_end or "미확인",
+                          "price": price, "managers": managers_str, "listing": listing or "미확인",
+                          "score_line": f"\n• Wealth Score: {score}점 ({grade}등급)" if score is not None else ""}
+                template_key = None
+                for marker, candidate in ((":sub_tomorrow:", "ipo_sub_tomorrow"), (":sub_start:", "ipo_sub_start"),
+                        (":sub_end:", "ipo_sub_end"), (":listing_tomorrow:", "ipo_listing_tomorrow"),
+                        (":listing_today:", "ipo_listing_today"), (":score_update:", "ipo_score"),
+                        (":schedule_change:", "ipo_schedule")):
+                    if marker in k:
+                        template_key = candidate
+                        break
+                if template_key == "ipo_sub_end":
+                    fields["family_status"] = ("⚠️ 미신청 가족 구성원: " + ", ".join(missing_owners)
+                        if not all_applied and target_owners else
+                        "✅ 가족 전원 신청 완료: " + ", ".join(applied_owners) if all_applied and target_owners else "")
+                elif template_key == "ipo_score":
+                    fields.update(action=action, grade=grade, score=score)
+                elif template_key == "ipo_schedule":
+                    fields.update(label=label, old=old_display, new=new_display)
+                if template_key:
+                    m = render_ipo_override(self.username, template_key, fields, m)
                 if self.dispatch_message(k, m, state):
                     notifications_sent.append(k)
                     return True

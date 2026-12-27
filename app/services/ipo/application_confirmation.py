@@ -33,7 +33,7 @@ def confirm_applied_transition(username: str | None, result: dict[str, Any]) -> 
             event_type="ipo_application_confirmed",
             username=username,
             body=f"✅ 공모주 청약 확인\n{ipo.get('company_name') or ipo_id}\n• 신청자: {owner}\n• 청약 완료로 기록했습니다.",
-            metadata={"ipo_id": ipo_id, "owner": owner},
+            metadata={"ipo_id": ipo_id, "owner": owner, "company_name": ipo.get("company_name") or ipo_id},
         )
         report = UserNotificationService(username).dispatch(event)
         notification = {"status": report.status,
