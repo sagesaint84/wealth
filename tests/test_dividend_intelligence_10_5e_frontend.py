@@ -53,8 +53,10 @@ class DividendIntelligence105EFrontendTests(unittest.TestCase):
         self.assertIn("wealth_inferred", self.qualification)
         self.assertIn('"absence_means_unqualified": False', self.qualification)
         self.assertIn('"tax_special_treatment_automatically_applied": False', self.qualification)
-        self.assertIn("회사가 공식 기업가치 제고 계획 공시에 기재한", self.js)
-        self.assertIn("세제특례를 자동 적용하지 않습니다", self.js)
+        self.assertIn("KIND 고배당기업 현황", self.js)
+        application = (Path(__file__).resolve().parents[1] / "app/services/high_dividend_application.py").read_text(encoding="utf-8")
+        self.assertIn("분리과세 신청을 가정한 계산", application)
+        self.assertIn("def qualifies(", application)
 
     def test_qualification_runs_after_c5_and_dividend_intelligence(self) -> None:
         c5 = self.official.rfind("_attach_portfolio_after_tax(summary, holdings)")

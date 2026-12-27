@@ -102,7 +102,19 @@
         else unallocated[field] = (unallocated[field] || 0) + entry.amount;
       }
     }
-    return {entries, unallocated};
+    // WTS may include a KRW conversion alongside a USD payment, sometimes
+    // under an ISIN and a ticker respectively. Keep the native USD row when
+    // both identify the same security and quantity.
+    const aliases = stock => [stock.code, stock.isin, stock.name]
+      .map(normalizedName).filter(Boolean);
+    const usdRows = entries.filter(x => x.currency === 'USD' && !x.amountUnavailable);
+    const nativeEntries = entries.filter(x => {
+      if (x.currency !== 'KRW') return true;
+      const ids = new Set(aliases(x.stock));
+      return !usdRows.some(y => Number(y.stock.quantity) === Number(x.stock.quantity)
+        && aliases(y.stock).some(id => ids.has(id)));
+    });
+    return {entries:nativeEntries, unallocated};
   }
   function merge(schedule, items, accounts, holdings, fx) {
     const key = (symbol, currency) => code(symbol, currency) + '|' + currency;

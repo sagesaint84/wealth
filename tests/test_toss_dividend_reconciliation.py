@@ -281,3 +281,25 @@ def test_wts_aliases_with_mixed_holding_identifiers_are_not_counted_twice():
     """
     path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
     subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
+def test_wts_native_usd_and_krw_conversion_are_not_two_payments():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const {mergeWts} = window.WealthTossDividendReconciliation;
+      const report = {status:'ok',year:2026,monthly:[{month:12,
+        estimated:{krw:184524,usd:137.89},stocks:[
+          {code:'US20201013005',name:'QQQM',quantity:280,total_amount:{krw:184524}},
+          {code:'QQQM',name:'QQQM',quantity:280,total_amount:{usd:137.89}}]}]};
+      const result = mergeWts([{year:2026,month:12,period:'2026-12',items:[],total_krw:0}],
+        [report],[],[],'모두',1333)[0];
+      assert.equal(result.items.length,1);
+      assert.equal(result.items[0].currency,'USD');
+      assert.equal(result.total_krw,Math.round(137.89*1333));
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)

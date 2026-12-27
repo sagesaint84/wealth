@@ -82,7 +82,7 @@ def actual_event(record, evidence):
 
 async def refresh_kind_evidence(records, username, *, as_of):
     """Publish the fast exchange lookup before the slower DART document scan."""
-    from app.services.high_dividend_kind import fetch_kind_qualifications_with_status
+    from app.services.high_dividend_kind import fetch_kind_qualifications_with_status, recent_kind_snapshot
     from app.services.network_policy import external_network_allowed
     from app.services import dividend_forecast_live_cache as cache
     from app.services.financial_json import FinancialStorageError
@@ -94,7 +94,9 @@ async def refresh_kind_evidence(records, username, *, as_of):
     found, stats = await fetch_kind_qualifications_with_status(codes, as_of=as_of)
     previous = cached_evidence(username)
     checked = set(stats.pop('checked_codes', []))
-    for code in checked:
+    fallback = recent_kind_snapshot(codes - checked, as_of=as_of)
+    found = {**fallback, **found}
+    for code in checked | set(fallback):
         row = previous.setdefault(code, {})
         old = row.get('high_dividend_qualification') or {}
         if code in found:
@@ -102,7 +104,7 @@ async def refresh_kind_evidence(records, username, *, as_of):
         elif old.get('source') == 'kind_high_dividend_list':
             row['high_dividend_qualification'] = {'status': 'not_confirmed',
                 'source': 'kind_high_dividend_list', 'reason': 'not_in_latest_kind_list'}
-    for code in codes - checked:
+    for code in codes - checked - set(fallback):
         row = previous.get(code) or {}
         if (row.get('high_dividend_qualification') or {}).get('source') == 'kind_high_dividend_list':
             row['high_dividend_qualification'] = {'status': 'source_unavailable',
@@ -111,8 +113,8 @@ async def refresh_kind_evidence(records, username, *, as_of):
         cache.save(username, 'tax_evidence', 'official', previous)
     except (FinancialStorageError, OSError, ValueError, TypeError):
         return {'status': 'save_failed', 'count': len(codes)}, {}
-    return {'status': 'ok' if stats['checked'] or not codes else 'lookup_failed', 'count': len(codes),
-            **stats, 'checked_at': cache.timestamp()}, found
+    return {'status': 'ok' if stats['checked'] or fallback or not codes else 'lookup_failed', 'count': len(codes),
+            **stats, 'snapshot_count': len(fallback), 'qualified': len(found), 'checked_at': cache.timestamp()}, found
 
 
 async def refresh_evidence(records, username, *, kind_snapshot=None):
@@ -151,7 +153,9 @@ def annotate_actual(records, evidence, accounts, *, as_of):
                 general=general_account(record, accounts))
         status = ('분리과세 적용' if eligible else '일반과세' if record.get('currency') != 'KRW'
                   else '공시 확인 대기')
-        reason = ('분리과세 신청을 가정한 계산' if eligible else
+        reason = ('최근 KIND 공식 자료 기준 · 실시간 조회 실패 · 분리과세 신청을 가정한 계산'
+                  if eligible and qualification.get('live_lookup_failed') else
+                  '분리과세 신청을 가정한 계산' if eligible else
                   '일반계좌 연결 확인 필요' if not general_account(record, accounts) else
                   '해당 지급 건 공시 확인 필요' if not event else '해당 사업연도 고배당 공시 확인 필요')
         result.append({**record, '_high_dividend_auto': eligible,

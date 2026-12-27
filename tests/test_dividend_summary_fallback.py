@@ -36,10 +36,12 @@ class DividendSummaryFallbackTests(unittest.TestCase):
         return json.loads(completed.stdout)
 
     def test_expected_summary_uses_detailed_schedule_fallback(self):
-        self.assertIn("const scheduleTotal = schedule.reduce", self.source)
-        self.assertIn("data.total_annual_dividend_krw ?? scheduleTotal", self.source)
-        self.assertIn("data.monthly_avg_dividend_krw ?? (totalAnnual / 12)", self.source)
-        self.assertIn("holding_dividends || []).filter", self.source)
+        static = Path(__file__).resolve().parents[1] / "app/static"
+        model = (static / "wealth-dividend-screen-model.js").read_text(encoding="utf-8")
+        self.assertIn("const scheduleTotal = schedule.reduce", model)
+        self.assertIn("const totalAnnual = scheduleTotal", model)
+        self.assertIn("const monthlyAvg = totalAnnual / 12", model)
+        self.assertIn("holding_dividends || []).filter", model)
 
     def test_valid_zero_summary_is_not_unconditionally_replaced(self):
         self.assertNotIn("Number(data.total_annual_dividend_krw || scheduleTotal)", self.source)
