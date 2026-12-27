@@ -2,14 +2,7 @@
 (() => {
   'use strict';
   function incomeColor(key) {
-    const dividend = window.WealthColorPreferences?.resolve('calendar_event_colors', 'dividend', '#FFE082') || '#FFE082';
-    if (key === 'dividend') return dividend;
-    // Keep interest related to the configured dividend hue while remaining distinguishable.
-    const rgb = dividend.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-    if (!rgb) return '#FFAB40';
-    const warm = [255, 171, 64];
-    return '#' + warm.map((channel, i) =>
-      Math.round(parseInt(rgb[i + 1], 16) * 0.3 + channel * 0.7).toString(16).padStart(2, '0')).join('');
+    return window.WealthColorPreferences?.incomeColors()[key] || (key === 'dividend' ? '#FFE082' : '#FFBE4D');
   }
 
   const core = window.WealthTimeseriesPeriodCore;
