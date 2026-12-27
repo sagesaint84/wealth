@@ -15,6 +15,8 @@
   };
 
   const DETAIL_LABELS = {
+    pnl: '손익', income: '배당·이자', review: '검토',
+    created_count: '생성', skipped_count: '건너뜀',
     total_ipos: 'IPO 수',
     notifications_sent_count: '전송',
     eligible_ipos: '대상 IPO',
@@ -56,6 +58,7 @@
       .automation-status-summary{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
       .automation-status-summary span,.automation-status-badge{display:inline-flex;align-items:center;border:1px solid #334155;border-radius:999px;padding:3px 7px;font-size:calc(10.5px * var(--wealth-font-scale,1));color:#cbd5e1;background:#111b31}
       .automation-status-badge.success{border-color:#166534;color:#86efac}.automation-status-badge.failed{border-color:#9f1239;color:#fda4af}.automation-status-badge.running{border-color:#1d4ed8;color:#93c5fd}
+      .automation-status-group-title{grid-column:1/-1;color:inherit;font-weight:700;font-size:calc(12px * var(--wealth-font-scale,1));margin-top:8px}
       .automation-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .automation-status-card{display:grid;gap:7px;padding:10px;border:1px solid #263558;border-radius:8px;background:#081022;min-width:0}
       .automation-status-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.automation-status-card-title{font-size:calc(11.5px * var(--wealth-font-scale,1));font-weight:700;color:#e2e8f0;min-width:0}
@@ -123,11 +126,28 @@
     const title = document.createElement('div');
     title.className = 'automation-status-card-title';
     title.textContent = job.label || job.job || '자동화';
-    head.append(title, makeBadge(job.health));
+    if (job.kind === 'event') {
+      const badge = document.createElement('span');
+      badge.className = 'automation-status-badge';
+      badge.textContent = job.enabled ? '조건부 켜짐' : '사용 안 함';
+      head.append(title, badge);
+    } else head.append(title, makeBadge(job.health));
     card.append(head);
 
+    if (job.description) {
+      const description = document.createElement('div');
+      description.className = 'automation-status-meta';
+      description.textContent = job.description;
+      card.append(description);
+    }
     const meta = document.createElement('div');
     meta.className = 'automation-status-meta';
+    if (job.control) addMeta(meta, '관리 위치', job.control);
+    if (job.kind === 'event') {
+      addMeta(meta, '실행 방식', '이벤트 발생 시');
+      card.append(meta);
+      return card;
+    }
     const schedule = Array.isArray(job.schedules) && job.schedules.length ? job.schedules.join(', ') : '없음';
     addMeta(meta, '설정 시간', schedule);
     addMeta(meta, '마지막 결과', job.last_execution ? formatTime(job.last_execution.completed_at || job.last_execution.last_attempt_at) : '실행 이력 없음');
@@ -225,7 +245,7 @@
 
     const counts = status.counts || {};
     for (const text of [
-      '사용 ' + String(counts.enabled || 0),
+      '기본 예약 사용 ' + String(counts.enabled || 0),
       '정상 ' + String(counts.success || 0),
       '주의 ' + String(counts.warning || 0),
       '실행 중 ' + String(counts.running || 0),
@@ -235,8 +255,37 @@
       summary.append(item);
     }
     const jobs = Array.isArray(status.jobs) ? status.jobs : [];
-    for (const job of jobs) grid.append(renderJob(job));
-    if (!jobs.length) {
+    const groups = [
+      ['시장 데이터', ['ipo_refresh_morning', 'ipo_refresh_evening']],
+      ['공모주 알림', ['ipo_reminder', 'ipo_listing_reminder']],
+      ['계좌 및 자산 기록', ['daily_close']],
+      ['연결 상태 관리', ['toss_session_maintenance']],
+    ];
+    function groupTitle(label) {
+      const heading = document.createElement('div');
+      heading.className = 'automation-status-group-title';
+      heading.textContent = label;
+      grid.append(heading);
+    }
+    for (const [label, keys] of groups) {
+      const members = jobs.filter(job => keys.includes(job.job));
+      if (members.length) { groupTitle(label); members.forEach(job => grid.append(renderJob(job))); }
+    }
+    const known = groups.flatMap(([, keys]) => keys);
+    jobs.filter(job => !known.includes(job.job)).forEach(job => grid.append(renderJob(job)));
+    const inventory = Array.isArray(status.inventory) ? status.inventory : [];
+    const inventoryGroups = [
+      ['계좌 및 자산 기록 · 연동', ['account_pre_sync', 'savings_auto_contribution']],
+      ['거래내역 수집', ['journal_kr', 'journal_us', 'toss_wts_auto_import']],
+      ['배당·세금 알림', ['dividend_financial_alerts']],
+    ];
+    for (const [label, keys] of inventoryGroups) {
+      const members = inventory.filter(job => keys.includes(job.job));
+      if (members.length) { groupTitle(label); members.forEach(job => grid.append(renderJob(job))); }
+    }
+    const inventoryKeys = inventoryGroups.flatMap(([, keys]) => keys);
+    inventory.filter(job => !inventoryKeys.includes(job.job)).forEach(job => grid.append(renderJob(job)));
+    if (!jobs.length && !inventory.length) {
       const empty = document.createElement('div');
       empty.className = 'automation-status-empty';
       empty.textContent = '표시할 자동화 작업이 없습니다.';

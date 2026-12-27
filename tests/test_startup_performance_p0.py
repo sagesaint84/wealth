@@ -15,7 +15,9 @@ BASE = 'bdb03220674943ea833b746add12b85cba8bf5b0'
 
 def timeseries_sources_code() -> str:
     """Bind the actual data owner to the existing synthetic test dependencies."""
-    return (STATIC / 'wealth-timeseries-sources.js').read_text(encoding="utf-8") + r"""
+    unified = (STATIC / 'wealth-timeseries-unified.js').read_text(encoding='utf-8')
+    color_helper = fragment(unified, '  function incomeColor(', '  const core =')
+    return color_helper + (STATIC / 'wealth-timeseries-sources.js').read_text(encoding="utf-8") + r"""
 const sources = window.WealthTimeseriesSources.create({
   api: (...args) => api(...args), getSession: () => globalThis.WealthAuthSession,
   currentOwnerValue, activePnlTradeType: () => 'all', activeBroker,
@@ -123,7 +125,9 @@ async function scenario(code, modern, mode='ok', role='user') {
    loadFamilyMembers:()=>{familyReads++;return family.promise;},
    renderWithOwner:data=>{renders.push(data);c.WealthStartup?.count('render');},
  };
- c.window={dispatchEvent(){},location:{}};
+ c.window={dispatchEvent(){},location:{},WealthAutomationPreferences:{load:async()=>({
+   prices:mode!=='startup-off',stock_record:!['startup-off','net-only'].includes(mode),
+   snapshot:!['startup-off','stock-only'].includes(mode),focus_refresh:mode!=='startup-off'})}};
  c.loadMarkets=()=>c.api('/api/market-overview');
  c.loadAssetRecords=()=>c.api('/api/asset-records');
  c.loadLedger=()=>c.api('/api/ledger?year=2026');
@@ -152,6 +156,19 @@ async function scenario(code, modern, mode='ok', role='user') {
    assert.equal(renders.length,0);
    assert.equal(c.WealthStartup.canRead(),false);
    if(role==='forced') assert.equal(node('forcePasswordModal').open,true);
+   return;
+ }
+ if(mode==='startup-off'){
+   family.resolve();await auth;await flush();
+   assert(!calls.includes('/api/refresh-prices'));
+   assert(!calls.includes('/api/planning/snapshot-all'));
+   assert(calls.includes('/api/dashboard'));
+   return;
+ }
+ if(mode==='stock-only'||mode==='net-only'){
+   prices.resolve();snapshot.resolve();family.resolve();await auth;await flush();
+   assert(calls.includes(mode==='stock-only'?'/api/dashboard?record_snapshots=true':'/api/dashboard'));
+   assert.equal(calls.includes('/api/planning/snapshot-all'),mode==='net-only');
    return;
  }
  if(modern){void c.loadAssetDataForUser();await flush();}
@@ -333,7 +350,7 @@ const clearCache=()=>{c.finishStartupIncomeReads();c.invalidateStartupReads();};
 """, shared_api, core, filters, str(late_install))
 
 
-@pytest.mark.parametrize('mode',['ok','prices-fail','snapshot-fail','family-fail'])
+@pytest.mark.parametrize('mode',['ok','prices-fail','snapshot-fail','family-fail','startup-off','stock-only','net-only'])
 def test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details(mode):
     run(HARNESS + r"""
 let completed=false;

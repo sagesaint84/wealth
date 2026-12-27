@@ -15,12 +15,12 @@ LAYOUT_JS = (ROOT / "app" / "static" / "wealth-layout.js").read_text(
 class AutomationStatusFrontendTests(unittest.TestCase):
     def test_layout_loads_status_module_without_changing_app_version(self):
         self.assertIn(
-            "import('/static/wealth-automation-status.js?v=10.9h1')",
+            "import('/static/wealth-automation-status.js?v=inventory1')",
             LAYOUT_JS,
         )
 
     def test_status_panel_covers_all_operational_health_states(self):
-        surface = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
+        surface = (ROOT / "app/static/wealth-settings-panels.js").read_text(encoding="utf-8")
         for label in (
             "정상",
             "부분 성공",

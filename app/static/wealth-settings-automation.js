@@ -53,11 +53,21 @@
     }
 
     let automationStatusSnapshot;
+    const messageTypes=['daily_close','ipo','dividend','financial_income'];
+    const startupDefaults={prices:true,stock_record:true,snapshot:true,focus_refresh:true};
 
     function renderAutomation(data) {
       automationStatusSnapshot = data.automation._status;
       window.dispatchEvent(new CustomEvent('wealth:automation-settings', {detail: automationStatusSnapshot}));
       const automation = data.automation;
+      const startup=automation.startup_refresh || startupDefaults;
+      byId('settingsStartupPrices').checked=startup.prices;
+      byId('settingsStartupStock').checked=startup.stock_record ?? startup.snapshot;
+      byId('settingsStartupSnapshot').checked=startup.snapshot;
+      byId('settingsStartupFocus').checked=startup.focus_refresh;
+      byId('settingsDividendAlerts').checked=automation.dividend_intelligence_alerts?.enabled===true;
+      for(const key of messageTypes)for(const part of ['before','after'])
+        byId('settingsText-'+key+'-'+part).value=automation.notification_text?.[key]?.[part] || '';
       byId('settingsTimezone').textContent = automation.timezone;
       byId('settingsMorningEnabled').checked = automation.ipo_refresh_morning.enabled;
       byId('settingsMorningTime').value = automation.ipo_refresh_morning.time;
@@ -91,6 +101,11 @@
         if (new Set(times).size !== times.length || new Set(listingTimes).size !== listingTimes.length) throw new Error('알림 시간을 중복해서 입력할 수 없습니다.');
         const automation = {
           timezone: 'Asia/Seoul',
+          startup_refresh:{prices:byId('settingsStartupPrices').checked,stock_record:byId('settingsStartupStock').checked,snapshot:byId('settingsStartupSnapshot').checked,
+            focus_refresh:byId('settingsStartupFocus').checked},
+          dividend_intelligence_alerts:{enabled:byId('settingsDividendAlerts').checked},
+          notification_text:Object.fromEntries(messageTypes.map(key=>[key,Object.fromEntries(
+            ['before','after'].map(part=>[part,byId('settingsText-'+key+'-'+part).value.trim()]))])),
           ipo_refresh_morning: {enabled: byId('settingsMorningEnabled').checked, time: named[0][1].trim()},
           ipo_reminders: {enabled: byId('settingsRemindersEnabled').checked, times: [...times].sort()},
           ipo_listing_reminders: {enabled: byId('settingsListingRemindersEnabled').checked, times: [...listingTimes].sort()},
@@ -101,6 +116,7 @@
         const result = await api('/api/settings/automation', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({automation})});
         if (!session.isCurrent(owner)) return;
         renderAutomation(result);
+        window.dispatchEvent(new CustomEvent('wealth:startup-preferences',{detail:result.automation.startup_refresh}));
         toast('자동화 설정을 저장했습니다.');
       } catch (error) {
         if (!session.isCurrent(owner)) return;

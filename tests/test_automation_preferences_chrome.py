@@ -1,0 +1,41 @@
+import base64
+import os
+from pathlib import Path
+
+from tests.test_account_reorder_runtime import chrome_preview, wait_for
+from tests.test_settings_surface_chrome import start
+from tests.test_workflow_ux_chrome import click
+
+BOOT = r"""
+const prefFetch=window.fetch;
+window.fetch=async function(url,options={}){
+ if(new URL(String(url),location.href).pathname==='/api/settings/automation/startup')
+   return {ok:true,json:async()=>({prices:true,stock_record:true,snapshot:true,focus_refresh:true})};
+ return prefFetch.apply(this,arguments);
+};
+"""
+
+
+def test_automation_controls_and_text_save(chrome_preview):
+    call, evaluate = start(chrome_preview, 1280, BOOT)
+    click(call, evaluate, '#settingsNotificationsTab')
+    wait_for(evaluate, "!document.getElementById('settingsNotificationsFields').disabled")
+    assert evaluate("document.getElementById('settingsStartupPrices').checked")
+    if os.environ.get('WEALTH_AUTOMATION_CAPTURE'):
+        evaluate("""(async()=>{document.getElementById('settingsStartupPrices').closest('h4')
+          ?.scrollIntoView();document.getElementById('settingsStartupPrices').scrollIntoView({block:'center'});
+          for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);return true;})()""")
+        image = call('Page.captureScreenshot', {'format': 'png'})['data']
+        path = Path(os.environ['WEALTH_AUTOMATION_CAPTURE'])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(base64.b64decode(image))
+    evaluate("""(()=>{document.getElementById('settingsStartupPrices').checked=false;
+      document.getElementById('settingsStartupStock').checked=false;
+      document.getElementById('settingsText-daily_close-before').value='마감 확인';
+      document.getElementById('settingsSaveAutomation').click();})()""")
+    wait_for(evaluate, "__settingsProbe.requests.some(r=>r.path==='/api/settings/automation'&&r.method==='PATCH')")
+    body=evaluate("__settingsProbe.requests.filter(r=>r.path==='/api/settings/automation'&&r.method==='PATCH').at(-1).body")
+    assert body['automation']['startup_refresh']['prices'] is False
+    assert body['automation']['startup_refresh']['stock_record'] is False
+    assert body['automation']['startup_refresh']['snapshot'] is True
+    assert body['automation']['notification_text']['daily_close']['before'] == '마감 확인'

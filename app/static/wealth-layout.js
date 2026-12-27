@@ -363,4 +363,4 @@
 
 // Settings operational status is an optional UI module. It fails independently
 // so dashboard navigation remains available even if the module cannot load.
-import('/static/wealth-automation-status.js?v=display-detail5').catch(() => {});
+import('/static/wealth-automation-status.js?v=inventory1').catch(() => {});

@@ -147,25 +147,29 @@
       const pending = (async () => {
         let priceRefreshSucceeded = false;
         const familyMembersReady = loadFamilyMembers().catch(() => {});
+        const startup = await window.WealthAutomationPreferences.load();
+        if (requestOwner !== owner) return;
 
         // 접속 시 먼저 최신 시세/환율을 반영한다. 성공한 경우에만 당일 자동 스냅샷을 기록한다.
-        try {
-          await api("/api/refresh-prices", { method: "POST" });
-          if (requestOwner !== owner) return;
-          priceRefreshSucceeded = true;
-        } catch (e) {
-          if (requestOwner !== owner) return;
-          toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
+        if (startup?.prices) {
+          try {
+            await api("/api/refresh-prices", { method: "POST" });
+            if (requestOwner !== owner) return;
+            priceRefreshSucceeded = true;
+          } catch (e) {
+            if (requestOwner !== owner) return;
+            toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
+          }
         }
         try {
-          await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: priceRefreshSucceeded, isCurrent: () => requestOwner === owner});
+          await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: priceRefreshSucceeded && !!startup?.stock_record, isCurrent: () => requestOwner === owner});
         } catch (e) {
           if (requestOwner !== owner) return;
           toast(e.message || "대시보드를 불러오지 못했습니다.", true);
         }
 
         if (requestOwner !== owner) return;
-        if (priceRefreshSucceeded) {
+        if (priceRefreshSucceeded && startup?.snapshot) {
           try {
             await api("/api/planning/snapshot-all", {
               method: "POST",

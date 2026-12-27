@@ -40,9 +40,14 @@ _JOB_LABELS = {
     "daily_close": "일일 마감",
     "toss_session_maintenance": "Toss WTS 세션 점검",
     "savings_auto_contribution": "예·적금 자동납입 확인",
+    "account_pre_sync": "계좌 사전 동기화",
+    "journal_kr": "국내 매매일지 수집",
+    "journal_us": "해외 매매일지 수집",
+    "toss_wts_auto_import": "토스 WTS 배당·손익 가져오기",
 }
 
 _NUMERIC_DETAIL_KEYS = {
+    "pnl", "income", "review",
     "total_ipos",
     "notifications_sent_count",
     "eligible_ipos",
@@ -67,6 +72,7 @@ _TOKEN_DETAIL_KEYS = {
 }
 _DETAIL_KEYS = {
     "savings_auto_contribution": {"created_count", "skipped_count"},
+    "toss_wts_auto_import": {"pnl", "income", "review"},
     "ipo_refresh_morning": {"total_ipos", "status"},
     "ipo_refresh_evening": {"total_ipos", "status"},
     "ipo_reminder": {"notifications_sent_count", "eligible_ipos", "all_applied_count"},
@@ -558,7 +564,10 @@ def build_automation_status(
         "running": sum(1 for job in jobs if job["health"] == "running"),
         "enabled": sum(1 for job in jobs if job["enabled"]),
     }
+    from app.services.automation.inventory import build_inventory
+    inventory = build_inventory(username, user_automation, state, current)
     return {
+        "inventory": inventory,
         "version": STATUS_VERSION,
         "timezone": "Asia/Seoul",
         "generated_at": current.isoformat(),
