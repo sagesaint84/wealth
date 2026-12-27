@@ -1,5 +1,11 @@
 # Wealth 현재 프로젝트 상태
 
+## 배당 과세 구분 카드 · 로컬 수정
+
+실제 배당은 선택 기간의 입금액을 분리과세 대상 수령액과 일반 배당 수령액으로 구분한다. 분리과세는 신청을 가정한 계산이며 실제 신고 여부를 의미하지 않는다. 공시 근거가 부족한 금액은 확인 대기로 별도 표시한다. 이자는 제외한다. 예상 배당은 향후 12개월 공시 해당·일반·확인 대기 금액을 같은 방식으로 표시한다.
+
+합성 자료로 Chromium 390px·1280px 실제/예상 화면 검사 4건 통과. 화면 캡처는 [실제 PC](mockups/dividend-tax-breakdown/actual-1280.png), [실제 모바일](mockups/dividend-tax-breakdown/actual-390.png), [예상 PC](mockups/dividend-tax-breakdown/estimated-1280.png), [예상 모바일](mockups/dividend-tax-breakdown/estimated-390.png)에 저장했다. 운영 서버 반영은 미확인이다.
+
 ## KIND 조회 실패·WTS 중복 재발 보완
 
 KIND 조회는 직접 GET 후 필요 시 POST를 시도하고 8초 안에 완료된 결과를 사용한다. 실시간 실패 시 30일 이내 공식 목록 스냅샷의 해당 종목만 사용하고 화면에 최근 자료 사용을 알린다. 미수록 종목은 추정하지 않는다. 실제 입금과 보유종목을 함께 조회해 예상·세금과 근거를 공유한다.

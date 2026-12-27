@@ -47,7 +47,7 @@ def create_actual_dividends_router(
         accounts = get_dashboard(username=username).get('accounts', [])
         records = annotate_actual(summary['records'], evidence, accounts, as_of=now().date())
         summary['records'] = [{**r, 'tax_estimate': estimate_record_dividend(r, evidence.get(r.get('code')))}
-            if include_tax_evidence or r.get('_high_dividend_auto') else r for r in records]
+            if include_tax_evidence or r.get('_high_dividend_auto') or r.get('high_dividend_mode') == 'MANUAL_ON' else r for r in records]
         return summary
 
 

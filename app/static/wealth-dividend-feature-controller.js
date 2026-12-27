@@ -246,6 +246,24 @@
       }
     }
 
+    function renderTaxBreakdown(totals, mode) {
+      const host = document.getElementById('dividendTaxBreakdown');
+      if (!host) return;
+      host.hidden = false;
+      const pending = document.getElementById('divTaxPendingCard');
+      if (pending) pending.hidden = !(totals.pending > 0);
+      host.classList.toggle('has-pending', totals.pending > 0);
+      const set = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
+      const actual = mode === 'actual';
+      set('divTaxHighLabel', actual ? '분리과세 대상 수령액' : '고배당 공시 해당 예상');
+      set('divTaxHighNote', actual ? '입금액 기준 · 분리과세 신청 가정' : '기업 공시 기준 · 신청 여부 별도');
+      set('divTaxGeneralLabel', actual ? '일반 배당 수령액' : '일반 예상 배당금');
+      set('divTaxGeneralNote', actual ? '선택 기간 입금액 기준' : '향후 12개월 · 원화 환산');
+      set('divTaxHighAmount', app.money(totals.high));
+      set('divTaxGeneralAmount', app.money(totals.general));
+      set('divTaxPendingAmount', app.money(totals.pending));
+    }
+
     function renderDividends(data) {
       const preview = document.getElementById('tossIncomeForecastDetail');
       if (preview && preview.dataset.owner !== app.currentOwner) {
@@ -270,6 +288,8 @@
       if (refreshButton) refreshButton.title = data.forecast_cache?.checked_at
         ? `마지막 조회 ${data.forecast_cache.checked_at} · 누르면 외부 자료 갱신` : '외부 배당 자료 조회';
       const schedule = forecastSchedule(data);
+      renderTaxBreakdown(window.WealthDividendScreenModel.forecastBreakdown(
+        schedule, data.dividend_intelligence?.instruments || []), 'estimated');
       const totalAnnual = schedule.reduce((sum, row) => sum + row.total_krw, 0);
       const totalAnnualUsd = fxUsd > 0 ? totalAnnual / fxUsd : 0;
       const evaluation = Number(data.total_evaluation_krw || 0);
@@ -420,6 +440,7 @@
       const texts = window.WealthDividendScreenModel.actualSummary({
         records: allRecords, filteredRecords, periodLabel, monthLabel, money: app.money,
       });
+      renderTaxBreakdown(window.WealthDividendScreenModel.actualBreakdown(filteredRecords), 'actual');
       window.WealthDividendSummaryView.renderActual({ $: app.$, texts, periodLabel });
 
       renderActualDividendDetail(selectedDividendMonth, window.WealthUnifiedTimeseries?.getDetail('dividend') || null);
