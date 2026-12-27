@@ -258,3 +258,26 @@ def test_wts_isin_and_ticker_do_not_double_count_same_holding():
     """
     path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
     subprocess.run(['node', '-e', script, str(path)], check=True)
+
+def test_wts_aliases_with_mixed_holding_identifiers_are_not_counted_twice():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    script = """
+      const assert = require('assert');
+      global.window = {};
+      require(process.argv[1]);
+      const accounts = [{id:'t',broker:'토스증권',source:'toss_api'},{id:'k',broker:'키움증권'}];
+      const holdings = [
+        {account_id:'t',code:'US20201013005',name:'QQQM',currency:'USD',quantity:280},
+        {account_id:'k',code:'QQQM',name:'QQQM',currency:'USD',quantity:280}];
+      const report = {status:'ok',year:2026,monthly:[{month:12,estimated:{usd:275.78},stocks:[
+        {code:'US20201013005',name:'QQQM',quantity:280,total_amount:{usd:137.89}},
+        {code:'QQQM',name:'QQQM',quantity:280,total_amount:{usd:137.89}}]}]};
+      const result = window.WealthTossDividendReconciliation.mergeWts(
+        [{year:2026,month:12,period:'2026-12',items:[],total_krw:0}],
+        [report],accounts,holdings,'모두',1300)[0];
+      assert.equal(result.items.filter(x => x.forecast_source === 'toss_wts_annual').length,1);
+      assert.equal(result.items[0].code,'QQQM');
+    """
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-toss-dividend-reconciliation.js'
+    subprocess.run(['node', '-e', script, str(path)], check=True)

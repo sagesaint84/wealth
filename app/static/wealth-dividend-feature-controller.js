@@ -654,10 +654,11 @@
       const button = event.currentTarget;
       void app.action(button, async () => {
         const result = await app.api('/api/dividend-tax-evidence/refresh?owner=' + encodeURIComponent(app.currentOwner) + '&year=2026', {method:'POST'});
-        if (result.status !== 'ok') throw new Error('공시 갱신에 실패했습니다.');
+        if (result.status !== 'ok') throw new Error('KIND 공시 조회 실패 · ' + (result.status || '응답 확인 필요'));
         await loadActualDividends(app.currentOwner, selectedDividendYear);
         button.title = '공시 갱신 ' + (result.checked_at || '') + ' · ' + result.count + '종목';
-        return {message:'공시 갱신 완료 · ' + result.count + '종목'};
+        return {message:'KIND 공시 확인 · 해당 ' + (result.qualified ?? 0) + '종목'
+          + (result.failed ? ' · 조회 실패 ' + result.failed + '종목' : '')};
       });
     });
 

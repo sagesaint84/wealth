@@ -80,7 +80,42 @@ def actual_event(record, evidence):
     return {}
 
 
-async def refresh_evidence(records, username):
+async def refresh_kind_evidence(records, username, *, as_of):
+    """Publish the fast exchange lookup before the slower DART document scan."""
+    from app.services.high_dividend_kind import fetch_kind_qualifications_with_status
+    from app.services.network_policy import external_network_allowed
+    from app.services import dividend_forecast_live_cache as cache
+    from app.services.financial_json import FinancialStorageError
+    codes = {normalize_dividend_code(r.get('code')) for r in records
+             if str(r.get('currency') or 'KRW').upper() == 'KRW'}
+    codes = {c for c in codes if c and len(c) == 6 and c[0].isdigit()}
+    if not external_network_allowed():
+        return {'status': 'network_disabled', 'count': len(codes)}, {}
+    found, stats = await fetch_kind_qualifications_with_status(codes, as_of=as_of)
+    previous = cached_evidence(username)
+    checked = set(stats.pop('checked_codes', []))
+    for code in checked:
+        row = previous.setdefault(code, {})
+        old = row.get('high_dividend_qualification') or {}
+        if code in found:
+            row['high_dividend_qualification'] = found[code]
+        elif old.get('source') == 'kind_high_dividend_list':
+            row['high_dividend_qualification'] = {'status': 'not_confirmed',
+                'source': 'kind_high_dividend_list', 'reason': 'not_in_latest_kind_list'}
+    for code in codes - checked:
+        row = previous.get(code) or {}
+        if (row.get('high_dividend_qualification') or {}).get('source') == 'kind_high_dividend_list':
+            row['high_dividend_qualification'] = {'status': 'source_unavailable',
+                'source': 'kind_high_dividend_list', 'reason': 'kind_lookup_failed'}
+    try:
+        cache.save(username, 'tax_evidence', 'official', previous)
+    except (FinancialStorageError, OSError, ValueError, TypeError):
+        return {'status': 'save_failed', 'count': len(codes)}, {}
+    return {'status': 'ok' if stats['checked'] or not codes else 'lookup_failed', 'count': len(codes),
+            **stats, 'checked_at': cache.timestamp()}, found
+
+
+async def refresh_evidence(records, username, *, kind_snapshot=None):
     from app.services.dividend_records import get_record_tax_evidence
     from app.services import dividend_forecast_live_cache as cache
     from app.services.financial_json import FinancialStorageError
@@ -88,6 +123,10 @@ async def refresh_evidence(records, username):
     previous = cached_evidence(username)
     for code, row in fresh.items():
         # Failed source lookups must not promote stale evidence to a new confirmation.
+        if kind_snapshot is not None:
+            existing = previous.get(code, {}).get('high_dividend_qualification') or {}
+            if existing.get('source') == 'kind_high_dividend_list' or code in kind_snapshot:
+                row['high_dividend_qualification'] = kind_snapshot.get(code) or existing
         previous[code] = row
     try:
         cache.save(username, 'tax_evidence', 'official', previous)

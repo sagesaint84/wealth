@@ -24,3 +24,23 @@ def test_kind_listing_and_application():
     annotate_forecast(summary, accounts, as_of=date(2026,12,27),
         holdings=[{'code':'005930','currency':'KRW','quantity':10,'account_id':'a'}])
     assert summary['monthly_schedule'][0]['items'][0]['high_dividend_auto']
+
+def test_kind_refresh_replaces_stale_qualification_without_waiting_for_dart(monkeypatch):
+    import asyncio
+    from app.services import high_dividend_kind, high_dividend_application as application
+    from app.services import dividend_forecast_live_cache as cache
+    saved = {'055550': {'high_dividend_qualification': {'source':'kind_high_dividend_list',
+        'status':'official_qualified'}}}
+    async def lookup(codes, *, as_of):
+        return {'005930': {'source':'kind_high_dividend_list','status':'official_qualified'}}, {
+            'checked':2, 'failed':1, 'qualified':1, 'checked_codes':['005930','105560']}
+    monkeypatch.setattr(high_dividend_kind, 'fetch_kind_qualifications_with_status', lookup)
+    from app.services import network_policy
+    monkeypatch.setattr(network_policy, 'external_network_allowed', lambda: True)
+    monkeypatch.setattr(application, 'cached_evidence', lambda username: saved)
+    monkeypatch.setattr(cache, 'save', lambda username, section, key, value: None)
+    rows = [{'code':c,'currency':'KRW'} for c in ['005930','105560','055550']]
+    result, snapshot = asyncio.run(application.refresh_kind_evidence(rows, 'test', as_of=date(2026,12,27)))
+    assert result['qualified'] == 1 and result['failed'] == 1
+    assert saved['005930']['high_dividend_qualification']['status'] == 'official_qualified'
+    assert saved['055550']['high_dividend_qualification']['status'] == 'source_unavailable'

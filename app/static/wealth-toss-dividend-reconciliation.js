@@ -30,6 +30,10 @@
     const primary = matched.filter(h => tossIds.has(String(h.account_id)));
     const ticker = String(stock.name || '').trim().toUpperCase();
     const raw = stock.code || stock.isin || '';
+    // The same US security can be stored in holdings as an ISIN in one
+    // account and as a ticker in another. Use the reported ticker consistently.
+    if (currency === 'USD' && /^[A-Z][A-Z0-9.]{0,5}$/.test(ticker)
+        && (code(raw, currency) === ticker || /^US[0-9A-Z]{9,12}$/i.test(raw))) return ticker;
     return code(primary[0]?.code || matched[0]?.code ||
       (currency === 'USD' && /^US[0-9A-Z]{9,12}$/.test(raw) && /^[A-Z][A-Z0-9.]{0,5}$/.test(ticker)
         ? ticker : raw), currency);
