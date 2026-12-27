@@ -38,23 +38,23 @@
 
   function renderBrokerField({ id, label, placeholder }, type, autocomplete) {
     return `<label class="openapi-label" style="display:block;margin-bottom:4px;" for="${id}">${label}</label>
-      <input id="${id}" class="openapi-input" type="${type}" placeholder="${placeholder}" autocomplete="${autocomplete}" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />`;
+      <input id="${id}" class="openapi-input" type="${type}" placeholder="${placeholder}" autocomplete="${autocomplete}" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:calc(12.5px * var(--wealth-font-scale,1));" />`;
   }
 
   function renderBrokerCard(card) {
     const { account } = card;
     const accountMarkup = account ? `<div>
             ${renderBrokerField(account, 'text', 'off')}
-            ${account.note ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px;">${account.note}</div>` : ''}
+            ${account.note ? `<div style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:4px;">${account.note}</div>` : ''}
           </div>` : '';
     return `<div class="openapi-broker-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:700;color:${card.color};font-size:13.5px;display:flex;align-items:center;gap:6px;">
+            <span style="font-weight:var(--wealth-body-weight,700);color:${card.color};font-size:calc(13.5px * var(--wealth-font-scale,1));display:flex;align-items:center;gap:6px;">
               ${card.title}
             </span>
             <div style="display:flex;align-items:center;gap:6px;">
               <span id="${card.badgeId}" class="openapi-badge disconnected">확인 중...</span>
-              <button id="${card.deleteId}" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('${card.broker}')" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="${card.deleteTitle}">🗑️ 삭제</button>
+              <button id="${card.deleteId}" type="button" class="button secondary compact" onclick="handleDeleteBrokerApi('${card.broker}')" style="display:none;font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="${card.deleteTitle}">🗑️ 삭제</button>
             </div>
           </div>
           <div class="settings-api-fields">
@@ -104,15 +104,15 @@
         </div>
       </section><section id="openapiDartSection" class="openapi-broker-card settings-data-source" aria-labelledby="openapiDartTitle">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span id="openapiDartTitle" style="font-weight:700;color:#fbbf24;font-size:13.5px;display:flex;align-items:center;gap:6px;">📊 시장 데이터 API · OpenDART</span>
+            <span id="openapiDartTitle" style="font-weight:var(--wealth-body-weight,700);color:#fbbf24;font-size:calc(13.5px * var(--wealth-font-scale,1));display:flex;align-items:center;gap:6px;">📊 시장 데이터 API · OpenDART</span>
             <div style="display:flex;align-items:center;gap:6px;">
               <span id="openapiDartBadge" class="openapi-badge disconnected">확인 중...</span>
-              <button id="openapiDartDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteDartApi()" style="display:none;font-size:11px;padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="OpenDART 연결 삭제">🗑️ 삭제</button>
+              <button id="openapiDartDeleteBtn" type="button" class="button secondary compact" onclick="handleDeleteDartApi()" style="display:none;font-size:calc(11px * var(--wealth-font-scale,1));padding:2px 7px;border-radius:6px;color:#ff718c;border:1px solid rgba(255,113,140,0.3);background:rgba(255,113,140,0.08);cursor:pointer;" title="OpenDART 연결 삭제">🗑️ 삭제</button>
             </div>
           </div>
-          <p style="font-size:11.5px;line-height:1.5;margin:0 0 9px;color:var(--muted,#94a3b8);">공모주 증권신고서 분석 및 의무보유확약·기관경쟁률 수집에 사용됩니다. 저장된 키는 다시 표시되지 않습니다.</p>
+          <p style="font-size:calc(11.5px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.5);margin:0 0 9px;color:var(--muted,#94a3b8);">공모주 증권신고서 분석 및 의무보유확약·기관경쟁률 수집에 사용됩니다. 저장된 키는 다시 표시되지 않습니다.</p>
           <label class="openapi-label" style="display:block;margin-bottom:4px;" for="openapiDartKey">DART API Key</label>
-          <input id="openapiDartKey" class="openapi-input" type="password" placeholder="40자리 OpenDART 인증키 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:12.5px;" />
+          <input id="openapiDartKey" class="openapi-input" type="password" placeholder="40자리 OpenDART 인증키 입력" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:6px;font-size:calc(12.5px * var(--wealth-font-scale,1));" />
           <div class="settings-data-source-actions">
             <button id="openapiDartTestBtn" type="button" class="button secondary compact" onclick="handleTestDartApi()">연결 확인</button>
             <button id="openapiDartSaveBtn" type="button" class="button primary compact" onclick="handleSaveDartApi()">저장/교체</button>

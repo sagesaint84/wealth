@@ -56,7 +56,7 @@ function renderMarketFearGreed(item) {
     && day && Number.isFinite(updated) && Number.isFinite(until) && until > Date.now();
   let value = '출처 오류 · 점수 조회 불가';
   if (good) {
-    value = `<strong class="market-sentiment-score market-price" data-cnn-score>${html(number(item.score, 2))} (${html(labels[item.rating])})</strong>`;
+    value = `<strong class="wealth-design-number market-sentiment-score market-price" data-cnn-score>${html(number(item.score, 2))} (${html(labels[item.rating])})</strong>`;
     marketFearGreedExpiryTimer = setTimeout(() => {
       marketFearGreedExpiryTimer = null;
       const node = document.getElementById('marketFearGreed');
@@ -154,7 +154,7 @@ function renderMarkets(result, historical=false) {
       return `<article class="market-card toss-market-card" data-market-symbol="${html(item.symbol)}">
         <div class="market-chart-col">${sparkline(item.value == null ? [] : item.series, item.change_bp)}</div>
         <div class="market-info-col"><strong class="market-title">금리</strong>
-          <strong class="market-price ${tone}">${item.value == null ? '조회 불가' : number(item.value, 3) + '%'}</strong>
+          <strong class="wealth-design-number market-price ${tone}">${item.value == null ? '조회 불가' : number(item.value, 3) + '%'}</strong>
           <span class="market-change-point ${tone}">${change}</span>
         </div></article>`;
     }
@@ -186,7 +186,7 @@ function renderMarkets(result, historical=false) {
         </div>
         <div class="market-info-col">
           <strong class="market-title">${html(item.label)}</strong>
-          <strong class="market-price ${colorClass}">${priceText}</strong>
+          <strong class="wealth-design-number market-price ${colorClass}">${priceText}</strong>
           <span class="market-change-point ${colorClass}">${changePointText}</span>
           <span class="market-change-rate ${colorClass}">${changeRateText}</span>
         </div>

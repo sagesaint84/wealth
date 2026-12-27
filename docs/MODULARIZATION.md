@@ -1,5 +1,9 @@
 # 모듈화 구조와 변경 지침
 
+## 화면 디자인 설정
+
+`wealth-display-settings.js`는 설정 UI와 공통 글꼴 적용을 담당한다. `wealth-display-settings.css`는 공통 크기 배율과 설정 화면 스타일을 제공한다. 색상은 기존 `wealth-color-preferences.js`와 색상 API를 재사용한다. 사용자별 글꼴 저장은 `app/services/display_preferences.py`가 담당한다.
+
 ## 현재 구조
 
 | 기능 | 주요 파일과 책임 |

@@ -36,7 +36,7 @@
       'border:1px solid rgba(148,163,184,.22)',
       'border-radius:10px',
       'background:rgba(15,23,42,.36)',
-      'font-size:11.5px',
+      'font-size:calc(11.5px * var(--wealth-font-scale,1))',
       'line-height:1.55',
     ].join(';');
     const modeTabs = document.getElementById('dividendModeTabs');
@@ -79,7 +79,7 @@
     banner.innerHTML = `
       <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
         <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-          <strong style="font-size:12px;">배당 예상 근거</strong>
+          <strong style="font-size:calc(12px * var(--wealth-font-scale,1));">배당 예상 근거</strong>
           ${connection.html}
           ${chip('공식 근거', `${officialCount}종목`, 'official')}
           ${chip('확정금액 반영', `${confirmedOverrideCount}종목`, confirmedOverrideCount ? 'confirmed' : 'neutral')}
@@ -88,7 +88,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${links}</div>
       </div>
       <details style="margin-top:8px;">
-        <summary style="cursor:pointer;color:#94a3b8;font-size:11px;">출처별 상세와 확정금액 반영 원칙</summary>
+        <summary style="cursor:pointer;color:#94a3b8;font-size:calc(11px * var(--wealth-font-scale,1));">출처별 상세와 확정금액 반영 원칙</summary>
         <div style="margin-top:6px;color:#94a3b8;">
           ${escapeHtml(connection.note)}<br>
           ${sourceBreakdown.length ? escapeHtml(sourceBreakdown.join(' · ')) : '현재 보유종목의 배당 자료가 없습니다.'}

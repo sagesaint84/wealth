@@ -23,7 +23,7 @@
       warning: 'border:rgba(251,191,36,.30);background:rgba(180,83,9,.10);color:#fde68a;',
       neutral: 'border:rgba(148,163,184,.24);background:rgba(30,41,59,.38);color:#cbd5e1;',
     };
-    return `<span style="display:inline-flex;gap:5px;align-items:center;padding:4px 8px;border:1px solid;border-radius:999px;font-size:11px;line-height:1;${tones[tone] || tones.neutral}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></span>`;
+    return `<span style="display:inline-flex;gap:5px;align-items:center;padding:4px 8px;border:1px solid;border-radius:999px;font-size:calc(11px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1);${tones[tone] || tones.neutral}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></span>`;
   }
 
 

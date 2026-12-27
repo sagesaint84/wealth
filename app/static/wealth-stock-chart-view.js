@@ -106,7 +106,7 @@ async function loadStockChartData() {
         <text x="${pad}" y="${hVolTop + 8}" fill="#7182a6" font-size="9" font-weight="700">거래량 (VOLUME)</text>
         ${volBars}
       </svg>
-      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#7182a6;">
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:calc(11px * var(--wealth-font-scale,1));color:#7182a6;">
         <span>${first.date}</span>
         <span>${countLabel}</span>
         <span>${last.date}</span>

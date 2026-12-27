@@ -510,25 +510,25 @@
         `<div class="broker-import-item-header">` +
           `<div class="broker-import-item-title">` +
             `<strong class="broker-import-item-name ${itemNameSizeClass}">${html(itemName)}</strong>` +
-            `${itemDate ? `<span class="muted" style="font-size:12px;margin-left:6px;">(${html(itemDate)})</span>` : ''}` +
+            `${itemDate ? `<span class="muted" style="font-size:calc(12px * var(--wealth-font-scale,1));margin-left:6px;">(${html(itemDate)})</span>` : ''}` +
           `</div>` +
           `<div class="broker-import-item-controls">` +
-            `<label style="font-size:12px;">유형: ` +
-              `<select class="modal-broker-stock-type toss-wts-select" data-feed-index="${feedIndex}" data-item-index="${itemIndex}" style="padding:2px 6px;font-size:12px;">` +
+            `<label style="font-size:calc(12px * var(--wealth-font-scale,1));">유형: ` +
+              `<select class="modal-broker-stock-type toss-wts-select" data-feed-index="${feedIndex}" data-item-index="${itemIndex}" style="padding:2px 6px;font-size:calc(12px * var(--wealth-font-scale,1));">` +
               `</select>` +
             `</label>` +
-            `<label class="modal-broker-fee-wrap" data-item-index="${itemIndex}" style="font-size:12px;${isIpo ? 'display:inline-flex;align-items:center;gap:4px;' : 'display:none;'}">공모청약비: ` +
-              `<input class="modal-broker-ipo-fee toss-wts-input" data-feed-index="${feedIndex}" data-item-index="${itemIndex}" type="number" min="0" step="1" value="${html(String(currentFee))}" style="width:75px;padding:2px 6px;font-size:12px;" required> 원` +
+            `<label class="modal-broker-fee-wrap" data-item-index="${itemIndex}" style="font-size:calc(12px * var(--wealth-font-scale,1));${isIpo ? 'display:inline-flex;align-items:center;gap:4px;' : 'display:none;'}">공모청약비: ` +
+              `<input class="modal-broker-ipo-fee toss-wts-input" data-feed-index="${feedIndex}" data-item-index="${itemIndex}" type="number" min="0" step="1" value="${html(String(currentFee))}" style="width:75px;padding:2px 6px;font-size:calc(12px * var(--wealth-font-scale,1));" required> 원` +
             `</label>` +
           `</div>` +
         `</div>` +
-        `<div class="modal-broker-effect" style="margin-top:6px;font-size:12px;color:var(--text-muted);">` +
+        `<div class="modal-broker-effect" style="margin-top:6px;font-size:calc(12px * var(--wealth-font-scale,1));color:var(--text-muted);">` +
           (isIpo ? (
             `유형: <strong>공모주</strong> · 공모청약비 ${html(feeText)}원 · ` +
-            `제공사 손익 <strong class="broker-import-pnl ${providerPnl.toneClass}">${html(providerPnl.text)}</strong> · 최종 Wealth 손익 <strong class="broker-import-pnl ${finalPnl.toneClass}">${html(finalPnl.text)}</strong>` +
+            `제공사 손익 <strong class="wealth-design-number broker-import-pnl ${providerPnl.toneClass}">${html(providerPnl.text)}</strong> · 최종 Wealth 손익 <strong class="wealth-design-number broker-import-pnl ${finalPnl.toneClass}">${html(finalPnl.text)}</strong>` +
             `${memo ? `<br><span class="muted">메모: ${html(memo)}</span>` : ''}`
           ) : (
-            `유형: <strong>일반주식</strong> · 최종 Wealth 손익 <strong class="broker-import-pnl ${finalPnl.toneClass}">${html(finalPnl.text)}</strong>` +
+            `유형: <strong>일반주식</strong> · 최종 Wealth 손익 <strong class="wealth-design-number broker-import-pnl ${finalPnl.toneClass}">${html(finalPnl.text)}</strong>` +
             `${memo ? `<br><span class="muted">메모: ${html(memo)}</span>` : ''}`
           )) +
         `</div>` +

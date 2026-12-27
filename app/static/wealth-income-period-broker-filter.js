@@ -50,7 +50,7 @@
       select.id = selectId;
       select.className = 'heatmap-select';
       select.style.minWidth = '130px';
-      select.style.fontSize = '12px';
+      select.style.fontSize = 'calc(12px * var(--wealth-font-scale,1))';
       select.setAttribute('aria-label', label);
       yearSelect.parentElement.appendChild(select);
       select.addEventListener('change', () => onChange(select.value || 'all'));

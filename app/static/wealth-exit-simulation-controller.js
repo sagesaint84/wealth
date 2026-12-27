@@ -11,7 +11,7 @@
       <div class="wealth-ex-table"><table><thead><tr><th>종목</th><th>보유수량</th><th>평균매입가</th><th>현재가</th><th>평가손익</th><th>매도 수량</th><th>예상 실현손익</th></tr></thead><tbody data-ex="rows"></tbody></table></div>
       <div class="wealth-cost-control"><button type="button" class="button secondary" data-ex="costs">수수료·세금 설정</button></div>
       <section class="wealth-ex-result"><h3>계산 결과</h3><div class="wealth-ui-summary-grid wealth-rb-summary"><div><span>실현 이익</span><strong data-ex="gain"></strong></div><div><span>실현 손실</span><strong data-ex="loss"></strong></div><div><span>순 실현손익 · 비용 차감</span><strong data-ex="net"></strong></div></div>
-      <div class="wealth-ex-pnl-chart" data-ex="comparison" hidden>
+      <div class="wealth-design-number wealth-ex-pnl-chart" data-ex="comparison" hidden>
         <div class="wealth-ex-chart-heading"><strong>종목별 실현손익</strong><small>비용 차감 전</small></div>
         <div class="wealth-ex-chart-axis"><span>손절 손실</span><span>0</span><span>익절 이익</span></div>
         <div data-ex="pnlBars"></div>
@@ -45,8 +45,8 @@
         node('pnlBars').innerHTML=selected.map(r=>{
           const pct=Math.min(50,Math.abs(r.realized)/max*50);
           const side=r.realized<0?'loss':r.realized>0?'gain':'flat';
-          return `<div class="wealth-ex-pnl-row"><span>${esc(names.get(r.id)||'종목')}</span>
-            <div class="wealth-ex-pnl-track" aria-hidden="true"><i class="wealth-ex-pnl-fill is-${side}" style="width:${pct}%"></i></div>
+          return `<div class="wealth-design-number wealth-ex-pnl-row"><span>${esc(names.get(r.id)||'종목')}</span>
+            <div class="wealth-design-number wealth-ex-pnl-track" aria-hidden="true"><i class="wealth-ex-pnl-fill is-${side}" style="width:${pct}%"></i></div>
             <b class="${side==='gain'?'wealth-ex-positive':side==='loss'?'wealth-ex-negative':''}">${signed(r.realized)}</b></div>`;
         }).join('');
       } else node('pnlBars').replaceChildren();

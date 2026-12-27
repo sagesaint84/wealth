@@ -1,7 +1,7 @@
 html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalancingPanel { display:none!important; }
 .wealth-rebalancing { min-width:0; max-width:100%; font-family:inherit; font-size:var(--ui-text-body); }
 .wealth-rebalancing [hidden] { display:none!important; }
-.wealth-rebalancing h3 { font-size:var(--ui-text-label); margin:0; }
+.wealth-rebalancing h3 { font-size:calc(14px * var(--wealth-title-scale,1)); margin:0; }
 .wealth-rebalancing .wealth-help { color:var(--muted); font-size:var(--ui-text-body); }
 .wealth-rebalancing .wealth-editor-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--ui-gap-sm); margin:12px 0; }
 .wealth-rebalancing .wealth-ui-section-header { flex-wrap:wrap; gap:10px; }
@@ -14,7 +14,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-table table { width:100%; min-width:640px; border-collapse:collapse; table-layout:auto; }
 .wealth-rb-table :is(th,td) { padding:12px; border-bottom:1px solid var(--line,#29394f); text-align:right; white-space:nowrap; }
 .wealth-rb-table :is(th,td):first-child { text-align:left; }
-.wealth-rb-table small { display:block; font-size:11px; color:var(--muted,#91a4c1); margin-top:5px; }
+.wealth-rb-table small { display:block; font-size:calc(11px * var(--wealth-font-scale,1)); color:var(--muted,#91a4c1); margin-top:5px; }
 .wealth-rb-table input { max-width:100px; text-align:right; }
 .wealth-rb-totals { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; }
 .wealth-rb-totals strong { margin-left:6px; }
@@ -47,7 +47,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-summary input { max-width:100%; }
 
 .wealth-rb-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; min-width:0; }
-.wealth-rb-account-label { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid var(--workspace-accent,#9075f5); border-radius:8px; color:var(--text,#e4dcff); background:color-mix(in srgb, var(--workspace-accent,#9075f5) 14%, var(--panel,#17243a)); font-size:var(--ui-text-body,.875rem); font-weight:600; overflow-wrap:anywhere; }
+.wealth-rb-account-label { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid var(--workspace-accent,#9075f5); border-radius:8px; color:var(--text,#e4dcff); background:color-mix(in srgb, var(--workspace-accent,#9075f5) 14%, var(--panel,#17243a)); font-size:var(--ui-text-body,.875rem); font-weight:var(--wealth-body-weight,600); overflow-wrap:anywhere; }
 .wealth-rb-account-label::before { content:""; width:7px; height:7px; flex:none; border-radius:50%; background:var(--workspace-accent,#9075f5); }
 
 html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #exitSimulationPanel { display:none!important; }
@@ -69,16 +69,16 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #exitSimul
 
 /* Shared cost controls and compact result typography. */
 .wealth-layout :is(.wealth-rebalancing,.wealth-exit-simulation) .wealth-ui-details > summary {
-  font-size:var(--ui-text-body,12px); font-weight:600; color:var(--muted); cursor:pointer;
+  font-size:var(--ui-text-body,12px); font-weight:var(--wealth-body-weight,600); color:var(--muted); cursor:pointer;
 }
 .wealth-layout .wealth-exit-simulation .wealth-ex-result h3 {
-  font-size:var(--ui-text-label,14px); font-weight:650; margin:0 0 10px;
+  font-size:var(--ui-text-label,14px); font-weight:var(--wealth-title-weight,650); margin:0 0 10px;
 }
 .wealth-layout .wealth-ex-result .wealth-ui-summary-grid strong {
-  font-size:var(--ui-text-label,14px); font-weight:700;
+  font-size:var(--ui-text-label,14px); font-weight:var(--wealth-body-weight,700);
 }
 .wealth-layout .wealth-ex-results { font-size:var(--ui-text-body,12px); }
-.wealth-layout .wealth-ex-results b { font-size:var(--ui-text-body,12px); font-weight:700; }
+.wealth-layout .wealth-ex-results b { font-size:var(--ui-text-body,12px); font-weight:var(--wealth-body-weight,700); }
 .wealth-layout .wealth-exit-simulation [hidden] { display:none!important; }
 .wealth-ex-cost-note { display:block; color:var(--muted); font-size:var(--ui-text-compact,11.5px); margin:0 0 10px; }
 

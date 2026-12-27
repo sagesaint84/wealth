@@ -361,7 +361,7 @@
               ${ev.meta?.ipo_id ? `<button type="button" class="button secondary compact ipo-schedule-control cal-ipo-exclude" data-ipo="${escapeHtml(ev.meta.ipo_id)}">일정 제외</button>` : ""}
             </div>
           </div>
-          ${amountFormatted ? `<div class="event-amount ${toneClass}"><strong>${amountFormatted}</strong></div>` : ''}
+          ${amountFormatted ? `<div class="wealth-design-number event-amount ${toneClass}"><strong>${amountFormatted}</strong></div>` : ''}
         </li>`;
     });
     itemsHtml += '</ul>';

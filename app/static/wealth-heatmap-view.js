@@ -72,7 +72,7 @@
         const heading = document.createElement("div");
         heading.style.cssText = "display:flex;justify-content:space-between;align-items:flex-start;gap:8px;";
         const name = document.createElement("strong");
-        name.style.cssText = "font-size:13.5px;font-weight:700;color:#ffffff;text-shadow:0 1px 3px rgba(0,0,0,0.55);";
+        name.style.cssText = "font-size:calc(13.5px * var(--wealth-font-scale,1));font-weight:700;color:#ffffff;text-shadow:0 1px 3px rgba(0,0,0,0.55);";
         name.textContent = cardData.name == null ? "" : String(cardData.name);
         const rate = document.createElement("b");
         rate.className = "heatmap-card-rate";
@@ -87,7 +87,7 @@
         const details = document.createElement("div");
         details.style.cssText = "display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;";
         const value = document.createElement("small");
-        value.style.cssText = "font-size:11.5px;color:rgba(255,255,255,0.85);";
+        value.style.cssText = "font-size:calc(11.5px * var(--wealth-font-scale,1));color:rgba(255,255,255,0.85);";
         value.textContent = cardData.valueText;
         const weight = document.createElement("span");
         weight.className = "heatmap-card-weight";
@@ -183,11 +183,11 @@ function renderTooltip(tooltipEl, display, position) {
         </div>
         <div class="heatmap-tooltip-row">
           <span class="label">${html(display.periodLabel)}:</span>
-          <span class="val" style="color:${display.rateColor};font-weight:700;">${display.sign}${html(display.selectedRateText)}%</span>
+          <span class="val" style="color:${display.rateColor};font-weight:var(--wealth-body-weight,700);">${display.sign}${html(display.selectedRateText)}%</span>
         </div>
         <div class="heatmap-tooltip-row">
           <span class="label">누적 수익률:</span>
-          <span class="val" style="color:${display.totalRateColor};font-weight:700;">${display.totalSign}${html(display.totalRateText)}% (${display.profitSign}${html(display.profitText)})</span>
+          <span class="val" style="color:${display.totalRateColor};font-weight:var(--wealth-body-weight,700);">${display.totalSign}${html(display.totalRateText)}% (${display.profitSign}${html(display.profitText)})</span>
         </div>
       `;
   tooltipEl.style.display = "block";

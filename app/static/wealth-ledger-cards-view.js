@@ -22,7 +22,7 @@
 
       if (!cards || cards.length === 0) {
         window.WealthOperationFeedback.renderEmpty(listContainer, "등록된 신용카드가 없습니다. 아래 폼에서 카드를 추가해 보세요!", {
-          fullWidth: true, markState: false, padding: "24px 0", paragraphStyle: "margin:0;font-size:12.5px;color:#94a3b8;",
+          fullWidth: true, markState: false, padding: "24px 0", paragraphStyle: "margin:0;font-size:calc(12.5px * var(--wealth-font-scale,1));color:#94a3b8;",
         });
         return;
       }

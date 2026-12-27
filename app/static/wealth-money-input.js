@@ -208,7 +208,7 @@
       ids.add(hint.id);
       editor.visible.setAttribute('aria-describedby', [...ids].join(' '));
     }
-    hint.style.cssText = `font-size:11.5px;font-weight:700;color:${color};${PREVIEW_LAYOUT}`;
+    hint.style.cssText = `font-size:calc(11.5px * var(--wealth-font-scale,1));font-weight:700;color:${color};${PREVIEW_LAYOUT}`;
     return hint;
   }
 
@@ -228,7 +228,7 @@
     const existing = input.parentElement?.querySelector('.' + KRW_HINT);
     const hintEl = existing || createHint(input, KRW_HINT);
     if (!existing) {
-      hintEl.style.cssText = 'font-size:11.5px;font-weight:700;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:4px;line-height:1.3;transition:all 0.15s ease;';
+      hintEl.style.cssText = 'font-size:calc(11.5px * var(--wealth-font-scale,1));font-weight:700;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:4px;line-height:1.3;transition:all 0.15s ease;';
     }
 
     const val = input.value;
@@ -237,7 +237,7 @@
       const isMinus = Number(val) < 0;
       hintEl.style.display = 'flex';
       hintEl.style.color = isMinus ? '#fb7185' : '#38bdf8';
-      hintEl.innerHTML = `<span style="font-size:11px;">💬</span> <span>${formatted}</span>`;
+      hintEl.innerHTML = `<span style="font-size:calc(11px * var(--wealth-font-scale,1));">💬</span> <span>${formatted}</span>`;
     } else {
       hintEl.style.display = 'none';
       hintEl.innerHTML = '';
@@ -412,7 +412,7 @@
   const load = () => {
     if (document.querySelector('script[data-accountinfo-import]')) return;
     const script = document.createElement('script');
-    script.src = '/static/wealth-accountinfo-import.js?v=2.1.25-owner-year-select1';
+    script.src = '/static/wealth-accountinfo-import.js?v=display-detail5';
     script.defer = true;
     script.dataset.accountinfoImport = 'true';
     document.head.appendChild(script);
@@ -426,7 +426,7 @@
   const load = () => {
     if (document.querySelector('script[data-accountinfo-owner-options]')) return;
     const script = document.createElement('script');
-    script.src = '/static/wealth-accountinfo-owner-options.js?v=2.2.2-dataflow2';
+    script.src = '/static/wealth-accountinfo-owner-options.js?v=display-detail5';
     script.defer = true;
     script.dataset.accountinfoOwnerOptions = 'true';
     document.head.appendChild(script);

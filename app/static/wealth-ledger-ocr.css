@@ -1,8 +1,8 @@
 #ledgerOcrPanel { margin: 12px 0; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-#ledgerOcrPanel summary { cursor: pointer; font-size: 12px; font-weight: 700; }
-#ledgerOcrPanel p, #ledgerOcrStatus { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; color: var(--muted); }
+#ledgerOcrPanel summary { cursor: pointer; font-size:calc(12px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); }
+#ledgerOcrPanel p, #ledgerOcrStatus { font-size:calc(12px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); overflow-wrap: anywhere; color: var(--muted); }
 .ledger-ocr-controls { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; margin: 12px 0; }
-.ledger-ocr-controls label { font-size: 11px; min-width: 0; }
+.ledger-ocr-controls label { font-size:calc(11px * var(--wealth-font-scale,1)); min-width: 0; }
 #ledgerOcrFile, #ledgerOcrType { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin-top: 5px; }
 .ledger-ocr-row { border-top: 1px solid var(--border); padding: 12px 0; min-width: 0; }
 /* Keep the existing ledger import entry reachable at small phone widths. */
@@ -14,7 +14,7 @@
 }
 
 .ledger-ocr-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0; }
-.ledger-ocr-fields label { min-width:0; font-size:12px; overflow-wrap:anywhere; }
+.ledger-ocr-fields label { min-width:0; font-size:calc(12px * var(--wealth-font-scale,1)); overflow-wrap:anywhere; }
 .ledger-ocr-fields input, .ledger-ocr-fields select { display:block; width:100%; min-width:0; max-width:100%; box-sizing:border-box; padding:9px 6px; margin-top:5px; }
 #ledgerOcrPanel button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 #ledgerOcrPanel label { overflow-wrap:anywhere; }

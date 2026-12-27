@@ -64,7 +64,7 @@
     root.dataset.dateScope=kind;
     root.setAttribute('role','group'); root.setAttribute('aria-label','조회 날짜');
     root.innerHTML='<div class="heatmap-period-tabs" data-scope-modes></div>' +
-      '<div class="money-month-nav" data-scope-nav><button type="button" class="button secondary compact" data-step="-1" aria-label="이전 기간">◀</button>' +
+      '<div class="wealth-design-number money-month-nav" data-scope-nav><button type="button" class="button secondary compact" data-step="-1" aria-label="이전 기간">◀</button>' +
       '<button type="button" class="money-month-text" data-scope-label></button><input type="date" data-scope-picker aria-label="조회 날짜 선택">' +
       '<button type="button" class="button secondary compact" data-step="1" aria-label="다음 기간">▶</button>' +
       '<button type="button" class="button secondary compact" data-today>오늘</button></div>' +

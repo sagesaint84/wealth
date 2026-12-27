@@ -100,7 +100,7 @@
         const monthCountText = ipoMonthExplicitlySelected ? `${ipoHistoryMonth}월 · ${groups.LISTED.length}건` : `전체 · ${groups.LISTED.length}건`;
         const pickerVal = `${ipoHistoryYear}-${String(ipoHistoryMonth).padStart(2, '0')}`;
         monthControlHtml = `
-        <div class="ipo-month-control money-month-nav" role="group" aria-label="공모주 월 선택">
+        <div class="wealth-design-number ipo-month-control money-month-nav" role="group" aria-label="공모주 월 선택">
           <button type="button" class="button secondary compact ipo-month-btn money-month-nav-btn money-month-nav-prev" id="ipoPrevMonthBtn" title="이전 달" aria-label="이전 달">◀</button>
           <button type="button" class="ipo-month-text money-month-text" id="ipoCurrentMonthText" title="클릭하여 원하는 년/월 직접 선택" aria-label="조회 월 선택">${ipoHistoryYear}년 ${ipoHistoryMonth}월</button>
           <input type="month" id="ipoMonthPicker" class="money-month-picker" aria-label="공모주 년/월 선택" value="${pickerVal}" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;" />

@@ -69,14 +69,14 @@
         display: block;
         margin-top: 3px;
         color: #6f82ad;
-        font-size: 9px;
+        font-size:calc(9px * var(--wealth-font-scale,1));
         font-weight: 700;
         line-height: 1;
         white-space: nowrap;
       }
       @media (max-width: 720px) {
         #ledgerTrendContainer .ledger-trend-year {
-          font-size: 8px;
+          font-size:calc(8px * var(--wealth-font-scale,1));
         }
       }
     `;

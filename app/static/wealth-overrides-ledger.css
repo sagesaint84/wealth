@@ -17,7 +17,7 @@
 .ledger-month-text,
 .money-month-text {
   font-family: inherit;
-  font-size: 14.5px;
+  font-size:calc(14.5px * var(--wealth-font-scale,1));
   font-weight: var(--ui-weight-title);
   color: #f8fafc;
   background: transparent;
@@ -73,7 +73,7 @@
 }
 .ledger-stat-income strong {
   color: #4ade80 !important;
-  font-size: 20px !important;
+  font-size:calc(20px * var(--wealth-font-scale,1)) !important;
 }
 
 .ledger-stat-expense {
@@ -85,7 +85,7 @@
 }
 .ledger-stat-expense strong {
   color: #f43f5e !important;
-  font-size: 20px !important;
+  font-size:calc(20px * var(--wealth-font-scale,1)) !important;
 }
 
 .ledger-stat-savings {
@@ -97,10 +97,10 @@
 }
 .ledger-stat-savings strong {
   color: #38bdf8 !important;
-  font-size: 20px !important;
+  font-size:calc(20px * var(--wealth-font-scale,1)) !important;
 }
 .ledger-stat-sub {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #94a3b8;
   display: block;
   margin-top: 2px;
@@ -115,7 +115,7 @@
 }
 .ledger-stat-recurring strong {
   color: #c084fc !important;
-  font-size: 20px !important;
+  font-size:calc(20px * var(--wealth-font-scale,1)) !important;
 }
 
 /* 3. 카테고리 지출 분석 */
@@ -132,14 +132,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--wealth-font-scale,1));
 }
 .ledger-cat-name {
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   color: #f1f5f9;
 }
 .ledger-cat-amt {
-  font-weight: 700;
+  font-weight:var(--wealth-body-weight,700);
   color: #38bdf8;
 }
 .ledger-cat-pct {
@@ -201,12 +201,12 @@
   min-height: 2px;
 }
 .ledger-trend-label {
-  font-size: 11px;
-  font-weight: 500;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,500);
   color: #94a3b8;
 }
 .ledger-trend-label.current {
-  font-weight: 800;
+  font-weight:var(--wealth-body-weight,800);
   color: #38bdf8;
 }
 .ledger-trend-legend {
@@ -217,14 +217,14 @@
 .ledger-tx-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size:calc(13px * var(--wealth-font-scale,1));
 }
 .ledger-tx-table th {
   padding: 10px 12px;
   background: #090e1c;
   color: #94a3b8;
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   border-bottom: 1px solid #1e293b;
   text-align: left;
 }
@@ -238,32 +238,32 @@
 }
 .ledger-tx-cell-date {
   color: #94a3b8;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   white-space: nowrap;
 }
 .ledger-cat-badge {
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   background: rgba(148, 163, 184, 0.12);
   color: #cbd5e1;
   border: 1px solid rgba(148, 163, 184, 0.25);
 }
 .ledger-tx-cell-merchant strong {
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   color: #f8fafc;
 }
 .ledger-tx-memo {
   display: block;
   color: #64748b;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   font-weight: normal;
 }
 .ledger-tx-cell-pay {
   color: #94a3b8;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   white-space: nowrap;
 }
 .ledger-status-pill {
-  font-size: 9.5px;
+  font-size:calc(9.5px * var(--wealth-font-scale,1));
   padding: 1px 4px;
   border-radius: 3px;
   margin-left: 4px;
@@ -293,8 +293,8 @@
   display: inline-block;
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
 }
 .ledger-badge.expense {
   background: rgba(244, 63, 94, 0.15);
@@ -328,27 +328,27 @@
   gap: 8px;
 }
 .ledger-card-company-tag {
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.1);
   padding: 2px 6px;
   border-radius: 4px;
 }
 .ledger-card-owner-tag {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #cbd5e1;
   margin-left: 4px;
 }
 .ledger-card-name {
   margin: 6px 0 2px 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-size:calc(14px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,800);
   color: #f8fafc;
 }
 .ledger-card-meta {
   margin: 0;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   color: #94a3b8;
 }
 .ledger-card-meta strong {
@@ -356,7 +356,7 @@
 }
 .ledger-card-memo {
   margin: 4px 0 0 0;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #64748b;
 }
 .ledger-card-foot {
@@ -367,15 +367,15 @@
   align-items: center;
 }
 .ledger-card-unpaid-label {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #94a3b8;
 }
 .ledger-card-unpaid-val {
-  font-size: 14px;
-  font-weight: 800;
+  font-size:calc(14px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,800);
 }
 .ledger-card-unpaid-count {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   font-weight: normal;
   color: #64748b;
 }
@@ -390,16 +390,16 @@
   border-radius: 8px;
 }
 .ledger-recurring-title {
-  font-weight: 700;
+  font-weight:var(--wealth-title-weight,700);
   color: #f8fafc;
-  font-size: 13.5px;
+  font-size:calc(13.5px * var(--wealth-title-scale,1));
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
 }
 .ledger-recurring-meta {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #94a3b8;
   margin-top: 3px;
   display: flex;
@@ -409,7 +409,7 @@
 }
 .ledger-recurring-amt {
   color: #c084fc;
-  font-size: 14px;
+  font-size:calc(14px * var(--wealth-font-scale,1));
   margin-right: 2px;
 }
 
@@ -511,21 +511,21 @@
     overflow: hidden !important;
   }
   .ledger-summary-grid .saving-stat-label {
-    font-size: 11px !important;
+    font-size:calc(11px * var(--wealth-font-scale,1)) !important;
     line-height: 1.3 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
   .ledger-summary-grid strong {
-    font-size: 15.5px !important;
+    font-size:calc(15.5px * var(--wealth-font-scale,1)) !important;
     line-height: 1.2 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
   .ledger-summary-grid .ledger-stat-sub {
-    font-size: 10px !important;
+    font-size:calc(10px * var(--wealth-font-scale,1)) !important;
   }
 }
 
@@ -560,6 +560,6 @@
     width: 100% !important;
     justify-content: center !important;
     text-align: center !important;
-    font-size: 11.5px !important;
+    font-size:calc(11.5px * var(--wealth-font-scale,1)) !important;
   }
 }

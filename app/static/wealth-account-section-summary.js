@@ -75,12 +75,12 @@
       .account-section-summary { margin: 0 0 14px; }
       .account-section-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
       .account-section-summary-card { min-width:0; padding:13px 14px; border:1px solid rgba(71,85,105,.42); border-radius:11px; background:rgba(15,23,42,.5); }
-      .account-section-summary-label { color:#8fa4c8; font-size:11.5px; font-weight:600; letter-spacing:.01em; }
-      .account-section-summary-value { margin-top:5px; color:#f8fafc; font-size:18px; line-height:1.15; font-weight:800; overflow-wrap:anywhere; }
-      .account-section-summary-sub { margin-top:5px; color:#7690b9; font-size:11px; line-height:1.35; }
-      .account-section-owner-line { margin-top:9px; padding:8px 11px; border:1px solid rgba(51,65,85,.42); border-radius:9px; background:rgba(15,23,42,.28); color:#8fa4c8; font-size:11.5px; }
+      .account-section-summary-label { color:#8fa4c8; font-size:calc(11.5px * var(--wealth-font-scale,1)); font-weight:600; letter-spacing:.01em; }
+      .account-section-summary-value { margin-top:5px; color:#f8fafc; font-size:calc(18px * var(--wealth-font-scale,1)); line-height:1.15; font-weight:800; overflow-wrap:anywhere; }
+      .account-section-summary-sub { margin-top:5px; color:#7690b9; font-size:calc(11px * var(--wealth-font-scale,1)); line-height:1.35; }
+      .account-section-owner-line { margin-top:9px; padding:8px 11px; border:1px solid rgba(51,65,85,.42); border-radius:9px; background:rgba(15,23,42,.28); color:#8fa4c8; font-size:calc(11.5px * var(--wealth-font-scale,1)); }
       .account-section-owner-line strong { color:#cbd5e1; margin-right:7px; }
-      .account-section-summary-error { padding:9px 11px; border:1px solid rgba(245,158,11,.28); border-radius:9px; color:#fbbf24; font-size:11.5px; background:rgba(120,53,15,.08); }
+      .account-section-summary-error { padding:9px 11px; border:1px solid rgba(245,158,11,.28); border-radius:9px; color:#fbbf24; font-size:calc(11.5px * var(--wealth-font-scale,1)); background:rgba(120,53,15,.08); }
       @media (max-width: 980px) { .account-section-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
       @media (max-width: 620px) { .account-section-summary-grid { grid-template-columns:1fr; } }
     `;
@@ -102,7 +102,7 @@
   }
 
   function card(label, value, sub = '') {
-    return `<div class="account-section-summary-card"><div class="account-section-summary-label">${html(label)}</div><div class="account-section-summary-value">${value}</div>${sub ? `<div class="account-section-summary-sub">${sub}</div>` : ''}</div>`;
+    return `<div class="account-section-summary-card"><div class="account-section-summary-label">${html(label)}</div><div class="wealth-design-number account-section-summary-value">${value}</div>${sub ? `<div class="account-section-summary-sub">${sub}</div>` : ''}</div>`;
   }
 
   function renderInto(host, markup) {
@@ -214,7 +214,7 @@
     if (window.WealthIpoSaleBridge || document.getElementById('wealthIpoSaleBridgeScript')) return;
     const script = document.createElement('script');
     script.id = 'wealthIpoSaleBridgeScript';
-    script.src = '/static/wealth-ipo-sale-bridge.js?v=2.1.24-ipo-applicant-read1';
+    script.src = '/static/wealth-ipo-sale-bridge.js?v=display-detail5';
     script.async = false;
     document.head.appendChild(script);
   }

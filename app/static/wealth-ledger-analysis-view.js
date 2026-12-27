@@ -20,7 +20,7 @@
       if (!container) return;
       if (!cats || cats.length === 0) {
         window.WealthOperationFeedback.renderEmpty(container, "이번 달 지출 내역이 없습니다.", {
-          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:12.5px;",
+          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:calc(12.5px * var(--wealth-font-scale,1));",
         });
         return;
       }
@@ -46,7 +46,7 @@
       if (!container) return;
       if (!trend || trend.length === 0) {
         window.WealthOperationFeedback.renderEmpty(container, "추이 데이터가 없습니다.", {
-          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:12.5px;",
+          markState: false, padding: "30px 0", paragraphStyle: "margin:0;font-size:calc(12.5px * var(--wealth-font-scale,1));",
         });
         return;
       }
@@ -75,7 +75,7 @@
       }).join("");
 
       container.innerHTML = `
-        <div class="ledger-trend-legend" style="display:flex;justify-content:flex-end;gap:12px;font-size:11px;margin-bottom:8px;">
+        <div class="ledger-trend-legend" style="display:flex;justify-content:flex-end;gap:12px;font-size:calc(11px * var(--wealth-font-scale,1));margin-bottom:8px;">
           <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:8px;height:8px;border-radius:2px;background:#4ade80;display:inline-block;"></i> 수입</span>
           <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:8px;height:8px;border-radius:2px;background:#f43f5e;display:inline-block;"></i> 지출</span>
         </div>

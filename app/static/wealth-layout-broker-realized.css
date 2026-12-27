@@ -22,8 +22,8 @@
 }
 .toss-wts-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size:calc(16px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,700);
   color: var(--text, #f8fafc);
 }
 .toss-wts-badge {
@@ -31,8 +31,8 @@
   align-items: center;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   background: rgba(148, 163, 184, 0.15);
   color: var(--muted, #94a3b8);
   border: 1px solid rgba(148, 163, 184, 0.3);
@@ -44,7 +44,7 @@
   flex-wrap: wrap;
 }
 .toss-wts-status-text {
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   padding: 4px 9px;
   border-radius: 6px;
   background: var(--surface-2, #1e293b);
@@ -71,16 +71,16 @@
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #fbbf24;
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-size:calc(12.5px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.5);
   margin-bottom: 16px;
 }
 .toss-wts-banner-icon {
-  font-size: 16px;
+  font-size:calc(16px * var(--wealth-font-scale,1));
   flex-shrink: 0;
 }
 .toss-wts-banner-text {
-  font-weight: 500;
+  font-weight:var(--wealth-body-weight,500);
   overflow-wrap: anywhere;
 }
 .toss-wts-controls {
@@ -100,9 +100,9 @@
   gap: 5px;
 }
 .toss-wts-control-item label {
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: var(--muted, #94a3b8);
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 .toss-wts-input,
 .toss-wts-select {
@@ -112,7 +112,7 @@
   border: 1px solid var(--line, #334155);
   background: var(--surface-1, #0f172a);
   color: var(--text, #f8fafc);
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
 }
 .toss-wts-control-action {
   margin-left: auto;
@@ -120,7 +120,7 @@
 .toss-wts-fetch-btn {
   height: 34px;
   padding: 0 16px;
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   border-radius: 6px;
 }
 .toss-wts-message {
@@ -128,7 +128,7 @@
   border-radius: var(--ui-radius-sm);
   font-size: var(--ui-text-body);
   margin-bottom: 14px;
-  line-height: 1.5;
+  line-height:var(--wealth-body-leading,1.5);
 }
 .toss-wts-message.info {
   background: rgba(59, 130, 246, 0.12);
@@ -148,12 +148,12 @@
 .toss-wts-stale-hint {
   padding: 8px 12px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   margin-bottom: 12px;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #fbbf24;
-  line-height: 1.4;
+  line-height:var(--wealth-body-leading,1.4);
 }
 .toss-wts-meta {
   display: flex;
@@ -164,13 +164,13 @@
   background: var(--surface-2, #1e293b);
   border: 1px solid var(--line, #334155);
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   color: var(--muted, #94a3b8);
   margin-bottom: 12px;
 }
 .toss-wts-meta-item strong {
   color: var(--text, #f8fafc);
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 .toss-wts-meta-sep {
   color: var(--line, #475569);
@@ -189,16 +189,16 @@
 .toss-wts-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   min-width: 680px;
 }
 .toss-wts-table th {
   background: var(--surface-2, #1e293b);
   color: var(--muted, #94a3b8);
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   padding: 9px 10px;
   border-bottom: 1px solid var(--line, #334155);
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
 }
 .toss-wts-table td {
   padding: 9px 10px;
@@ -221,8 +221,8 @@
   display: inline-block;
   padding: 2px 5px;
   border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size:calc(10px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
 }
 .toss-wts-market-badge.kr {
   background: rgba(59, 130, 246, 0.15);
@@ -255,8 +255,8 @@
   font-variant-numeric: tabular-nums;
 }
 .toss-wts-notice {
-  font-size: 11px;
-  line-height: 1.4;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  line-height:var(--wealth-body-leading,1.4);
   margin-top: 6px;
 }
 @media (max-width: 760px) {
@@ -322,16 +322,16 @@
   gap: 8px;
 }
 .toss-wts-dest-wrap label {
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   color: var(--muted, #94a3b8);
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 .toss-wts-badge-imported {
   display: inline-block;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size:calc(10px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   background: rgba(34, 197, 94, 0.15);
   color: #4ade80;
   border: 1px solid rgba(34, 197, 94, 0.3);
@@ -370,14 +370,14 @@
 }
 .toss-wts-modal-header h3 {
   margin: 0;
-  font-size: 16px;
+  font-size:calc(16px * var(--wealth-title-scale,1));
   color: var(--text, #f8fafc);
 }
 .toss-wts-modal-close {
   background: none;
   border: none;
   color: var(--muted, #94a3b8);
-  font-size: 20px;
+  font-size:calc(20px * var(--wealth-font-scale,1));
   cursor: pointer;
   padding: 0;
 }
@@ -405,11 +405,11 @@
   gap: 4px;
 }
 .toss-wts-count-card span {
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   color: var(--muted, #94a3b8);
 }
 .toss-wts-count-card strong {
-  font-size: 16px;
+  font-size:calc(16px * var(--wealth-font-scale,1));
   color: var(--text, #f8fafc);
 }
 .toss-wts-count-card.new strong { color: #4ade80; }

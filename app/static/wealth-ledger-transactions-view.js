@@ -11,7 +11,7 @@
 
       if (!txs || txs.length === 0) {
         window.WealthOperationFeedback.renderEmpty(container, "등록된 거래 내역이 없습니다. [➕ 내역 추가]를 눌러 첫 거래를 추가해 보세요!", {
-          markState: false, padding: "40px 0", paragraphStyle: "margin:0;font-size:13px;color:#94a3b8;",
+          markState: false, padding: "40px 0", paragraphStyle: "margin:0;font-size:calc(13px * var(--wealth-font-scale,1));color:#94a3b8;",
         });
         return;
       }

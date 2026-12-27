@@ -228,25 +228,25 @@
             <div class="ipo-info-grid">
               <div class="ipo-info-item">
                 <span class="info-label">청약 일정</span>
-                <span class="info-value highlight-sub">${escapeHtml(subSchedule)}</span>
+                <span class="wealth-design-number info-value highlight-sub">${escapeHtml(subSchedule)}</span>
               </div>
               <div class="ipo-info-item">
                 <span class="info-label">공모가</span>
-                <span class="info-value">${escapeHtml(priceText)}</span>
+                <span class="wealth-design-number info-value">${escapeHtml(priceText)}</span>
               </div>
               <div class="ipo-info-item">
                 <span class="info-label">${historicalOfficial ? '상장일' : '상장(예정)일'}</span>
-                <span class="info-value">${escapeHtml(listingDate)}</span>
+                <span class="wealth-design-number info-value">${escapeHtml(listingDate)}</span>
               </div>
               <div class="ipo-info-item">
                 <span class="info-label">${historicalOfficial ? '공모금액' : '수요예측'}</span>
-                <span class="info-value">${escapeHtml(historicalOfficial ? historicalAmountText : forecastSchedule)}</span>
+                <span class="wealth-design-number info-value">${escapeHtml(historicalOfficial ? historicalAmountText : forecastSchedule)}</span>
               </div>
-              ${ipo.refund_date ? `<div class="ipo-info-item"><span class="info-label">환불일</span><span class="info-value">${escapeHtml(ipo.refund_date)}</span></div>` : ''}
-              ${ipo.payment_date ? `<div class="ipo-info-item"><span class="info-label">납입일</span><span class="info-value">${escapeHtml(ipo.payment_date)}</span></div>` : ''}
+              ${ipo.refund_date ? `<div class="ipo-info-item"><span class="info-label">환불일</span><span class="wealth-design-number info-value">${escapeHtml(ipo.refund_date)}</span></div>` : ''}
+              ${ipo.payment_date ? `<div class="ipo-info-item"><span class="info-label">납입일</span><span class="wealth-design-number info-value">${escapeHtml(ipo.payment_date)}</span></div>` : ''}
               <div class="ipo-info-item full-row">
                 <span class="info-label">주관사</span>
-                <span class="info-value">${escapeHtml(managers)}</span>
+                <span class="wealth-design-number info-value">${escapeHtml(managers)}</span>
               </div>
             </div>
           </div>

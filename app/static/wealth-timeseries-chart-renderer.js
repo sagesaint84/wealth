@@ -303,7 +303,7 @@
       const change = window.WealthTimeseriesPeriodCore.latestRecordChange(buckets, options.kind === 'stock' ? 'total_value_krw' : 'net_worth');
       const changeClass = change > 0 ? 'is-positive' : change < 0 ? 'is-negative' : 'is-neutral';
       const changeText = change == null ? '' : (change > 0 ? '+' : '') + Number(change).toLocaleString('ko-KR') + '원';
-      latestNode.innerHTML = `<span class="wealth-latest-date">${html(latest.last?.date || latest.key)}</span><div class="wealth-latest-value"><strong class="wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong>${changeText ? `<span class="wealth-latest-change ${changeClass}" title="직전 기록 대비">${html(changeText)}</span>` : ''}</div>`;
+      latestNode.innerHTML = `<span class="wealth-latest-date">${html(latest.last?.date || latest.key)}</span><div class="wealth-design-number wealth-latest-value"><strong class="wealth-design-number wealth-latest-amount">${html(Number(latest.close).toLocaleString('ko-KR'))}원</strong>${changeText ? `<span class="wealth-latest-change ${changeClass}" title="직전 기록 대비">${html(changeText)}</span>` : ''}</div>`;
       host.firstElementChild.prepend(latestNode);
       installAmountTooltip(host, buckets, bucket => [[label, bucket.close], [options.changeLabel || '변화', bucket.change]], {state:true});
       bindShell(host.firstElementChild, aggregated);
@@ -378,7 +378,7 @@
         return `<text x="${cx}" y="262" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${cx}" y="280" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
       }).join('');
 
-      const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;gap:12px;justify-content:flex-end;font-size:11px;margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
+      const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
       host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
 
       bindShell(host.firstElementChild, aggregated);

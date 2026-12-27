@@ -27,14 +27,14 @@
 }
 
 .saving-stat-label {
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
   color: #8fa0c5;
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
 }
 
 .saving-stat-card strong {
-  font-size: 17px;
-  font-weight: 700;
+  font-size:calc(17px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #f1f4fb;
   letter-spacing: -0.3px;
 }
@@ -54,8 +54,8 @@
   border: 1px solid #27365c;
   border-radius: 6px;
   padding: 6px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size:calc(12.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -133,8 +133,8 @@
 }
 
 .saving-owner-badge {
-  font-size: 11px;
-  font-weight: 600;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   padding: 2px 6px;
   border-radius: 4px;
   background: #1a2542;
@@ -143,8 +143,8 @@
 }
 
 .d-day-badge {
-  font-size: 11px;
-  font-weight: 700;
+  font-size:calc(11px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   padding: 2px 7px;
   border-radius: 4px;
   background: rgba(244, 63, 94, 0.15);
@@ -159,14 +159,14 @@
 }
 
 .saving-product-name {
-  font-size: 15px;
-  font-weight: 700;
+  font-size:calc(15px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #f1f4fb;
   margin: 0;
 }
 
 .saving-bank-name {
-  font-size: 12px;
+  font-size:calc(12px * var(--wealth-font-scale,1));
   color: #8fa0c5;
 }
 
@@ -179,7 +179,7 @@
 .saving-progress-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
   color: #8fa0c5;
 }
 
@@ -204,7 +204,7 @@
   padding: 10px 12px;
   background: #111a33;
   border-radius: 8px;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
 }
 
 .saving-detail-row {
@@ -222,7 +222,7 @@
 
 .saving-detail-val {
   color: #e2e8f0;
-  font-weight: 600;
+  font-weight:var(--wealth-body-weight,600);
   text-align: right;
   word-break: keep-all;
 }
@@ -235,7 +235,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 11.5px;
+  font-size:calc(11.5px * var(--wealth-font-scale,1));
 }
 
 .saving-interest-row {
@@ -247,8 +247,8 @@
 .saving-interest-row.maturity-row {
   padding-top: 6px;
   border-top: 1px dashed #264478;
-  font-size: 13px;
-  font-weight: 700;
+  font-size:calc(13px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   color: #42d5a3;
 }
 
@@ -268,7 +268,7 @@
 .banks-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--wealth-font-scale,1));
 }
 
 .banks-table th {
@@ -277,7 +277,7 @@
   color: #8fa0c5;
   text-align: left;
   border-bottom: 1px solid #1f2c4d;
-  font-size: 11px;
+  font-size:calc(11px * var(--wealth-font-scale,1));
 }
 
 .banks-table td {

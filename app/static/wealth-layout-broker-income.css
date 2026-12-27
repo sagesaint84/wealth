@@ -10,15 +10,15 @@
 }
 .toss-wts-income-title {
   margin: 0;
-  font-size: 15px;
+  font-size:calc(15px * var(--wealth-title-scale,1));
   color: var(--text, #f8fafc);
 }
 .toss-wts-income-type {
   display: inline-block;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size:calc(10.5px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   white-space: nowrap;
   background: var(--surface-3, #334155);
   color: var(--text, #f8fafc);
@@ -64,18 +64,18 @@
 }
 .broker-import-item-name {
   min-width: 0;
-  font-size: 15px !important;
-  line-height: 1.35;
-  font-weight: 700;
+  font-size:calc(15px * var(--wealth-font-scale,1)) !important;
+  line-height:var(--wealth-body-leading,1.35);
+  font-weight:var(--wealth-body-weight,700);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .broker-import-item-name.is-long {
-  font-size: 13px !important;
+  font-size:calc(13px * var(--wealth-font-scale,1)) !important;
 }
 .broker-import-item-name.is-very-long {
-  font-size: 12px !important;
+  font-size:calc(12px * var(--wealth-font-scale,1)) !important;
 }
 .broker-import-pnl {
   font-variant-numeric: tabular-nums;

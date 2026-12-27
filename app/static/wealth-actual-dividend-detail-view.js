@@ -51,7 +51,7 @@
           <td class="center"><span class="td-owner-badge" title="${html(item.high_dividend_reason || '')}">${item.income_kind === 'interest' ? '이자' : html(item.high_dividend_status || item.tax_estimate?.tax_type_label || '배당')}</span></td>
           <td class="center"><span class="td-currency">${html(item.currency || 'KRW')}</span></td>
           <td class="num td-orig-amt">${origAmt}${fxInfo}</td>
-          <td class="num td-krw-amt ${item.income_kind === 'interest' ? 'wealth-interest-tone' : 'wealth-dividend-tone'}" style="font-size:13.5px;font-weight:700;">${money(item.amount_krw)}</td>
+          <td class="num td-krw-amt ${item.income_kind === 'interest' ? 'wealth-interest-tone' : 'wealth-dividend-tone'}" style="font-size:calc(13.5px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">${money(item.amount_krw)}</td>
           <td class="td-memo">${html(item.memo || '-')}${item.source === 'ledger_interest' ? `<br><span class="td-owner-badge">가계부 연동</span><br>${html(item.account_name || '')}` : ''}</td>
           <td class="center" style="white-space:nowrap;">
             ${item.source === 'ledger_interest' ? '<span title="원본 가계부 거래에서 수정하거나 삭제해 주세요">가계부에서 수정</span>' : item.income_kind === 'interest' ? '<span title="이자 내역은 읽기 전용입니다">읽기 전용</span>' : `<div class="account-row-actions" style="justify-content:center;">

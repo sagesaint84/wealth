@@ -63,26 +63,40 @@
     paintIncomeColors();
   };
   const api={groups,calendar,keyFor,validKey,resolve,register,replace,fallback,incomeColors,
-    snapshot:()=>structuredClone(stored),entries:group=>[...catalog[group].values()]};
+    snapshot:()=>structuredClone(stored),entries:group=>{
+      const entries=new Map(catalog[group]);
+      for(const key of Object.keys(stored[group]||{})){
+        if(entries.has(key))continue;
+        const label=categories.find(([id])=>id===key)?.[1] || key.replace(/^(?:id|name):/,'');
+        entries.set(key,{key,label,defaultColor:resolve(group,key)});
+      }
+      return [...entries.values()];
+    }};
   if(typeof module==='object' && module.exports) module.exports=api;
   if(!host)return;
   host.WealthColorPreferences=api;
   const changed=()=>{paintIncomeColors();host.dispatchEvent(new CustomEvent('wealth:colors'));};
-  let loaded=false, loading=null, active=null;
+  let loaded=false, loading=null, active=null, generation=0;
   async function load() {
     if(loading)return loading;
+    const ticket=generation;
     loading=(async()=>{
       const response=await fetch('/api/color-preferences');
       if(!response.ok)throw new Error('색상 설정을 불러오지 못했습니다. 다시 시도하세요.');
-      replace(await response.json());loaded=true;changed();
+      const data=await response.json();
+      if(ticket!==generation)return;
+      replace(data);loaded=true;changed();
     })();
-    try {await loading;} finally {loading=null;}
+    const pending=loading;
+    try {await pending;} finally {if(loading===pending)loading=null;}
   }
   async function persist(group,key,color) {
     if(!groups.includes(group)||!validKey(key)||(color!==null&&!picker().isValidHexColor(color)))throw new Error('색상이 유효하지 않습니다.');
+    const ticket=generation;
     const response=await fetch('/api/color-preferences',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({group,key,color:color===null?null:picker().normalizeHexColor(color)})});
     const data=await response.json();
     if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'색상을 저장하지 못했습니다.');
+    if(ticket!==generation)return;
     replace(data);drafts[group].delete(key);changed();
   }
   function openInlineEditor(anchor, adapter=null) {
@@ -216,6 +230,13 @@
       }
     },true);
     const retry=()=>{if(!loaded)load().catch(()=>{});};
+    host.addEventListener('wealth:auth-session',event=>{
+      generation++;loaded=false;loading=null;
+      active?.field.closeColorPicker(false);
+      for(const group of groups)drafts[group].clear();
+      replace({});changed();
+      if(event.detail.authenticated)retry();
+    });
     host.addEventListener('wealth:portfolio',retry);host.addEventListener('wealth:view',retry);
     host.addEventListener('hashchange',()=>{if(active&&!active.saving)active.field.closeColorPicker(false);});
     bindControls();retry();

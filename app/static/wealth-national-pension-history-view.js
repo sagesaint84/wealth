@@ -34,7 +34,7 @@
       const list = document.getElementById('nationalPensionYearlyList');
       const row = document.createElement('div'); row.className = 'np-history-edit-row';
       row.innerHTML = `<label for="npYear${id}">연도<input id="npYear${id}" data-np-year type="number" min="1988" max="${new Date().getFullYear()}" step="1" placeholder="2013"></label>
-    <label for="npAmount${id}" class="np-amount-label">실제 납부액<span class="np-amount-inline"><input id="npAmount${id}" data-np-amount type="text" inputmode="decimal" data-money-preview-off placeholder="미확인: 비워 두기" aria-describedby="npAmountHint${id}"><span id="npAmountHint${id}" class="np-amount-hint"></span></span></label>
+    <label for="npAmount${id}" class="np-amount-label">실제 납부액<span class="wealth-design-number np-amount-inline"><input id="npAmount${id}" data-np-amount type="text" inputmode="decimal" data-money-preview-off placeholder="미확인: 비워 두기" aria-describedby="npAmountHint${id}"><span id="npAmountHint${id}" class="wealth-design-number np-amount-hint"></span></span></label>
     <button type="button" class="button secondary compact" aria-label="납부 이력 행 삭제">삭제</button>`;
       row.querySelector('[data-np-year]').value = record.year ?? '';
       const amount=row.querySelector('[data-np-amount]');

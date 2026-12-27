@@ -194,19 +194,19 @@
             <div class="saving-interest-box" style="${isHousing ? 'background:rgba(56,189,248,0.06);border-color:rgba(56,189,248,0.25);' : ''}">
               <div class="saving-interest-row">
                 <span style="color:#8fa0c5;">${isHousing ? '현재 누적 납입원금' : '총 불입원금'}</span>
-                <span style="color:#e2e8f0;font-weight:600;">₩${number(isHousing ? curVal : (calc.total_principal || 0), 0)}</span>
+                <span style="color:#e2e8f0;font-weight:var(--wealth-body-weight,600);">₩${number(isHousing ? curVal : (calc.total_principal || 0), 0)}</span>
               </div>
               <div class="saving-interest-row">
                 <span style="color:#8fa0c5;">${isHousing ? '연간 예상 이자' : '세전 이자'}</span>
-                <span style="color:#38bdf8;font-weight:600;">+₩${number(calc.pre_tax_interest || 0, 0)}</span>
+                <span style="color:#38bdf8;font-weight:var(--wealth-body-weight,600);">+₩${number(calc.pre_tax_interest || 0, 0)}</span>
               </div>
               <div class="saving-interest-row">
                 <span style="color:#8fa0c5;">소득세 (${taxLabel})</span>
-                <span style="color:#f43f5e;font-weight:600;">-₩${number(calc.tax_amount || 0, 0)}</span>
+                <span style="color:#f43f5e;font-weight:var(--wealth-body-weight,600);">-₩${number(calc.tax_amount || 0, 0)}</span>
               </div>
               <div class="saving-interest-row maturity-row">
                 <span>${isHousing ? '현재 평가액 (원금+세후이자)' : '만기 예상 실수령액'}</span>
-                <span style="color:#42d5a3;font-size:14px;">₩${number(maturityValue, 0)}</span>
+                <span style="color:#42d5a3;font-size:calc(14px * var(--wealth-font-scale,1));">₩${number(maturityValue, 0)}</span>
               </div>
             </div>
             ${getSavingsContributions()?.card(s) || ''}
@@ -237,7 +237,7 @@
             ${bankRows.map(({ b, bal, isMinus }) => {
               const formattedBal = isMinus ? `-₩${number(Math.abs(bal), 0)}` : `₩${number(bal, 0)}`;
               const balStyle = isMinus ? 'color:#fb7185;font-weight:700;' : 'color:#38bdf8;font-weight:700;';
-              const minusBadge = isMinus ? '<span class="saving-type-badge loan-minus" style="font-size:10px;padding:2px 6px;margin-left:6px;vertical-align:middle;">🔴 마통</span>' : '';
+              const minusBadge = isMinus ? '<span class="saving-type-badge loan-minus" style="font-size:calc(10px * var(--wealth-font-scale,1));padding:2px 6px;margin-left:6px;vertical-align:middle;">🔴 마통</span>' : '';
 
               return `
                 <tr data-order-id="${html(b.id || '')}" data-order-institution="${html(b.bank_name || '기타')}" data-order-label="${html(b.account_name || '통장')}" style="${isMinus ? 'background:rgba(244,63,94,0.03);' : ''}">
@@ -246,7 +246,7 @@
                   <td style="color:#8fa0c5;font-family:monospace;">${html(maskBrokerAccountNo(b.account_number) || '-')}</td>
                   <td><span class="saving-owner-badge">${html(b.owner || '모두')}</span></td>
                   <td style="text-align:right;${balStyle}">${formattedBal}</td>
-                  <td style="color:#8fa0c5;font-size:11.5px;">${html(b.memo || '')}</td>
+                  <td style="color:#8fa0c5;font-size:calc(11.5px * var(--wealth-font-scale,1));">${html(b.memo || '')}</td>
                   <td style="text-align:center;">
                     <div class="account-row-actions" style="justify-content:center;">
                       <button class="account-action-button" data-bank-edit-id="${html(b.id)}" title="통장 수정" type="button">✎</button>
@@ -309,26 +309,26 @@
                 </div>
               </div>
             ` : (l.is_from_bank ? `
-              <div style="font-size:11px;color:#94a3b8;background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:6px;margin:8px 0 4px;display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:6px;margin:8px 0 4px;display:flex;justify-content:space-between;align-items:center;">
                 <span>마통 한도 미설정</span>
-                <button type="button" ${editAttr} style="background:none;border:none;color:#38bdf8;cursor:pointer;font-size:11px;padding:0;text-decoration:underline;">한도/금리 설정 ✎</button>
+                <button type="button" ${editAttr} style="background:none;border:none;color:#38bdf8;cursor:pointer;font-size:calc(11px * var(--wealth-font-scale,1));padding:0;text-decoration:underline;">한도/금리 설정 ✎</button>
               </div>
             ` : '')}
 
             <div class="saving-card-details">
               <div class="saving-detail-row">
                 <span class="saving-detail-label">약정 금리</span>
-                <span class="saving-detail-val" style="${l.interest_rate > 0 ? (isUnusedMinus ? 'color:#38bdf8;font-weight:700;' : 'color:#fb7185;font-weight:700;') : 'color:#94a3b8;font-size:11px;'}">${l.interest_rate > 0 ? `연 ${l.interest_rate}%` : (l.is_from_bank ? '미설정 (✎ 수정)' : '-')}</span>
+                <span class="saving-detail-val" style="${l.interest_rate > 0 ? (isUnusedMinus ? 'color:#38bdf8;font-weight:700;' : 'color:#fb7185;font-weight:700;') : 'color:#94a3b8;font-size:calc(11px * var(--wealth-font-scale,1));'}">${l.interest_rate > 0 ? `연 ${l.interest_rate}%` : (l.is_from_bank ? '미설정 (✎ 수정)' : '-')}</span>
               </div>
               ${monthlyInt > 0 ? `
                 <div class="saving-detail-row">
                   <span class="saving-detail-label">월 예상 이자</span>
-                  <span class="saving-detail-val" style="color:#fb7185;font-weight:700;">₩${number(monthlyInt, 0)}</span>
+                  <span class="saving-detail-val" style="color:#fb7185;font-weight:var(--wealth-body-weight,700);">₩${number(monthlyInt, 0)}</span>
                 </div>
               ` : (isUnusedMinus ? `
                 <div class="saving-detail-row">
                   <span class="saving-detail-label">월 예상 이자</span>
-                  <span class="saving-detail-val" style="color:#38bdf8;font-weight:700;">₩0 (미발생)</span>
+                  <span class="saving-detail-val" style="color:#38bdf8;font-weight:var(--wealth-body-weight,700);">₩0 (미발생)</span>
                 </div>
               ` : '')}
               <div class="saving-detail-row">
@@ -338,7 +338,7 @@
               ${!l.is_from_bank && l.linked_account_id ? `
                 <div class="saving-detail-row">
                   <span class="saving-detail-label">이자 출금 통장</span>
-                  <span class="saving-detail-val" style="font-size:11px;">${html(linkedAccountText)}</span>
+                  <span class="saving-detail-val" style="font-size:calc(11px * var(--wealth-font-scale,1));">${html(linkedAccountText)}</span>
                 </div>
               ` : ''}
               ${l.maturity_date ? `
@@ -350,7 +350,7 @@
               ${l.memo ? `
                 <div class="saving-detail-row" style="grid-column:1/-1;">
                   <span class="saving-detail-label">메모</span>
-                  <span class="saving-detail-val" style="color:#94a3b8;font-size:11px;">${html(l.memo)}</span>
+                  <span class="saving-detail-val" style="color:#94a3b8;font-size:calc(11px * var(--wealth-font-scale,1));">${html(l.memo)}</span>
                 </div>
               ` : ''}
             </div>
@@ -358,22 +358,22 @@
             ${isUnusedMinus ? `
               <div class="saving-interest-box" style="background:rgba(56,189,248,0.06);border-color:rgba(56,189,248,0.25);">
                 <div class="saving-interest-row maturity-row" style="padding-top:0;border-top:none;">
-                  <span style="color:#38bdf8;font-weight:600;">현재 대출 잔액</span>
-                  <span style="color:#38bdf8;font-size:15px;font-weight:700;">₩0 (대출 미사용)</span>
+                  <span style="color:#38bdf8;font-weight:var(--wealth-body-weight,600);">현재 대출 잔액</span>
+                  <span style="color:#38bdf8;font-size:calc(15px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">₩0 (대출 미사용)</span>
                 </div>
-                <div class="saving-interest-row" style="padding-top:4px;font-size:11px;color:#94a3b8;">
+                <div class="saving-interest-row" style="padding-top:4px;font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;">
                   <span>자유통장 잔고 유지중</span>
-                  <span style="color:#38bdf8;font-weight:600;">+₩${number(l.raw_balance || 0, 0)}</span>
+                  <span style="color:#38bdf8;font-weight:var(--wealth-body-weight,600);">+₩${number(l.raw_balance || 0, 0)}</span>
                 </div>
               </div>
             ` : `
               <div class="saving-interest-box" style="background:rgba(244,63,94,0.06);border-color:rgba(244,63,94,0.2);">
                 <div class="saving-interest-row maturity-row" style="padding-top:0;border-top:none;">
-                  <span style="color:#fb7185;font-weight:600;">현재 대출 잔액 (부채)</span>
-                  <span style="color:#fb7185;font-size:15px;font-weight:700;">₩${number(curBal, 0)}</span>
+                  <span style="color:#fb7185;font-weight:var(--wealth-body-weight,600);">현재 대출 잔액 (부채)</span>
+                  <span style="color:#fb7185;font-size:calc(15px * var(--wealth-font-scale,1));font-weight:var(--wealth-body-weight,700);">₩${number(curBal, 0)}</span>
                 </div>
                 ${l.repayment_type === 'amortizing' ? `
-                  <div class="saving-interest-row" style="padding-top:4px;font-size:11px;color:#94a3b8;">
+                  <div class="saving-interest-row" style="padding-top:4px;font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;">
                     <span>월 총 상환액 (원금+이자)</span>
                     <span>₩${number(monthlyPay, 0)}</span>
                   </div>

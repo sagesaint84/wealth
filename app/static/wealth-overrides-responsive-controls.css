@@ -25,8 +25,8 @@
 
 .title h1 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 800;
+  font-size:calc(19px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,800);
   letter-spacing: -0.5px;
   white-space: nowrap;
   word-break: keep-all;
@@ -73,7 +73,7 @@
     min-width: 68px;
     text-align: center;
     padding: 9px 10px;
-    font-size: 12px;
+    font-size:calc(12px * var(--wealth-font-scale,1));
   }
 }
 
@@ -85,10 +85,10 @@
   .brand {
     width: 38px;
     height: 38px;
-    font-size: 19px;
+    font-size:calc(19px * var(--wealth-font-scale,1));
   }
   .title h1 {
-    font-size: 17px;
+    font-size:calc(17px * var(--wealth-title-scale,1));
   }
   .topbar-actions,
   .top-actions {
@@ -114,7 +114,7 @@
     height: 26px !important;
     min-height: 26px !important;
     padding: 0 6px !important;
-    font-size: 10.5px !important;
+    font-size:calc(10.5px * var(--wealth-font-scale,1)) !important;
     border-radius: 6px !important;
     gap: 3px !important;
     white-space: nowrap !important;
@@ -123,7 +123,7 @@
     height: 26px !important;
     min-height: 26px !important;
     padding: 0 6px !important;
-    font-size: 10.5px !important;
+    font-size:calc(10.5px * var(--wealth-font-scale,1)) !important;
     border-radius: 6px !important;
     gap: 3px !important;
     flex: 0 0 auto !important;
@@ -163,8 +163,8 @@
   border: 0;
   color: #92a2c9;
   padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,700);
   border-radius: 7px;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -214,7 +214,7 @@
   .heatmap-tab {
     flex: 1 1 auto;
     padding: 6px 7px;
-    font-size: 11px;
+    font-size:calc(11px * var(--wealth-font-scale,1));
   }
 }
 
@@ -231,8 +231,8 @@
   border: 1px solid #27365c;
   border-radius: 8px;
   padding: 7px 10px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   cursor: pointer;
   outline: none;
   transition: border-color 0.16s ease;
@@ -257,8 +257,8 @@
   border: 1px solid #27365c;
   border-radius: 6px;
   padding: 5px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size:calc(13px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   white-space: nowrap;
@@ -308,8 +308,8 @@
 
 .topbar-family-tabs .family-tab {
   padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size:calc(12px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,600);
   border-radius: 7px;
   text-align: center;
 }
@@ -332,7 +332,7 @@
     flex: 1 1 0;
     min-width: 0;
     padding: 7px 4px;
-    font-size: 12px;
+    font-size:calc(12px * var(--wealth-font-scale,1));
     text-align: center;
   }
   .market-head .toolbar {
@@ -390,7 +390,7 @@
   align-items: center !important;
   padding: 0 10px !important;
   border-radius: 8px !important;
-  font-size: 11.5px !important;
+  font-size:calc(11.5px * var(--wealth-font-scale,1)) !important;
 }
 
 /* ── 탭 버튼 규격 표준화 (높이 29px, 글자 11.5px, 둥글기 7px) ───────────── */
@@ -399,8 +399,8 @@
   height: 29px !important;
   min-height: 29px !important;
   padding: 0 9px !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
+  font-size:calc(11.5px * var(--wealth-font-scale,1)) !important;
+  font-weight:var(--wealth-body-weight,600) !important;
   border-radius: 7px !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -412,8 +412,8 @@
 
 /* ── 섹션 헤더 타이틀 통일감 ──────────────────────────── */
 .panel-head h2 {
-  font-size: 20px;
-  font-weight: 800;
+  font-size:calc(20px * var(--wealth-title-scale,1));
+  font-weight:var(--wealth-title-weight,800);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -440,10 +440,10 @@
     gap: 10px !important;
   }
   .panel-head h2 {
-    font-size: 17.5px;
+    font-size:calc(17.5px * var(--wealth-title-scale,1));
   }
   .panel-head .eyebrow {
-    font-size: 9px;
+    font-size:calc(9px * var(--wealth-font-scale,1));
     letter-spacing: 1px;
     margin-bottom: 2px;
   }
@@ -482,7 +482,7 @@
     height: 26px !important;
     min-height: 26px !important;
     padding: 0 6px !important;
-    font-size: 10.5px !important;
+    font-size:calc(10.5px * var(--wealth-font-scale,1)) !important;
     border-radius: 6px !important;
     gap: 3px !important;
     white-space: nowrap !important;
@@ -492,7 +492,7 @@
     height: 26px !important;
     min-height: 26px !important;
     padding: 0 6px !important;
-    font-size: 10.5px !important;
+    font-size:calc(10.5px * var(--wealth-font-scale,1)) !important;
     border-radius: 6px !important;
     gap: 3px !important;
     flex: 0 0 auto !important;

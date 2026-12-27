@@ -177,7 +177,7 @@
         min-width: 74px;
         height: 292px;
         color: #8291b4;
-        font-size: 10px;
+        font-size:calc(10px * var(--wealth-font-scale,1));
         font-variant-numeric: tabular-nums;
         user-select: none;
         pointer-events: none;
@@ -219,7 +219,7 @@
         position: absolute;
         right: 8px;
         color: #7182a6;
-        font-size: 9px;
+        font-size:calc(9px * var(--wealth-font-scale,1));
         font-weight: 700;
       }
       .wealth-unified-viewport {
@@ -268,7 +268,7 @@
         padding: 42px 12px;
         text-align: center;
         color: #8291b4;
-        font-size: 12px;
+        font-size:calc(12px * var(--wealth-font-scale,1));
       }
       #assetChart, #pnlBarChartWrap, #dividendBarChartWrap, #ledgerTrendContainer, #wealthHistoryPlot {
         min-width: 0;
@@ -276,7 +276,7 @@
       }
       @media (max-width: 720px) {
         .wealth-unified-chart-shell { grid-template-columns: 62px minmax(0, 1fr); gap: 5px; }
-        .wealth-unified-axis { width: 62px; min-width: 62px; font-size: 9px; }
+        .wealth-unified-axis { width: 62px; min-width: 62px; font-size:calc(9px * var(--wealth-font-scale,1)); }
         .wealth-unified-viewport::-webkit-scrollbar { height: 6px; }
       }
     `);

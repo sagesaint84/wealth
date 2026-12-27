@@ -527,7 +527,7 @@
     const description = dialog.querySelector('.dialog-description');
     if (description && !description.dataset.accountInfoEnhanced) {
       description.dataset.accountInfoEnhanced = '1';
-      description.insertAdjacentHTML('afterend', '<p class="accountinfo-import-hint" style="margin:-4px 0 10px;color:#94a3b8;font-size:11px;line-height:1.5;">AccountInfo의 <strong>계좌통합현황 PDF</strong>도 지원합니다. PDF는 저장 전에 마스킹된 미리보기에서 신규/중복/확인 필요 계좌를 선택합니다.</p>');
+      description.insertAdjacentHTML('afterend', '<p class="accountinfo-import-hint" style="margin:-4px 0 10px;color:#94a3b8;font-size:calc(11px * var(--wealth-font-scale,1));line-height:var(--wealth-body-leading,1.5);">AccountInfo의 <strong>계좌통합현황 PDF</strong>도 지원합니다. PDF는 저장 전에 마스킹된 미리보기에서 신규/중복/확인 필요 계좌를 선택합니다.</p>');
     }
     const heading = dialog.querySelector('h2');
     const originalHeading = heading.textContent;

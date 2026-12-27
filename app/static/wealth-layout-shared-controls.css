@@ -9,7 +9,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 40px; padding: 10px 14px; border: 1px solid var(--border-subtle);
   border-radius: var(--control-radius); font-family: inherit; font-size: var(--ui-text-body);
-  font-weight: var(--ui-weight-semibold); line-height: 1.3; color: var(--text); background: var(--surface-2);
+  font-weight: var(--ui-weight-semibold); line-height:var(--wealth-body-leading,1.3); color: var(--text); background: var(--surface-2);
   transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
 .wealth-layout .button.primary { color: #fff; background: #694bd1; border-color: #8b70e9; box-shadow: none; }
@@ -86,7 +86,7 @@
   gap: var(--button-gap); padding: 0 var(--button-padding-inline);
   border: 1px solid var(--button-border); border-radius: var(--button-radius);
   font-family: inherit; font-size: var(--button-font-size); font-weight: var(--button-font-weight);
-  line-height: 1; white-space: nowrap; word-break: keep-all; text-align: center;
+  line-height:var(--wealth-body-leading,1); white-space: nowrap; word-break: keep-all; text-align: center;
   color: var(--button-foreground); background: var(--button-background);
   cursor: pointer; transform: none; filter: none;
   transition: background-color .15s, border-color .15s, box-shadow .15s;
@@ -129,7 +129,7 @@
   --button-gap: 7px;
   --button-radius: var(--ui-radius-control);
   --button-font-size: var(--ui-text-body);
-  line-height: 1.3;
+  line-height:var(--wealth-body-leading,1.3);
 }
 @media (prefers-reduced-motion: reduce) {
   .wealth-layout .button.wealth-ui-button[data-ui="button"] { transition: none; }
@@ -187,20 +187,20 @@
 .wealth-layout .wealth-section-tabs { display: flex; flex-wrap: nowrap; gap: var(--ui-gap-xs); margin: 0 0 18px; padding: 4px; overflow-x: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .wealth-layout .wealth-section-tabs { width: 100%; }
 .wealth-layout .wealth-invest-tabs button,
-.wealth-layout .wealth-section-tabs > button { flex: 1 1 0; min-height: var(--ui-default-control-height); min-width: max-content; padding: 9px 13px; border: 1px solid transparent; border-radius: var(--ui-radius-sm); background: transparent; color: var(--muted); font: inherit; font-size: var(--ui-text-label); font-weight: 650; line-height: normal; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.wealth-layout .wealth-section-tabs > button { flex: 1 1 0; min-height: var(--ui-default-control-height); min-width: max-content; padding: 9px 13px; border: 1px solid transparent; border-radius: var(--ui-radius-sm); background: transparent; color: var(--muted); font: inherit; font-size: var(--ui-text-label); font-weight:var(--wealth-body-weight,650); line-height: normal; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .wealth-layout .wealth-invest-tabs button:hover,
 .wealth-layout .wealth-section-tabs > button:hover { color: var(--text); background: var(--surface-1); }
 .wealth-layout .wealth-invest-tabs button[aria-pressed="true"],
 .wealth-layout .wealth-section-tabs > button.active, .wealth-layout .wealth-section-tabs > button[aria-selected="true"] { color: var(--text); background: var(--surface-1); border-color: color-mix(in srgb,var(--workspace-accent) 45%,var(--line)); box-shadow: 0 1px 4px #0002; }
 .wealth-layout :is(.wealth-invest-tabs, .wealth-section-tabs) > button,
 .wealth-layout .wealth-invest-tabs button {
-  font-size: 14px;
-  font-weight: 650;
+  font-size:calc(14px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,650);
   line-height: normal;
 }
 .wealth-layout .account-category-tabs > button {
-  font-size: 14px;
-  font-weight: 650;
+  font-size:calc(14px * var(--wealth-font-scale,1));
+  font-weight:var(--wealth-body-weight,650);
   line-height: normal;
 }
 .wealth-layout .income-tabs { margin: 0 0 18px; }
@@ -218,14 +218,14 @@
 .wealth-home-asset-portfolio .wealth-asset-dashboard { gap:28px; }
 .wealth-asset-kpis { display:grid; gap:9px; }
 .wealth-asset-kpi { display:grid; grid-template-columns:38px minmax(0,1fr); gap:12px; align-items:start; padding:13px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
-.wealth-asset-kpi-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:color-mix(in srgb,var(--kpi-color) 15%,transparent); color:var(--kpi-color); font-weight:800; }
+.wealth-asset-kpi-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:color-mix(in srgb,var(--kpi-color) 15%,transparent); color:var(--kpi-color); font-weight:var(--wealth-body-weight,800); }
 .wealth-asset-kpi > div > span,.wealth-asset-kpi strong,.wealth-asset-kpi small { display:block; overflow-wrap:anywhere; }
-.wealth-asset-kpi > div > span { color:var(--muted); font-size:10px; margin-bottom:3px; }
-.wealth-asset-kpi strong { font-size:17px; line-height:1.35; font-variant-numeric:tabular-nums; margin-bottom:4px; }
-.wealth-asset-kpi small { color:var(--muted); font-size:10.5px; line-height:1.55; font-variant-numeric:tabular-nums; }
+.wealth-asset-kpi > div > span { color:var(--muted); font-size:calc(10px * var(--wealth-font-scale,1)); margin-bottom:3px; }
+.wealth-asset-kpi strong { font-size:calc(17px * var(--wealth-number-scale,var(--wealth-font-scale,1))); line-height:var(--wealth-body-leading,1.35); font-variant-numeric:tabular-nums; margin-bottom:4px; }
+.wealth-asset-kpi small { color:var(--muted); font-size:calc(10.5px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.55); font-variant-numeric:tabular-nums; }
 .wealth-asset-kpi > div { width:100%; min-width:0; max-width:100%; }
 .wealth-asset-secondary-row { display:grid !important; grid-template-columns:minmax(0,1fr) fit-content(70%); gap:12px; align-items:baseline; min-height:20px; text-align:right; }
-.wealth-asset-secondary-row em { color:var(--muted); font-style:normal; font-size:10.5px; white-space:normal; overflow-wrap:anywhere; }
+.wealth-asset-secondary-row em { color:var(--muted); font-style:normal; font-size:calc(10.5px * var(--wealth-font-scale,1)); white-space:normal; overflow-wrap:anywhere; }
 .wealth-asset-secondary-row small { min-width:0; text-align:right; white-space:normal; overflow-wrap:anywhere; }
 .wealth-asset-secondary-row .is-positive, .wealth-asset-kpi strong.is-positive { color: var(--red, #ef4444); }
 .wealth-asset-secondary-row .is-negative, .wealth-asset-kpi strong.is-negative { color: #3b82f6; }
@@ -241,23 +241,23 @@
 .wealth-asset-allocation { min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface-2); }
 .wealth-asset-allocation-head { display:grid; grid-template-columns:154px minmax(0,1fr); gap:16px; align-items:center; }
 .wealth-asset-allocation-head > div:first-child { grid-column:1/-1; }
-.wealth-asset-allocation-head h4 { margin:3px 0 0; font-size:15px; }
+.wealth-asset-allocation-head h4 { margin:3px 0 0; font-size:calc(15px * var(--wealth-title-scale,1)); }
 .wealth-asset-donut { width:150px; aspect-ratio:1; border-radius:50%; display:grid; place-content:center; text-align:center; position:relative; isolation:isolate; }
 .wealth-asset-donut::after { content:''; position:absolute; inset:24px; border-radius:50%; background:var(--surface-2); z-index:-1; }
-.wealth-asset-donut span { color:var(--muted); font-size:9px; }.wealth-asset-donut strong { max-width:100px; font-size:11px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.wealth-asset-donut span { color:var(--muted); font-size:calc(9px * var(--wealth-font-scale,1)); }.wealth-asset-donut strong { max-width:100px; font-size:calc(11px * var(--wealth-font-scale,1)); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .wealth-asset-donut-legend { display:grid; gap:7px; align-self:center; min-width:0; }
-.wealth-asset-donut-legend > span { display:grid; grid-template-columns:9px minmax(0,1fr) auto; gap:6px; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; text-align:left; }.wealth-asset-donut-legend > span::before { content:''; display:block; width:7px; height:7px; border-radius:50%; margin-top:3px; background:var(--mix-color); }
+.wealth-asset-donut-legend > span { display:grid; grid-template-columns:9px minmax(0,1fr) auto; gap:6px; color:var(--muted); font-size:calc(10px * var(--wealth-font-scale,1)); font-variant-numeric:tabular-nums; text-align:left; }.wealth-asset-donut-legend > span::before { content:''; display:block; width:7px; height:7px; border-radius:50%; margin-top:3px; background:var(--mix-color); }
 .wealth-asset-breakdown { margin-top:12px; max-height:340px; overflow:auto; padding-right:4px; }
 .wealth-asset-breakdown > div { grid-template-columns:minmax(0,1fr) auto; gap:14px; padding:10px 0; }
 .wealth-asset-breakdown > div > div { min-width:0; }.wealth-asset-breakdown > div > div:last-child { text-align:right; }
 .wealth-asset-breakdown span,.wealth-asset-breakdown strong,.wealth-asset-breakdown small,.wealth-asset-breakdown b { display:block; font-variant-numeric:tabular-nums; }
-.wealth-asset-breakdown small { margin:3px 0 0 17px; text-align:left; }.wealth-asset-breakdown b { margin-top:3px; font-size:10px; }
+.wealth-asset-breakdown small { margin:3px 0 0 17px; text-align:left; }.wealth-asset-breakdown b { margin-top:3px; font-size:calc(10px * var(--wealth-number-scale,var(--wealth-font-scale,1))); }
 @media (max-width:900px) { .wealth-asset-dashboard { grid-template-columns:1fr; } .wealth-asset-allocation-head { grid-template-columns:150px minmax(0,1fr); } }
 @media (max-width:560px) { .wealth-home-asset-portfolio { padding:20px 16px; margin-top:18px; }.wealth-asset-dashboard { gap:14px; }.wealth-asset-allocation-head { grid-template-columns:1fr; }.wealth-asset-donut { margin:4px auto 0; }.wealth-asset-breakdown { max-height:none; }.wealth-asset-kpi { padding:12px; } }
 .wealth-layout #recordViewTabs { display: none !important; }
 .wealth-history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .wealth-history-actions .button, .wealth-history-dialog .button { min-height: 44px; }
-.wealth-history-selection label { display: grid; gap: 8px; font-size: 12px; color: var(--muted); }
+.wealth-history-selection label { display: grid; gap: 8px; font-size:calc(12px * var(--wealth-font-scale,1)); color: var(--muted); }
 #wealthHistoryRecord { width: min(100%,420px); min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface-2); color: var(--text); }
 dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(100dvh - 32px) !important; overflow-y: auto; background: var(--surface-1); border-color: var(--line); }
 .wealth-history-dialog :is(input,textarea) { width: 100%; min-width: 0; min-height: 44px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
@@ -270,26 +270,26 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
   .wealth-history-actions .button { width: 100%; min-width: 0; padding: 10px 6px; white-space: normal; }
   dialog.dialog.wealth-history-dialog .form-grid { grid-template-columns: minmax(0,1fr); }
   .wealth-history-dialog form { padding: 18px; }
-  dialog.dialog.wealth-history-dialog :is(input,textarea) { font-size: 16px; }
+  dialog.dialog.wealth-history-dialog :is(input,textarea) { font-size:calc(16px * var(--wealth-font-scale,1)); }
 }
 @media (prefers-reduced-motion: reduce) { .wealth-layout .button { transition: none; } }
 
 /* Net worth history: compact record-card treatment shared with stock records. */
 .wealth-history { padding: 22px 24px; margin: 18px 0 24px; }
 .wealth-history-heading { align-items: flex-start; }
-.wealth-history-heading h3 { font-size: 17px; font-weight: 650; }
+.wealth-history-heading h3 { font-size:calc(17px * var(--wealth-title-scale,1)); font-weight:var(--wealth-title-weight,650); }
 .wealth-history-actions { margin: 0 0 12px; }
-.wealth-history-actions .button { min-height: 38px; padding: 8px 12px; font-size: 11px; }
+.wealth-history-actions .button { min-height: 38px; padding: 8px 12px; font-size:calc(11px * var(--wealth-font-scale,1)); }
 .wealth-history-selection { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; margin: 0 0 12px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.wealth-history-selection label { gap: 6px; font-size: 11px; }
-#wealthHistoryRecord { min-height: 38px; padding: 8px 10px; font-size: 12px; }
+.wealth-history-selection label { gap: 6px; font-size:calc(11px * var(--wealth-font-scale,1)); }
+#wealthHistoryRecord { min-height: 38px; padding: 8px 10px; font-size:calc(12px * var(--wealth-font-scale,1)); }
 .wealth-periods { gap: 5px; margin: 0 0 12px; }
-.wealth-periods button { padding: 7px 11px; border-radius: 999px; background: transparent; color: var(--muted); font-size: 11px; }
+.wealth-periods button { padding: 7px 11px; border-radius: 999px; background: transparent; color: var(--muted); font-size:calc(11px * var(--wealth-font-scale,1)); }
 .wealth-periods button:hover { color: var(--text); background: var(--surface-2); }
 .wealth-periods button[aria-pressed="true"] { color: var(--workspace-accent); background: color-mix(in srgb,var(--workspace-accent) 13%,var(--surface-1)); border-color: color-mix(in srgb,var(--workspace-accent) 60%,var(--line)); }
-#wealthHistoryStatus { margin: 0 0 10px; font-size: 11px; }
+#wealthHistoryStatus { margin: 0 0 10px; font-size:calc(11px * var(--wealth-font-scale,1)); }
 .wealth-history-chart-card { padding: 10px 12px 2px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb,var(--surface-2) 55%,var(--surface-1)); }
-.wealth-history-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 0 2px 4px; color: var(--muted); font-size: 10px; }
+.wealth-history-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 0 2px 4px; color: var(--muted); font-size:calc(10px * var(--wealth-font-scale,1)); }
 .wealth-history-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .wealth-history-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
 .wealth-history-legend .legend-line { width: 14px; height: 2px; background: #9b8afb; }
@@ -304,24 +304,24 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
   .wealth-history-main { grid-template-columns:1fr; }
 }
 .wealth-history-details { min-width:0; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--surface-2) 55%,var(--surface-1)); overflow:hidden; }
-.wealth-history-details summary { display:flex; justify-content:space-between; gap:8px; padding:11px 12px; border-bottom:1px solid var(--line); color:var(--text); cursor:pointer; font-size:11px; }
+.wealth-history-details summary { display:flex; justify-content:space-between; gap:8px; padding:11px 12px; border-bottom:1px solid var(--line); color:var(--text); cursor:pointer; font-size:calc(11px * var(--wealth-font-scale,1)); }
 .wealth-history-details summary span { color: var(--muted); }
 .wealth-history-record-list { display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; padding:10px; }
 .wealth-history-record { padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); }
 .wealth-history-record-head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
-.wealth-history-record-head time { color:var(--muted); font-size:11.5px; font-weight:600; }
-.wealth-history-record-head strong { text-align:right; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.wealth-history-record-change { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-.wealth-history-record-change strong { font-size:12.5px; text-align:right; }
+.wealth-history-record-head time { color:var(--muted); font-size:calc(11.5px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,600); }
+.wealth-history-record-head strong { text-align:right; font-size:calc(14px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.wealth-history-record-change { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:calc(11.5px * var(--wealth-font-scale,1)); color:var(--muted); font-variant-numeric:tabular-nums; }
+.wealth-history-record-change strong { font-size:calc(12.5px * var(--wealth-font-scale,1)); text-align:right; }
 .wealth-history-record-change .is-neutral { color:var(--muted); }
 .wealth-history-record p { margin:6px 0 0; }
-.wealth-history-record-amounts { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px 14px; margin:7px 0 6px; font-size:12.5px; font-variant-numeric:tabular-nums; line-height:1.4; }
-.wealth-history-record-amounts .record-asset { color:#6ea6ec; font-weight:600; white-space:nowrap; }
-.wealth-history-record-amounts .record-debt { color:#d6a85f; font-weight:600; white-space:nowrap; }
-.wealth-history-record-note { display:flex; flex-direction:column; gap:2px; margin:6px 0 0; font-size:11.5px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere; }
+.wealth-history-record-amounts { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px 14px; margin:7px 0 6px; font-size:calc(12.5px * var(--wealth-font-scale,1)); font-variant-numeric:tabular-nums; line-height:var(--wealth-body-leading,1.4); }
+.wealth-history-record-amounts .record-asset { color:#6ea6ec; font-weight:var(--wealth-body-weight,600); white-space:nowrap; }
+.wealth-history-record-amounts .record-debt { color:#d6a85f; font-weight:var(--wealth-body-weight,600); white-space:nowrap; }
+.wealth-history-record-note { display:flex; flex-direction:column; gap:2px; margin:6px 0 0; font-size:calc(11.5px * var(--wealth-font-scale,1)); color:var(--muted); line-height:var(--wealth-body-leading,1.45); overflow-wrap:anywhere; }
 .wealth-history-record-note span { color:var(--muted); }
 .wealth-history-record-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:8px; }
-.wealth-history-delta { font-size:11px; font-weight:700; white-space:nowrap; }
+.wealth-history-delta { font-size:calc(11px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,700); white-space:nowrap; }
 .wealth-history-delta.is-positive { color:#ef4444; }
 .wealth-history-delta.is-negative { color:#3b82f6; }
 .wealth-history-delta.is-neutral { color:var(--muted); }
@@ -338,21 +338,21 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
 @media (max-width: 980px) {
   .wealth-history-record-list { max-height:380px; }
 }
-.wealth-record-detail-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; color:var(--text); font-size:13px; }
+.wealth-record-detail-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; color:var(--text); font-size:calc(13px * var(--wealth-font-scale,1)); }
 .wealth-record-detail-head .toolbar { margin-left:auto; }
 .wealth-history .compact-record-tabs { display: inline-flex; width: max-content; gap: 3px; padding: 2px 3px; margin: 0 0 12px; background: #111a33; border: 1px solid #27365c; border-radius: 9px; }
-.wealth-history .compact-record-tabs .heatmap-tab { padding: 3px 8px; min-height: 24px; border: 0; border-radius: 6px; font-size: 11px; line-height: 1.2; font-weight: 700; }
+.wealth-history .compact-record-tabs .heatmap-tab { padding: 3px 8px; min-height: 24px; border: 0; border-radius: 6px; font-size:calc(11px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.2); font-weight:var(--wealth-body-weight,700); }
 .wealth-history .compact-record-tabs .heatmap-tab.active { background: linear-gradient(135deg,#7c58f0,#5431d1); color: #fff; box-shadow: 0 2px 8px rgba(118,83,235,.4); }
 @media (max-width: 760px) {
   .wealth-layout :is(.wealth-invest-tabs, .wealth-section-tabs) > button,
   .wealth-layout .wealth-invest-tabs button {
-    font-size: 13px;
-    font-weight: 650;
+    font-size:calc(13px * var(--wealth-font-scale,1));
+    font-weight:var(--wealth-body-weight,650);
     line-height: normal;
   }
   .wealth-layout .account-category-tabs > button {
-    font-size: 13px;
-    font-weight: 650;
+    font-size:calc(13px * var(--wealth-font-scale,1));
+    font-weight:var(--wealth-body-weight,650);
     line-height: normal;
   }
   .wealth-history { padding: 18px; }
@@ -364,7 +364,7 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
 
 /* Compact optional settings share typography across feature forms. */
 .wealth-layout details.wealth-ui-details[data-ui="details"] { margin:12px 0; font-size:var(--ui-text-body,.875rem); color:var(--muted); }
-.wealth-layout details.wealth-ui-details[data-ui="details"] > summary { cursor:pointer; font:inherit; font-weight:var(--ui-weight-semibold,600); line-height:1.5; width:fit-content; }
+.wealth-layout details.wealth-ui-details[data-ui="details"] > summary { cursor:pointer; font:inherit; font-weight:var(--ui-weight-semibold,600); line-height:var(--wealth-body-leading,1.5); width:fit-content; }
 .wealth-layout details.wealth-ui-details[data-ui="details"] > summary:focus-visible { outline:var(--ui-focus-width,2px) solid var(--workspace-accent); outline-offset:var(--ui-focus-offset,3px); }
 
 /* Shared form surface and summary tiles; rebalancing and journal reuse these. */
@@ -372,5 +372,5 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
 .wealth-ui-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ui-gap-sm); margin:14px 0; }
 .wealth-ui-summary-grid > div { min-width:0; padding:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--ui-radius-sm); }
 .wealth-ui-summary-grid > div > span { color:var(--muted); font-size:var(--ui-text-body); }
-.wealth-ui-summary-grid > div > strong { display:block; margin-top:8px; font-size:18px; overflow-wrap:anywhere; }
+.wealth-ui-summary-grid > div > strong { display:block; margin-top:8px; font-size:calc(18px * var(--wealth-font-scale,1)); overflow-wrap:anywhere; }
 @media(max-width:520px) { .wealth-ui-summary-grid { grid-template-columns:1fr; } }
