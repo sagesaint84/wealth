@@ -7,6 +7,32 @@ from pathlib import Path
 from tests.test_account_reorder_runtime import chrome_preview, wait_for
 
 
+def test_asset_portfolio_labels_follow_amount_colors(chrome_preview):
+    call, evaluate, port = chrome_preview
+    call('Emulation.setDeviceMetricsOverride', {'width':1280,'height':1200,'deviceScaleFactor':1,'mobile':False})
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#home'})
+    wait_for(evaluate, "window.WealthStartup?.canRead() && !!document.getElementById('wealthAssetDebtDetail').getClientRects().length")
+    checks = evaluate("""(() => {
+      WealthColorPreferences.replace({calendar_event_colors:{dividend:'#12AB34'},financial_semantic_colors:{debt:'#123ABC'}});
+      const signed=['wealthAssetStockExpected','wealthAssetPropertyExpected','wealthAssetTradeDetail','wealthAssetPropertyRealized'];
+      signed.forEach((id,i)=>{const el=document.getElementById(id);el.classList.remove('is-positive','is-negative');el.classList.add(i%2?'is-negative':'is-positive');});
+      return [...signed,'wealthAssetDividendDetail','wealthAssetDebtDetail'].map(id=>{
+        const amount=document.getElementById(id), label=amount.parentElement.querySelector('em');
+        return [getComputedStyle(label).color,getComputedStyle(amount).color];
+      });
+    })()""")
+    assert all(label == amount for label, amount in checks), checks
+    neutral = evaluate("""['wealthAssetStockDetail','wealthAssetPropertyDetail','wealthAssetInsuranceDetail','wealthAssetDepositDetail','wealthAssetSafeDetail'].map(id=>{
+      const amount=document.getElementById(id), label=amount.parentElement.querySelector('em');
+      return [getComputedStyle(label).color,getComputedStyle(amount).color];
+    })""")
+    assert all(label == amount and label.startswith('color(srgb ') for label, amount in neutral), neutral
+    if os.getenv('WEALTH_CAPTURE_INCOME_PALETTE'):
+        evaluate("""WealthColorPreferences.replace({});
+          Object.entries({wealthAssetNetWorth:'1,200,000,000원',wealthAssetInvest:'980,000,000원',wealthAssetExpected:'120,000,000원',wealthAssetRealized:'35,000,000원',wealthAssetSafe:'320,000,000원',wealthAssetDebtDetail:'100,000,000원',wealthAssetStockExpected:'+20,000,000원',wealthAssetPropertyExpected:'-5,000,000원',wealthAssetDividendDetail:'+₩5,000,000',wealthAssetTradeDetail:'+35,000,000원',wealthAssetPropertyRealized:'-5,000,000원'}).forEach(([id,value])=>document.getElementById(id).textContent=value)""")
+        capture(call, evaluate, '#wealthAssetKpis', 'asset-label-colors')
+
+
 def test_asset_debt_color_and_portfolio_titles(chrome_preview):
     call, evaluate, port = chrome_preview
     call('Emulation.setDeviceMetricsOverride', {'width':1280,'height':900,'deviceScaleFactor':1,'mobile':False})
