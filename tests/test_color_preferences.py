@@ -108,3 +108,16 @@ def test_api_authentication_and_user_scope(users, monkeypatch):
         assert (users('alice')/'portfolio.json').read_bytes() == before
         assert colors.read_colors('bob') == colors.empty()
         assert client.patch('/api/color-preferences', json=dict(payload,username='bob')).status_code == 400
+
+def test_journal_stock_colors_migrate_without_changing_sector_colors(users):
+    path = users('alice')/'portfolio.json'
+    data = portfolio.read_financial_json(path)
+    data['settings']['visualization_colors'] = {
+        'stock_category_colors': {'semiconductor': '#FF1234', 'id:journal-stock%3Aus%3AQLD': '#123456'}
+    }
+    portfolio.write_financial_json(path, data)
+    result = colors.read_colors('alice')
+    assert result['stock_category_colors'] == {'semiconductor': '#FF1234'}
+    assert result['journal_stock_colors'] == {'id:journal-stock%3Aus%3AQLD': '#123456'}
+    colors.patch_color('alice', {'group':'journal_stock_colors','key':'id:journal-stock%3Aus%3AQLD','color':'#ABCDEF'})
+    assert colors.read_colors('alice')['stock_category_colors'] == {'semiconductor': '#FF1234'}

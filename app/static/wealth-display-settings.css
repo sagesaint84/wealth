@@ -152,3 +152,11 @@ body { line-height:var(--wealth-body-leading,normal); }
   .wealth-ui-section-header__heading) { font-weight:var(--wealth-title-weight) !important; }
 body { font-weight:var(--wealth-body-weight,normal); }
 .design-preview .wealth-design-number { font-size:calc(12px * var(--wealth-number-scale,var(--wealth-font-scale,1))); }
+
+.design-color-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+.design-color-row { margin:6px 0; }
+.design-color-row label { display:grid; grid-template-columns:minmax(0,1fr) 36px; align-items:center; gap:8px; min-width:0; }
+.design-color-name { min-width:0; overflow-wrap:anywhere; }
+.design-color-row { display:grid; grid-template-columns:minmax(0,1fr) max-content max-content; align-items:center; gap:6px; }
+.design-color-row input[type=color] { width:36px; height:30px; justify-self:start; }
+.design-color-row button { white-space:nowrap; padding:6px 8px; }

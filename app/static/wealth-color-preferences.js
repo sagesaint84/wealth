@@ -2,7 +2,7 @@
 (function (host) {
   'use strict';
   const picker = () => host ? host.WealthColorPicker : require('./wealth-color-picker.js');
-  const groups = ['calendar_event_colors','asset_category_colors','stock_category_colors','financial_semantic_colors'];
+  const groups = ['calendar_event_colors','asset_category_colors','stock_category_colors','financial_semantic_colors','journal_stock_colors'];
   const calendar = [
     ['ipo_subscription','청약','#A5B4FC'],['ipo_listing','상장','#D8B4FE'],['profit','수익','#F87171'],
     ['loss','손실','#448AFF'],['dividend','배당','#FFE082'],['income','수입','#FFAB40'],['expense','지출','#4DF0FF']
@@ -60,12 +60,22 @@
     stored=Object.fromEntries(groups.map(group => [group,Object.fromEntries(
       Object.entries(data?.[group] || {}).filter(([key,value])=>validKey(key) && picker().isValidHexColor(value)).map(([key,value])=>[key,picker().normalizeHexColor(value)])
     )]));
+    for(const key of Object.keys(stored.stock_category_colors)) {
+      if(!key.startsWith('id:journal-stock%3A'))continue;
+      stored.journal_stock_colors[key] ??= stored.stock_category_colors[key];
+      delete stored.stock_category_colors[key];
+    }
     paintIncomeColors();
   };
   const api={groups,calendar,keyFor,validKey,resolve,register,replace,fallback,incomeColors,
+    findStockCategory:label=>[...catalog.stock_category_colors.values()].find(item=>item.label.replace(/\s/g,'')===String(label).replace(/\s/g,'')),
     snapshot:()=>structuredClone(stored),entries:group=>{
       const entries=new Map(catalog[group]);
+      if(group==='stock_category_colors') {
+        for(const key of entries.keys())if(key.startsWith('id:journal-stock%3A'))entries.delete(key);
+      }
       for(const key of Object.keys(stored[group]||{})){
+        if(group==='stock_category_colors' && key.startsWith('id:journal-stock%3A'))continue;
         if(entries.has(key))continue;
         const label=categories.find(([id])=>id===key)?.[1] || key.replace(/^(?:id|name):/,'');
         entries.set(key,{key,label,defaultColor:resolve(group,key)});

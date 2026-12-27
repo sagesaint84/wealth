@@ -95,7 +95,7 @@
     container.replaceChildren();
     const groups={calendar_event_colors:'수익과 캘린더',financial_semantic_colors:'금융 의미',
       asset_category_colors:'자산 분류',stock_category_colors:'주식 분류'};
-    for(const group of colors.groups) {
+    for(const group of ['calendar_event_colors','asset_category_colors','stock_category_colors','financial_semantic_colors']) {
       const entries=colors.entries(group);
       if(!entries.length)continue;
       const section=document.createElement('section');
@@ -105,7 +105,8 @@
         const label=document.createElement('label');label.textContent=item.label;
         const input=document.createElement('input');input.type='color';
         input.value=colors.resolve(group,item.key,item.defaultColor);
-        label.append(input);row.append(label);
+        const name=document.createElement('span');name.className='design-color-name';
+        name.textContent=item.label;label.replaceChildren(name,input);row.append(label);
         const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='저장';
         const reset=document.createElement('button');reset.type='button';reset.textContent='복원';
         async function change(color) {

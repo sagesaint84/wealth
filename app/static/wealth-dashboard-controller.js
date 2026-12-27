@@ -125,6 +125,7 @@
       pendingPanels.update('catPanelInsurance', () => app.paintInsurance(owner));
       pendingPanels.update('catPanelRealEstate', () => app.paintRealEstate(owner));
       pendingPanels.update('catPanelTax', () => app.renderAssetTaxInformation());
+      window.WealthSectorView?.registerCategories(data.sector_classifications || []);
       app.renderInvestmentView(data);
       if (!ownsDashboard()) return;
       window.dispatchEvent(new CustomEvent('wealth:portfolio', { detail: {
