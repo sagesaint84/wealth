@@ -476,7 +476,7 @@ async def get_financial_income_projection_for_user(
             row['high_dividend_qualification'] = quals.get(str(row.get('code'))) or {}
         from app.services.high_dividend_application import share_qualifications
         share_qualifications(forecast, cached_evidence(username))
-        annotate_forecast(forecast, accounts, as_of=day)
+        annotate_forecast(forecast, accounts, as_of=day, holdings=scoped_holdings)
     actual = get_actual_dividend_summary(owner=normalized_owner, year=str(day.year), username=username)
     evidence = cached_evidence(username)
     actual['records'] = annotate_actual(actual.get('records') or [], evidence, accounts, as_of=day)

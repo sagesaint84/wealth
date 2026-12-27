@@ -134,9 +134,10 @@
 
       const qualification = item.high_dividend_qualification;
       const qualified = qualification?.status === 'official_qualified'
-        && qualification.correction_review === 'no_correction_indicated';
+        && ['no_correction_indicated', 'latest_kind_listing'].includes(qualification.correction_review);
       const qualificationUrl = typeof qualification?.source_url === 'string'
-        && qualification.source_url.startsWith('https://dart.fss.or.kr/') ? qualification.source_url : null;
+        && (qualification.source_url.startsWith('https://dart.fss.or.kr/')
+          || qualification.source_url.startsWith('https://kind.krx.co.kr/')) ? qualification.source_url : null;
       const qualificationLabel = qualification?.business_year ? ` · ${html(qualification.business_year)} 사업연도` : '';
       const qualificationBadge = item.high_dividend_auto ? '<small>✅ 고배당 분리과세 · 자동 계산</small>' : qualified ? `<small title="기업 공시 기준입니다. 해당 배당의 사업연도와 분리과세 신청 여부는 별도 확인하세요.">✅ 고배당 공시 해당 · 분리과세 검토${qualificationLabel}${qualificationUrl ? ` <a href="${html(qualificationUrl)}" target="_blank" rel="noopener noreferrer">↗</a>` : ''}</small>` : '';
       return `

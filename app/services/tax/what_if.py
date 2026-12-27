@@ -495,6 +495,15 @@ def build_dividend_benefit_preview(summary, *, owner, tax_year, selections=None,
                 and not (capital.get('correction_relationship') or {}).get('later_correction_indicated')
                 and not (capital.get('correction_relationship') or {}).get('withdrawal_in_search_results')
                 and not (capital.get('correction_relationship') or {}).get('selected_metadata_conflict'))
+            if qualification.get('source') == 'kind_high_dividend_list':
+                # The shared forecast annotator verifies the account and the
+                # listing's business year. The amount remains a projection.
+                high_eligible = bool(supported and item.get('high_dividend_auto') is True
+                    and qualification.get('status') == 'official_qualified'
+                    and qualification.get('correction_review') == 'latest_kind_listing'
+                    and qualification.get('business_year') == tax_year - 1
+                    and published and published <= day and official_link(qualification.get('source_url'))
+                    and quantity is not None and quantity > 0)
             event = {'key': key, 'event_identity': identity, 'code': code,
                 'name': str(item.get('name') or code), 'owner': owner, 'tax_year': tax_year,
                 'gross_amount_krw': _won(gross), 'payment_date': item.get('payment_date'),
