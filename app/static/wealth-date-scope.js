@@ -137,8 +137,7 @@
     const anchor=window.WealthPeriodFilter.bucketAnchor(key,mode);
     if (!anchor) return false;
     if (mode==='1Y') {
-      const range=bounds(anchor,'1Y');
-      return !!range && control.set('RANGE',anchor,range);
+      return control.set('1Y',anchor);
     }
     return control.set(mode,anchor);
   }

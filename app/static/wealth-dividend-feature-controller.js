@@ -246,6 +246,10 @@
       }
     }
 
+    window.addEventListener('wealth:colors', () => {
+      if (currentDividendMode === 'estimated' && dividendData && dividendDataOwner === app.currentOwner)
+        renderDividends(dividendData);
+    });
     let forecastActualReadKey = null;
     function loadForecastActualTotal() {
       const owner = app.currentOwner, year = selectedDividendYear;
