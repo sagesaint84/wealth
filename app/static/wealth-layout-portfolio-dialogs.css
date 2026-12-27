@@ -49,8 +49,8 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
 .wealth-asset-kpi { grid-template-columns:34px minmax(75px,1fr) minmax(0,auto); align-items:center; gap:8px 10px; padding:10px 13px; border-left:3px solid var(--kpi-color); border-radius:9px; background:color-mix(in srgb,var(--kpi-color) 6%,var(--surface-2)); }
 .wealth-asset-kpi-icon { width:31px; height:31px; grid-column:1; grid-row:1; }
 .wealth-asset-kpi > div { display:contents; }
-.wealth-asset-kpi > div > span:first-child { grid-column:2; grid-row:1; color:var(--text); font-size:14px; font-weight:700; margin:0; }
-.wealth-asset-kpi > div > strong { grid-column:3; grid-row:1; font-size:18px; margin:0; text-align:right; }
+.wealth-asset-kpi > div > span:first-child { grid-column:2; grid-row:1; color:var(--text); font-size:14.5px; font-weight:700; margin:0; }
+.wealth-asset-kpi > div > strong { grid-column:3; grid-row:1; font-size:19px; margin:0; text-align:right; }
 .wealth-asset-kpi > div > .wealth-asset-secondary-row { grid-column:2 / 4; margin:0; }
 .overview-panel .summary-row { border-radius:9px; padding:10px 13px; }
 .overview-panel .summary-row.featured { border-left-width:3px; border-left-style:solid; }

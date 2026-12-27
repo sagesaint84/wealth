@@ -26,6 +26,12 @@ button.wealth-inline-color-control::before { content:""; width:10px; height:10px
 @media(max-width:767px) { .wealth-visualization-editor .wealth-color-palette { max-height:calc(100dvh - 104px); } }
 .wealth-dividend-tone { color:var(--wealth-dividend-color,#FFE082) !important; }
 .wealth-interest-tone { color:var(--wealth-interest-color,#FFBE4D) !important; }
+#wealthAssetDebtDetail, .wealth-debt-color-button { color:var(--wealth-debt-color,#C4A1F5) !important; }
+.wealth-debt-color-button.wealth-inline-color-control {
+  width:auto; min-width:0; height:auto; display:inline-flex; gap:5px; align-items:center;
+  padding:2px 3px; font-size:inherit; font-style:normal;
+}
+.wealth-debt-color-button.wealth-inline-color-control::before { background:var(--wealth-debt-color,#C4A1F5); width:8px; height:8px; }
 .wealth-dividend-tone[data-income-category="special"] {
   color:#55D6BE !important;
   color:color-mix(in srgb, var(--wealth-dividend-color,#FFE082) 25%, #55D6BE 75%) !important;

@@ -5,7 +5,7 @@ import re
 from app.services import portfolio
 from app.services.financial_json import financial_rmw
 
-GROUPS = ("calendar_event_colors", "asset_category_colors", "stock_category_colors")
+GROUPS = ("calendar_event_colors", "asset_category_colors", "stock_category_colors", "financial_semantic_colors")
 CALENDAR_KEYS = {"ipo_subscription", "ipo_listing", "profit", "loss", "dividend", "income", "expense"}
 KEY = re.compile(r"[a-z][a-z0-9_]*|(?:id|name):[A-Za-z0-9_.!~*'()%:-]+")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
@@ -20,6 +20,8 @@ def validate_key(group, key):
         raise ValueError("색상 분류 키가 유효하지 않습니다.")
     if group == "calendar_event_colors" and key not in CALENDAR_KEYS:
         raise ValueError("캘린더 이벤트 종류가 유효하지 않습니다.")
+    if group == "financial_semantic_colors" and key != "debt":
+        raise ValueError("금융 의미 색상 종류가 유효하지 않습니다.")
 
 
 def normalize(value):
