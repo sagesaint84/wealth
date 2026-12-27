@@ -42,17 +42,31 @@
     if(host && (!previous || previous.label!==label)) host.dispatchEvent(new CustomEvent('wealth:color-catalog'));
     return resolve(group,key,resolvedDefault);
   };
+  function incomeColors() {
+    const dividend=resolve('calendar_event_colors','dividend','#FFE082');
+    const rgb=dividend.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    const interest=rgb ? '#' + [255,171,64].map((channel,i)=>
+      Math.round(parseInt(rgb[i+1],16)*0.3+channel*0.7).toString(16).padStart(2,'0')).join('') : '#FFAB40';
+    return {dividend,interest};
+  }
+  function paintIncomeColors() {
+    if (!host?.document) return;
+    const colors=incomeColors(), style=host.document.documentElement.style;
+    style.setProperty('--wealth-dividend-color',colors.dividend);
+    style.setProperty('--wealth-interest-color',colors.interest);
+  }
   const replace = data => {
     stored=Object.fromEntries(groups.map(group => [group,Object.fromEntries(
       Object.entries(data?.[group] || {}).filter(([key,value])=>validKey(key) && picker().isValidHexColor(value)).map(([key,value])=>[key,picker().normalizeHexColor(value)])
     )]));
+    paintIncomeColors();
   };
-  const api={groups,calendar,keyFor,validKey,resolve,register,replace,fallback,
+  const api={groups,calendar,keyFor,validKey,resolve,register,replace,fallback,incomeColors,
     snapshot:()=>structuredClone(stored),entries:group=>[...catalog[group].values()]};
   if(typeof module==='object' && module.exports) module.exports=api;
   if(!host)return;
   host.WealthColorPreferences=api;
-  const changed=()=>host.dispatchEvent(new CustomEvent('wealth:colors'));
+  const changed=()=>{paintIncomeColors();host.dispatchEvent(new CustomEvent('wealth:colors'));};
   let loaded=false, loading=null, active=null;
   async function load() {
     if(loading)return loading;
@@ -204,5 +218,6 @@
     host.addEventListener('hashchange',()=>{if(active&&!active.saving)active.field.closeColorPicker(false);});
     bindControls();retry();
   }
+  paintIncomeColors();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })(typeof window==='undefined'?null:window);

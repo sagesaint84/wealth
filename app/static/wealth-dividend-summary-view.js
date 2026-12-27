@@ -20,6 +20,16 @@
   }
 
   function renderTexts(texts) {
+    if (Object.prototype.hasOwnProperty.call(texts, 'divCardLabel3')) {
+      const split = String(texts.divCardLabel3).startsWith('분리과세');
+      for (const [id, category] of [['divMonthlyAvg', 'special'], ['divPayingCount', 'general']]) {
+        const node = document.getElementById(id);
+        if (node) {
+          if (split) node.dataset.incomeCategory = category;
+          else delete node.dataset.incomeCategory;
+        }
+      }
+    }
     Object.entries(texts).forEach(([id, text]) => {
       const node = document.getElementById(id);
       if (node) node.textContent = text;

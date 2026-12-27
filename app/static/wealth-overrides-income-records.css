@@ -154,8 +154,6 @@
 }
 
 /* ── 배당금 수익 붉은색 테마 ── */
-.dividend-panel #divTotalAnnual,
-.dividend-panel #divMonthlyAvg,
 .div-gain-val {
   color: #f43f5e !important;
 }

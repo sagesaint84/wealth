@@ -24,3 +24,13 @@ button.wealth-inline-color-control::before { content:""; width:10px; height:10px
 .wealth-inline-color-status { display:block; font-size:11px; line-height:1.5; margin-top:8px; overflow-wrap:anywhere; }
 .wealth-inline-color-status:empty { display:none; }
 @media(max-width:767px) { .wealth-visualization-editor .wealth-color-palette { max-height:calc(100dvh - 104px); } }
+.wealth-dividend-tone { color:var(--wealth-dividend-color,#FFE082) !important; }
+.wealth-interest-tone { color:var(--wealth-interest-color,#FFBE4D) !important; }
+.wealth-dividend-tone[data-income-category="special"] {
+  color:#55D6BE !important;
+  color:color-mix(in srgb, var(--wealth-dividend-color,#FFE082) 25%, #55D6BE 75%) !important;
+}
+.wealth-dividend-tone[data-income-category="general"] {
+  color:#C4CDE0 !important;
+  color:color-mix(in srgb, var(--wealth-dividend-color,#FFE082) 35%, #C4CDE0 65%) !important;
+}
