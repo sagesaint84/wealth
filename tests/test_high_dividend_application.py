@@ -9,6 +9,20 @@ from app.services.tax.financial_income_projection import build_financial_income_
 
 
 class HighDividendApplicationTests(TestCase):
+    def test_legacy_general_account_and_current_year_record_date(self):
+        account = {'id': 'legacy', 'broker': '토스증권', 'owner': '아빠', 'source': 'toss_api'}
+        self.assertTrue(general_account({'broker': '토스증권', 'owner': '아빠',
+                                        'account_name': '과거 명칭'}, [account]))
+        event = {**self.event, 'record_date': '2026-06-30',
+                 'event_identity': build_dividend_event_identity(code='005930', record_date='2026-06-30')}
+        self.assertTrue(qualifies(event, self.qualification, as_of=self.day, general=True))
+
+    def test_refreshed_evidence_shared_with_existing_forecast(self):
+        from app.services.high_dividend_application import share_qualifications
+        summary = {'dividend_intelligence': {'instruments': [{'code': '005930'}], 'high_dividend': {}}}
+        share_qualifications(summary, {'005930': {'high_dividend_qualification': self.qualification}})
+        self.assertEqual(summary['dividend_intelligence']['high_dividend']['official_qualified_count'], 1)
+
     def setUp(self):
         self.day = date(2026, 6, 1)
         self.accounts = [

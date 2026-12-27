@@ -39,7 +39,7 @@
       <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
         <div>
           <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;"><strong>고배당기업 공식 자격</strong>${chip(ok ? '공식 조회' : '조회 상태', ok ? '확인' : '제한', ok ? 'official' : 'warning')}</div>
-          <div style="margin-top:5px;color:#94a3b8;font-size:11px;">회사가 공식 기업가치 제고 계획 공시에 기재한 고배당기업 여부만 표시합니다. Wealth가 요건을 추정하지 않으며 세제특례를 자동 적용하지 않습니다.</div>
+          <span title="공식 공시·지급 건·일반계좌가 확인된 배당에 분리과세 신청을 가정해 자동 계산합니다. 지방소득세 별도.">ⓘ</span>
         </div>
         ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-size:11px;white-space:nowrap;">KIND 고배당기업 현황 ↗</a>` : ''}
       </div>
