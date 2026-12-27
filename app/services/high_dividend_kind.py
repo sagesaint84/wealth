@@ -50,9 +50,15 @@ def parse_kind_listing(html):
 
 async def fetch_kind_qualifications(codes, *, as_of, client=None):
     """Only positive rows from the exact-code filtered official list are evidence."""
+    result, _ = await fetch_kind_qualifications_with_status(codes, as_of=as_of, client=client)
+    return result
+
+
+async def fetch_kind_qualifications_with_status(codes, *, as_of, client=None):
     own = client is None
     http = client or httpx.AsyncClient(follow_redirects=True, timeout=15)
     result = {}
+    checked, failed = set(), set()
     try:
         response = await http.get(KIND_LIST_URL, params={"method": "valueupHighDividendMain"})
         response.raise_for_status()
@@ -67,7 +73,11 @@ async def fetch_kind_qualifications(codes, *, as_of, client=None):
                     }, headers={"Referer": KIND_LIST_URL + "?method=valueupHighDividendMain",
                                 "X-Requested-With": "XMLHttpRequest"})
                     response.raise_for_status()
+                    if 'list type-00' not in response.text:
+                        failed.add(code)
+                        return
                     row = parse_kind_listing(response.text)
+                    checked.add(code)
                     if not row:
                         return
                     receipt, year, fiscal_month = row
@@ -82,11 +92,13 @@ async def fetch_kind_qualifications(codes, *, as_of, client=None):
                         "correction_review": "latest_kind_listing", "company_self_determination": True,
                         "wealth_inferred": False}
                 except (httpx.HTTPError, ValueError):
+                    failed.add(code)
                     return
         await asyncio.gather(*(fetch(code) for code in codes if re.fullmatch(r"\d[0-9A-Z]{5}", code)))
     except httpx.HTTPError:
-        pass
+        failed.update(codes)
     finally:
         if own:
             await http.aclose()
-    return result
+    return result, {"checked": len(checked), "failed": len(failed), "qualified": len(result),
+                    "checked_codes": sorted(checked)}

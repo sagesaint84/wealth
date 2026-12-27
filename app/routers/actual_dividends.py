@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.routers.income_file_transfer import import_income_records, sample_workbook
@@ -52,13 +52,18 @@ def create_actual_dividends_router(
 
 
     @router.post('/api/dividend-tax-evidence/refresh')
-    async def refresh_dividend_tax_evidence(request: Request, owner: str = "모두", year: str = "2026") -> dict:
-        from app.services.high_dividend_application import refresh_evidence
+    async def refresh_dividend_tax_evidence(request: Request, background_tasks: BackgroundTasks,
+                                            owner: str = "모두", year: str = "2026") -> dict:
+        from app.services.high_dividend_application import refresh_evidence, refresh_kind_evidence
         username = get_current_username(request)
         if year != '2026':
             return {'status': 'unsupported_year'}
         summary = get_actual_dividend_summary(owner=owner, year=year, username=username)
-        return await refresh_evidence(summary.get('records') or [], username)
+        records = summary.get('records') or []
+        result, snapshot = await refresh_kind_evidence(records, username, as_of=now().date())
+        if result.get('status') == 'ok':
+            background_tasks.add_task(refresh_evidence, records, username, kind_snapshot=snapshot)
+        return result
 
     @router.post('/api/actual-dividends/estimate')
     async def preview_actual_dividend_estimate(request: Request) -> JSONResponse:
