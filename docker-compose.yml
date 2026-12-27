@@ -2,6 +2,8 @@ services:
   dashboard:
     build: .
     container_name: wealth
+    environment:
+      KIND_PROXY_URL: ${KIND_PROXY_URL:-}
     ports:
       - "4829:4829"
     volumes:

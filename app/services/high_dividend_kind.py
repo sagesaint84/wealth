@@ -9,6 +9,8 @@ import re
 
 import httpx
 
+from app.services.kind_proxy import kind_proxy_options
+
 KIND_LIST_URL = "https://kind.krx.co.kr/valueup/dividend.do"
 SNAPSHOT_NAME = "kind_high_dividend_snapshot.json"
 
@@ -118,6 +120,7 @@ async def fetch_kind_qualifications_with_status(codes, *, as_of, client=None):
                            "checked_codes": sorted(checked), "snapshot_checked_at": snapshot["checked_at"]}
     own = client is None
     http = client or httpx.AsyncClient(follow_redirects=True, timeout=5,
+        **kind_proxy_options(),
         headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,*/*", "Accept-Language": "ko-KR,ko;q=0.9"})
     result = {}
     checked, failed = set(), set()

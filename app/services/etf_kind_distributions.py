@@ -387,7 +387,8 @@ async def fetch_kind_etf_distribution_events(
         }
 
     own_client = client is None
-    http = client or httpx.AsyncClient()
+    from app.services.kind_proxy import kind_proxy_options
+    http = client or httpx.AsyncClient(**kind_proxy_options())
     try:
         if full_scan:
             filings = await _search_filings(http, clean_code, as_of=day, lookback_days=370)
@@ -673,7 +674,8 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
         return summary
 
     own_client = client is None
-    http = client or httpx.AsyncClient()
+    from app.services.kind_proxy import kind_proxy_options
+    http = client or httpx.AsyncClient(**kind_proxy_options())
     try:
         from app.services import dividend_disclosure_cache as cache
 
