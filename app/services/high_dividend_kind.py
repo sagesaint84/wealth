@@ -3,18 +3,51 @@ import asyncio
 from datetime import date
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 
 import httpx
 
 KIND_LIST_URL = "https://kind.krx.co.kr/valueup/dividend.do"
+SNAPSHOT_NAME = "kind_high_dividend_snapshot.json"
+
+
+def _snapshot_paths():
+    data = Path(os.getenv("WEALTH_DATA_DIR", "").strip() or Path(__file__).resolve().parents[2] / "data")
+    return (data / "system" / SNAPSHOT_NAME, Path(__file__).with_name(SNAPSHOT_NAME))
+
+
+def _read_snapshot(as_of):
+    for path in _snapshot_paths():
+        try:
+            snapshot = json.loads(path.read_text(encoding="utf-8"))
+            checked = date.fromisoformat(snapshot["checked_at"])
+            rows = snapshot["qualifications"]
+            if not 0 <= (as_of - checked).days <= 30 or not isinstance(rows, dict) or len(rows) < 100:
+                continue
+            if snapshot.get("source") != KIND_LIST_URL + "?method=valueupHighDividendMain":
+                continue
+            if any(not re.fullmatch(r"\d[0-9A-Z]{5}", code) or not isinstance(row, dict)
+                   or row.get("status") != "official_qualified"
+                   or row.get("source") != "kind_high_dividend_list"
+                   or not re.fullmatch(r"\d{14}", str(row.get("receipt_no") or ""))
+                   or not isinstance(row.get("business_year"), int)
+                   or row.get("fiscal_month") not in range(1, 13)
+                   for code, row in rows.items()):
+                continue
+            return snapshot
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
 
 
 def recent_kind_snapshot(codes, *, as_of):
     """Return only positive, recent official-list records when live KIND fails."""
     try:
-        snapshot = json.loads(Path(__file__).with_name("kind_high_dividend_snapshot.json").read_text(encoding="utf-8"))
+        snapshot = _read_snapshot(as_of)
+        if snapshot is None:
+            return {}
         checked = date.fromisoformat(snapshot["checked_at"])
         if not 0 <= (as_of - checked).days <= 30:
             return {}
@@ -73,6 +106,16 @@ async def fetch_kind_qualifications(codes, *, as_of, client=None):
 
 
 async def fetch_kind_qualifications_with_status(codes, *, as_of, client=None):
+    if client is None:
+        snapshot = _read_snapshot(as_of)
+        if snapshot is not None:
+            checked = set(codes)
+            found = {code: {**snapshot["qualifications"][code],
+                            "snapshot_checked_at": snapshot["checked_at"]}
+                     for code in checked if code in snapshot["qualifications"]
+                     and snapshot["qualifications"][code]["receipt_date"] <= as_of.isoformat()}
+            return found, {"checked": len(checked), "failed": 0, "qualified": len(found),
+                           "checked_codes": sorted(checked), "snapshot_checked_at": snapshot["checked_at"]}
     own = client is None
     http = client or httpx.AsyncClient(follow_redirects=True, timeout=5,
         headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,*/*", "Accept-Language": "ko-KR,ko;q=0.9"})
