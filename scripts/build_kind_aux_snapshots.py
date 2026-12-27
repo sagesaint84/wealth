@@ -44,7 +44,7 @@ def build(output, codes_file=None, *, phase="morning", day=None):
     write(output / "kind_ipo_schedule.json", {"checked_at": day.isoformat(), "source": SOURCE,
           "from_date": start.isoformat(), "to_date": day.isoformat(), "items": ipo})
 
-    if phase == "morning" and day.weekday() == 0:
+    if phase == "morning":
         rows = client.fetch_listed_company_master(use_pc_cache=False)
         if len(rows) < 1000:
             raise ValueError("KIND company master unexpectedly small")
