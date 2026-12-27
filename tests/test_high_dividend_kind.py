@@ -55,7 +55,7 @@ def test_kind_snapshot_used_only_for_recent_positive_official_records(monkeypatc
     from pathlib import Path
     snapshot = {'checked_at':'2026-12-27', 'qualifications':{
         '005930': {'status':'official_qualified', 'receipt_date':'2026-03-19'}}}
-    monkeypatch.setattr(Path, 'read_text', lambda *args, **kwargs: json.dumps(snapshot))
+    monkeypatch.setattr(kind, '_read_snapshot', lambda as_of: snapshot if as_of == date(2026,12,28) else None)
     found = kind.recent_kind_snapshot({'005930','999999'}, as_of=date(2026,12,28))
     assert set(found) == {'005930'} and found['005930']['live_lookup_failed']
     assert not kind.recent_kind_snapshot({'005930'}, as_of=date(2027,2,1))
