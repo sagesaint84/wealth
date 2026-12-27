@@ -20,19 +20,17 @@ def create_dashboard_overview_router(runtime: ModuleType) -> APIRouter:
         if year not in (current, current + 1):
             return {'status': 'invalid_year'}
         uid = getattr(request.state, 'user_id', None)
-        if not runtime.check_wts_feed_runtime_confirmation_for_username(uid, username).confirmed:
-            return {'status': 'runtime_confirmation_required'}
         from app.services import dividend_forecast_live_cache as cache
         from app.services.financial_json import FinancialStorageError
-        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
         if not refresh:
             try:
                 saved = cache.load(username, 'wts', year)
             except (FinancialStorageError, OSError, ValueError):
                 saved = None
-            if not generation or generation != runtime.get_current_runtime_generation_id_for_username(uid, username):
-                return {'status': 'session_changed'}
             return saved or {'status': 'not_cached', 'year': year}
+        if not runtime.check_wts_feed_runtime_confirmation_for_username(uid, username).confirmed:
+            return {'status': 'runtime_confirmation_required', 'year': year}
+        generation = runtime.get_current_runtime_generation_id_for_username(uid, username)
         try:
             adapter = runtime.TossWtsAdapter(username=username)
             raw = await asyncio.to_thread(adapter.get_annual_dividends, year)

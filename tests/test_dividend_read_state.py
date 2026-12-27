@@ -42,8 +42,9 @@ def test_dividend_read_state_isolates_owner_epoch_and_retries():
         await state.loadReports();
         assert.equal(state.reportsFor('B').length, 2);
         // Explicit refresh requires WTS readiness; a failed attempt may be retried.
-        await state.loadReports({force:true});
-        assert.deepEqual(state.reportsFor('B'), []);
+        const failed = await state.loadReports({force:true});
+        assert.equal(failed[0].status, 'runtime_confirmation_required');
+        assert.equal(state.reportsFor('B').length, 2);
         ready = true;
         const reports = await state.loadReports({force:true});
         assert.equal(reports.length, 2);

@@ -69,3 +69,26 @@ class LiveForecastTests(TestCase):
             result = asyncio.run(create_dividend_overview(runtime)["_get_dividend_overview"]("alice", "모두"))
         self.assertEqual(result["forecast_cache"]["status"], "not_cached")
         runtime.get_web_dividend_summary.assert_not_awaited()
+
+
+def test_refresh_persists_and_next_read_reuses_without_provider(tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "USERS_DIR", tmp_path)
+    (tmp_path / "alice").mkdir()
+    (tmp_path / "bob").mkdir()
+    holdings = [{"code":"ABC", "currency":"USD", "account_id":"a", "quantity":5}]
+    provider = AsyncMock(return_value=sample()["summary"])
+    runtime = SimpleNamespace(datetime=datetime, ZoneInfo=ZoneInfo,
+        get_dashboard=lambda **kw: {"holdings":holdings, "accounts":[], "fx_rates":{"USD":1400}},
+        get_web_dividend_summary=provider, _dividend_benefit_context=lambda *a, **kw: {})
+    overview = create_dividend_overview(runtime)["_get_dividend_overview"]
+    with patch("app.services.dividend_records.get_actual_dividend_summary", return_value={"records":[]}), \
+         patch("app.services.high_dividend_application.refresh_kind_evidence", new_callable=AsyncMock), \
+         patch("app.services.dividend_official_sources._attach_portfolio_after_tax"), \
+         patch("app.services.dividend_official_sources._attach_dividend_intelligence"):
+        refreshed = asyncio.run(overview("alice", "모두", force_refresh=True))
+        assert refreshed["forecast_cache"]["status"] == "refreshed"
+        assert cache.load("alice", "forecasts", "모두")["summary"]["holding_dividends"]
+        assert cache.load("bob", "forecasts", "모두") is None
+        reloaded = asyncio.run(overview("alice", "모두"))
+        assert reloaded["forecast_cache"]["status"] == "cached"
+        provider.assert_awaited_once()
