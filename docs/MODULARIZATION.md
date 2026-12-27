@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+자동화 사용자 설정 검증과 알림 문구 적용은 `app/services/automation_preferences.py`가 담당한다. 기존 알림 서비스가 문구를 적용하고 접속 갱신은 `wealth-automation-preferences.js`의 세션별 설정을 사용한다.
+
 색상표의 전략 버킷 목록과 저장은 `wealth-planning.js`의 기존 계획 API 연결을 사용한다. 기본 버킷 색상은 `wealth-planning-buckets.js`에서 제공한다. 화면 디자인은 별도 버킷 저장소를 만들지 않는다.
 
 ## 화면 디자인 설정
@@ -181,3 +183,7 @@ wealth-tax-workspace-model.js는 기존 상품 모델의 이력 투영과 기본
 ## 금액 입력 표시 공통 적용
 
 `wealth-money-input.js`에 `groupAmount`와 숫자 원본·표시 입력의 연결을 통합했다. 국민연금 이력의 중복 쉼표 포맷은 이 함수를 호출한다. 순자산·주식기록·보유종목·리밸런싱·예수금·은행·보험·연금의 기존 폼과 저장 컨트롤러를 유지하며 공통 스캔으로 실제 연결한다. 개별 화면에 새 저장 파서를 추가하지 않았다. 상세 계약과 PC·모바일 증거는 [UI_AND_PORTFOLIO](UI_AND_PORTFOLIO.md#공통-금액-입력-표시)에 정리했다. 이번 작업은 별도 M 단계 번호를 부여하지 않은 사용자 요청 UI 개선이다.
+
+## 자동화 목록 조회
+
+`app/services/automation/inventory.py`가 기존 예약 실행 상태에 연동·상품·이벤트 작업을 투영한다. `status.py`의 안전한 실행 결과 투영을 재사용하고 설정 화면은 기존 관리 위치를 안내한다. 스케줄러와 금융 저장 책임은 변경하지 않는다.

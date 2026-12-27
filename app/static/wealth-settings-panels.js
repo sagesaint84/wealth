@@ -319,13 +319,32 @@
 
         <section class="settings-section" aria-labelledby="automationSettingsTitle">
           <div class="settings-section-title"><div><h3 id="automationSettingsTitle">자동화</h3><p>시간대: <strong id="settingsTimezone">Asia/Seoul</strong></p></div></div>
+          <h4>접속 및 화면 갱신</h4>
+          <p>로그인과 기본 대시보드는 항상 불러옵니다. 두 기록은 각각 시세 갱신 성공 시에만 저장됩니다.</p>
+          <div class="settings-task"><label><input id="settingsStartupPrices" type="checkbox"> 접속 시 시세·환율 갱신</label></div>
+          <div class="settings-task"><label><input id="settingsStartupStock" type="checkbox"> 접속 시 주식기록 자동 저장</label></div>
+          <div class="settings-task"><label><input id="settingsStartupSnapshot" type="checkbox"> 접속 시 순자산 자동 기록</label></div>
+          <div class="settings-task"><label><input id="settingsStartupFocus" type="checkbox"> 탭 복귀 시 열린 화면 새로고침</label></div>
+          <h4>예약 작업 및 알림</h4>
+          <p>체크를 해제하고 저장하면 중지됩니다. 다시 체크하고 저장하면 재개합니다. IPO 오전·장후 갱신은 전역 실행 사용자 기준입니다.</p>
           <div class="settings-task"><label><input id="settingsMorningEnabled" type="checkbox"> IPO 오전 갱신</label><input id="settingsMorningTime" class="settings-time" type="text" inputmode="numeric" placeholder="07:30" aria-label="IPO 오전 갱신 시간"></div>
           <div class="settings-task settings-reminders"><label><input id="settingsRemindersEnabled" type="checkbox"> 공모주 청약 알림</label><div><div id="settingsReminderTimes" class="settings-reminder-list"></div><button id="settingsAddReminder" type="button" class="button secondary compact">+ 알림 시간 추가</button></div></div>
           <div class="settings-task settings-reminders"><label><input id="settingsListingRemindersEnabled" type="checkbox"> 공모주 상장일 알림</label><div><div id="settingsListingReminderTimes" class="settings-reminder-list"></div><button id="settingsAddListingReminder" type="button" class="button secondary compact">+ 알림 시간 추가</button></div></div>
           <div class="settings-task"><label><input id="settingsEveningEnabled" type="checkbox"> IPO 장후 갱신</label><input id="settingsEveningTime" class="settings-time" type="text" inputmode="numeric" placeholder="18:30" aria-label="IPO 장후 갱신 시간"></div>
           <div class="settings-task"><label><input id="settingsDailyCloseEnabled" type="checkbox"> 일일 마감</label><input id="settingsDailyCloseTime" class="settings-time" type="text" inputmode="numeric" placeholder="21:00" aria-label="일일 마감 시간"></div>
+          <p>일일 마감에는 10분 전 계좌 사전 동기화가 포함됩니다. 매매일지 수집과 토스 WTS 세션 확인은 각 기능의 설정을 따릅니다.</p>
+          <div class="settings-task"><label><input id="settingsDividendAlerts" type="checkbox"> 배당·금융소득 알림</label></div>
+          <h4>알림 문구</h4>
+          <p>자동 생성되는 금액·종목·상태는 유지됩니다. 알림 앞뒤에 표시할 문구를 수정하거나 비워 기본 알림을 사용하세요.</p>
+          <div class="settings-notification-texts">
+            ${[['daily_close','일일 마감'],['ipo','공모주'],['dividend','배당 공시'],['financial_income','금융소득']].map(([key,label])=>
+              `<details class="settings-management"><summary>${label} 문구</summary>
+                <label>앞 문구<textarea id="settingsText-${key}-before" maxlength="500" rows="2"></textarea></label>
+                <label>뒤 문구<textarea id="settingsText-${key}-after" maxlength="500" rows="2"></textarea></label>
+              </details>`).join('')}
+          </div>
           <div id="settingsAutomationStatusPanel" class="automation-status-panel">
-            <div class="automation-status-head"><div><h4>자동화 실행 상태</h4><p>최근 실행 결과와 다음 예정 시간을 표시합니다. 원문 오류·비밀정보는 표시하지 않습니다.</p></div>
+            <div class="automation-status-head"><div><h4>자동화 실행 상태</h4><p>예약, 연동 및 이벤트 작업의 관리 위치와 실행 상태를 표시합니다. 원문 오류·비밀정보는 표시하지 않습니다.</p></div>
               <button id="settingsAutomationStatusRefresh" type="button" class="button secondary compact">새로고침</button></div>
             <div id="settingsAutomationStatusSummary" class="automation-status-summary"></div>
             <div id="settingsAutomationStatusGrid" class="automation-status-grid"></div>

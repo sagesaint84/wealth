@@ -1,5 +1,13 @@
 # Wealth 현재 프로젝트 상태
 
+## 예약 작업 목록 확장 · 로컬 구현
+
+자동화 실행 상태에 사전 동기화, 국내·해외 매매일지, 예·적금 자동납입 확인, 토스 WTS 가져오기와 이벤트 알림을 표시한다. 기존 설정 소유자를 유지하고 예약 이력은 사용자별로 분리한다. [설정 계약](AUTOMATION_PREFERENCES.md)과 [PC](mockups/automation-inventory/desktop.png)·[모바일](mockups/automation-inventory/mobile.png) 합성 Chromium 캡처를 참고한다. 운영 실행과 배포는 미확인이다.
+
+## 자동화 설정 정리 · 로컬 구현
+
+접속 시 시세·환율, 주식기록, 순자산 기록, 탭 복귀 갱신의 사용자별 스위치를 제공한다. 주식기록과 순자산 기록은 각각 저장하며 시세 갱신 성공 시에만 실행한다. 기존 순자산 설정은 주식기록 설정으로도 이전한다. 기존 예약 작업의 중지·재개와 배당 알림을 설정 화면에 정리하고 알림 앞뒤 문구를 편집할 수 있다. [설정 계약](AUTOMATION_PREFERENCES.md)과 [Chromium 캡처](mockups/automation-preferences/desktop.png)를 참고한다. 운영 반영은 미확인이다.
+
 ## 색상표와 전략 버킷 · 로컬 수정
 
 부채 색상을 자산 분류에 표시하고 전략 버킷 색상을 화면 디자인에서 편집할 수 있도록 연결했다. 부채는 기존 색상 저장 키를 유지하고 버킷은 기존 전략 버킷 저장 API와 변경 충돌 검사를 사용한다. 합성 Chromium 검사와 색상 관련 검사 21건을 통과했다. [화면 캡처](mockups/palette-bucket-settings/desktop.png). 병합과 운영 반영은 미확인이다.

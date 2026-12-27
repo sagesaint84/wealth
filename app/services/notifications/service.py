@@ -311,6 +311,14 @@ class UserNotificationService:
                     )
                 )
 
+        if self.username:
+            try:
+                from app.services.settings import get_effective_settings
+                from app.services.automation_preferences import apply_notification_text
+                settings = get_effective_settings(self.username, include_automation_status=False)
+                event = apply_notification_text(event, settings["automation"]["notification_text"])
+            except Exception:
+                logger.warning("Notification text preferences unavailable")
         dispatch_results = NotificationDispatcher(senders).dispatch(
             event,
             send_options=send_options,

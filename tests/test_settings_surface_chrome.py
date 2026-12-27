@@ -46,6 +46,7 @@ const krx={configured:true,login_id:'demo****',login_id_configured:true,password
 const nativeFetch=window.fetch;
 window.fetch=async function(url,options={}){
  const path=new URL(String(url),location.href).pathname,method=options.method||'GET',body=options.body?JSON.parse(options.body):null;
+ if(path==='/api/settings/automation/startup')return {ok:true,status:200,json:async()=>({prices:true,snapshot:true,focus_refresh:true})};
  if(!path.startsWith('/api/settings/')&&!path.startsWith('/api/user/openapi-config')&&!path.startsWith('/api/user/krx-marketplace-config'))return nativeFetch.apply(this,arguments);
  __settingsProbe.requests.push({path,method,body});
  if(path==='/api/settings/toss-wts/session/extend'){

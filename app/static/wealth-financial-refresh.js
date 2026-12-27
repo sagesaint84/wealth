@@ -57,11 +57,14 @@
   }
 
   function bindFocus(app) {
-    const onFocus = () => {
+    const onFocus = async () => {
       const session = window.WealthAuthSession;
       const owner = session?.capture();
       if (!owner || document.visibilityState === 'hidden' || !window.WealthStartup?.canRead()) return;
       if (document.querySelector('dialog[open], input:focus, textarea:focus, select:focus, [contenteditable="true"]:focus')) return;
+      if (pending || Date.now() - lastFocusRead < 60000) return;
+      const preferences=await window.WealthAutomationPreferences.load();
+      if(!session.isCurrent(owner) || !preferences?.focus_refresh) return;
       if (pending || Date.now() - lastFocusRead < 60000) return;
       const current = () => session.isCurrent(owner);
       lastFocusRead = Date.now();

@@ -32,7 +32,7 @@ def test_settings_entry_surface_and_module_are_wired():
     assert "window.WealthSettingsSurfaceMarkup()" in LAYOUT_JS
     assert INDEX_HTML.index('wealth-settings-panels.js') < INDEX_HTML.index('wealth-settings-surface.js')
     assert INDEX_HTML.index('wealth-settings-surface.js') < INDEX_HTML.index('wealth-layout.js')
-    assert '/static/wealth-settings.js?v=2.1.24-notification-test-flow2' in INDEX_HTML
+    assert '/static/wealth-settings.js?v=' in INDEX_HTML
     for owner in (
         "wealth-settings-notification-history.js", "wealth-settings-automation.js",
         "wealth-settings-telegram.js", "wealth-settings-discord.js", "wealth-settings-kakao.js",

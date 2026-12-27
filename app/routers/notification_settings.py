@@ -130,6 +130,12 @@ def create_notification_settings_router(runtime: ModuleType) -> APIRouter:
             )
         return {"ok": True, "message": "Discord 테스트 메시지를 전송했습니다."}
 
+    @router.get("/api/settings/automation/startup")
+    async def get_startup_preferences(request: Request) -> dict:
+        from app.services.settings import get_effective_settings
+        settings = get_effective_settings(runtime.get_current_username(request), include_automation_status=False)
+        return settings["automation"]["startup_refresh"]
+
     @router.get("/api/settings/automation")
     async def get_automation_settings(request: Request) -> dict:
         from app.services.settings import get_effective_settings

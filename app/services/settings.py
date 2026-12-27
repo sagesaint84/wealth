@@ -54,7 +54,7 @@ def save_journal_schedule(username, user_id, values):
         _save(_validate(current), path)
 
 
-def default_settings() -> dict[str, Any]:
+def _base_settings() -> dict[str, Any]:
     return {"version": 1, "telegram": {"enabled": False, "chat_id": None, "allowed_user_id": None, "allowed_chat_id": None}, "discord": {"enabled": True}, "kakao": {"enabled": True}, "automation": {"timezone": "Asia/Seoul", "ipo_refresh_morning": {"enabled": True, "time": "07:30"}, "ipo_reminders": {"enabled": True, "times": ["09:00", "12:00", "15:00"]}, "ipo_listing_reminders": {"enabled": True, "times": ["08:50", "14:50"]}, "ipo_refresh_evening": {"enabled": True, "time": "18:30"}, "daily_close": {"enabled": True, "time": "21:00"}, "dividend_intelligence_alerts": {"enabled": False}}, "toss_wts": {"session_check_enabled": False}}
 
 def time_to_slot_id(value: str) -> str:
@@ -98,18 +98,37 @@ def _merge(base: dict, patch: dict) -> dict:
     for key,value in patch.items(): out[key]=_merge(out[key],value) if isinstance(value,dict) and isinstance(out.get(key),dict) else copy.deepcopy(value)
     return out
 
+def default_settings() -> dict[str, Any]:
+    from app.services.automation_preferences import STARTUP_DEFAULTS, TEXT_DEFAULTS
+    doc = _base_settings()
+    doc["automation"]["startup_refresh"] = copy.deepcopy(STARTUP_DEFAULTS)
+    doc["automation"]["notification_text"] = copy.deepcopy(TEXT_DEFAULTS)
+    return doc
+
+
 def _validate(doc: Any) -> dict:
     # Additive version-1 sections are normalized from safe defaults so legacy
     # persisted settings remain valid as features are introduced.
     if not isinstance(doc,dict) or set(doc) - {"version","telegram","discord","kakao","automation","toss_wts"} or not {"version","telegram","automation"}.issubset(doc) or doc["version"]!=1: raise SettingsValidationError("INVALID_SETTINGS")
     automation = doc.get("automation") if isinstance(doc, dict) else None
-    if "toss_wts" not in doc or "ipo_listing_reminders" not in (automation or {}) or "discord" not in doc or "kakao" not in doc or "dividend_intelligence_alerts" not in (automation or {}): doc = _merge(default_settings(), doc)
+    # Older startup settings used one switch for both kinds of records.
+    if isinstance(automation, dict) and isinstance(automation.get("startup_refresh"), dict):
+        startup = automation["startup_refresh"]
+        if "stock_record" not in startup and "snapshot" in startup:
+            doc = copy.deepcopy(doc)
+            doc["automation"]["startup_refresh"]["stock_record"] = startup["snapshot"]
+    doc = _merge(default_settings(), doc)
     t,d,k,a=doc["telegram"],doc["discord"],doc["kakao"],doc["automation"]
     if not isinstance(t,dict) or set(t)!={"enabled","chat_id","allowed_user_id","allowed_chat_id"}: raise SettingsValidationError("INVALID_TELEGRAM_SETTINGS")
     if type(t["enabled"]) is not bool or any(v is not None and (type(v) is not int) for k,v in t.items() if k!="enabled"): raise SettingsValidationError("INVALID_TELEGRAM_ID")
     if not isinstance(d,dict) or set(d)!={"enabled"} or type(d["enabled"]) is not bool: raise SettingsValidationError("INVALID_DISCORD_SETTINGS")
     if not isinstance(k,dict) or set(k)!={"enabled"} or type(k["enabled"]) is not bool: raise SettingsValidationError("INVALID_KAKAO_SETTINGS")
-    if not isinstance(a,dict) or set(a) - {"trade_journal"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    if not isinstance(a,dict) or set(a) - {"trade_journal","startup_refresh","notification_text"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    from app.services.automation_preferences import validate_preferences
+    try:
+        validate_preferences(a["startup_refresh"], a["notification_text"])
+    except ValueError as exc:
+        raise SettingsValidationError(str(exc)) from exc
     if "trade_journal" in a:
         j = a["trade_journal"]
         if (not isinstance(j, dict) or set(j) - {"kr"} != set(JOURNAL_DEFAULTS) | {"subject"}
