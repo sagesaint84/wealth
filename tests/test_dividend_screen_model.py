@@ -36,5 +36,18 @@ assert.equal(summary.divTotalHoldings, '총 1건 입금');
 const complete = m.actualSummary({records:[records[0]], filteredRecords:records, periodLabel:'2026년', monthLabel:'', money:String});
 assert.equal(complete.divYield, '100');
 assert.equal(complete.divYieldSub, '저장된 세전 금액 기준');
+const forecast = m.forecastBreakdown([{total_krw:1000,items:[
+  {code:'005930',currency:'KRW',payout_krw:400},
+  {code:'ABC',currency:'USD',payout_krw:250},
+  {code:'000001',currency:'KRW',payout_krw:200},
+]}], [{code:'005930',high_dividend_qualification:{status:'official_qualified',correction_review:'latest_kind_listing'}}]);
+assert.deepEqual(forecast, {high:400,general:250,pending:350});
+const actual = m.actualBreakdown([
+  {amount_krw:900,_high_dividend_auto:true,tax_estimate:{gross_amount_krw:1000,high_dividend_applied_amount_krw:600}},
+  {amount_krw:100,high_dividend_status:'일반과세'},
+  {amount_krw:50,high_dividend_status:'공시 확인 대기'},
+  {amount_krw:10,income_type:'account_interest',high_dividend_status:'일반과세'},
+]);
+assert.deepEqual(actual, {high:540,general:460,pending:50});
 """
     subprocess.run(["node", "-e", script, str(model)], check=True)

@@ -42,6 +42,51 @@
     };
   }
 
+  function forecastBreakdown(schedule, instruments = []) {
+    const qualifications = new Map(instruments.map(row =>
+      [String(row.code || '').toUpperCase(), row.high_dividend_qualification || {}]));
+    const totals = {high:0, general:0, pending:0};
+    for (const bucket of schedule) {
+      let allocated = 0;
+      for (const item of bucket.items || []) {
+        const amount = Math.max(0, Number(item.payout_krw) || 0);
+        allocated += amount;
+        const q = item.high_dividend_qualification?.status ? item.high_dividend_qualification
+          : qualifications.get(String(item.code || '').toUpperCase()) || {};
+        const official = ['latest_kind_listing','no_correction_indicated'].includes(q.correction_review);
+        const category = q.status === 'official_qualified' && official ? 'high'
+          : ['official_not_qualified','not_applicable'].includes(q.status)
+            || String(item.currency || 'KRW').toUpperCase() !== 'KRW' ? 'general' : 'pending';
+        totals[category] += amount;
+      }
+      totals.pending += Math.max(0, Number(bucket.total_krw || 0) - allocated);
+    }
+    return totals;
+  }
+
+  function actualBreakdown(records) {
+    const totals = {high:0, general:0, pending:0};
+    for (const row of records || []) {
+      if (row.income_type === 'account_interest' || row.income_kind === 'interest') continue;
+      const net = Math.max(0, Number(row.amount_krw) || 0);
+      const tax = row.tax_estimate || {};
+      const gross = Number(tax.gross_amount_krw) || 0;
+      const applied = Number(tax.high_dividend_applied_amount_krw) || 0;
+      const auto = row._high_dividend_auto === true || row.high_dividend_status === '분리과세 적용';
+      if (auto || (tax.high_dividend_selected && tax.high_dividend_supported)) {
+        const high = gross > 0 ? net * Math.min(1, Math.max(0, applied / gross)) : auto ? net : 0;
+        totals.high += high;
+        totals.general += net - high;
+      } else if (row.high_dividend_status === '공시 확인 대기'
+          || (!row.high_dividend_status && String(row.currency || 'KRW').toUpperCase() === 'KRW')) {
+        totals.pending += net;
+      } else {
+        totals.general += net;
+      }
+    }
+    return totals;
+  }
+
   function estimatedDetail(data, schedule, month, money) {
     if (month && month >= 1 && month <= 12) {
       const row = schedule.find(item => item.month === month);
@@ -59,5 +104,6 @@
     };
   }
 
-  window.WealthDividendScreenModel = Object.freeze({scopeYear, scopeAction, estimatedSummary, actualSummary, estimatedDetail});
+  window.WealthDividendScreenModel = Object.freeze({scopeYear, scopeAction, estimatedSummary, actualSummary,
+    forecastBreakdown, actualBreakdown, estimatedDetail});
 })();
