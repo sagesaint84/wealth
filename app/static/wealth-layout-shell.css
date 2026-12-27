@@ -76,7 +76,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="buckets"]) #bucketPane
 .wealth-bucket-badge { justify-self: end; font-size:calc(11px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.5); padding: 2px 6px; border-radius: 5px; color: var(--text); border: 1px solid color-mix(in srgb, var(--bucket-color) 55%, var(--line)); background: color-mix(in srgb, var(--bucket-color) 10%, var(--panel)); }
 .ipo-list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; min-width: 0; }
 .ipo-broker-filter { color: var(--muted); font-size:calc(12px * var(--wealth-font-scale,1)); font-weight:var(--wealth-body-weight,650); }
-#ipoBrokerFilter { flex: 0 1 240px; --ui-control-font-size: 13px; }
+#ipoBrokerFilter { flex: 0 1 240px; --ui-control-font-size: calc(13px * var(--wealth-font-scale,1)); }
 .ipo-sort-notice { margin: 0 0 12px; color: var(--muted); font-size:calc(11px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.6); overflow-wrap: anywhere; }
 .toss-wts-controls .toss-wts-account-control { min-width: 0; flex: 1 1 180px; max-width: 260px; }
 .toss-wts-controls .toss-wts-account-control select { width: 100%; min-width: 0; }
@@ -185,7 +185,7 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="buckets"]) #bucketPane
 .wealth-nav-bottom small { display: block; font-size:calc(11px * var(--wealth-font-scale,1)); color: var(--muted); padding: 20px 16px; }
 .wealth-page-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 12px 0 26px; }
 .wealth-eyebrow { font-size:calc(10px * var(--wealth-font-scale,1)); letter-spacing: 1.9px; font-weight:var(--wealth-body-weight,700); color: var(--muted); margin: 0 0 12px; }
-.wealth-page-head h2 { font-size: clamp(24px,2.5vw,32px); letter-spacing: -1.2px; margin: 0 0 10px; line-height: 1.25; }
+.wealth-page-head h2 { font-size: calc(clamp(24px,2.5vw,32px) * var(--wealth-title-scale,1)); letter-spacing: -1.2px; margin: 0 0 10px; line-height: 1.25; }
 .wealth-page-head p:last-child { font-size:calc(13px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.7); color: var(--muted); margin: 0; }
 .wealth-settings-link { color: var(--muted); padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: flex; }
 .wealth-owner-bar { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 24px; }

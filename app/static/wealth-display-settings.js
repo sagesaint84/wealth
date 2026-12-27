@@ -4,6 +4,9 @@
   const root = document.documentElement;
   const defaults = {title_font:'pretendard',title_size:'normal',title_weight:'default',
     body_font:'pretendard',body_size:'normal',body_weight:'default',body_leading:'default',
+    caption_size:'inherit',caption_font:'inherit',control_font:'inherit',control_size:'inherit',
+    table_font:'inherit',table_size:'inherit',chart_font:'inherit',chart_size:'inherit',
+    code_font:'inherit',code_size:'inherit',icon_size:'inherit',
     number_font:'body',number_size:'inherit',number_weight:'default',number_tabular:true};
   const scales = {small:0.9,normal:1,large:1.12,larger:1.25};
   const fonts = {
@@ -21,6 +24,35 @@
     root.style.setProperty('--font-ui',font('body_font'));
     root.style.setProperty('--wealth-title-font',font('title_font'));
     root.style.setProperty('--wealth-font-scale',String(scale('body_size')));
+    for(const role of ['caption','control','table','chart']) {
+      const fontKey=role+'_font', sizeKey=role+'_size';
+      const fontProp='--wealth-'+role+'-font', sizeProp='--wealth-'+role+'-size';
+      if(Object.hasOwn(fonts,value[fontKey])) {
+        root.style.setProperty(fontProp,font(fontKey));root.setAttribute('data-'+role+'-font','custom');
+      } else {root.style.removeProperty(fontProp);root.removeAttribute('data-'+role+'-font');}
+      if(role!=='caption') {
+        if(Object.hasOwn(scales,value[sizeKey])) {
+          root.style.setProperty(sizeProp,`calc(12px * ${scales[value[sizeKey]]})`);
+          root.setAttribute('data-'+role+'-size','custom');
+        } else {root.style.removeProperty(sizeProp);root.removeAttribute('data-'+role+'-size');}
+      }
+    }
+    if(value.code_font==='mono' || Object.hasOwn(fonts,value.code_font)) {
+      root.style.setProperty('--wealth-code-font',value.code_font==='mono'?'var(--font-mono)':font('code_font'));
+      root.dataset.codeFont='custom';
+    } else {root.style.removeProperty('--wealth-code-font');delete root.dataset.codeFont;}
+    for(const role of ['code','icon']) {
+      if(Object.hasOwn(scales,value[role+'_size'])) {
+        root.style.setProperty('--wealth-'+role+'-scale',String(scale(role+'_size')));
+        root.setAttribute('data-'+role+'-size','custom');
+      } else {root.style.removeProperty('--wealth-'+role+'-scale');root.removeAttribute('data-'+role+'-size');}
+    }
+    if(value.caption_size && value.caption_size!=='inherit' && Object.hasOwn(scales,value.caption_size)) {
+      root.style.setProperty('--wealth-caption-size',`calc(12px * ${scales[value.caption_size]})`);
+      root.dataset.captionSize='custom';
+    } else {
+      root.style.removeProperty('--wealth-caption-size');delete root.dataset.captionSize;
+    }
     root.style.setProperty('--wealth-title-scale',String(scale('title_size')));
     const weights={regular:400,medium:500,semibold:600,bold:700};
     for(const kind of ['title','body','number']) {
@@ -53,7 +85,10 @@
     document.querySelectorAll('[data-design-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designTheme===theme)));
   }
   const fields = {title_font:'designTitleFont',title_size:'designTitleSize',title_weight:'designTitleWeight',
-    body_font:'designBodyFont',body_size:'designBodySize',body_weight:'designBodyWeight',body_leading:'designBodyLeading',
+    body_font:'designBodyFont',body_size:'designBodySize',body_weight:'designBodyWeight',body_leading:'designBodyLeading',caption_size:'designCaptionSize',
+    caption_font:'designCaptionFont',control_font:'designControlFont',control_size:'designControlSize',
+    table_font:'designTableFont',table_size:'designTableSize',chart_font:'designChartFont',chart_size:'designChartSize',
+    code_font:'designCodeFont',code_size:'designCodeSize',icon_size:'designIconSize',
     number_font:'designNumberFont',number_size:'designNumberSize',number_weight:'designNumberWeight',number_tabular:'designNumberTabular'};
   function draft() {
     return Object.fromEntries(Object.entries(fields).map(([key,id])=>{
@@ -73,7 +108,7 @@
     try {
       const data=await request('/api/display-preferences',{},captured);
       if(!current(captured)||ticket!==revision)return;
-      owner=captured;saved=data;apply(saved);controls();
+      owner=captured;saved={...defaults,...data};apply(saved);controls();
     } catch(error) {if(current(captured)&&ticket===revision)status('글꼴 설정을 불러오지 못했습니다. 탭을 다시 열어 주세요.');}
   }
   async function save(value) {
@@ -84,7 +119,7 @@
     try {
       const data=await request('/api/display-preferences',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)},captured);
       if(!current(captured))return;
-      saved=data;apply(saved);controls();status('글꼴 설정을 저장했습니다.');
+      saved={...defaults,...data};apply(saved);controls();status('글꼴 설정을 저장했습니다.');
     } catch(error) {
       if(current(captured)){apply(saved);controls();status(error.message);}
     } finally {buttons.forEach(b=>b.disabled=false);}
@@ -125,8 +160,8 @@
         input.value=group==='planning_bucket_colors'?item.color:colors.resolve(item.sourceGroup||group,item.key,item.defaultColor);
         const name=document.createElement('span');name.className='design-color-name';
         name.textContent=item.label;label.replaceChildren(name,input);row.append(label);
-        const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='저장';
-        const reset=document.createElement('button');reset.type='button';reset.textContent='복원';
+        const saveButton=document.createElement('button');saveButton.type='button';saveButton.className='button secondary wealth-ui-button';saveButton.dataset.ui='button';saveButton.textContent='저장';
+        const reset=document.createElement('button');reset.type='button';reset.className='button secondary wealth-ui-button';reset.dataset.ui='button';reset.textContent='복원';
         async function change(color) {
           const captured=session();if(!current(captured))return;
           saveButton.disabled=reset.disabled=true;

@@ -31,11 +31,11 @@
   --ui-control-height: var(--ui-default-control-height);
   --ui-control-padding-block: 8px;
   --ui-control-padding-inline: 10px;
-  --ui-control-font-size: .875rem;
+  --ui-control-font-size: var(--ui-text-body);
   --ui-control-font-weight: var(--ui-weight-semibold);
   --ui-control-line-height: var(--ui-leading-control);
 }
-.wealth-layout select.wealth-ui-select[data-ui="select"],
+.wealth-layout select:not([multiple]):not([size]),
 .wealth-layout input.wealth-ui-input[data-ui="input"] {
   box-sizing: border-box;
   min-width: 0; max-width: 100%; min-height: var(--ui-control-height);
@@ -45,9 +45,9 @@
   color: var(--text); background: var(--surface-2);
   border: 1px solid var(--border-subtle); border-radius: var(--control-radius);
 }
-.wealth-layout select.wealth-ui-select[data-ui="select"] { cursor: pointer; }
+.wealth-layout select:not([multiple]):not([size]) { cursor: pointer; }
 .wealth-layout input.wealth-ui-input[data-ui="input"] { --ui-control-font-size: var(--ui-text-body); }
-.wealth-layout select.wealth-ui-select[data-ui="select"][data-select-variant="compact"] {
+.wealth-layout select:not([multiple]):not([size])[data-select-variant="compact"] {
   --ui-control-height: 32px; --ui-control-padding-block: 7px; --ui-control-font-size: var(--ui-text-body);
 }
 .wealth-layout input.wealth-ui-input[data-ui="input"][data-input-variant="compact"] {
@@ -55,17 +55,17 @@
 }
 .wealth-layout input.wealth-ui-input[data-ui="input"]::placeholder { color: var(--muted); opacity: 1; }
 @media (hover: hover) {
-  .wealth-layout select.wealth-ui-select[data-ui="select"]:not(:disabled):hover,
+  .wealth-layout select:not([multiple]):not([size]):not(:disabled):hover,
   .wealth-layout input.wealth-ui-input[data-ui="input"]:not(:disabled):not([readonly]):hover {
     border-color: var(--workspace-accent);
   }
 }
-.wealth-layout select.wealth-ui-select[data-ui="select"]:focus-visible,
+.wealth-layout select:not([multiple]):not([size]):focus-visible,
 .wealth-layout input.wealth-ui-input[data-ui="input"]:focus-visible {
   outline: var(--ui-focus-width) solid var(--workspace-accent); outline-offset: var(--ui-focus-offset);
   border-color: var(--workspace-accent);
 }
-.wealth-layout select.wealth-ui-select[data-ui="select"]:disabled,
+.wealth-layout select:not([multiple]):not([size]):disabled,
 .wealth-layout input.wealth-ui-input[data-ui="input"]:disabled {
   opacity: var(--ui-control-disabled-opacity); cursor: not-allowed;
 }
@@ -374,3 +374,15 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
 .wealth-ui-summary-grid > div > span { color:var(--muted); font-size:var(--ui-text-body); }
 .wealth-ui-summary-grid > div > strong { display:block; margin-top:8px; font-size:calc(18px * var(--wealth-font-scale,1)); overflow-wrap:anywhere; }
 @media(max-width:520px) { .wealth-ui-summary-grid { grid-template-columns:1fr; } }
+
+/* Native selects use the shared control surface, including dynamically mounted forms. */
+.wealth-layout select:not([multiple]):not([size]) { color-scheme: dark; }
+[data-theme="white"] .wealth-layout select:not([multiple]):not([size]),
+.wealth-layout[data-theme="white"] select:not([multiple]):not([size]) { color-scheme: light; }
+.wealth-layout select:not([multiple]):not([size]) option {
+  background: var(--panel-2); color: var(--text);
+}
+.wealth-layout :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--violet); }
+.wealth-layout .button.wealth-ui-button[aria-pressed="true"][data-ui="button"] {
+  --button-background: var(--violet); --button-foreground: #fff; --button-border: var(--purple);
+}

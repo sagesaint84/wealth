@@ -66,7 +66,7 @@
 }
 .ipo-card-actions { display: flex; gap: 6px; align-items: center; grid-column: 3; grid-row: 1; }
 #ipoListWrapper .ipo-card-actions .button {
-  min-height: 32px; min-width: 0; padding: 5px 9px; font-size: .8125rem; line-height:var(--wealth-body-leading,1.4); white-space: normal; overflow-wrap: anywhere;
+  min-height: 32px; min-width: 0; padding: 5px 9px; font-size: calc(.8125rem * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.4); white-space: normal; overflow-wrap: anywhere;
 }
 .ipo-schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 10px; }
 #ipoListWrapper .ipo-schedule-notice {
@@ -87,11 +87,11 @@
 .ipo-schedule-change-note { grid-column: 1 / -1; color: var(--muted); font-size:calc(11px * var(--wealth-font-scale,1)); line-height:var(--wealth-body-leading,1.5); }
 #ipoListWrapper .ipo-month-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 5px 8px; min-width: 0; }
 #ipoListWrapper #ipoPrevMonthBtn { grid-column: 1; grid-row: 1; }
-#ipoListWrapper #ipoCurrentMonthText { grid-column: 2; grid-row: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: .875rem; }
+#ipoListWrapper #ipoCurrentMonthText { grid-column: 2; grid-row: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: calc(.875rem * var(--wealth-font-scale,1)); }
 #ipoListWrapper #ipoNextMonthBtn { grid-column: 3; grid-row: 1; }
 #ipoListWrapper #ipoTodayMonthBtn { grid-column: 4; grid-row: 1; }
-#ipoListWrapper .ipo-month-control .button { min-height: 32px; padding: 4px 8px; font-size: .8125rem; }
-#ipoListWrapper .ipo-month-count { grid-column: 1 / -1; grid-row: 2; text-align: center; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+#ipoListWrapper .ipo-month-control .button { min-height: 32px; padding: 4px 8px; font-size: calc(.8125rem * var(--wealth-font-scale,1)); }
+#ipoListWrapper .ipo-month-count { grid-column: 1 / -1; grid-row: 2; text-align: center; font-size: calc(.8125rem * var(--wealth-font-scale,1)); color: var(--muted); overflow-wrap: anywhere; }
 .ipo-toolbar {
   margin-left: auto;
   flex-wrap: wrap;

@@ -8,6 +8,12 @@ DEFAULT = {
     "title_font": "pretendard", "title_size": "normal", "title_weight": "default",
     "body_font": "pretendard", "body_size": "normal", "body_weight": "default",
     "body_leading": "default", "number_font": "body", "number_size": "inherit",
+    "caption_size": "inherit",
+    "caption_font": "inherit",
+    "control_font": "inherit", "control_size": "inherit",
+    "table_font": "inherit", "table_size": "inherit",
+    "chart_font": "inherit", "chart_size": "inherit",
+    "code_font": "inherit", "code_size": "inherit", "icon_size": "inherit",
     "number_weight": "default", "number_tabular": True,
 }
 FONTS = {"pretendard", "system", "serif"}
@@ -27,6 +33,10 @@ def validate(value):
     choices = {
         "title_font": FONTS, "body_font": FONTS,
         "title_size": SIZES, "body_size": SIZES, "number_size": SIZES | {"inherit"},
+        "caption_size": SIZES | {"inherit"},
+        **{key: FONTS | {"inherit"} for key in ("caption_font", "control_font", "table_font", "chart_font")},
+        **{key: SIZES | {"inherit"} for key in ("control_size", "table_size", "chart_size", "code_size", "icon_size")},
+        "code_font": FONTS | {"inherit", "mono"},
         "title_weight": WEIGHTS, "body_weight": WEIGHTS, "number_weight": WEIGHTS,
         "body_leading": {"default", "compact", "normal", "relaxed"},
         "number_font": FONTS | {"body", "mono"},

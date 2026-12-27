@@ -165,7 +165,7 @@ html:has(#journalEditor:modal) { overflow: hidden; }
   .journal-record-table table th:nth-child(2), .journal-record-table table th:nth-child(5) { width:9%; }
 }
 @media (max-width:750px) {
-  .trade-journal .journal-actions select { --ui-control-font-size:12px; font-size:calc(12px * var(--wealth-font-scale,1)); }
+  .trade-journal .journal-actions select { --ui-control-font-size:calc(12px * var(--wealth-font-scale,1)); font-size:calc(12px * var(--wealth-font-scale,1)); }
 }
 
 .trade-journal .stock-chart-btn { vertical-align:middle; margin-block:var(--ui-gap-xs); }
@@ -240,9 +240,9 @@ html:has(#journalReview:modal) { overflow:hidden; }
 #journalReview .journal-value-choice input { width:1rem; flex:none; }
 
 .trade-journal-summary span { font-size:var(--ui-text-body); }
-.trade-journal-summary strong { font-size:1.2rem; }
+.trade-journal-summary strong { font-size:calc(1.2rem * var(--wealth-font-scale,1)); }
 .trade-journal-summary :is(#tradeBuyAmount,#tradeSellAmount) {
-  font-size:1rem; font-weight:var(--ui-weight-semibold); color:var(--text);
+  font-size:calc(1rem * var(--wealth-font-scale,1)); font-weight:var(--ui-weight-semibold); color:var(--text);
 }
 #tradeDonuts .wealth-bucket-legend-row { color:var(--text); }
 #tradeDonuts .wealth-bucket-legend-row small {
@@ -263,11 +263,11 @@ html:has(#journalReview:modal) { overflow:hidden; }
   border-radius:999px; font-size:calc(12px * var(--wealth-title-scale,1)); color:var(--muted);
 }
 .trade-summary-amount {
-  display:block; margin-top:5px; font-size:clamp(18px,2vw,26px);
+  display:block; margin-top:5px; font-size:calc(clamp(18px,2vw,26px) * var(--wealth-number-scale,1));
   color:var(--text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
 .trade-journal-summary > div:first-child > strong {
-  display:block; margin:5px 0 0; font-size:clamp(20px,2vw,26px);
+  display:block; margin:5px 0 0; font-size:calc(clamp(20px,2vw,26px) * var(--wealth-number-scale,1));
 }
 .trade-journal-summary :is(#tradeBuyUsd,#tradeSellUsd) {
   color:var(--workspace-accent); font-size:var(--ui-text-label);

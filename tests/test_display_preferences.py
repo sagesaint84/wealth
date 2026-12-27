@@ -25,6 +25,7 @@ def test_migration_and_scoped_storage(users):
     migrated = display.validate(old)
     assert migrated["title_weight"] == "default"
     assert migrated["number_tabular"] is True
+    assert migrated["caption_size"] == "inherit"
     assert display.validate({"font": "system", "size": "large"})["body_font"] == "system"
     path = users("alice") / "portfolio.json"
     before = portfolio.read_financial_json(path)
@@ -38,7 +39,7 @@ def test_migration_and_scoped_storage(users):
 
 @pytest.mark.parametrize("change", [
     {"title_weight": "9999"}, {"number_tabular": "yes"}, {"body_leading": "invalid"},
-    {"number_font": "url(evil)"}, {"extra": True},
+    {"number_font": "url(evil)"}, {"caption_size": "invalid"}, {"chart_font": "invalid"}, {"extra": True},
 ])
 def test_invalid_values_leave_storage_unchanged(users, change):
     path = users("alice") / "portfolio.json"
@@ -55,8 +56,26 @@ def test_api_auth_and_round_trip(users, monkeypatch):
     with TestClient(main.app) as client:
         assert client.get("/api/display-preferences").status_code == 401
         client.cookies.set(main.COOKIE_NAME, main._serializer.dumps({"user": "alice", "role": "user"}))
-        value = {**display.DEFAULT, "number_font": "mono", "title_weight": "bold", "body_leading": "relaxed"}
+        value = {**display.DEFAULT, "number_font": "mono", "title_weight": "bold", "body_leading": "relaxed",
+                 "caption_size": "large", "control_size": "small", "table_font": "system", "chart_size": "large"}
         assert client.put("/api/display-preferences", json=value).json() == value
         assert client.get("/api/display-preferences").json() == value
         assert client.put("/api/display-preferences", json={**value, "username": "bob"}).status_code == 400
         assert display.read_display("bob") == display.DEFAULT
+
+
+def test_all_typography_fields_persist_together(users):
+    value = {**display.DEFAULT,
+        "title_font": "serif", "title_size": "larger", "title_weight": "bold",
+        "body_font": "system", "body_size": "small", "body_weight": "medium",
+        "body_leading": "relaxed", "number_font": "mono", "number_size": "large",
+        "number_weight": "semibold", "number_tabular": False,
+        "caption_font": "serif", "caption_size": "large",
+        "control_font": "system", "control_size": "small",
+        "table_font": "serif", "table_size": "larger",
+        "chart_font": "system", "chart_size": "large",
+        "code_font": "mono", "code_size": "small", "icon_size": "larger"}
+    assert set(value) == set(display.DEFAULT)
+    assert display.save_display("alice", value) == value
+    assert display.read_display("alice") == value
+    assert display.read_display("bob") == display.DEFAULT
