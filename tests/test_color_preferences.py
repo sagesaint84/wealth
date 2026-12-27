@@ -50,6 +50,14 @@ def test_debt_color_is_user_scoped_and_resettable(users):
         colors.patch_color('alice', dict(payload, key='unknown'))
 
 
+@pytest.mark.parametrize('key', ['interest', 'special_dividend', 'general_dividend'])
+def test_income_semantic_colors_are_user_scoped(users, key):
+    payload = {'group':'financial_semantic_colors','key':key,'color':'#123456'}
+    assert colors.patch_color('alice', payload)['financial_semantic_colors'][key] == '#123456'
+    assert key not in colors.read_colors('bob')['financial_semantic_colors']
+    assert key not in colors.patch_color('alice', dict(payload, color=None))['financial_semantic_colors']
+
+
 @pytest.mark.parametrize('patch', [
     {'color':'red'}, {'color':'#123'}, {'color':'#12345678'}, {'color':float('nan')},
     {'key':'constructor'}, {'key':'bad key'}, {'group':'financial'},

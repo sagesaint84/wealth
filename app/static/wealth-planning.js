@@ -15,6 +15,34 @@
   syncStatus.className = 'wealth-help wealth-sync-status'; syncStatus.setAttribute('role', 'status');
   document.querySelector('.wealth-owner-bar').after(syncStatus);
   const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
+  // Display settings use the existing planning bucket storage contract.
+  window.WealthBucketColors = Object.freeze({
+    async list() {
+      const owner=session.capture();
+      if(!owner || owner.username==='admin')return [];
+      const state=await request('',undefined,owner);
+      if(!session.isCurrent(owner))return [];
+      return state.buckets.map(bucket=>({id:bucket.id,label:bucket.name,
+        color:bucket.color || buckets.defaultBucketColor(bucket),
+        defaultColor:buckets.defaultBucketColor(bucket)}));
+    },
+    async save(id,color) {
+      const owner=session.capture();
+      if(!owner || owner.username==='admin')throw new Error('로그인이 필요합니다.');
+      if(buckets.hasDraft())throw new Error('전략 버킷의 미저장 변경을 먼저 저장하거나 다시 불러와 주세요.');
+      const state=await request('',undefined,owner);
+      if(!session.isCurrent(owner))return;
+      if(buckets.hasDraft())throw new Error('전략 버킷의 미저장 변경을 먼저 저장해 주세요.');
+      const item=state.buckets.find(bucket=>bucket.id===id);
+      if(!item)throw new Error('버킷을 찾을 수 없습니다. 다시 조회해 주세요.');
+      const nextColor=color || buckets.defaultBucketColor(item);
+      if(!window.WealthColorPicker.valid(nextColor))throw new Error('색상이 유효하지 않습니다.');
+      const payload=window.WealthBucketEditorModel.payload(state,state.buckets.map(bucket=>
+        bucket.id===id?{...bucket,color:window.WealthColorPicker.normalizeHexColor(nextColor)}:{...bucket}));
+      const next=await request('/buckets',payload,owner);
+      if(publish(next,owner))buckets.renderAfterLoad(true);
+    }
+  });
   const costs = window.WealthTradingCosts.create({session,getPortfolio:()=>data.portfolioView});
   const rebalancing = window.WealthRebalancingController.create({ invest, session, costs, getPortfolio: () => data.portfolioView });
   const exitSimulation = window.WealthExitSimulationController.create({costs,getPortfolio:()=>data.portfolioView});

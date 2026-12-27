@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+색상표의 전략 버킷 목록과 저장은 `wealth-planning.js`의 기존 계획 API 연결을 사용한다. 기본 버킷 색상은 `wealth-planning-buckets.js`에서 제공한다. 화면 디자인은 별도 버킷 저장소를 만들지 않는다.
+
 ## 화면 디자인 설정
 
 `wealth-display-settings.js`는 설정 UI와 공통 글꼴 적용을 담당한다. `wealth-display-settings.css`는 공통 크기 배율과 설정 화면 스타일을 제공한다. 색상은 기존 `wealth-color-preferences.js`와 색상 API를 재사용한다. 사용자별 글꼴 저장은 `app/services/display_preferences.py`가 담당한다.

@@ -73,6 +73,13 @@
       for(const char of String(id)) hash=((hash*31)+char.codePointAt(0))>>>0;
       return BUCKET_COLORS[hash%BUCKET_COLORS.length];
     }
+    function defaultBucketColor(bucket) {
+      const preset=BUCKET_PRESET_COLORS[String(bucket.name || '').trim()];
+      if(preset)return preset;
+      let hash=0;
+      for(const char of String(bucket.id))hash=((hash*31)+char.codePointAt(0))>>>0;
+      return BUCKET_COLORS[hash%BUCKET_COLORS.length];
+    }
     const legendView=window.WealthBucketLegendView.create({data,esc,won,bucketColor,getSelectedBucket:()=>selectedBucket});
     function bucketSegments(items, field) {
       return window.WealthDonutChart.segments(items.filter(item=>Number(item[field])>0)
@@ -412,7 +419,7 @@
     }
 
     return Object.freeze({
-      panel: bucketPanel, onPortfolio, renderAfterLoad, showError, reset,
+      panel: bucketPanel, onPortfolio, renderAfterLoad, showError, reset, defaultBucketColor,
       mountTargetDialog: () => document.body.append(targetDialog),
       closeTarget: () => { if(targetDialog.open)targetDialog.close(); },
       hasDraft: () => dirty,
