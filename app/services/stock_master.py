@@ -83,48 +83,58 @@ async def sync_stock_master_online() -> None:
     global _NAME_TO_CODE_MAP, _CODE_TO_NAME_MAP
     if not _INITIALIZED:
         load_stock_master_cache()
-    if not external_network_allowed():
-        return
+    network_allowed = external_network_allowed()
 
     headers = {"User-Agent": "Mozilla/5.0"}
     
     # 1. 국내 상장 ETF 전체 수집 (네이버 증권 ETF API)
     try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.get("https://finance.naver.com/api/sise/etfItemList.nhn", headers=headers)
-            if resp.status_code == 200:
-                data = json.loads(resp.content.decode("cp949", errors="ignore"))
-                items = data.get("result", {}).get("etfItemList", [])
-                for item in items:
-                    c = str(item.get("itemcode", "")).strip()
-                    n = str(item.get("itemname", "")).strip()
-                    if c and n:
-                        _CODE_TO_NAME_MAP[c] = n
-                        _NAME_TO_CODE_MAP[n] = c
-                        _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-                logger.info(f"국내 ETF 마스터 동기화 완료: {len(items)}개")
+        if network_allowed:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.get("https://finance.naver.com/api/sise/etfItemList.nhn", headers=headers)
+                if resp.status_code == 200:
+                    data = json.loads(resp.content.decode("cp949", errors="ignore"))
+                    items = data.get("result", {}).get("etfItemList", [])
+                    for item in items:
+                        c = str(item.get("itemcode", "")).strip()
+                        n = str(item.get("itemname", "")).strip()
+                        if c and n:
+                            _CODE_TO_NAME_MAP[c] = n
+                            _NAME_TO_CODE_MAP[n] = c
+                            _NAME_TO_CODE_MAP[_normalize_key(n)] = c
+                    logger.info(f"국내 ETF 마스터 동기화 완료: {len(items)}개")
     except Exception as e:
         logger.warning(f"ETF 마스터 동기화 실패: {e}")
 
     # 2. KRX 상장법인목록 전체 수집 (KIND)
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            resp = await client.get("https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13", headers=headers)
-            if resp.status_code == 200:
-                text = resp.content.decode("euc-kr", errors="ignore")
-                rows = re.findall(r"<tr>(.*?)</tr>", text, re.DOTALL)
-                krx_count = 0
-                for row in rows[1:]:
-                    cols = [re.sub(r"<[^>]+>", "", td).strip() for td in re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)]
-                    if len(cols) >= 3:
-                        n = cols[0]
-                        c = cols[2].zfill(6)
-                        if n and c:
-                            _CODE_TO_NAME_MAP[c] = n
-                            _NAME_TO_CODE_MAP[n] = c
-                            _NAME_TO_CODE_MAP[_normalize_key(n)] = c
-                            krx_count += 1
-                logger.info(f"KRX 상장법인 마스터 동기화 완료: {krx_count}개")
+        from app.services.kind_pc_aux_cache import corp_master
+        pc_rows = corp_master()
+        if pc_rows is not None:
+            for row in pc_rows:
+                n, c = row["company_name"], row["stock_code"]
+                _CODE_TO_NAME_MAP[c] = n
+                _NAME_TO_CODE_MAP[n] = c
+                _NAME_TO_CODE_MAP[_normalize_key(n)] = c
+            logger.info("PC KIND 상장법인 마스터 동기화 완료: %d개", len(pc_rows))
+        elif network_allowed:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+                resp = await client.get("https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13", headers=headers)
+                if resp.status_code == 200:
+                    text = resp.content.decode("euc-kr", errors="ignore")
+                    rows = re.findall(r"<tr>(.*?)</tr>", text, re.DOTALL)
+                    krx_count = 0
+                    for row in rows[1:]:
+                        cols = [re.sub(r"<[^>]+>", "", td).strip() for td in re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)]
+                        if len(cols) >= 3:
+                            n = cols[0]
+                            c = cols[2].zfill(6)
+                            if n and c:
+                                _CODE_TO_NAME_MAP[c] = n
+                                _NAME_TO_CODE_MAP[n] = c
+                                _NAME_TO_CODE_MAP[_normalize_key(n)] = c
+                                krx_count += 1
+                    logger.info(f"KRX 상장법인 마스터 동기화 완료: {krx_count}개")
     except Exception as e:
         logger.warning(f"KRX 상장법인 마스터 동기화 실패: {e}")
 

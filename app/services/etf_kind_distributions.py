@@ -360,12 +360,18 @@ async def fetch_kind_etf_distribution_events(
     since: date | None = None,
     force_refresh: bool = False,
     full_scan: bool = False,
+    use_pc_cache: bool = True,
 ) -> dict[str, Any]:
     """Fetch official KIND distribution events for one ETF."""
     clean_code = _stock_code(code)
     day = as_of.date() if isinstance(as_of, datetime) else (as_of or _now_kst().date())
     if len(clean_code) != 6:
         return {"status": "invalid_code", "events": []}
+    from app.services.kind_pc_aux_cache import etf_events, remember_etf_code
+    remember_etf_code(clean_code)
+    pc_cached = etf_events(clean_code, day=day) if use_pc_cache else None
+    if pc_cached is not None:
+        return pc_cached
     if not external_network_allowed():
         return {"status": "network_disabled", "events": []}
 
@@ -659,6 +665,9 @@ async def enrich_dividend_summary_with_kind_etf_distributions(
     if not etf_rows:
         policy["kind_etf_status"] = "no_domestic_etf"
         return summary
+    from app.services.kind_pc_aux_cache import remember_etf_code
+    for code in {_stock_code(row.get("code")) for row in etf_rows}:
+        remember_etf_code(code)
     if not external_network_allowed():
         policy["kind_etf_status"] = "network_disabled"
         return summary

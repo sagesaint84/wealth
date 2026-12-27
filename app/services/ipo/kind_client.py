@@ -405,8 +405,14 @@ class KindClient:
         corp_name: str | None = None,
         page_size: int = 100,
         max_pages: int = 20,
+        use_pc_cache: bool = True,
     ) -> list[dict[str, Any]]:
         """Fetch and parse all KIND pages, failing closed on repeated/partial pagination."""
+        if use_pc_cache and corp_name is None:
+            from app.services.kind_pc_aux_cache import ipo_schedule
+            cached = ipo_schedule(from_date, to_date)
+            if cached is not None:
+                return cached
         if max_pages < 1:
             raise KindClientError("KIND max_pages must be >= 1.")
 
@@ -445,8 +451,12 @@ class KindClient:
 
         raise KindClientError("KIND pagination exceeded the configured page limit.")
 
-    def fetch_listed_company_master(self) -> list[dict[str, Any]]:
+    def fetch_listed_company_master(self, *, use_pc_cache: bool = True) -> list[dict[str, Any]]:
         """Fetch and parse official KIND listed company master table (corpList.do)."""
+        from app.services.kind_pc_aux_cache import corp_master
+        cached = corp_master() if use_pc_cache else None
+        if cached is not None:
+            return cached
         require_external_network("KIND")
         url = f"{self.base_url}{KIND_CORP_LIST_PATH}"
         headers = {
