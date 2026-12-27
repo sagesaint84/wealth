@@ -7,6 +7,34 @@ from pathlib import Path
 from tests.test_account_reorder_runtime import chrome_preview, wait_for
 
 
+def test_asset_debt_color_and_portfolio_titles(chrome_preview):
+    call, evaluate, port = chrome_preview
+    call('Emulation.setDeviceMetricsOverride', {'width':1280,'height':900,'deviceScaleFactor':1,'mobile':False})
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#home'})
+    wait_for(evaluate, "window.WealthStartup?.canRead() && !!document.querySelector('[data-semantic-color][data-inline-color]')")
+    sizes = evaluate("""Object.fromEntries(Object.entries({assetTitle:'#homeAssetPortfolioPanel .wealth-section-heading h3',stockTitle:'#summaryPanel .panel-head h2',assetAmount:'#wealthAssetNetWorth',stockAmount:'#totalValue',assetLabel:'.wealth-asset-kpi > div > span:first-child',stockLabel:'#totalInvestLabelText'}).map(([key,selector])=>[key,getComputedStyle(document.querySelector(selector)).fontSize]))""")
+    assert sizes['assetTitle'] == sizes['stockTitle']
+    assert sizes['assetAmount'] == sizes['stockAmount'] == '19px'
+    assert sizes['assetLabel'] == sizes['stockLabel'] == '14.5px'
+    colors = evaluate("""(() => {
+      const node=document.getElementById('wealthAssetDebtDetail');
+      WealthColorPreferences.replace({}); const before=getComputedStyle(node).color;
+      WealthColorPreferences.replace({financial_semantic_colors:{debt:'#123ABC'}});
+      return [before,getComputedStyle(node).color];
+    })()""")
+    assert colors == ['rgb(196, 161, 245)', 'rgb(18, 58, 188)']
+    if os.getenv('WEALTH_CAPTURE_INCOME_PALETTE'):
+        evaluate("""WealthColorPreferences.replace({});
+          Object.entries({wealthAssetNetWorth:'1,200,000,000원',wealthAssetInvest:'980,000,000원',
+            wealthAssetExpected:'120,000,000원',wealthAssetRealized:'35,000,000원',wealthAssetSafe:'320,000,000원',
+            wealthAssetDebtDetail:'100,000,000원',wealthAssetDividendDetail:'+₩5,000,000'}).forEach(([id,value])=>document.getElementById(id).textContent=value)""")
+        capture(call, evaluate, '#wealthAssetKpis', 'asset-typography')
+    assert evaluate("""(() => {
+      const button=document.querySelector('[data-semantic-color]'); button.click();
+      return !!document.querySelector('.wealth-visualization-editor .wealth-color-palette');
+    })()""")
+
+
 def capture(call, evaluate, selector, name):
     if not os.getenv('WEALTH_CAPTURE_INCOME_PALETTE'):
         return
@@ -26,6 +54,20 @@ def capture(call, evaluate, selector, name):
 def test_portfolio_and_dividend_palette(chrome_preview):
     call, evaluate, port = chrome_preview
     call('Emulation.setDeviceMetricsOverride', {'width':1280,'height':900,'deviceScaleFactor':1,'mobile':False})
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#home'})
+    wait_for(evaluate, "window.WealthStartup?.canRead() && !!window.WealthColorPreferences && !!document.getElementById('wealthAssetDividendDetail').getClientRects().length")
+    colors = evaluate("""(() => {
+      const node=document.getElementById('wealthAssetDividendDetail');
+      node.classList.add('is-positive');
+      WealthColorPreferences.replace({calendar_event_colors:{dividend:'#12AB34'}});
+      const custom=getComputedStyle(node).color;
+      WealthColorPreferences.replace({});
+      return [custom,getComputedStyle(node).color];
+    })()""")
+    assert colors == ['rgb(18, 171, 52)', 'rgb(255, 224, 130)']
+    if os.getenv('WEALTH_CAPTURE_INCOME_PALETTE'):
+        evaluate("document.getElementById('wealthAssetDividendDetail').textContent='+₩19,633,708'")
+        capture(call, evaluate, '#wealthAssetDividendDetail', 'asset-portfolio')
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#invest'})
     wait_for(evaluate, "window.WealthStartup?.canRead() && !!window.WealthColorPreferences && !!document.getElementById('dividendRow').getClientRects().length")
     evaluate("""WealthColorPreferences.replace({calendar_event_colors:{dividend:'#12AB34'}});

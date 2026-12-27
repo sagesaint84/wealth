@@ -41,6 +41,15 @@ def test_round_trip_reset_and_financial_bytes_semantics(users):
     assert colors.read_colors('alice') == colors.empty()
 
 
+def test_debt_color_is_user_scoped_and_resettable(users):
+    payload = {'group':'financial_semantic_colors','key':'debt','color':'#c4a1f5'}
+    assert colors.patch_color('alice', payload)['financial_semantic_colors'] == {'debt':'#C4A1F5'}
+    assert colors.read_colors('bob') == colors.empty()
+    assert colors.patch_color('alice', dict(payload, color=None)) == colors.empty()
+    with pytest.raises(ValueError):
+        colors.patch_color('alice', dict(payload, key='unknown'))
+
+
 @pytest.mark.parametrize('patch', [
     {'color':'red'}, {'color':'#123'}, {'color':'#12345678'}, {'color':float('nan')},
     {'key':'constructor'}, {'key':'bad key'}, {'group':'financial'},

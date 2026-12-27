@@ -2,7 +2,7 @@
 (function (host) {
   'use strict';
   const picker = () => host ? host.WealthColorPicker : require('./wealth-color-picker.js');
-  const groups = ['calendar_event_colors','asset_category_colors','stock_category_colors'];
+  const groups = ['calendar_event_colors','asset_category_colors','stock_category_colors','financial_semantic_colors'];
   const calendar = [
     ['ipo_subscription','청약','#A5B4FC'],['ipo_listing','상장','#D8B4FE'],['profit','수익','#F87171'],
     ['loss','손실','#448AFF'],['dividend','배당','#FFE082'],['income','수입','#FFAB40'],['expense','지출','#4DF0FF']
@@ -54,6 +54,7 @@
     const colors=incomeColors(), style=host.document.documentElement.style;
     style.setProperty('--wealth-dividend-color',colors.dividend);
     style.setProperty('--wealth-interest-color',colors.interest);
+    style.setProperty('--wealth-debt-color',resolve('financial_semantic_colors','debt','#C4A1F5'));
   }
   const replace = data => {
     stored=Object.fromEntries(groups.map(group => [group,Object.fromEntries(
@@ -148,7 +149,7 @@
     decorate(button,group,key,label);return button;
   }
   function bindControls() {
-    document.querySelectorAll('[data-journal-color]').forEach(node =>
+    document.querySelectorAll('[data-journal-color],[data-semantic-color]').forEach(node =>
       decorate(node,node.dataset.colorGroup,node.dataset.colorKey,node.dataset.colorLabel));
     document.querySelectorAll('[data-bucket-color]').forEach(node=>{
       const expanded=active?.group===node.dataset.colorGroup&&active?.key===node.dataset.colorKey;
@@ -179,6 +180,7 @@
   Object.defineProperty(api,'loaded',{get:()=>loaded});
   function mount() {
     for(const [key,name,color] of calendar)register(groups[0],{key,name},color);
+    register('financial_semantic_colors',{key:'debt',name:'부채'},'#C4A1F5');
     let queued=false;
     const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;bindControls();});};
     const controlRoots = '[data-journal-color],[data-bucket-color],#calendarPanel .calendar-legend-item[data-color-key],#homeAssetAllocationLegend,#wealthMixLegend,.classification-row[data-color-key],.sector-legend-item[data-color-key]';
