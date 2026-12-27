@@ -240,7 +240,7 @@
           ${pType === 'rental' ? `
             <div class="saving-detail-row">
               <span class="saving-detail-label">${isPartial ? `${o} 임대 전세금` : '임대 전세금 (부채)'}</span>
-              <span class="saving-detail-val" style="color:#fb7185;font-weight:700;">-₩${number(dep, 0)} ${isPartial ? `<small style="font-size:10px;color:#94a3b8;">(전체 ₩${number(rawDep, 0)})</small>` : ''}</span>
+              <span class="saving-detail-val wealth-debt-tone" style="font-weight:700;">-₩${number(dep, 0)} ${isPartial ? `<small style="font-size:10px;color:#94a3b8;">(전체 ₩${number(rawDep, 0)})</small>` : ''}</span>
             </div>
             ${rent > 0 ? `
               <div class="saving-detail-row">

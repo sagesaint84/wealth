@@ -11,7 +11,7 @@ def test_asset_debt_color_and_portfolio_titles(chrome_preview):
     call, evaluate, port = chrome_preview
     call('Emulation.setDeviceMetricsOverride', {'width':1280,'height':900,'deviceScaleFactor':1,'mobile':False})
     call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#home'})
-    wait_for(evaluate, "window.WealthStartup?.canRead() && !!document.querySelector('[data-semantic-color][data-inline-color]')")
+    wait_for(evaluate, "window.WealthStartup?.canRead() && !!document.getElementById('wealthAssetDebtDetail').getClientRects().length")
     sizes = evaluate("""Object.fromEntries(Object.entries({assetTitle:'#homeAssetPortfolioPanel .wealth-section-heading h3',stockTitle:'#summaryPanel .panel-head h2',assetAmount:'#wealthAssetNetWorth',stockAmount:'#totalValue',assetLabel:'.wealth-asset-kpi > div > span:first-child',stockLabel:'#totalInvestLabelText'}).map(([key,selector])=>[key,getComputedStyle(document.querySelector(selector)).fontSize]))""")
     assert sizes['assetTitle'] == sizes['stockTitle']
     assert sizes['assetAmount'] == sizes['stockAmount'] == '19px'
@@ -29,6 +29,24 @@ def test_asset_debt_color_and_portfolio_titles(chrome_preview):
             wealthAssetExpected:'120,000,000원',wealthAssetRealized:'35,000,000원',wealthAssetSafe:'320,000,000원',
             wealthAssetDebtDetail:'100,000,000원',wealthAssetDividendDetail:'+₩5,000,000'}).forEach(([id,value])=>document.getElementById(id).textContent=value)""")
         capture(call, evaluate, '#wealthAssetKpis', 'asset-typography')
+    assert evaluate("!document.querySelector('#homeAssetPortfolioPanel [data-semantic-color]')")
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#assets'})
+    wait_for(evaluate, "window.WealthStartup?.canRead() && !!document.querySelector('[data-cat=real_estate]')")
+    evaluate("document.querySelector('[data-cat=real_estate]').click()")
+    wait_for(evaluate, "!!document.querySelector('#catPanelRealEstate [data-semantic-color][data-inline-color]') && !!document.getElementById('totalRealEstateDebtVal').getClientRects().length")
+    assert evaluate("""(() => {
+      WealthColorPreferences.replace({financial_semantic_colors:{debt:'#123ABC'}});
+      return getComputedStyle(document.getElementById('totalRealEstateDebtVal')).color==='rgb(18, 58, 188)';
+    })()""")
+    if os.getenv('WEALTH_CAPTURE_PROPERTY_DEBT'):
+        evaluate("""WealthColorPreferences.replace({});
+          document.getElementById('totalRealEstateDebtVal').textContent='₩150,000,000';
+          document.getElementById('totalRealEstateDebtSub').textContent='담보·전세대출: ₩0 · 임대보증금: ₩150,000,000'""")
+        os.environ['WEALTH_CAPTURE_INCOME_PALETTE'] = '1'
+        try:
+            capture(call, evaluate, '#catPanelRealEstate .saving-stat-card:has(#totalRealEstateDebtVal)', 'property-debt')
+        finally:
+            del os.environ['WEALTH_CAPTURE_INCOME_PALETTE']
     assert evaluate("""(() => {
       const button=document.querySelector('[data-semantic-color]'); button.click();
       return !!document.querySelector('.wealth-visualization-editor .wealth-color-palette');
