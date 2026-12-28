@@ -80,10 +80,8 @@ def _normalize(value: object) -> str:
 
 
 def _stock_code(value: object) -> str:
-    code = str(value or "").strip().upper()
-    if code.startswith("A") and len(code) == 7:
-        code = code[1:]
-    return code
+    from app.services.domestic_instruments import security_code_text
+    return security_code_text(value)
 
 
 def _money(value: object) -> int:

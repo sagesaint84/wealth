@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from app.services.domestic_instruments import broker_stock_code
 
 
 _OFFICIAL_SOURCES = {"opendart", "kind"}
@@ -17,7 +18,7 @@ def normalize_dividend_code(value: object) -> str | None:
         and code.startswith("A")
         and _KRX_SHORT_CODE_PATTERN.fullmatch(code[1:]) is not None
     ):
-        code = code[1:]
+        code = broker_stock_code(code)
     if not code or _CODE_PATTERN.fullmatch(code) is None:
         return None
     return code
