@@ -134,7 +134,7 @@ const snapshot=()=>({t:performance.now(),hash:location.hash,
 let previous='';const sample=()=>{const row=snapshot(),key=JSON.stringify({...row,t:0});if(key!==previous){__routeFrames.frames.push(row);previous=key;}if(!__routeFrames.stop)requestAnimationFrame(sample);};requestAnimationFrame(sample);
 new PerformanceObserver(list=>{for(const entry of list.getEntries())__routeFrames.paints.push({name:entry.name,start:entry.startTime,...snapshot()});}).observe({type:'paint',buffered:true});
 """
-ROUTE_LABELS={'home':'','invest':'','assets':'','income':'','settings':'설정'}
+ROUTE_LABELS={'home':'','invest':'','assets':'','income':'','settings':''}
 INCOME_PANELS={'calendar':'calendarPanel','pnl':'realizedPnlPanel','dividend':'dividendPanel','ledger':'ledgerSectionPanel','ipo':'ipoPanel'}
 ROUTES=('home','invest','assets','income','ledger','pnl','dividend','ipo','calendar','settings','unknown','__proto__','constructor')
 

@@ -251,8 +251,11 @@
       countRender();
       hideAmountTooltip();
       if (!host) return;
+      delete host.dataset.chartEmpty;
+      delete host.dataset.chartZero;
       const buckets = aggregated?.buckets || [];
       if (!buckets.length) {
+        host.dataset.chartEmpty = 'true';
         host.innerHTML = '<div class="wealth-unified-empty">표시할 기록이 없습니다.</div>';
         return;
       }
@@ -321,12 +324,16 @@
       countRender();
       hideAmountTooltip();
       if (!host) return;
+      delete host.dataset.chartEmpty;
+      delete host.dataset.chartZero;
       const buckets = aggregated?.buckets || [];
       if (!buckets.length) {
+        host.dataset.chartEmpty = 'true';
         host.innerHTML = '<div class="wealth-unified-empty">표시할 기록이 없습니다.</div>';
         return;
       }
 
+      host.dataset.chartEmpty = 'false';
       const values = [];
       const stacked = options.stacked === true;
       buckets.forEach(bucket => {
@@ -334,16 +341,18 @@
         if (stacked) values.push(amounts.reduce((sum, value) => sum + Math.max(0, value), 0), amounts.reduce((sum, value) => sum + Math.min(0, value), 0));
         else values.push(...amounts);
       });
+      const allZero = values.every(value => value === 0);
+      host.dataset.chartZero = String(allZero);
       const range = niceRange(Math.min(0, ...values), Math.max(0, ...values), true);
       const width = 1000;
-      const height = 292;
+      const height = allZero ? 180 : 292;
       const dailyFlow = aggregated.mode === MODES.DAY && ['pnl', 'dividend'].includes(options.kind);
       // Percentage margins grow with the full scrollable history and can hide
       // the latest day beyond the initial viewport.
       const left = dailyFlow ? 0 : 20;
       const right = dailyFlow ? width : 980;
       const top = 18;
-      const bottom = 244;
+      const bottom = allZero ? 132 : 244;
       const y = value => bottom - ((value - range.min) / (range.max - range.min)) * (bottom - top);
       const zeroY = y(0);
       const slot = (right - left) / Math.max(1, buckets.length);
@@ -379,7 +388,7 @@
       }).join('');
 
       const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
-      host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
+      host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${allZero ? '<div class="wealth-zero-axis">0원</div>' : axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
 
       bindShell(host.firstElementChild, aggregated);
       const viewport = host.querySelector('.wealth-unified-viewport');

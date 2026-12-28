@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=2.2.17-decimal-format1';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=design-empty2';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });
@@ -216,7 +216,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=2.2.4-daily-viewport2';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=design-zero2';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });

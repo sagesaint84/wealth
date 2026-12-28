@@ -102,7 +102,7 @@
     if (window.WealthAccountSectionSummary || document.getElementById('wealthAccountSectionSummaryScript')) return;
     const script = document.createElement('script');
     script.id = 'wealthAccountSectionSummaryScript';
-    script.src = '/static/wealth-account-section-summary.js?v=display-detail5';
+    script.src = '/static/wealth-account-section-summary.js?v=design-currency2';
     script.async = false;
     document.head.appendChild(script);
   }

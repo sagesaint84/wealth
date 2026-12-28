@@ -32,7 +32,7 @@
   }
 
   function moneyKrw(value) {
-    return `₩${window.WealthFormat.roundGroupedKoKr(number(value))}`;
+    return window.WealthFormat.formatWon(number(value));
   }
 
   function moneyUsd(value) {

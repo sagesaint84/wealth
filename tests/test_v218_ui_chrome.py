@@ -23,7 +23,7 @@ def test_cleanup_typography_and_metric_contract(chrome_preview,width,theme):
         assert evaluate('document.getElementById("wealthPageDescription").hidden')
         assert not evaluate('!!document.getElementById("recordChangeVal")')
         evaluate('window.__rateUi=structuredClone(dashboard);__rateUi.summary.total_stock_value_krw=1368081330;__rateUi.day_change={date:"2026-10-27",day_profit_krw:36316081,price_profit_status:"complete"};renderSummary(__rateUi)')
-        assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 +₩36,316,081 (+2.65%)'
+        assert evaluate('document.getElementById("dayProfitVal").textContent')=='일 수익 +36,316,081원 (+2.65%)'
         assert evaluate('document.getElementById("dayProfitVal").title')=='당일 가격변동 손익 ÷ 총 주식자산'
         assert evaluate('document.getElementById("dayProfitSubLine").textContent.trim()===document.getElementById("dayProfitVal").textContent.trim()')
         evaluate('document.querySelector("[data-invest=records]").click();WealthUnifiedTimeseries.renderStock()')
@@ -107,7 +107,7 @@ def test_profit_summary_uses_session_money_not_record_delta(chrome_preview):
     baseline=evaluate('[document.getElementById("totalProfit").textContent,document.getElementById("profitRate").textContent]')
     evaluate('window.__summaryInput=structuredClone(dashboard);__summaryInput.day_change={date:"2026-10-01",day_profit_krw:12345,price_profit_status:"partial",record_change_krw:999999,record_change_rate:99};renderSummary(__summaryInput)')
     text=evaluate('document.getElementById("dayProfitVal").textContent')
-    assert text == '일 수익 +₩12,345'
+    assert text == '일 수익 +12,345원'
     assert '999,999' not in text and '99%' not in text
     assert evaluate('[document.getElementById("totalProfit").textContent,document.getElementById("profitRate").textContent]')==baseline
     assert evaluate('document.getElementById("dayProfitSubLine").textContent.trim()===document.getElementById("dayProfitVal").textContent.trim()')

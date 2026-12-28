@@ -7,7 +7,8 @@
   }
 
   function formatWon(value) {
-    return `${roundGroupedKoKr(value)}원`;
+    if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '—';
+    return `${roundGroupedKoKr(Number(value))}원`;
   }
 
   function trimWonUnit(value) {
@@ -66,6 +67,8 @@
       });
     } catch { /* Preserve the caller's legacy fallback. */ }
     return value => {
+      if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '—';
+      if (currency === 'KRW') return formatWon(value);
       if (!formatter) return fallback(value);
       try { return formatter.format(Number(value || 0)); }
       catch { return fallback(value); }

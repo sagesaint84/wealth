@@ -28,7 +28,7 @@
     invest: ['주식 투자', '', ''],
     assets: ['종합 자산', '', ''],
     income: ['머니 로그', '', ''],
-    settings: ['설정', '설정', ''],
+    settings: ['설정', '', ''],
   };
         const moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' };
         const resolve = (hash = location.hash) => {
@@ -118,6 +118,7 @@
     <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=display-detail5" />
   <style>.wealth-page-head[hidden] { display:none !important; }</style>
   <link rel="stylesheet" href="/static/wealth-display-settings.css?v=chart-typography1" />
+  <link rel="stylesheet" href="/static/wealth-design-consistency.css?v=2" />
 </head>
   <body class="wealth-layout">
     <main class="shell">
@@ -247,7 +248,7 @@
       <div class="wealth-page-head" hidden><div><h2 id="wealthPageTitle" tabindex="-1"></h2><p id="wealthPageDescription" hidden></p></div></div><script>WealthWorkspaceRoute.sync();</script>
       <div class="wealth-owner-bar"><div id="wealthOwnerSlot"><div class="family-tabs topbar-family-tabs" id="topbarFamilyTabs" style="margin-left:4px;">
               <button type="button" class="family-tab active" data-owner="모두">모두</button>
-            </div></div><div class="wealth-refresh-actions"><button id="refreshButton" title="시세를 갱신합니다. 증권사 잔고 동기화와 별개입니다." class="button secondary wealth-ui-button" data-ui="button" type="button">시세 갱신</button><button id="syncAccountsButton" title="설정된 증권사에서 잔고와 보유종목을 가져옵니다." class="button secondary wealth-ui-button" data-ui="button" type="button">계좌 동기화</button></div></div>
+            </div></div><details class="wealth-refresh-actions"><summary class="button secondary wealth-ui-button">갱신</summary><div class="wealth-refresh-menu"><button id="refreshButton" title="시세를 갱신합니다. 증권사 잔고 동기화와 별개입니다." class="button secondary wealth-ui-button" data-ui="button" type="button">시세 갱신</button><button id="syncAccountsButton" title="설정된 증권사에서 잔고와 보유종목을 가져옵니다." class="button secondary wealth-ui-button" data-ui="button" type="button">계좌 동기화</button></div></details></div>
       <div id="wealthPeriodHeader" class="wealth-period-header" hidden></div>
       <section data-wealth-page="home" aria-label="자산 요약"><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script>
         <div id="homeTabs" class="wealth-section-tabs wealth-home-tabs" role="tablist" aria-label="홈 항목 선택">
@@ -676,8 +677,8 @@
                 <strong id="totalSavingsMaturityVal" class="wealth-design-number">₩0</strong>
               </div>
               <div class="saving-stat-card danger">
-                <span class="saving-stat-label" style="color:#fb7185;">🔴 총 대출·마통 부채</span>
-                <strong id="totalLoanBalanceVal" style="color:#fb7185;" class="wealth-design-number">₩0</strong>
+                <span class="saving-stat-label wealth-debt-tone">🔴 총 대출·마통 부채</span>
+                <strong id="totalLoanBalanceVal" class="wealth-design-number wealth-debt-tone">₩0</strong>
                 <small id="loanAccountSummarySub" class="bank-summary-sub"></small>
                 <small id="totalLoanInterestSub" style="font-size:calc(11px * var(--wealth-font-scale,1));color:#94a3b8;margin-top:2px;">월 예상 이자: ₩0</small>
               </div>
@@ -3607,7 +3608,7 @@
     <script src="/static/wealth-settings-panels.js?v=templates1"></script>
     <script src="/static/wealth-settings-surface.js?v=typography-preview1"></script>
     <script src="/static/wealth-donut-chart.js?v=2.2.2-historycompact1"></script>
-    <script src="/static/wealth-format.js?v=2.2.17-decimal-format1"></script>
+    <script src="/static/wealth-format.js?v=design-currency2"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.2.5-m282"></script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
     <script id="wealthPeriodFilterCoreScript" data-loaded="true" src="/static/wealth-period-filter-core.js?v=2.2.5-bucket1"></script>
@@ -3615,7 +3616,7 @@
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=inventory1"></script>
+    <script src="/static/wealth-layout.js?v=design-refresh2"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=display-detail5"></script>
@@ -3629,7 +3630,7 @@
     <script src="/static/wealth-stock-records-view.js?v=display-detail5"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm2"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
-    <script src="/static/wealth-market-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-market-view.js?v=design-empty2"></script>
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
@@ -3642,7 +3643,7 @@
     <script src="/static/wealth-ledger-analysis-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-screen-controller.js?v=2.2.5-m346"></script>
     <script src="/static/wealth-account-yearly-view.js?v=display-detail5"></script>
-    <script src="/static/wealth-investment-summary-view.js?v=2.2.1-portfolio-summary2"></script>
+    <script src="/static/wealth-investment-summary-view.js?v=design-zero2"></script>
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-asset-records-data-controller.js?v=2.2.3-m207"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.2.2-historycompact1"></script>
@@ -3680,7 +3681,7 @@
     <script src="/static/wealth-savings-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-loan-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-savings-dialog-controller.js?v=2.1.23-banking-preview-input1"></script>
-    <script src="/static/wealth-banking-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-banking-view.js?v=design-currency2"></script>
     <script src="/static/wealth-insurance-form-model.js?v=2.2.3-yellow-year-sort1"></script>
     <script src="/static/wealth-insurance-view.js?v=display-detail5"></script>
     <script src="/static/wealth-real-estate-view.js?v=display-detail5"></script>
@@ -3814,7 +3815,7 @@
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=display-detail5"></script>
     <script src="/static/wealth-timeseries-tooltip.js?v=2.2.5-m281"></script>
-    <script src="/static/wealth-planning-model.js?v=2.2.17-decimal-format1"></script>
+    <script src="/static/wealth-planning-model.js?v=design-loaders2"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-unclassified1"></script>
     <script src="/static/wealth-bucket-legend-view.js?v=2.2.3-1"></script>

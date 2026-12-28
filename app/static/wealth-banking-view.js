@@ -8,13 +8,13 @@
       activeMinusCount, totalBankAllCount, bankCount, savingsCount,
       totalLoanListCount, currentSavingsSubtab,
     }) {
-      if ($("#totalBankBalanceVal")) $("#totalBankBalanceVal").textContent = `₩${number(totalPositiveBank, 0)}`;
-      if ($("#totalSavingsPaidVal")) $("#totalSavingsPaidVal").textContent = `₩${number(totalPaid, 0)}`;
-      if ($("#totalSavingsMaturityVal")) $("#totalSavingsMaturityVal").textContent = `₩${number(totalMaturity, 0)}`;
-      if ($("#totalLoanBalanceVal")) $("#totalLoanBalanceVal").textContent = `₩${number(totalCombinedDebt, 0)}`;
+      if ($("#totalBankBalanceVal")) $("#totalBankBalanceVal").textContent = `${window.WealthFormat.formatWon(totalPositiveBank)}`;
+      if ($("#totalSavingsPaidVal")) $("#totalSavingsPaidVal").textContent = `${window.WealthFormat.formatWon(totalPaid)}`;
+      if ($("#totalSavingsMaturityVal")) $("#totalSavingsMaturityVal").textContent = `${window.WealthFormat.formatWon(totalMaturity)}`;
+      if ($("#totalLoanBalanceVal")) $("#totalLoanBalanceVal").textContent = `${window.WealthFormat.formatWon(totalCombinedDebt)}`;
       if ($("#totalLoanInterestSub")) {
         const minusNote = activeMinusCount > 0 ? ` (마통 ${activeMinusCount}건 사용 중)` : '';
-        $("#totalLoanInterestSub").textContent = `월 예상 이자: ₩${number(totalLoanInterest, 0)}${minusNote}`;
+        $("#totalLoanInterestSub").textContent = `월 예상 이자: ${window.WealthFormat.formatWon(totalLoanInterest)}${minusNote}`;
       }
 
       if ($("#allBankCount")) $("#allBankCount").textContent = totalBankAllCount;

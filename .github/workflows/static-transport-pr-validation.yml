@@ -76,6 +76,7 @@ jobs:
               tests/test_cnn_fear_greed_chrome.py
               tests/test_v218_ui_chrome.py
               tests/test_v219_ui_chrome.py
+              tests/test_design_followup_chrome.py
               tests/test_v218_bucket_chrome.py
               tests/test_v218_ipo_detail_chrome.py
               tests/test_market_daily_indicators.py
@@ -165,6 +166,7 @@ jobs:
               'test_cnn_fear_greed_chrome': 15,
               'test_v218_ui_chrome': 27,
               'test_v219_ui_chrome': 15,
+              'test_design_followup_chrome': 3,
               'test_v218_bucket_chrome': 5,
               'test_v218_ipo_detail_chrome': 16,
               'test_section_expanded_chrome': 17,
