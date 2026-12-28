@@ -39,6 +39,7 @@
       s, totalStockVal, totalStockCount, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
       usdStockValUsd, usdStockProfitUsd, usdStockReturnRate, usdHoldingCount,
       realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
+      todayRealizedKrw, todayRealizedCount, todayIncomeKrw, todayIncomeCount,
       totalActualDivKrw, portfolioIncomeKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
       dailyPnl, krwCurrency, usdCurrency, updatedAt,
     }) {
@@ -123,6 +124,18 @@
         $("#summaryRealizedPnlMonth").className = monthRealizedKrw > 0 ? 'gain up' : (monthRealizedKrw < 0 ? 'loss down' : '');
         $("#summaryRealizedPnlMonth").style.color = monthRealizedKrw >= 0 ? "#f43f5e" : "#38bdf8";
       }
+      const renderToday = (label, value, amount, count, profit) => {
+        const caption = $(label), node = $(value);
+        if (!caption || !node) return;
+        caption.hidden = node.hidden = !(count > 0);
+        if (node.hidden) { node.textContent = '—'; return; }
+        node.textContent = `${amount >= 0 ? '+' : ''}${money(amount)}`;
+        if (profit) {
+          node.className = amount > 0 ? 'gain up' : amount < 0 ? 'loss down' : '';
+          node.style.color = amount > 0 ? '#f43f5e' : amount < 0 ? '#38bdf8' : 'var(--muted)';
+        }
+      };
+      renderToday('#pnlTodayLabel', '#summaryRealizedPnlToday', todayRealizedKrw, todayRealizedCount, true);
 
       // 5. 배당금 (주식 탭에서 별도 표시)
       if ($("#dividendRow")) $("#dividendRow").style.display = "flex";
@@ -139,6 +152,7 @@
       if ($("#summaryActualDivMonth")) {
         $("#summaryActualDivMonth").textContent = `${monthActualDivKrw >= 0 ? '+' : ''}${money(monthActualDivKrw)}`;
       }
+      renderToday('#divTodayLabel', '#summaryActualDivToday', todayIncomeKrw, todayIncomeCount, false);
 
 
       renderDailyPnl(dailyPnl);

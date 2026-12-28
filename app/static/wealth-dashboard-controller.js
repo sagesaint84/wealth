@@ -101,7 +101,7 @@
 
     function renderSummary(data) {
       const owner = app.currentOwner || '모두';
-      const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth);
+      const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth, window.WealthDateHelper.getKstIsoDate);
       app.investmentSummaryView.renderSummary(card);
       if (!ownsDashboard()) return;
       window.dispatchEvent(new CustomEvent('wealth:summary', { detail: {

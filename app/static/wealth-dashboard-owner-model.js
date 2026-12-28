@@ -408,7 +408,7 @@
     return filteredData;
   }
 
-  function buildDashboardSummary(data, o, inputs, getKstYearMonth) {
+  function buildDashboardSummary(data, o, inputs, getKstYearMonth, getKstIsoDate = () => window.WealthDateHelper?.getKstIsoDate()) {
     const s = data.summary || {}, currencies = data.currency_summary || {};
     const krw = currencies.KRW || {}, usd = currencies.USD || {};
     const filterByOwner = arr => selectOwnedAccounts(arr || [], o);
@@ -488,6 +488,9 @@
     const currMonthNum = currentPeriod.month;
     const currMonthStr = currMonthNum < 10 ? `0${currMonthNum}` : `${currMonthNum}`;
     const currYearMonthPrefix = `${currFullYear}-${currMonthStr}`;
+    const today = String(getKstIsoDate() || '').replaceAll('-', '');
+    const isToday = record => today.length === 8 && String(record.date || '').replaceAll('-', '') === today;
+    let todayRealizedKrw = 0, todayRealizedCount = 0;
 
     const realizedView = buildRealizedPnlDisplaySummary(curRealized, pnlRecords, o === '모두');
     const totalRealizedKrw = realizedView.totalPnlKrw;
@@ -501,6 +504,7 @@
         if (p === null) return;
         if (compactDate.startsWith(currFullYear)) yearRealizedKrw += p;
         if (compactDate.startsWith(`${currFullYear}${currMonthStr}`)) monthRealizedKrw += p;
+        if (isToday(r)) { todayRealizedKrw += p; todayRealizedCount++; }
       });
     }
 
@@ -511,6 +515,7 @@
     let totalActualDivKrw = Number(curDiv.total_actual_dividend_krw || curDiv.actual_dividend_krw || 0);
     let yearActualDivKrw = 0;
     let monthActualDivKrw = 0;
+    let todayIncomeKrw = 0, todayIncomeCount = 0;
 
     if (divRecords.length > 0) {
       divRecords.forEach(r => {
@@ -518,6 +523,7 @@
         const amt = Number(r.amount_krw || r.dividend_krw || r.amount || 0);
         if (d.startsWith(currFullYear)) yearActualDivKrw += amt;
         if (d.startsWith(currYearMonthPrefix)) monthActualDivKrw += amt;
+        if (isToday(r) && Number.isFinite(amt)) { todayIncomeKrw += amt; todayIncomeCount++; }
       });
       if (o !== '모두') {
         totalActualDivKrw = divRecords.reduce((sum, r) => sum + Number(r.amount_krw || r.dividend_krw || r.amount || 0), 0);
@@ -623,6 +629,7 @@
         s, totalStockVal, totalStockCount: stockSymbols.size, krwStockVal, krwStockProfit, krwStockReturnRate, krwHoldingCount,
         usdStockValKrw, usdStockValUsd, usdStockProfitKrw, usdStockProfitUsd, usdStockReturnRate, usdHoldingCount,
         realizedView, totalRealizedKrw, yearRealizedKrw, monthRealizedKrw,
+        todayRealizedKrw, todayRealizedCount, todayIncomeKrw, todayIncomeCount,
         totalActualDivKrw, yearActualDivKrw, monthActualDivKrw, currYear2Digit, currMonthStr,
         portfolioIncomeKrw,
         dailyPnl: {

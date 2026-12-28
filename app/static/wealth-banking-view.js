@@ -241,13 +241,13 @@
 
               return `
                 <tr data-order-id="${html(b.id || '')}" data-order-institution="${html(b.bank_name || '기타')}" data-order-label="${html(b.account_name || '통장')}" style="${isMinus ? 'background:rgba(244,63,94,0.03);' : ''}">
-                  <td><strong>${html(b.bank_name)}</strong></td>
-                  <td>${html(b.account_name)}${minusBadge}</td>
-                  <td style="color:#8fa0c5;font-family:monospace;">${html(maskBrokerAccountNo(b.account_number) || '-')}</td>
-                  <td><span class="saving-owner-badge">${html(b.owner || '모두')}</span></td>
-                  <td style="text-align:right;${balStyle}">${formattedBal}</td>
-                  <td style="color:#8fa0c5;font-size:calc(11.5px * var(--wealth-font-scale,1));">${html(b.memo || '')}</td>
-                  <td style="text-align:center;">
+                  <td data-label="은행"><strong>${html(b.bank_name)}</strong></td>
+                  <td data-label="계좌 이름">${html(b.account_name)}${minusBadge}</td>
+                  <td data-label="계좌 번호" style="color:#8fa0c5;font-family:monospace;">${html(maskBrokerAccountNo(b.account_number) || '-')}</td>
+                  <td data-label="소유자"><span class="saving-owner-badge">${html(b.owner || '모두')}</span></td>
+                  <td data-label="잔고 (KRW)" style="text-align:right;${balStyle}">${formattedBal}</td>
+                  <td data-label="메모" style="color:#8fa0c5;font-size:calc(11.5px * var(--wealth-font-scale,1));">${html(b.memo || '')}</td>
+                  <td data-label="관리" style="text-align:center;">
                     <div class="account-row-actions" style="justify-content:center;">
                       <button class="account-action-button" data-bank-edit-id="${html(b.id)}" title="통장 수정" type="button">✎</button>
                       <button class="mini-delete-button" data-bank-del-id="${html(b.id)}" title="통장 삭제" type="button">🗑️</button>

@@ -13,3 +13,29 @@
   .bank-group-items { grid-template-columns:minmax(0,1fr); }
   .account-panel-head-row .toolbar { flex-wrap:wrap; }
 }
+
+/* Bank tables share column widths across institution groups. */
+@media (min-width:761px) {
+  .bank-institution-group .banks-table { table-layout:fixed; width:100%; }
+  .bank-institution-group .banks-table th:nth-child(1) { width:14%; }
+  .bank-institution-group .banks-table th:nth-child(2) { width:18%; }
+  .bank-institution-group .banks-table th:nth-child(3) { width:19%; }
+  .bank-institution-group .banks-table th:nth-child(4) { width:9%; }
+  .bank-institution-group .banks-table th:nth-child(5) { width:16%; }
+  .bank-institution-group .banks-table th:nth-child(6) { width:13%; }
+  .bank-institution-group .banks-table th:nth-child(7) { width:11%; }
+  .bank-institution-group .banks-table :is(th,td) { box-sizing:border-box; overflow-wrap:anywhere; }
+}
+/* Keep institution order while placing loan cards in the same grid. */
+#loansGrid { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:14px; }
+#loansGrid > .bank-institution-group,
+#loansGrid .bank-group-items { display:contents; }
+#loansGrid .bank-institution-head { display:none; }
+.account-order-editing #loansGrid .bank-institution-head { display:flex; grid-column:1 / -1; }
+#loansGrid .loan-card { min-width:0; }
+@media (max-width:1100px) {
+  #loansGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:640px) {
+  #loansGrid { grid-template-columns:minmax(0,1fr); }
+}
