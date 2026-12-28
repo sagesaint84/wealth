@@ -17,6 +17,15 @@ function render(records, currentRecordPeriod, currentRecordView) {
     $("#assetRecordList") && ($("#assetRecordList").innerHTML = "");
     $("#recordCount") && ($("#recordCount").textContent = "0개 기록");
     if (useUnifiedStock) unifiedStock();
+    const chart = $("#assetChart");
+    if (chart) {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'button secondary compact wealth-record-empty-action';
+      action.textContent = '주식기록 추가';
+      action.addEventListener('click', () => $("#addRecordButton")?.click());
+      chart.append(action);
+    }
     return;
   }
 

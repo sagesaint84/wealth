@@ -113,6 +113,22 @@ check(target('pnl','2025-10'), 'target missing: '+JSON.stringify(__chartErrors)+
 """
 
 SCENARIOS = {
+    'day_selection_non_painted_geometry': r"""
+      for(const kind of ['pnl','dividend']) {
+        WealthDateScope.setMode(kind,'1D');
+        await render(kind,modes.DAY);
+        const frames=async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);};
+        await frames();
+        const geometry=()=>[...host(kind).querySelectorAll('.wealth-unified-flow-bar')].map(b=>
+          [b.dataset.bucketKey,b.dataset.seriesKey,...['x','y','width','height'].map(a=>b.getAttribute(a))]);
+        const before=geometry();
+        check(before.length>0,kind+' has painted bars');
+        target(kind,'2026-10-07').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        await frames();
+        check(WealthDateScope.get(kind).mode==='1D' && WealthDateScope.get(kind).anchor==='2026-10-07',kind+' day scope selected');
+        eq(geometry(),before,kind+' selecting a day preserves painted geometry');
+      }
+    """,
     'shared_month_scope': r"""
       for(const kind of ['pnl','dividend']) {
         await activate(kind);

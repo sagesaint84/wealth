@@ -4,6 +4,7 @@
 
   function create({ document, $, html, number, money }) {
     function renderNoHoldings(container) {
+      container?.classList.remove('heatmap-single-tile');
       window.WealthOperationFeedback.renderEmpty(container, '보유종목이 없습니다. 증권사 동기화 후 히트맵이 표시됩니다.', { markState: false });
     }
 
@@ -54,6 +55,7 @@
 
     function renderCardMode(container, cards, onCardSelect) {
       if (!container) return;
+      container.classList.remove('heatmap-single-tile');
 
       container.style.height = "auto";
       container.style.position = "static";
@@ -149,6 +151,7 @@ function renderTreemap(container, tiles, height) {
   }
   container.style.position = "relative";
   container.style.height = height + "px";
+  container.classList.toggle('heatmap-single-tile', tiles.length === 1);
   container.innerHTML = tiles.map((tile) => {
     const { isTiny, isSmall, isMed, rateText } = tile;
     let inner = "";

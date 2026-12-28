@@ -99,7 +99,7 @@
     <link rel="stylesheet" href="/static/wealth.css?v=display-detail5" />
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=display-detail5" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=display-detail5" />
-    <link rel="stylesheet" href="/static/wealth-overrides.css?v=templates1" />
+    <link rel="stylesheet" href="/static/wealth-overrides.css?v=family-design1" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=typography-audit1" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=typography-audit1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=income-palette1" />
@@ -118,7 +118,7 @@
     <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=display-detail5" />
   <style>.wealth-page-head[hidden] { display:none !important; }</style>
   <link rel="stylesheet" href="/static/wealth-display-settings.css?v=chart-typography1" />
-  <link rel="stylesheet" href="/static/wealth-design-consistency.css?v=2" />
+  <link rel="stylesheet" href="/static/wealth-design-consistency.css?v=design-all1" />
 </head>
   <body class="wealth-layout">
     <main class="shell">
@@ -478,9 +478,9 @@
             <div class="family-tabs" id="holdingsFamilyTabs" style="margin-left:4px;"></div>
           </div>
           <div class="toolbar" style="margin-left:auto;">
-            <button id="addButton" class="button secondary wealth-ui-button" data-ui="button" type="button"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 종목추가</button>
+            <button id="addButton" class="button primary wealth-ui-button" data-ui="button" type="button"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 종목추가</button>
             <button id="importButton" class="button secondary wealth-ui-button" data-ui="button" type="button"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
-            <button id="clearAllHoldingsBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="보유종목 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
+            <details class="wealth-bulk-actions"><summary>관리</summary><button id="clearAllHoldingsBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="보유종목 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button></details>
           </div>
         </div>
 
@@ -488,6 +488,14 @@
           <label>계좌<select id="holdingAccount" class="wealth-ui-select" data-ui="select"></select></label>
           <label>시장<select id="holdingMarket" class="wealth-ui-select" data-ui="select"></select></label>
           <label>종목 검색<input id="searchInput" type="search" class="wealth-ui-input" data-ui="input" placeholder="종목명·코드·증권사 검색" /></label>
+        </div>
+        <div class="wealth-holdings-mobile-sort">
+          <label>정렬 <select id="holdingMobileSort" class="wealth-ui-select" aria-label="보유종목 정렬 기준">
+            <option value="name">종목</option><option value="sector">섹터</option><option value="account">계좌</option><option value="quantity">수량</option>
+            <option value="market_value_krw">평가금액</option><option value="profit_krw">평가손익</option>
+            <option value="return_rate">수익률</option><option value="day_change_rate">등락률</option>
+          </select></label>
+          <button id="holdingMobileSortDirection" class="button secondary compact" type="button">내림차순</button>
         </div>
         <div class="table-wrap">
           <table data-ui="table">
@@ -530,10 +538,12 @@
       </div>
       <label class="trade-range-toggle"><input id="tradeRange" type="checkbox"> 기간 조회</label>
     </div>
+    <details class="wealth-filter-details" open><summary>거래 필터</summary>
     <div class="trade-journal-filters">
       <label>계좌<select class="wealth-ui-select" data-ui="select" id="tradeAccount"></select></label><label>시장<select class="wealth-ui-select" data-ui="select" id="tradeMarket"></select></label>
       <label>거래 유형<select class="wealth-ui-select" data-ui="select" id="tradeSide"></select></label><label>종목 검색<input id="tradeSearch" type="search" class="wealth-ui-input" data-ui="input" placeholder="종목명·코드·메모"></label>
     </div>
+    </details>
   </div>
   <p id="tradeScope" class="wealth-help"></p>
   <div id="tradeAuto" hidden>
@@ -791,7 +801,7 @@
               <button type="button" class="real-estate-subtab" data-subtab="own">자가 (<span id="reOwnCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="rental">임대 (<span id="reRentalCount">0</span>)</button>
               <button type="button" class="real-estate-subtab" data-subtab="lease">임차 (<span id="reLeaseCount">0</span>)</button>
-              <button type="button" class="real-estate-subtab" data-subtab="sold" style="border-color:rgba(245,158,11,0.4);color:#f59e0b;">🏷️ 매도 (<span id="reSoldCount">0</span>)</button>
+              <button type="button" class="real-estate-subtab" data-subtab="sold">🏷️ 매도 (<span id="reSoldCount">0</span>)</button>
               <button type="button" class="button secondary compact" id="btnDirectAddSoldRe" onclick="openDirectAddSoldReDialog()" style="margin-left:auto;display:none;font-size:calc(11.5px * var(--wealth-font-scale,1));color:#f59e0b;border-color:rgba(245,158,11,0.4);padding:4px 9px;border-radius:7px;"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 매도 기록 추가</button>
             </div>
 
@@ -851,9 +861,9 @@
             </select>
           </div>
           <div class="toolbar wealth-ui-section-header__actions">
-            <button id="addPnlBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 손익 추가</button>
+            <button id="addPnlBtn" class="button primary wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 손익 추가</button>
             <button id="importPnlBtn" class="button secondary compact" type="button" title="매도 실현손익 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
-            <button id="clearAllPnlBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
+            <details class="wealth-bulk-actions"><summary>관리</summary><button id="clearAllPnlBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="매도 실현손익 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button></details>
           </div>
         </div>
 
@@ -1388,9 +1398,9 @@
             <button id="dividendTaxRefreshBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 배당의 고배당 공시 갱신">↻ 공시 갱신</button>
             <button id="dividendRefreshBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="외부 배당 자료 조회" style="display:none;">↻ 배당 조회</button>
             <button id="tossWtsAnnualBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="토스 WTS 올해·내년 배당 예상 조회" style="display:none;">↻ 토스 조회</button>
-            <button id="addDividendBtn" class="button secondary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
+            <button id="addDividendBtn" class="button primary wealth-ui-button" data-ui="button" type="button" title="실제 입금 배당금 추가"><span class="wealth-ui-icon" data-icon="add" aria-hidden="true"></span> 배당 추가</button>
             <button id="importDividendBtn" class="button secondary compact" type="button" title="실제 배당금 엑셀 가져오기"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 가져오기</button>
-            <button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button>
+            <details class="wealth-bulk-actions"><summary>관리</summary><button id="clearAllDividendBtn" class="button secondary danger wealth-ui-button" data-ui="button" type="button" title="실제 배당금 전체 일괄 삭제"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 일괄삭제</button></details>
           </div>
         </div>
 
@@ -3237,6 +3247,10 @@
         <button value="cancel" class="close" aria-label="닫기">×</button>
       </div>
 
+      <div id="familyMemberStatus" role="status" hidden>
+        <span id="familyMemberStatusText"></span>
+        <button id="familyMemberRetry" class="button secondary compact" type="button">다시 조회</button>
+      </div>
       <div id="familyMemberList" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;min-height:60px;"></div>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <input id="newMemberName" type="text" placeholder="새 구성원 이름" style="flex:1;" maxlength="20" />
@@ -3603,11 +3617,11 @@
 
 
     <script src="/static/wealth-color-picker.js?v=10.9r5"></script>
-    <script src="/static/wealth-color-preferences.js?v=income-palette1"></script>
+    <script src="/static/wealth-color-preferences.js?v=design-all1"></script>
     <script src="/static/wealth-ui-help.js?v=2.2.5-m283"></script>
     <script src="/static/wealth-settings-panels.js?v=templates1"></script>
     <script src="/static/wealth-settings-surface.js?v=typography-preview1"></script>
-    <script src="/static/wealth-donut-chart.js?v=2.2.2-historycompact1"></script>
+    <script src="/static/wealth-donut-chart.js?v=design-all1"></script>
     <script src="/static/wealth-format.js?v=design-currency2"></script>
     <script src="/static/wealth-income-tabs-controller.js?v=2.2.5-m282"></script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
@@ -3616,7 +3630,7 @@
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=design-refresh2"></script>
+    <script src="/static/wealth-layout.js?v=design-all1"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=display-detail5"></script>
@@ -3627,7 +3641,7 @@
     <script src="/static/wealth-realized-pnl-view.js?v=display-detail5"></script>
     <script src="/static/wealth-stock-chart-view.js?v=display-detail5"></script>
     <script src="/static/wealth-actual-dividend-detail-view.js?v=income-palette1"></script>
-    <script src="/static/wealth-stock-records-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-stock-records-view.js?v=design-all1"></script>
     <script src="/static/wealth-dialog-shell.js?v=2.1.23-confirm2"></script>
     <script src="/static/wealth-market-card-preferences.js?v=2.1.9-display-reuse1"></script>
     <script src="/static/wealth-market-view.js?v=design-empty2"></script>
@@ -3647,22 +3661,28 @@
     <script src="/static/wealth-admin-users-view.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-asset-records-data-controller.js?v=2.2.3-m207"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.2.2-historycompact1"></script>
-    <script src="/static/wealth-holdings-row-view.js?v=2.2.1-scope-fx4"></script>
+    <script src="/static/wealth-holdings-row-view.js?v=design-all1"></script>
     <script src="/static/wealth-sector-view.js?v=palette-alignment2"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-tax-tones"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=display-detail5"></script>
     <script src="/static/wealth-tax-accounts-view.js?v=display-detail5"></script>
     <script src="/static/wealth-select-options-view.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-holding-account-options-view.js?v=2.1.25-shared-datalist1"></script>
-    <script src="/static/wealth-holding-form-controller.js?v=stock-lookup-1"></script>
+    <script src="/static/wealth-form-read-scope.js?v=1"></script>
+    <script src="/static/wealth-holding-record-actions.js?v=scope1"></script>
+    <script src="/static/wealth-holding-form-controller.js?v=actions1"></script>
     <script src="/static/wealth-holding-dialog-controller.js?v=2.2.1-shared-sector1"></script>
     <script src="/static/wealth-update-feedback-state.js?v=2.2.2-modules11"></script>
     <script src="/static/wealth-form-values.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-income-record-currency.js?v=2.2.2-fx12"></script>
+    <script src="/static/wealth-income-record-currency.js?v=shared-amount1"></script>
     <script src="/static/wealth-dashboard-account-scope.js?v=2.2.5-m280"></script>
     <script src="/static/wealth-holding-account-model.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-pnl-asset-form.js?v=2.2.2-modules11"></script>
-    <script src="/static/wealth-dividend-record-form.js?v=2.2.17-decimal-format1"></script>
+    <script src="/static/wealth-pnl-property-form.js?v=1"></script>
+    <script src="/static/wealth-pnl-asset-fields.js?v=1"></script>
+    <script src="/static/wealth-pnl-asset-form.js?v=split1"></script>
+    <script src="/static/wealth-income-form-lifecycle.js?v=1"></script>
+    <script src="/static/wealth-dividend-form-async.js?v=2"></script>
+    <script src="/static/wealth-dividend-record-form.js?v=shared-amount1"></script>
     <script src="/static/wealth-trade-journal-read-state.js?v=2.2.5-m271"></script>
     <script src="/static/wealth-trade-journal-fx.js?v=2.2.5-m271"></script>
     <script src="/static/wealth-trade-journal-rows.js?v=2.2.5-m271"></script>
@@ -3676,7 +3696,12 @@
     <script src="/static/wealth-rebalancing-result-view.js?v=2.2.3-compact1"></script>
     <script src="/static/wealth-dashboard-pnl-model.js?v=2.2.3-fx12"></script>
     <script src="/static/wealth-dashboard-owner-model.js?v=2.2.2-fx12"></script>
-    <script src="/static/wealth-stock-autocomplete.js?v=stock-lookup-1"></script>
+    <script src="/static/wealth-stock-identity.js?v=1"></script>
+    <script src="/static/wealth-stock-autocomplete-catalog.js?v=1"></script>
+    <script src="/static/wealth-stock-search-model.js?v=1"></script>
+    <script src="/static/wealth-stock-suggestion-view.js?v=1"></script>
+    <script src="/static/wealth-stock-search-lifecycle.js?v=1"></script>
+    <script src="/static/wealth-stock-autocomplete.js?v=identity1"></script>
     <script src="/static/wealth-ledger-transactions-view.js?v=display-detail5"></script>
     <script src="/static/wealth-savings-form-model.js?v=2.1.9-full-integration1"></script>
     <script src="/static/wealth-loan-form-model.js?v=2.1.9-full-integration1"></script>
@@ -3688,7 +3713,7 @@
     <script src="/static/wealth-operation-feedback.js?v=2.2.17-save-guard"></script>
     <script src="/static/wealth-family-view.js?v=display-detail5"></script>
     <script src="/static/wealth-heatmap-model.js?v=2.2.5-m219-heatmap1"></script>
-    <script src="/static/wealth-heatmap-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-heatmap-view.js?v=design-all1"></script>
     <script src="/static/wealth-broker-realized-screen-controller.js?v=2.2.1-broker-state3"></script>
     <script src="/static/wealth-ledger-card-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-ledger-writes.js?v=2.2.3-m171"></script>
@@ -3723,7 +3748,7 @@
     <script src="/static/wealth-national-pension-history-view.js?v=display-detail5"></script>
     <script src="/static/wealth-national-pension-history-controller.js?v=2.2.5-tax-pension"></script>
     <script src="/static/wealth-tax-workspace-model.js?v=2.2.5-tax-pension"></script>
-    <script src="/static/wealth-tax-workspace-view.js?v=2.2.5-tax-pension"></script>
+    <script src="/static/wealth-tax-workspace-view.js?v=design-all1"></script>
     <script src="/static/wealth-insurance-pension-feature-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-real-estate-calculation.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-real-estate-sale-controller.js?v=2.2.1-modules10"></script>
@@ -3734,20 +3759,41 @@
     <script src="/static/wealth-real-estate-screen-model.js?v=2.2.5-m249"></script>
     <script src="/static/wealth-real-estate-card-renderer.js?v=2.2.5-m249"></script>
     <script src="/static/wealth-real-estate-feature-controller.js?v=2.2.5-m249"></script>
-    <script src="/static/wealth-family-feature-controller.js?v=2.1.24-ledger-family-json1"></script>
-    <script src="/static/wealth-dividend-record-fields.js?v=2.2.1-modules10"></script>
+    <script src="/static/wealth-family-feature-controller.js?v=family-retry1"></script>
+    <script src="/static/wealth-dividend-record-fields.js?v=validation1"></script>
     <script src="/static/wealth-dividend-read.js?v=2.2.3-m196"></script>
     <script src="/static/wealth-dividend-screen-model.js?v=2.2.15-disclosure-status"></script>
     <script src="/static/wealth-dividend-forecast-model.js?v=2.2.5-account-identity1"></script>
     <script src="/static/wealth-toss-dividend-reconciliation.js?v=2.2.10-kind-get-native"></script>
     <script src="/static/wealth-dividend-read-state.js?v=2.2.16-owner-guard"></script>
     <script src="/static/wealth-dividend-api-comparison.js?v=2.2.5-comparison1"></script>
-    <script src="/static/wealth-dividend-feature-controller.js?v=2.2.17-fresh-read1"></script>
+    <script src="/static/wealth-dividend-refresh-events.js?v=1"></script>
+    <script src="/static/wealth-actual-dividend-loader.js?v=1"></script>
+    <script src="/static/wealth-estimated-dividend-loader.js?v=1"></script>
+    <script src="/static/wealth-dividend-screen-renderer.js?v=1"></script>
+    <script src="/static/wealth-dividend-navigation.js?v=1"></script>
+    <script src="/static/wealth-income-record-save.js?v=1"></script>
+    <script src="/static/wealth-dividend-record-mutations.js?v=3"></script>
+    <script src="/static/wealth-dividend-bulk-actions.js?v=1"></script>
+    <script src="/static/wealth-dividend-feature-controller.js?v=split7"></script>
     <script src="/static/wealth-realized-pnl-payload.js?v=2.2.5-m239"></script>
     <script src="/static/wealth-realized-pnl-model.js?v=2.2.5-m239"></script>
-    <script src="/static/wealth-realized-pnl-form-controller.js?v=2.2.17-save-guard"></script>
-    <script src="/static/wealth-realized-pnl-feature-controller.js?v=2.2.5-m239"></script>
-    <script src="/static/wealth-income-feature-controller.js?v=stock-lookup-1"></script>
+    <script src="/static/wealth-realized-pnl-amounts.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-record-save.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-dialog.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-input-events.js?v=2"></script>
+    <script src="/static/wealth-realized-pnl-form-controller.js?v=split5"></script>
+    <script src="/static/wealth-realized-pnl-record-actions.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-navigation.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-loader.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-renderer.js?v=1"></script>
+    <script src="/static/wealth-realized-pnl-feature-controller.js?v=split2"></script>
+    <script src="/static/wealth-income-bulk-actions.js?v=2"></script>
+    <script src="/static/wealth-income-stock-resolution.js?v=scope1"></script>
+    <script src="/static/wealth-account-selection.js?v=1"></script>
+    <script src="/static/wealth-income-account-controls.js?v=shared1"></script>
+    <script src="/static/wealth-income-record-controls.js?v=accounts2"></script>
+    <script src="/static/wealth-income-feature-controller.js?v=controls1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-investment-feature-controller.js?v=2.2.5-m282"></script>
     <script src="/static/wealth-automation-preferences.js?v=2.2.17-owner-revision"></script>
@@ -3804,7 +3850,7 @@
     <script src="/static/wealth-ipo-applicant-view.js?v=2.1.25-ipo-select1"></script>
     <script src="/static/wealth-ipo-historical-preview-view.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-ipo-schedule-card-view.js?v=display-detail5"></script>
-    <script src="/static/wealth-ipo-schedule-controller.js?v=code-required1"></script>
+    <script src="/static/wealth-ipo-schedule-controller.js?v=design-all1"></script>
     <script src="/static/wealth-ipo-application-controller.js?v=2.1.23-ipo-application1"></script>
     <script src="/static/wealth-ipo-applicant-account-controller.js?v=2.1.25-ipo-select1"></script>
     <script src="/static/wealth-ipo-detail-controller.js?v=2.1.25-form-feedback1"></script>
@@ -3818,10 +3864,12 @@
     <script src="/static/wealth-planning-model.js?v=design-loaders2"></script>
     <script src="/static/wealth-planning-history.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-unclassified1"></script>
-    <script src="/static/wealth-bucket-legend-view.js?v=2.2.3-1"></script>
+    <script src="/static/wealth-bucket-legend-view.js?v=design-all1"></script>
     <script src="/static/wealth-bucket-assignment-view.js?v=2.2.3-1"></script>
     <script src="/static/wealth-planning-buckets.js?v=palette-buckets1"></script>
-    <script src="/static/wealth-trade-journal-view.js?v=palette-alignment1"></script>
+    <script src="/static/wealth-trade-journal-matching.js?v=1"></script>
+    <script src="/static/wealth-trade-journal-chart-view.js?v=1"></script>
+    <script src="/static/wealth-trade-journal-view.js?v=split1"></script>
     <script src="/static/wealth-decimal.js?v=2.2.1-scope-fx4"></script>
     <script src="/static/wealth-trade-journal-summary.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-trade-journal-portfolio-today.js?v=2.2.2-daily1"></script>

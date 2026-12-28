@@ -1,4 +1,7 @@
 /* Shared responsive metrics and controls. Uses the existing theme and type tokens. */
+#familyMemberStatus:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0; color:var(--text-muted); }
+#familyMemberStatus [hidden] { display:none !important; }
+#familyMemberStatusText { flex:1 1 160px; }
 .wealth-ui-input {
   box-sizing:border-box; min-width:0; max-width:100%;
   color:var(--text); background:var(--panel);
@@ -57,3 +60,84 @@
 }
 .wealth-market-empty { padding:16px 0; color:var(--muted); }
 #recordsPanel .record-chart-wrap:has(.wealth-unified-empty) { min-height:0; height:auto; }
+
+/* Portfolio totals and responsive holding rows */
+.wealth-portfolio-total { display:grid; gap:3px; text-align:right; }
+.wealth-portfolio-total small { color:var(--muted); font-size:var(--ui-text-caption,12px); }
+.wealth-portfolio-chart-head { align-items:center; }
+.wealth-bucket-chart-empty { display:grid; place-items:center; padding:16px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); text-align:center; }
+.wealth-record-empty-action { margin:8px auto; display:block; }
+.heatmap-container.heatmap-single-tile { height:clamp(110px,18vw,180px)!important; }
+.heatmap-single-tile .heatmap-tile { width:100%!important; height:100%!important; top:0!important; left:0!important; }
+.tax-stats > :first-child { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); }
+.tax-stats > :first-child strong { font-size:calc(28px * var(--wealth-font-scale,1)); }
+.tax-stats > :not(:first-child) strong { font-size:calc(18px * var(--wealth-font-scale,1)); color:var(--text); }
+.tax-table-wrap { scrollbar-color:var(--line) var(--surface-1); scrollbar-width:thin; }
+.cal-cell.cal-head-cell { min-height:24px; padding:2px 4px; }
+.ipo-sort-details, .wealth-filter-details, .wealth-bulk-actions { color:var(--muted); }
+.ipo-sort-details summary, .wealth-filter-details > summary, .wealth-bulk-actions > summary { cursor:pointer; }
+.wealth-bulk-actions { position:relative; display:inline-block; }
+.wealth-bulk-actions > summary { list-style:none; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font-size:calc(13px * var(--wealth-font-scale,1)); }
+.wealth-bulk-actions[open] > button { margin-top:5px; }
+.wealth-filter-details > .trade-journal-filters { margin-top:8px; }
+.wealth-filter-details { margin:8px 0; }
+#tradeScope { margin:4px 0; }
+.ipo-sort-details { margin:4px 0 10px; font-size:calc(12px * var(--wealth-font-scale,1)); }
+.ipo-sort-details p { margin:4px 0; }
+.wealth-asset-kpi .wealth-asset-secondary-row { gap:8px; }
+.wealth-portfolio-legend-amount { font-variant-numeric:tabular-nums; }
+@media (max-width:767px) {
+  .cal-cell.cal-head-cell { min-height:20px; font-size:calc(11px * var(--wealth-font-scale,1)); }
+  .tax-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .tax-stats > :first-child { grid-column:1/-1; }
+  .tax-stats > div { padding:12px; min-width:0; overflow-wrap:anywhere; }
+  .table-wrap:has(#holdingsBody) { overflow:visible; }
+  .table-wrap:has(#holdingsBody) table, #holdingsBody { display:block; width:100%; min-width:0!important; max-width:100%; box-sizing:border-box; }
+  .table-wrap:has(#holdingsBody) thead { display:none; }
+  #holdingsBody tr { display:grid; width:100%; box-sizing:border-box; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 10px; border:1px solid var(--line); border-radius:12px; padding:12px; margin:8px 0; background:var(--surface-1); }
+  #holdingsBody td { display:block; border:0; padding:2px 0; text-align:left!important; min-width:0; overflow-wrap:anywhere; }
+  #holdingsBody .holding-name-cell { grid-column:1/-1; }
+  #holdingsBody td:nth-child(5) { grid-column:1/-1; font-size:calc(16px * var(--wealth-font-scale,1)); }
+  #holdingsBody td:nth-child(5)::before { content:'평가금액 '; color:var(--muted); font-size:12px; }
+  #holdingsBody td:nth-child(6)::before { content:'평가손익 '; color:var(--muted); font-size:12px; }
+  #holdingsBody td:nth-child(7)::before { content:'수익률 '; color:var(--muted); font-size:12px; }
+  #holdingsBody td:nth-child(8)::before { content:'등락률 '; color:var(--muted); font-size:12px; }
+  #holdingsBody .holding-accounts { grid-column:1/-1; }
+  #holdingsBody td:last-child { grid-column:1/-1; }
+  .wealth-portfolio-total { text-align:left; }
+}
+
+.wealth-holdings-mobile-sort { display:none; }
+.ledger-bar-inc { background:var(--wealth-event-income-color,#FFAB40); }
+.ledger-bar-exp { background:var(--wealth-event-expense-color,#4DF0FF); }
+#ledgerTotalIncomeVal { color:var(--wealth-event-income-color,#FFAB40); }
+#ledgerTotalExpenseVal { color:var(--wealth-event-expense-color,#4DF0FF); }
+.settings-surface .settings-status-grid > div { align-content:start; min-width:0; border:1px solid var(--line); background:var(--surface-1); }
+.settings-surface .settings-status-grid span { overflow-wrap:anywhere; font-size:calc(12px * var(--wealth-font-scale,1)); }
+.settings-surface .settings-source { display:inline-flex; align-items:center; gap:4px; }
+.wealth-portfolio-total strong { font-size:calc(16px * var(--wealth-number-scale,var(--wealth-font-scale,1))); }
+.wealth-portfolio-chart-head > div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+ .wealth-holdings-mobile-sort { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0; }
+ .wealth-holdings-mobile-sort label { display:flex; align-items:center; gap:6px; }
+ #holdingsBody .holding-name-cell { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px; }
+ #holdingsBody .holding-name-link { overflow-wrap:anywhere; }
+ .settings-surface .settings-status-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .wealth-bucket-chart-empty { min-height:85px; }
+ .wealth-portfolio-chart-head { flex-wrap:wrap; }
+ .wealth-portfolio-total { flex:1 1 auto; }
+}
+
+@media(max-width:767px) {
+ #holdingsBody .holding-name-cell { order:0; }
+ #holdingsBody td:nth-child(5) { order:1; }
+ #holdingsBody td:nth-child(7) { order:2; }
+ #holdingsBody td:nth-child(6), #holdingsBody td:nth-child(8) { order:3; }
+ #holdingsBody .holding-accounts { order:4; }
+ #holdingsBody td:nth-child(4), #holdingsBody td:nth-child(2) { order:5; }
+ #holdingsBody td:last-child { order:6; }
+ #holdingsBody td:nth-child(4)::before { content:'수량 '; color:var(--muted); font-size:12px; }
+}
+#wealthAssetKpis .wealth-asset-kpi > div > strong, #totalValue.portfolio-primary-value {
+ font-size:calc(19px * var(--wealth-number-scale,var(--wealth-font-scale,1))) !important;
+}

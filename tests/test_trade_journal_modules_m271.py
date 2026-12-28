@@ -93,6 +93,19 @@ const rows=Array.from({length:121},(_,i)=>i);
 assert.deepEqual(page(rows,9,50),{pages:3,current:2,first:100,rows:rows.slice(100)});
 """)
 
+
+def test_matching_requires_same_identity_and_optional_account():
+    run_js("""
+load('wealth-trade-journal-matching.js');
+const match=window.WealthTradeJournalMatching.compatible;
+const row={owner:'a',market:'kr',currency:'KRW',code:'005930',account_id:'1'};
+assert.equal(match({...row,account_id:null},row),true);
+assert.equal(match({...row,account_id:'2'},row),false);
+for (const key of ['owner','market','currency','code']) {
+  assert.equal(match({...row,[key]:'other'},row),false);
+}
+""")
+
 def test_snapshot_requires_matching_revision_and_scope():
     run_js("""
 load('wealth-trade-journal-read-state.js');

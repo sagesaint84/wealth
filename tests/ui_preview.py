@@ -53,6 +53,11 @@ ALLOWED.add('wealth-bucket-compare.css')
 ALLOWED.update({'wealth-pnl-asset-form.js', 'wealth-dashboard-account-scope.js', 'wealth-trade-journal-plan-model.js', 'wealth-rebalancing-result-view.js', 'wealth-trade-journal-review-controller.js', 'wealth-form-values.js', 'wealth-holding-account-model.js', 'wealth-update-feedback-state.js', 'wealth-trade-journal-read-transport.js', 'wealth-income-record-currency.js', 'wealth-trade-journal-record-mutations.js', 'wealth-timeseries-legacy-reader.js', 'wealth-dividend-record-form.js'})
 ALLOWED.add('wealth-trade-journal-edit-controller.js')
 ALLOWED.add('wealth-trade-journal-sync-controller.js')
+ALLOWED.add('wealth-dividend-form-async.js')
+ALLOWED.add('wealth-income-form-lifecycle.js')
+ALLOWED.add('wealth-income-record-save.js')
+ALLOWED.add('wealth-income-record-controls.js')
+ALLOWED.update({'wealth-dividend-refresh-events.js', 'wealth-actual-dividend-loader.js', 'wealth-estimated-dividend-loader.js', 'wealth-dividend-screen-renderer.js', 'wealth-dividend-navigation.js', 'wealth-dividend-record-mutations.js', 'wealth-dividend-bulk-actions.js', 'wealth-trade-journal-matching.js', 'wealth-trade-journal-chart-view.js'})
 ALLOWED.update({'wealth-visible-render-queue.js', 'wealth-dashboard-data-state.js', 'wealth-real-estate-data-model.js'})
 # Explicit assets used by the current Desktop bundle and its lazy loaders.
 ALLOWED.update({
@@ -118,6 +123,11 @@ ALLOWED.update({
     'wealth-operation-feedback.js',
     'wealth-real-estate-view.js',
     'wealth-ledger-transactions-view.js',
+    'wealth-stock-identity.js',
+    'wealth-stock-autocomplete-catalog.js',
+    'wealth-stock-search-model.js',
+    'wealth-stock-suggestion-view.js',
+    'wealth-stock-search-lifecycle.js',
     'wealth-stock-autocomplete.js',
     'wealth-ipo-schedule-card-view.js',
     'wealth-dashboard-owner-model.js',
@@ -127,6 +137,8 @@ ALLOWED.update({
     'wealth-select-options-view.js',
     'wealth-holding-account-options-view.js',
     'wealth-holding-dialog-controller.js',
+    'wealth-form-read-scope.js',
+    'wealth-holding-record-actions.js',
     'wealth-holding-form-controller.js',
     'wealth-tax-accounts-view.js',
     'wealth-securities-accounts-view.js',
@@ -172,6 +184,10 @@ ALLOWED.update({
     'wealth-dividend-read-state.js',
     'wealth-dividend-api-comparison.js',
     'wealth-dividend-feature-controller.js',
+    'wealth-realized-pnl-record-actions.js',
+    'wealth-realized-pnl-navigation.js',
+    'wealth-realized-pnl-loader.js',
+    'wealth-realized-pnl-renderer.js',
     'wealth-realized-pnl-feature-controller.js',
     'wealth-realized-pnl-payload.js', 'wealth-realized-pnl-model.js', 'wealth-realized-pnl-form-controller.js',
     'wealth-income-feature-controller.js',

@@ -354,10 +354,13 @@
         detail, metricText, metricClass:rate >= 0 ? 'is-positive' : 'is-negative',
         metricTitle:label === '보험' ? s.insuranceReturn?.description || '보험 수익률' : '수익률'};
     });
-    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'',
-      totalText:won(s.netWorth), centerLabel:'전체 자산', centerText:window.WealthFormat.compactWon(total),
+    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'자산 분류별 평가금액 비중',
+      totalText:won(s.netWorth), totalLabel:'순자산 · 부채 차감', centerLabel:'구성 자산 합계', centerText:window.WealthFormat.compactWon(total),
       items:rows, colorGroup:'asset_category_colors'});
   }
+  document.querySelectorAll('.wealth-filter-details').forEach(node => {
+    if (matchMedia('(max-width: 767px)').matches) node.open = false;
+  });
   window.addEventListener('wealth:summary', ({ detail: s }) => {
     lastAssetSummary = s;
     assetSummarySession = window.WealthAuthSession?.capture();

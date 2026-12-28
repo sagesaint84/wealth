@@ -60,6 +60,9 @@
     style.setProperty('--wealth-special-dividend-color',colors.special);
     style.setProperty('--wealth-general-dividend-color',colors.general);
     style.setProperty('--wealth-debt-color',resolve('financial_semantic_colors','debt','#C4A1F5'));
+    for (const [key,,fallbackColor] of calendar) {
+      style.setProperty('--wealth-event-' + key.replaceAll('_','-') + '-color', resolve('calendar_event_colors',key,fallbackColor));
+    }
   }
   const replace = data => {
     stored=Object.fromEntries(groups.map(group => [group,Object.fromEntries(

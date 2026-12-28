@@ -16,7 +16,8 @@ def test_home_net_worth_and_gross_weight_are_distinct():
     layout = source("wealth-layout.js")
     chart = source("wealth-donut-chart.js")
     assert 'totalText:won(s.netWorth)' in layout
-    assert "centerLabel:'전체 자산'" in layout
+    assert "totalLabel:'순자산 · 부채 차감'" in layout
+    assert "centerLabel:'구성 자산 합계'" in layout
     assert 'item.value / total * 100' in chart
     assert 'items.reduce((sum, item) => sum + item.value, 0)' in chart
 

@@ -12,7 +12,11 @@ def test_holding_form_contract():
     script = r"""
 const assert = require('node:assert/strict');
 global.window = {};
+require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-stock-identity.js'));
 require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-stock-autocomplete.js'));
+require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-operation-feedback.js'));
+require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-holding-record-actions.js'));
+require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-form-read-scope.js'));
 require(process.argv[1]);
 const controller = window.WealthHoldingFormController;
 const lookup = window.WealthStockAutocomplete.confirmedSearchResult;
@@ -43,8 +47,9 @@ const app = {$: key => nodes[key], api: async (path, options) => {
   return {message:'saved'};
 }, toast: (...args) => notices.push(args), loadDashboard: async () => {reloads++}};
 controller.create({app, fillHoldingAccountOptions() {}}).bindForms();
-const form = {fields, isConnected:true, dataset:{recordId:'42', sectorChanged:'false'}, code:{}, currency:{},
-  reportValidity:() => true, closest:() => ({open:true, close:() => {closed++}})};
+const dialog = Object.assign(new EventTarget(), {open:true, close:() => {closed++}});
+const form = Object.assign(new EventTarget(), {fields, isConnected:true, dataset:{recordId:'42', sectorChanged:'false'}, code:{}, currency:{},
+  reportValidity:() => true, closest:() => dialog});
 const event = currentTarget => ({currentTarget, preventDefault() {}});
 (async () => {
   await handlers.holding(event(form));
@@ -60,6 +65,33 @@ const event = currentTarget => ({currentTarget, preventDefault() {}});
   assert.equal(requests[2][1].body.fields.file, 'synthetic-file');
   assert.equal(reloads, 2);
   assert.equal(closed, 2);
+
+  // A changed form must not save a lookup that began before the edit.
+  let finishLookup;
+  app.api = (path, options) => {
+    requests.push([path, options]);
+    return new Promise(resolve => {finishLookup = resolve});
+  };
+  const beforeLookup = requests.length;
+  const pendingLookup = handlers.holding(event(form));
+  form.dispatchEvent(new Event('input'));
+  finishLookup({found:true, code:'ABC', name:'Example'});
+  await pendingLookup;
+  assert.equal(requests.length, beforeLookup + 1);
+
+  // Concurrent submits must issue only one write.
+  form.fields = {...fields, code:'ABC'};
+  let finishSave;
+  app.api = (path, options) => {
+    requests.push([path, options]);
+    return new Promise(resolve => {finishSave = resolve});
+  };
+  const beforeSave = requests.length;
+  const first = handlers.holding(event(form));
+  await handlers.holding(event(form));
+  assert.equal(requests.length, beforeSave + 1);
+  finishSave({message:'saved'});
+  await first;
 })().catch(error => {console.error(error); process.exitCode = 1});
 """
     subprocess.run(["node", "-e", script, str(source)], check=True)
