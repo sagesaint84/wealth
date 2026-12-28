@@ -40,4 +40,4 @@
 - 원격 main은 PR #629의 `b9b16ae`이며 로컬 HEAD `9d6987c`와 파일 트리가 같다. 후속 변경은 작업 트리에 남아 있다.
 - 변경된 Python AST, JavaScript 구문, JSON 및 `git diff --check`를 확인했다.
 - 41단계 원본 실패 목록, 49단계 수치 성능 벤치마크, 실제 Oracle·공급자 확인은 미확인이다. 로컬 회귀 결과는 위 추가 재검증을 참조한다.
-- 후속 변경의 커밋·PR·병합·배포는 아직 수행하지 않았다.
+- 후속 변경은 [PR #630](https://github.com/sagesaint84/wealth/pull/630)으로 병합했다. v2.2.7 태그는 `23c16db`을 가리킨다. Oracle 배포는 미확인이다.
