@@ -10,6 +10,7 @@ import httpx
 
 from app.services.ipo.identity import is_spac_ipo, normalize_ipo_stock_code, spac_name_key
 from app.services.network_policy import external_network_allowed
+from app.services.domestic_instruments import listing_indexes, name_key
 from app.services.stock_search_parser import parse_search_results, search_currency
 from app.services.stock_master_catalog import KR_STOCK_ALIAS_MAP, US_STOCK_NAME_MAP, US_STOCK_CODE_MAP
 from app.services.stock_master_storage import (
@@ -25,10 +26,40 @@ STOCK_MASTER_CACHE_FILE = DATA_DIR / "stock_master_cache.json"
 _NAME_TO_CODE_MAP: dict[str, str] = {}
 _CODE_TO_NAME_MAP: dict[str, str] = {}
 _INITIALIZED: bool = False
+_KIND_SNAPSHOT_STAMP = None
+_KIND_LISTING_NAMES = {}
+
+
+def refresh_domestic_listing_index():
+    """Apply newly delivered KIND listings without restarting the app."""
+    global _KIND_SNAPSHOT_STAMP, _KIND_LISTING_NAMES
+    from app.services.kind_pc_aux_cache import directory, corp_master
+    try:
+        stat = (directory() / "kind_corp_master.json").stat()
+    except OSError:
+        return
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    if stamp == _KIND_SNAPSHOT_STAMP:
+        return
+    rows = corp_master()
+    if rows is None:
+        return
+    names, codes = listing_indexes(rows)
+    for old_code, old_name in _KIND_LISTING_NAMES.items():
+        if codes.get(old_code) != old_name:
+            for key in (old_name, name_key(old_name)):
+                if _NAME_TO_CODE_MAP.get(key) == old_code:
+                    _NAME_TO_CODE_MAP.pop(key, None)
+            if old_code not in codes and _CODE_TO_NAME_MAP.get(old_code) == old_name:
+                _CODE_TO_NAME_MAP.pop(old_code, None)
+    _NAME_TO_CODE_MAP.update(names)
+    _CODE_TO_NAME_MAP.update(codes)
+    _KIND_LISTING_NAMES = codes
+    _KIND_SNAPSHOT_STAMP = stamp
 
 
 def _normalize_key(text: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9가-힣]", "", str(text or "")).upper()
+    return name_key(text)
 
 
 def load_stock_master_cache() -> None:
@@ -111,11 +142,9 @@ async def sync_stock_master_online() -> None:
         from app.services.kind_pc_aux_cache import corp_master
         pc_rows = corp_master()
         if pc_rows is not None:
-            for row in pc_rows:
-                n, c = row["company_name"], row["stock_code"]
-                _CODE_TO_NAME_MAP[c] = n
-                _NAME_TO_CODE_MAP[n] = c
-                _NAME_TO_CODE_MAP[_normalize_key(n)] = c
+            names, codes = listing_indexes(pc_rows)
+            _NAME_TO_CODE_MAP.update(names)
+            _CODE_TO_NAME_MAP.update(codes)
             logger.info("PC KIND 상장법인 마스터 동기화 완료: %d개", len(pc_rows))
         elif network_allowed:
             async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
@@ -298,82 +327,9 @@ def _merge_naver_results(
     return (is_found, best_code, best_name, best_curr, suggestions[:8])
 
 
-def _search_public_ipo(query: str) -> tuple[dict[str, Any] | None, bool]:
-    """Return public IPO matches and whether the result represents an exact query."""
-    from app.services.ipo.store import IpoStorageError, read_market_store_read_only
-
-    code = normalize_ipo_stock_code(query)
-    key = _normalize_key(query)
-    if not code and (query.isascii() or len(key) < 2):
-        return None, False
-    if code and code in US_STOCK_CODE_MAP:
-        return None, False
-    if code and code.isdigit() and code in _CODE_TO_NAME_MAP:
-        row = {"code": code, "name": _CODE_TO_NAME_MAP[code], "currency": "KRW"}
-        return {"found": True, **row, "suggestions": [row]}, True
-    try:
-        records = read_market_store_read_only()["ipos"]
-    except (IpoStorageError, OSError):
-        return None, False
-
-    exact_code, exact_name, partial = {}, {}, {}
-    for item in records:
-        if not isinstance(item, dict):
-            continue
-        item_code = normalize_ipo_stock_code(item.get("stock_code"))
-        name = str(item.get("company_name") or "").strip()
-        if not item_code or not name:
-            continue
-        row = {"code": item_code, "name": name, "currency": "KRW"}
-        name_key = _normalize_key(name)
-        if code and item_code == code:
-            exact_code.setdefault(item_code, row)
-        elif not query.isascii() and name_key == key:
-            exact_name.setdefault(item_code, row)
-        elif not query.isascii() and key in name_key:
-            partial.setdefault(item_code, row)
-
-    query_ipo = {"company_name": query}
-    if not code and not exact_name and is_spac_ipo(query_ipo):
-        alias_key = spac_name_key(query_ipo)
-        related = [
-            item for item in records if isinstance(item, dict)
-            and is_spac_ipo(item) and spac_name_key(item) == alias_key
-        ]
-        if related or "기업인수목적" in query:
-            from app.services.ipo.display import display_records
-
-            known_alias = any(_normalize_key(str(item.get("company_name") or "")) == key for item in related)
-
-            coded = [item for item in related if normalize_ipo_stock_code(item.get("stock_code"))]
-            official_codes = {normalize_ipo_stock_code(item["stock_code"]) for item in coded}
-            # A spelling match only selects candidates. The existing projection
-            # must prove that every candidate belongs to the same offering.
-            if (not known_alias or len(official_codes) != 1 or not all(item.get("ipo_id") for item in related)
-                    or len(display_records(related)) != 1):
-                return {"found": False, "code": "", "name": query, "currency": "KRW", "suggestions": []}, True
-            official_code = next(iter(official_codes))
-            exact_name[official_code] = {
-                "code": official_code,
-                "name": str(coded[0]["company_name"]).strip(),
-                "currency": "KRW",
-            }
-
-    exact = exact_code or exact_name
-    local_code = _NAME_TO_CODE_MAP.get(query) or _NAME_TO_CODE_MAP.get(key)
-    if exact_name and local_code:
-        exact_name.setdefault(local_code, {
-            "code": local_code,
-            "name": _CODE_TO_NAME_MAP.get(local_code, query),
-            "currency": "USD" if local_code in US_STOCK_CODE_MAP else "KRW",
-        })
-    if not exact and not partial:
-        return None, False
-    suggestions = list((exact or partial).values())
-    if len(exact) == 1:
-        return {"found": True, **next(iter(exact.values())), "suggestions": suggestions[:8]}, True
-    # An ambiguous or partial IPO name is a suggestion, not an autofill decision.
-    return {"found": False, "code": "", "name": query, "currency": "KRW", "suggestions": suggestions[:8]}, bool(exact)
+def _search_public_ipo(query):
+    from app.services.stock_master_ipo_search import search_public_ipo
+    return search_public_ipo(query, _NAME_TO_CODE_MAP, _CODE_TO_NAME_MAP)
 
 
 def search_stock_by_name(query: str) -> dict[str, Any]:

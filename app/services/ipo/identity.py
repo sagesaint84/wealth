@@ -7,8 +7,8 @@ from typing import Any
 
 def normalize_ipo_stock_code(value: object) -> str:
     """Canonical domestic IPO code, without coercing away leading zeros."""
-    code = str(value or "").strip()
-    return code.upper() if re.fullmatch(r"[A-Za-z0-9]{6}", code) else ""
+    from app.services.domestic_instruments import stock_code
+    return stock_code(value)
 
 
 def normalize_company_name(name: str) -> str:

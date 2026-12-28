@@ -9,6 +9,7 @@ def search_stock_by_name(query):
     import app.services.stock_master as services
     if not services._INITIALIZED:
         services.load_stock_master_cache()
+    services.refresh_domestic_listing_index()
 
     q = str(query or "").strip()
     if not q:
@@ -145,6 +146,7 @@ async def async_search_stock_by_name(query):
     import app.services.stock_master as services
     if not services._INITIALIZED:
         services.load_stock_master_cache()
+    services.refresh_domestic_listing_index()
 
     q = str(query or "").strip()
     if not q:
@@ -280,6 +282,7 @@ def resolve_stock_info(code, name, currency):
     import app.services.stock_master as services
     if not services._INITIALIZED:
         services.load_stock_master_cache()
+    services.refresh_domestic_listing_index()
 
     code = str(code or "").strip()
     name = str(name or "").strip()

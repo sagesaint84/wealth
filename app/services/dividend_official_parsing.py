@@ -6,6 +6,7 @@ import math
 import xml.etree.ElementTree as ET
 import zipfile
 from typing import Any
+from app.services.domestic_instruments import stock_code as domestic_stock_code
 
 DART_VIEWER_URL = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcept_no}"
 
@@ -37,7 +38,7 @@ def _parse_corp_code_xml(xml_bytes: bytes) -> dict[str, str]:
     root = ET.fromstring(xml_bytes)
     mapping: dict[str, str] = {}
     for node in root.findall(".//list"):
-        stock_code = (node.findtext("stock_code") or "").strip().upper()
+        stock_code = domestic_stock_code(node.findtext("stock_code"))
         corp_code = (node.findtext("corp_code") or "").strip()
         if stock_code and corp_code:
             mapping[stock_code] = corp_code
