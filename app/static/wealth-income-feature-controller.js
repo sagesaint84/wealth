@@ -165,9 +165,9 @@
       dialog?.addEventListener('close', invalidate, {signal: lifecycle.signal});
       let searchRes;
       try {
-        searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(nameVal)}`);
+        searchRes = await window.WealthStockAutocomplete.lookupConfirmed(app.api, nameVal);
       } catch (_) {
-        // The original save can proceed with an empty code when lookup fails.
+        // The save continuation asks for an explicit code when lookup fails.
       }
 
       // Apply in the save continuation so a newer edit cannot interleave.
@@ -184,7 +184,14 @@
               return !field.readOnly && field.name !== 'fx_rate' && field.value !== value;
             })) return null;
 
-        const codeVal = searchRes?.code || "";
+        if (!searchRes) {
+          const isIpo = form.querySelector("[name='asset_type']")?.value === 'ipo' ||
+            form.querySelector("[name='is_ipo']")?.value === 'true';
+          if (isIpo) return {codeVal: '', currVal};
+          app.toast('종목을 검색 결과에서 선택하거나 종목코드를 입력해 주세요.', true);
+          return null;
+        }
+        const codeVal = searchRes.code;
         if (codeVal) {
           const codeInput = form.querySelector("[name='code']");
           const currencyInput = form.querySelector("[name='currency']");

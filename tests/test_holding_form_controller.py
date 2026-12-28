@@ -12,8 +12,13 @@ def test_holding_form_contract():
     script = r"""
 const assert = require('node:assert/strict');
 global.window = {};
+require(require('node:path').join(require('node:path').dirname(process.argv[1]), 'wealth-stock-autocomplete.js'));
 require(process.argv[1]);
 const controller = window.WealthHoldingFormController;
+const lookup = window.WealthStockAutocomplete.confirmedSearchResult;
+assert.equal(lookup({found:true, code:'ABC', name:'Example'}, 'Example').code, 'ABC');
+assert.equal(lookup({found:true, code:'ABC', name:'Example'}, 'Exam'), null);
+assert.equal(lookup({found:false, code:'ABC', name:'Example'}, 'Example'), null);
 const fields = {name:'Example', sector:'Technology', quantity:'2', avg_price:'3', current_price:'4'};
 assert.equal(controller.buildPayload(fields, 'false').sector, undefined);
 assert.equal(controller.buildPayload(fields, 'true').sector, 'Technology');
@@ -34,12 +39,12 @@ global.FormData = class {
 };
 const app = {$: key => nodes[key], api: async (path, options) => {
   requests.push([path, options]);
-  if (path.startsWith('/api/stock-search')) return {code:'ABC', currency:'USD'};
+  if (path.startsWith('/api/stock-search')) return {found:true, code:'ABC', name:'Example', currency:'USD'};
   return {message:'saved'};
 }, toast: (...args) => notices.push(args), loadDashboard: async () => {reloads++}};
 controller.create({app, fillHoldingAccountOptions() {}}).bindForms();
-const form = {fields, dataset:{recordId:'42', sectorChanged:'false'}, code:{}, currency:{},
-  reportValidity:() => true, closest:() => ({close:() => {closed++}})};
+const form = {fields, isConnected:true, dataset:{recordId:'42', sectorChanged:'false'}, code:{}, currency:{},
+  reportValidity:() => true, closest:() => ({open:true, close:() => {closed++}})};
 const event = currentTarget => ({currentTarget, preventDefault() {}});
 (async () => {
   await handlers.holding(event(form));
