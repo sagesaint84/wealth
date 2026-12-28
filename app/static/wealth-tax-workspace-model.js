@@ -33,11 +33,44 @@
     return {taxable,national,local,total,saved:Math.max(0,Math.floor(before*1.1)-total),
       settlement:total-n('prepaid'),financial,aggregate,otherIncome:other,special:Math.floor(special)};
   }
-  function history(insurances,accounts,owner,pensionModel,formModel) {
+  function isaTransfers(accounts,pensionModel,settings={}) {
+    const groups=new Map();
+    for(const account of accounts){
+      if(!pensionModel.isTaxAdvantagedAccount(account)||!['pension_savings','irp'].includes(pensionModel.getTaxCategory(account)))continue;
+      const year=String(account.isa_transfer_year||'').trim(), amount=positive(account.isa_transfer_amount);
+      if(!/^\d{4}$/.test(year)||!amount)continue;
+      const owner=String(account.owner||'모두'), key=owner+'\u0000'+year;
+      const group=groups.get(key)||{owner,year,amount:0,target:0,saved:0};
+      const entry=(account.yearly_contributions||[]).find(r=>String(r.year)===year);
+      const override=String(settings.year)===year&&['low','high'].includes(settings.level)?settings.level:null;
+      const level=override||entry?.income_level||account.income_level||'low';
+      const target=Math.min(Math.floor(amount*.1),Math.max(0,3000000-group.target));
+      group.amount+=amount;group.target+=target;group.saved+=Math.floor(target*(level==='high'?.132:.165));
+      groups.set(key,group);
+    }
+    return groups;
+  }
+  function pensionScenario(accounts,owner,pensionModel,settings={}) {
+    const year=String(settings.year), band=settings.band||'auto';
+    const level=band==='low'||band==='high'?band:Number(settings.rate)>=24?'high':null;
+    const selected=accounts.filter(a=>owner==='모두'||(a.owner||'모두')===owner);
+    const adjusted=selected.map(a=>!level?a:{...a,
+      ...(!(a.yearly_contributions||[]).length&&year===String(new Date().getFullYear())?{income_level:level}:{}),
+      yearly_contributions:(a.yearly_contributions||[]).map(r=>String(r.year)===year?{...r,income_level:level}:r)});
+    const benefits=pensionModel.calculateOwnerYearPensionTaxBenefits(adjusted);
+    const ordinary=benefits.cumulative.byOwnerYear?.[owner+'\u0000'+year];
+    const rate=level==='high'?.132:level==='low'?.165:null;
+    const isa=isaTransfers(selected,pensionModel,{year,level}).get(owner+'\u0000'+year);
+    return {benefits,level,rate,extra:isa?.target||0,isaEligible:isa?.target||0,isaSaved:isa?.saved||0};
+  }
+  function history(insurances,accounts,owner,pensionModel,formModel,estimate={}) {
     const years=new Map(), products=new Map();
     const add=(year,type,deposit,saved)=>{
       if(!/^\d{4}$/.test(String(year)))return;
       const row=years.get(String(year))||{year:String(year),values:{},deposit:0,saved:0,unknown:false};
+      if(String(year)===String(estimate.year)&&Number(estimate.rate)>0&&saved==null&&deposit!=null&&type==='국민연금') {
+        saved=Math.floor(positive(deposit)*Number(estimate.rate)*1.1/100);row.estimated=true;
+      }
       row.deposit+=positive(deposit);
       if(saved==null)row.unknown=true;else row.saved+=positive(saved);
       row.values[type]=saved==null?(row.values[type]??null):(row.values[type]||0)+positive(saved);years.set(String(year),row);
@@ -49,18 +82,27 @@
     selected(insurances).forEach(item=>{
       if(item.insurance_type==='yellow_umbrella'||(item.product_name||'').includes('노란우산')){
         const rows=formModel.yellowYearRows(item.yearly_contributions||[],item.income_bracket||'40m_to_100m',Number(item.marginal_tax_rate)||26.4);
-        rows.rows.forEach(row=>add(row.yr,'노란우산공제',row.dep,row.saved));
+        rows.rows.forEach(row=>{
+          const use=String(row.yr)===String(estimate.year)&&Number(estimate.rate)>0&&row.ded;
+          const saved=use?Math.floor(Math.min(row.dep,formModel.yellowLimit(item.income_bracket||'40m_to_100m'))*Number(estimate.rate)*1.1/100):row.saved;
+          add(row.yr,'노란우산공제',row.dep,saved);
+        });
       }else if(item.insurance_type==='national_pension'){
         const taxRows=item.national_pension_analysis?.tax_years||[];
         const deposits=new Map((item.yearly_contributions||[]).map(r=>[String(r.year),r.deposit]));
         const taxByYear=new Map(taxRows.map(r=>[String(r.year),r]));
         for(const year of new Set([...deposits.keys(),...taxByYear.keys()])){
           const row=taxByYear.get(year);
-          add(year,'국민연금',deposits.get(year)??row?.allowed_deduction,(row?.verified&&row.source==='tax_return'?row.actual_tax_saving:null)??null);
+          const personal=(item.national_pension_analysis?.annual_details||[]).find(r=>String(r.year)===year)?.personal_paid;
+          const amount=String(year)===String(estimate.year)&&Number(estimate.rate)>0?(row?.allowed_deduction??personal??deposits.get(year)):deposits.get(year)??row?.allowed_deduction;
+          add(year,'국민연금',amount,(row?.verified&&row.source==='tax_return'?row.actual_tax_saving:null)??null);
         }
       }
     });
-    const acc=selected(accounts), benefits=pensionModel.calculateOwnerYearPensionTaxBenefits(acc);
+    const acc=selected(accounts);
+    const scenario=owner==='모두'?null:pensionScenario(acc,owner,pensionModel,{year:estimate.year,rate:estimate.rate,
+      band:estimate.band,transfer:estimate.transfer,destination:estimate.destination});
+    const benefits=scenario?.benefits||pensionModel.calculateOwnerYearPensionTaxBenefits(acc);
     for(const [key,value] of Object.entries(benefits.cumulative.byOwnerYear||{})){
       const [groupOwner,year]=key.split('\u0000');
       const rows=acc.filter(a=>(a.owner||'모두')===groupOwner).flatMap(a=>(a.yearly_contributions||[]).filter(r=>String(r.year)===year).map(r=>({a,r})));
@@ -68,7 +110,9 @@
       add(year,'연금저축',deposit('pension_savings'),value.pensionTaxSaved);
       add(year,'IRP',deposit('irp'),value.irpTaxSaved);
     }
+    for(const isa of isaTransfers(acc,pensionModel,{year:estimate.year,level:scenario?.level}).values())
+      add(isa.year,'ISA 전환',isa.amount,isa.saved);
     return {years:[...years.values()].sort((a,b)=>b.year-a.year),products:[...products.values()]};
   }
-  window.WealthTaxWorkspaceModel=Object.freeze({annual,history,progressive});
+  window.WealthTaxWorkspaceModel=Object.freeze({annual,history,progressive,pensionScenario,isaTransfers});
 })();
