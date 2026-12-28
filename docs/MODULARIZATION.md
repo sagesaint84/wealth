@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+[41~50단계 실행 기록](MODULARIZATION_41_50_EXECUTION.md)과 [51~60단계 계획](MODULARIZATION_51_60.md)을 참조한다.
+
 향후 작업 순서는 [ROADMAP](ROADMAP.md#모듈화-후속-우선순위), 단계별 상태는 [모듈화 20단계 현황](MODULARIZATION_PLAN_20.md)을 참고한다. 이 문서는 실제 책임 이동과 검증 이력을 유지한다.
 
 `domestic_instruments.security_identifier`는 배당·고배당·세금의 종목 식별 정규화를 담당한다. 기존 `normalize_dividend_code`는 호환 진입점으로 유지한다.
@@ -283,3 +285,7 @@ wealth-stock-identity.js가 종목 검색 요청, 정확 일치 판정, 혼합 �
 `wealth-holding-record-actions.js`가 보유종목 저장·파일 가져오기 이벤트와 중복 제출 보호를 담당한다. `wealth-holding-form-controller.js`는 계좌 필드와 연결을 유지한다. `wealth-form-read-scope.js`는 보유·수입 폼에서 입력 변경과 대화상자 닫기 이후 종목 조회 결과를 폐기한다. API와 금융 계산 계약은 유지한다.
 
 상세 검증은 [실행 기록](MODULARIZATION_EXECUTION.md), 이후 우선순위는 [31~40단계](MODULARIZATION_31_40.md)를 참고한다.
+
+## 41~50단계 책임 이동
+
+세금계좌 필터 및 계좌 설명은 `wealth-tax-account-descriptions.js`가 생성하고 기존 뷰가 재사용한다. `wealth-api-client.js`는 호출자별 취소 신호가 있는 요청을 독립 처리한다. 신호가 없는 요청의 공유·캐시는 기존 정책을 유지한다. [실행 기록](MODULARIZATION_41_50_EXECUTION.md)을 참고한다.

@@ -11,8 +11,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Wealth" />
     <meta name="application-name" content="Wealth" />
-    <meta name="application-version" content="2.2.6" />
-    <meta name="application-assets-revision" content="2.2.6-income-tones" />
+    <meta name="application-version" content="2.2.7" />
+    <meta name="application-assets-revision" content="2.2.7-modularization" />
     <script>
       // Restore the validated theme before the render-blocking stylesheets.
       try {
@@ -2819,7 +2819,7 @@
     </div>
     <div style="text-align:center;">
       <p id="updatedAt" class="muted" style="margin:0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.75;">데이터를 불러오는 중입니다.</p>
-      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.65;">앱 버전 v2.2.6</p>
+      <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.65;">앱 버전 v2.2.7</p>
     </div>
   </footer>
 
@@ -3665,9 +3665,12 @@
     <script src="/static/wealth-sector-view.js?v=palette-alignment2"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-tax-tones"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=display-detail5"></script>
-    <script src="/static/wealth-tax-accounts-view.js?v=display-detail5"></script>
+    <script src="/static/wealth-tax-account-descriptions.js?v=1"></script>
+    <script src="/static/wealth-tax-accounts-view.js?v=descriptions1"></script>
     <script src="/static/wealth-select-options-view.js?v=2.2.1-stock-scope1"></script>
     <script src="/static/wealth-holding-account-options-view.js?v=2.1.25-shared-datalist1"></script>
+    <script src="/static/wealth-operation-feedback.js?v=2.2.17-save-guard"></script>
+    <script src="/static/wealth-account-selection.js?v=1"></script>
     <script src="/static/wealth-form-read-scope.js?v=1"></script>
     <script src="/static/wealth-holding-record-actions.js?v=scope1"></script>
     <script src="/static/wealth-holding-form-controller.js?v=actions1"></script>
@@ -3710,7 +3713,6 @@
     <script src="/static/wealth-insurance-form-model.js?v=2.2.3-yellow-year-sort1"></script>
     <script src="/static/wealth-insurance-view.js?v=display-detail5"></script>
     <script src="/static/wealth-real-estate-view.js?v=display-detail5"></script>
-    <script src="/static/wealth-operation-feedback.js?v=2.2.17-save-guard"></script>
     <script src="/static/wealth-family-view.js?v=display-detail5"></script>
     <script src="/static/wealth-heatmap-model.js?v=2.2.5-m219-heatmap1"></script>
     <script src="/static/wealth-heatmap-view.js?v=design-all1"></script>
@@ -3790,7 +3792,6 @@
     <script src="/static/wealth-realized-pnl-feature-controller.js?v=split2"></script>
     <script src="/static/wealth-income-bulk-actions.js?v=2"></script>
     <script src="/static/wealth-income-stock-resolution.js?v=scope1"></script>
-    <script src="/static/wealth-account-selection.js?v=1"></script>
     <script src="/static/wealth-income-account-controls.js?v=shared1"></script>
     <script src="/static/wealth-income-record-controls.js?v=accounts2"></script>
     <script src="/static/wealth-income-feature-controller.js?v=controls1"></script>
@@ -3803,7 +3804,7 @@
     <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
     <script src="/static/wealth-global-action-controller.js?v=2.1.25-financial-refresh2"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
-    <script src="/static/wealth-api-client.js?v=2.1.13-fresh-read6"></script>
+    <script src="/static/wealth-api-client.js?v=2.1.13-signal1"></script>
     <script src="/static/wealth-startup-read-controller.js?v=2.1.23-api-loading-owner1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=palette-alignment2"></script>
     <script src="/static/wealth-market-controller.js?v=2.2.3-scope2"></script>

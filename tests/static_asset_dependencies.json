@@ -115,6 +115,9 @@
     "wealth-exit-simulation-model.js",
     "wealth-exit-simulation-controller.js"
   ],
+  "wealth-tax-accounts-view.js": [
+    "wealth-tax-account-descriptions.js"
+  ],
   "wealth-settings-panels.js": [
     "wealth-ui-help.js"
   ],

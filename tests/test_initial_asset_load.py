@@ -98,6 +98,7 @@ const page = {hidden: true};
 const document = {createElement(tagName) { return {tagName, dataset: {}}; }};
 const container = {
   ownerDocument: document,
+  classList: {remove() {}, toggle() {}},
   closest() { return page; },
   set innerHTML(value) { writes++; },
   replaceChildren(...nodes) { writes++; children = nodes; },

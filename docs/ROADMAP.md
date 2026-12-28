@@ -1,6 +1,10 @@
 # Wealth 목표와 향후 계획
 
-현재 우선순위는 [31~40단계 계획](MODULARIZATION_31_40.md)이다. 아래 이전 우선순위와 진행 문장은 당시 이력으로 보존한다.
+[51~60단계 다음 계획](MODULARIZATION_51_60.md)을 순서대로 진행한다.
+
+[41~50단계 계획](MODULARIZATION_41_50.md)의 [로컬 실행 결과](MODULARIZATION_41_50_EXECUTION.md)를 확인한다. 과거 실패 노드 원본과 운영 확인은 남아 있다.
+
+[31~40단계](MODULARIZATION_31_40.md)는 PR #629로 main에 병합했다. [실행 결과](MODULARIZATION_31_40_EXECUTION.md)의 과거 실패 재현과 Oracle 운영 확인을 후속으로 남긴다. 아래 이전 우선순위는 당시 이력이다.
 
 이전 후속 작업은 [모듈화 다음 10단계](MODULARIZATION_NEXT_10.md)에 기록했다. 기존 20단계와 M 단계 이력은 검증 근거로 보존한다.
 
@@ -380,4 +384,4 @@ M337~M346 로컬 구현·관련 검증 완료. 다음은 누적 변경의 통합
 
 후속 단계의 실행 결과와 남은 운영 확인은 [모듈화 실행 기록](MODULARIZATION_EXECUTION.md)을 따른다.
 
-31~40단계의 현재 결과는 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)를 따른다. 남은 작업은 과거 실패 재현, 후보 범위 확정과 운영 확인이다.
+31~40단계의 현재 결과는 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)를 따른다. 남은 작업은 과거 실패 재현과 Oracle 운영 확인이다. 후보는 PR #629로 병합했다.
