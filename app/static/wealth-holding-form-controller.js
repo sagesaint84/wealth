@@ -45,21 +45,33 @@
         e.preventDefault();
         const form = e.currentTarget;
         if (!form.reportValidity()) return;
-        const payload = buildPayload(Object.fromEntries(new FormData(form)), form.dataset.sectorChanged);
+        form._stockInvalidateSearch?.();
+        const dialog = form.closest('dialog');
+        const recordId = form.dataset.recordId;
+        const originalFields = Object.fromEntries(new FormData(form));
+        const payload = buildPayload(originalFields, form.dataset.sectorChanged);
+        const isCurrent = () => form.isConnected && form.dataset.recordId === recordId &&
+          (!dialog || dialog.open) && JSON.stringify(Object.fromEntries(new FormData(form))) === JSON.stringify(originalFields);
 
         // 종목코드가 없고 종목명만 있는 경우 자동 검색 보정
         if (!payload.code && payload.name) {
           try {
-            const searchRes = await app.api(`/api/stock-search?q=${encodeURIComponent(payload.name)}`);
-            if (searchRes && searchRes.code) {
-              payload.code = searchRes.code;
-              if (form.code) form.code.value = searchRes.code;
-              if (searchRes.currency && (!payload.currency || payload.currency === "KRW") && searchRes.currency === "USD") {
-                payload.currency = searchRes.currency;
-                if (form.currency) form.currency.value = searchRes.currency;
-              }
+            const searchRes = await window.WealthStockAutocomplete.lookupConfirmed(app.api, payload.name);
+            if (!isCurrent()) return;
+            if (!searchRes) {
+              app.toast('종목을 검색 결과에서 선택하거나 종목코드를 입력해 주세요.', true);
+              return;
             }
-          } catch (err) {}
+            payload.code = searchRes.code;
+            if (form.code) form.code.value = searchRes.code;
+            if (searchRes.currency && (!payload.currency || payload.currency === "KRW") && searchRes.currency === "USD") {
+              payload.currency = searchRes.currency;
+              if (form.currency) form.currency.value = searchRes.currency;
+            }
+          } catch (err) {
+            if (isCurrent()) app.toast('종목 조회에 실패했습니다. 종목코드를 직접 입력해 주세요.', true);
+            return;
+          }
         }
 
         try {

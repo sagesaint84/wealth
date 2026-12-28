@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+보유종목·실현손익·배당 폼은 `wealth-stock-autocomplete.js`의 검색 결과 확인 함수를 재사용한다. 추천 후보와 자동 확정을 구분한다. 서버의 금융 저장과 가져오기 처리는 기존 서비스가 담당한다.
+
 국내 종목 자료의 책임과 단계별 전환 기준은 [국내 종목 자료 모듈화 계획](DOMESTIC_INSTRUMENT_PLAN.md)을 따른다.
 
 국내 종목코드 정규화와 KIND 종목명 색인은 `domestic_instruments.py`가 담당한다. 종목 검색과 IPO 코드 정규화, OpenDART 종목코드 매핑이 이를 재사용한다. DART 고유번호는 별도 식별자로 유지한다. IPO 검색 투영은 `stock_master_ipo_search.py`로 분리했다. 검색과 종목 해석은 새 KIND 스냅샷의 변경 시각을 확인해 재시작 없이 색인을 갱신한다.

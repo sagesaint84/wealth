@@ -430,7 +430,7 @@ function attachStockAutoFill(formId, updateFieldsFn) {
         }
 
         // 검색 성공 시 코드 입력칸 업데이트 (기존 코드와 무관하게 종목명에 맞추어 갱신)
-        if (res.found && res.code &&
+        if (confirmedSearchResult(res, raw) &&
             (!isMixedDomesticCode(raw) || res.code.toUpperCase() === raw.toUpperCase())) {
           if (codeInput) {
             codeInput.value = res.code;
@@ -494,5 +494,19 @@ function attachStockAutoFill(formId, updateFieldsFn) {
 
     return Object.freeze({ populateStockDatalists, attachStockAutoFill });
   }
-  window.WealthStockAutocomplete = Object.freeze({ create });
+  // Search results may include a best suggestion even when the query is partial.
+  // Only use an exact identity for unattended form submission.
+  function confirmedSearchResult(result, query) {
+    const normalize = value => String(value || '').trim().replace(/\s+/g, '').toUpperCase();
+    const key = normalize(query);
+    if (!key || !result?.found || !result.code) return null;
+    return [result.code, result.name].some(value => normalize(value) === key) ? result : null;
+  }
+
+  async function lookupConfirmed(api, query) {
+    const result = await api(`/api/stock-search?q=${encodeURIComponent(query)}`);
+    return confirmedSearchResult(result, query);
+  }
+
+  window.WealthStockAutocomplete = Object.freeze({ create, confirmedSearchResult, lookupConfirmed });
 })();
