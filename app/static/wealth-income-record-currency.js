@@ -17,5 +17,18 @@
   function toggleFields(isUsd,fxId,krwId) {
     for(const id of [fxId,krwId]) { const field=document.getElementById(id);if(field)field.style.display=isUsd?'flex':'none'; }
   }
-  window.WealthIncomeRecordCurrency=Object.freeze({validRate,resolveRate,rate,amountKrw,toggleFields});
+  function updateAmountFields({form, dashboard, amountField, krwField, fxId, krwId, original}) {
+    const currency = form.currency.value;
+    const isUsd = currency === 'USD';
+    toggleFields(isUsd, fxId, krwId);
+    const amount = Number(form[amountField].value || 0);
+    const fx = rate(form, dashboard);
+    if (original && Number(original.amount) === amount && original.currency === currency &&
+        (!isUsd || Number(original.fx_rate) === fx)) {
+      form[krwField].value = original.amount_krw;
+      return;
+    }
+    form[krwField].value = amountKrw(amount, currency, fx);
+  }
+  window.WealthIncomeRecordCurrency=Object.freeze({validRate,resolveRate,rate,amountKrw,toggleFields,updateAmountFields});
 })();

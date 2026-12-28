@@ -19,7 +19,7 @@
     }
     function chartPanel(key,title,items,field,hasData){
       const legend=allocationLegend(items,field,false,key);
-      const chart=`<div class="wealth-bucket-donut" data-bucket-chart="${key}" role="img" aria-label="${title} 비중: ${items.map(item=>`${esc(item.name)} ${Number(item[field]||0).toFixed(1)}%`).join(', ')}"><span>${title} 합계</span><strong>${hasData?'100%':'0%'}</strong></div>`;
+      const chart=key==='target'&&!hasData ? '<div class="wealth-bucket-chart-empty">목표 비중을 설정하세요.</div>' : `<div class="wealth-bucket-donut" data-bucket-chart="${key}" role="img" aria-label="${title} 비중: ${items.map(item=>`${esc(item.name)} ${Number(item[field]||0).toFixed(1)}%`).join(', ')}"><span>${title} 합계</span><strong>${hasData?'100%':'0%'}</strong></div>`;
       return `<section><div class="wealth-bucket-panel-heading"><h4>${title} 비중</h4>${key==='target'?'<button type="button" class="button secondary" data-bucket-add-toggle aria-expanded="false">추가</button>':''}</div><div class="wealth-bucket-chart-row">${chart}<div class="wealth-bucket-legend">${legend}</div></div>${key==='target'?'<div id="wealthBucketAddSlot"></div>':''}</section>`;
     }
     return Object.freeze({allocationLegend,chartPanel});

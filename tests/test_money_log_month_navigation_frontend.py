@@ -40,9 +40,9 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         for (const name of [
           'wealth-date-helper.js', 'wealth-format.js', 'wealth-sortable-table-view.js', 'wealth-realized-pnl-view.js',
           'wealth-dividend-summary-view.js', 'wealth-dashboard-owner-model.js',
-          'wealth-operation-feedback.js',
-          'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
-          'wealth-income-feature-controller.js'
+          'wealth-operation-feedback.js', 'wealth-income-form-lifecycle.js', 'wealth-dividend-form-async.js',
+          'wealth-dividend-refresh-events.js', 'wealth-actual-dividend-loader.js', 'wealth-estimated-dividend-loader.js', 'wealth-dividend-screen-renderer.js', 'wealth-dividend-navigation.js', 'wealth-income-record-save.js', 'wealth-dividend-record-mutations.js', 'wealth-dividend-bulk-actions.js', 'wealth-dividend-feature-controller.js', 'wealth-realized-pnl-feature-controller.js',
+          'wealth-income-bulk-actions.js', 'wealth-income-feature-controller.js'
         ]) {
           vm.runInContext(require(require('node:path').resolve('tests/static-asset-source.cjs')).readFileSync(require('path').join(staticDir, name), 'utf8'), sandbox);
         }

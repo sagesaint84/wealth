@@ -54,7 +54,8 @@ class DividendSummaryFallbackTests(unittest.TestCase):
         self.assertIn(".sort((left, right) => left.month - right.month)", self.view)
         model = (Path(__file__).resolve().parents[1] / "app/static/wealth-dividend-forecast-model.js").read_text(encoding="utf-8")
         self.assertIn("WealthDividendSummaryView.normalizeMonthlyDividendSchedule(data?.monthly_schedule)", model)
-        self.assertIn("const schedule = forecastSchedule(data);", self.source)
+        renderer = (Path(__file__).resolve().parents[1] / 'app/static/wealth-dividend-screen-renderer.js').read_text(encoding='utf-8')
+        self.assertIn("const schedule = forecastSchedule(data);", renderer)
 
     def test_array_is_preserved_without_reordering(self):
         schedule = [{"month": 10, "total_krw": 10}, {"month": 1, "total_krw": 1}]

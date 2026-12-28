@@ -316,5 +316,6 @@ class PnlRecordsStorageAndValidationTests(IsolatedDataTestCase):
 
     def test_open_pnl_record_dialog_normalizes_compact_date_frontend(self):
         js = read_static_bundle(Path(__file__).resolve().parents[1] / "app" / "static" / "wealth-realized-pnl-feature-controller.js")
-        self.assertIn("/^\\d{8}$/.test(targetDate.trim())", js)
-        self.assertIn("targetDate = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`", js)
+        self.assertIn("WealthIncomeFormLifecycle.normalizeDate(record ? record.date : today)", js)
+        self.assertIn("/^\\d{8}$/.test(value.trim())", js)
+        self.assertIn("`${date.slice(0,4)}-${date.slice(4,6)}-${date.slice(6)}`", js)

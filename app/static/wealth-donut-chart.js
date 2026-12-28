@@ -107,7 +107,7 @@
 
   // Shared allocation presentation. Callers retain their own financial data,
   // color preferences and selection actions.
-  function renderPortfolio(root, { title, caption, totalText, centerText, centerLabel, items, colorGroup, onSelect }) {
+  function renderPortfolio(root, { title, caption, totalText, totalLabel = '평가금액 합계', centerText, centerLabel, items, colorGroup, onSelect }) {
     dispose(root);
     root.replaceChildren();
     const element = (tag, className, text) => {
@@ -120,7 +120,9 @@
     const heading = element('div');
     heading.append(element('h4', '', title));
     if (caption) heading.append(element('small', '', caption));
-    head.append(heading, element('strong', '', totalText));
+    const totalHeading = element('div', 'wealth-portfolio-total');
+    totalHeading.append(element('small', '', totalLabel), element('strong', '', totalText));
+    head.append(heading, totalHeading);
     root.append(head);
     if (!items.length) {
       root.append(element('p', 'wealth-portfolio-chart-empty', '표시할 자산이 없습니다.'));

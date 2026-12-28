@@ -21,7 +21,9 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         handler = controller.split("app.$('#tossWtsAnnualBtn')?.addEventListener", 1)[1].split('function bindDividendYearSelect()', 1)[0]
         self.assertIn('loadWtsReports({force:true})', handler)
         self.assertNotIn('renderEstimated', handler)
-        self.assertIn('window.renderDividends(dividendData)', controller)
+        self.assertIn('window.renderDividends(forecastState.dividendData)', controller)
+        loader = (ROOT / 'app/static/wealth-estimated-dividend-loader.js').read_text(encoding='utf-8')
+        self.assertIn('window.renderDividends(state.dividendData)', loader)
         self.assertIn('dividendReads.loadReports(options)', controller)
         read_state = (ROOT / 'app/static/wealth-dividend-read-state.js').read_text(encoding='utf-8')
         self.assertIn('async function loadReports', read_state)
@@ -65,9 +67,8 @@ class TossWtsIncomeUiTests(unittest.TestCase):
         self.assertLess(actual, estimated)
         self.assertIn('class="heatmap-tab active" data-div-mode="actual"', HTML)
         self.assertIn("let currentDividendMode = 'actual'", (ROOT / "app/static/wealth-dividend-feature-controller.js").read_text(encoding="utf-8"))
-        dividend_controller = (ROOT / "app/static/wealth-dividend-feature-controller.js").read_text(encoding="utf-8")
-        self.assertIn("incomeSection.style.display = currentDividendMode === 'actual' ? 'block' : 'none';",
-                      dividend_controller)
+        navigation = (ROOT / "app/static/wealth-dividend-navigation.js").read_text(encoding="utf-8")
+        self.assertIn("incomeSection.style.display = state.mode === 'actual' ? 'block' : 'none';", navigation)
         self.assertIn("getDividendMode: () => incomeFeature.legacyState.currentDividendMode", APP)
 
     def test_income_controls_table_and_confirmation_modal_exist(self):

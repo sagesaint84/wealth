@@ -300,16 +300,6 @@
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15);
 }
 
-.real-estate-subtab[data-subtab="sold"] {
-  border-color: rgba(245, 158, 11, 0.4) !important;
-  color: #f59e0b !important;
-}
-.real-estate-subtab[data-subtab="sold"].active {
-  background: rgba(245, 158, 11, 0.2) !important;
-  border-color: #f59e0b !important;
-  color: #fbbf24 !important;
-  font-weight:var(--wealth-body-weight,700);
-}
 
 .saving-card.real-estate-card.badge-sold {
   border-color: rgba(245, 158, 11, 0.3);

@@ -269,3 +269,17 @@ API 클라이언트에서 명시적 새 조회는 같은 키의 이전 요청을
 ## 공통 디자인 후속 책임
 
 wealth-design-consistency.css는 기존 글꼴·테마 변수 위에서 반응형 카드, 입력·갱신 메뉴, 설정 배치와 차트 상태별 높이를 관리한다. wealth-layout.js는 메뉴 닫힘과 키보드 처리를 담당하며 기존 갱신 함수는 변경하지 않는다. wealth-format.js는 공통 통화 문자열을 관리하고 은행 요약과 계좌 요약이 formatWon을 재사용한다. wealth-timeseries-chart-renderer.js가 데이터 없음과 0원 상태를 표시하고 기존 집계와 상세 선택은 유지한다. [화면 증거](SCREEN_AUDIT_627.md#공통-디자인-후속-적용).
+
+실현손익 폼은 wealth-pnl-property-form.js가 부동산 선택·계산을, wealth-pnl-asset-fields.js가 유형별 표시를 담당한다. 기존 wealth-pnl-asset-form.js는 호출 계약을 유지한다. wealth-income-record-currency.js의 updateAmountFields를 배당과 실현손익이 사용하며 배당 수정 시 기존 환산액 보존 조건을 유지한다. 화면 디자인과 API 계약은 변경하지 않았다. JS·JSON 구문과 diff를 확인했다. 다음은 종목·계좌 이벤트 연결 점검이다.
+
+수입 폼의 계좌 옵션·선택은 wealth-income-account-controls.js가 담당한다. 선택 요소별 한 번만 연결하고 재연결 시 대상 폼을 갱신한다. 저장 시 종목 조회와 입력 변경·창 닫힘 검증은 wealth-income-stock-resolution.js가 담당한다. 실현손익 코드 입력은 wealth-stock-autocomplete.js의 기존 보유종목 매칭을 재사용한다. 화면 디자인과 저장 API 계약은 유지했다.
+
+wealth-stock-autocomplete-catalog.js는 기존 목록 우선순위와 최근 선택·데이터리스트를, wealth-stock-search-model.js는 로컬 후보와 코드별 후보 병합을 담당한다. wealth-stock-search-lifecycle.js는 요청 세대·디바운스·입력 변경 검증을, wealth-stock-suggestion-view.js는 후보 표시와 키보드 이동을 담당한다. 기존 wealth-stock-autocomplete.js가 호출과 선택 적용을 연결한다. 보유종목·배당·실현손익이 같은 진입점을 유지한다.
+
+wealth-stock-identity.js가 종목 검색 요청, 정확 일치 판정, 혼합 국내 코드 판별을 소유한다. wealth-stock-autocomplete.js의 기존 확인 진입점은 호환용으로 유지한다. wealth-account-selection.js는 보유종목·배당·실현손익의 계좌 선택 시 증권사·계좌명·소유자 채우기를 담당한다. 수동 계좌 변경 및 소유자 검증은 보유종목 폼이 유지한다.
+
+## 보유 폼 책임 이동
+
+`wealth-holding-record-actions.js`가 보유종목 저장·파일 가져오기 이벤트와 중복 제출 보호를 담당한다. `wealth-holding-form-controller.js`는 계좌 필드와 연결을 유지한다. `wealth-form-read-scope.js`는 보유·수입 폼에서 입력 변경과 대화상자 닫기 이후 종목 조회 결과를 폐기한다. API와 금융 계산 계약은 유지한다.
+
+상세 검증은 [실행 기록](MODULARIZATION_EXECUTION.md), 이후 우선순위는 [31~40단계](MODULARIZATION_31_40.md)를 참고한다.

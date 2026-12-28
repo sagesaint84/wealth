@@ -95,7 +95,7 @@ assert.equal(model.resolveHoldingDialogAccountSelection({owner:'엄마',broker:'
 
 def test_common_currency_form_preserves_stored_dividend_amount():
     run_js(r'''
-load('wealth-income-record-currency.js');load('wealth-dividend-record-form.js');
+load('wealth-income-record-currency.js');load('wealth-income-form-lifecycle.js');load('wealth-dividend-form-async.js');load('wealth-dividend-record-form.js');
 const form={currency:{value:'USD'},amount:{value:'10'},fx_rate:{value:'1400'},amount_krw:{value:0},_taxRecord:{amount:10,currency:'USD',fx_rate:1400,amount_krw:13999}};
 const fields={dividendRecordForm:form,fxRateField:{style:{}},amountKrwField:{style:{}}};
 document.getElementById=id=>fields[id];

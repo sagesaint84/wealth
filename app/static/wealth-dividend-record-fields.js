@@ -10,5 +10,11 @@
     }
     return values;
   }
-  window.WealthDividendRecordFields = Object.freeze({ dividendRecordTaxInputs });
+  function identityError({dateVal, nameVal, codeVal}) {
+    return window.WealthIncomeRecordSave.identityError({dateVal, nameVal, codeVal}, {dateMessage:'입금일을 선택해 주세요.'});
+  }
+  function amountError(amount, inputValue) {
+    return !amount && (inputValue === '' || inputValue == null) ? '배당금(입금액)을 입력해 주세요.' : null;
+  }
+  window.WealthDividendRecordFields = Object.freeze({dividendRecordTaxInputs, identityError, amountError});
 })();

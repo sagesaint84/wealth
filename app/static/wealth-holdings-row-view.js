@@ -53,6 +53,15 @@
     }
 
     function renderTable({ document, $, items, sortField, sortOrder, getAccountDetails }) {
+      const mobileSort = document.getElementById('holdingMobileSort');
+      const direction = document.getElementById('holdingMobileSortDirection');
+      const headerFor = field => document.querySelector(`#holdingsBody`)?.closest('table')?.querySelector(`th[data-sort="${field}"]`);
+      if (mobileSort && direction) {
+        mobileSort.value = sortField;
+        direction.textContent = sortOrder === 'asc' ? '오름차순' : '내림차순';
+        mobileSort.onchange = () => headerFor(mobileSort.value)?.click();
+        direction.onclick = () => headerFor(mobileSort.value)?.click();
+      }
       document.querySelectorAll('.sortable-th').forEach(th => {
         th.classList.remove('sort-asc', 'sort-desc');
         if (th.dataset.sort === sortField) {

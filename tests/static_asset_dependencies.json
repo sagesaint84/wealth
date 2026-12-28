@@ -4,6 +4,13 @@
     "wealth-dashboard-pnl-model.js"
   ],
   "wealth-dividend-feature-controller.js": [
+    "wealth-dividend-refresh-events.js",
+    "wealth-actual-dividend-loader.js",
+    "wealth-estimated-dividend-loader.js",
+    "wealth-dividend-screen-renderer.js",
+    "wealth-dividend-navigation.js",
+    "wealth-dividend-record-mutations.js",
+    "wealth-dividend-bulk-actions.js",
     "wealth-broker-ui.js",
     "wealth-actual-dividend-detail-view.js",
     "wealth-dividend-forecast-model.js",
@@ -18,12 +25,37 @@
     "wealth-dividend-screen-model.js"
   ],
   "wealth-realized-pnl-feature-controller.js": [
+    "wealth-realized-pnl-record-actions.js",
+    "wealth-realized-pnl-navigation.js",
+    "wealth-realized-pnl-loader.js",
+    "wealth-realized-pnl-renderer.js",
     "wealth-income-record-currency.js",
     "wealth-pnl-asset-form.js",
     "wealth-realized-pnl-view.js",
     "wealth-realized-pnl-payload.js",
     "wealth-realized-pnl-model.js",
     "wealth-realized-pnl-form-controller.js"
+  ],
+  "wealth-dividend-record-form.js": [
+    "wealth-dividend-form-async.js"
+  ],
+  "wealth-dividend-form-async.js": [
+    "wealth-income-form-lifecycle.js"
+  ],
+  "wealth-dividend-record-mutations.js": [
+    "wealth-income-record-save.js",
+    "wealth-dividend-record-fields.js"
+  ],
+  "wealth-realized-pnl-form-controller.js": [
+    "wealth-income-form-lifecycle.js",
+    "wealth-income-record-save.js",
+    "wealth-realized-pnl-record-save.js",
+    "wealth-realized-pnl-dialog.js",
+    "wealth-realized-pnl-input-events.js"
+  ],
+  "wealth-income-feature-controller.js": [
+    "wealth-income-bulk-actions.js",
+    "wealth-income-record-controls.js"
   ],
   "wealth-investment-feature-controller.js": [
     "wealth-holding-account-model.js",
@@ -108,5 +140,40 @@
   "wealth-insurance-pension-feature-controller.js": [
     "wealth-tax-workspace-model.js",
     "wealth-tax-workspace-view.js"
+  ],
+  "wealth-realized-pnl-record-save.js": [
+    "wealth-income-form-lifecycle.js",
+    "wealth-income-record-save.js",
+    "wealth-realized-pnl-payload.js",
+    "wealth-realized-pnl-amounts.js"
+  ],
+  "wealth-pnl-asset-form.js": [
+    "wealth-pnl-property-form.js",
+    "wealth-pnl-asset-fields.js"
+  ],
+  "wealth-income-record-controls.js": [
+    "wealth-income-account-controls.js",
+    "wealth-income-stock-resolution.js"
+  ],
+  "wealth-stock-autocomplete.js": [
+    "wealth-stock-autocomplete-catalog.js",
+    "wealth-stock-search-model.js",
+    "wealth-stock-suggestion-view.js",
+    "wealth-stock-search-lifecycle.js",
+    "wealth-stock-identity.js"
+  ],
+  "wealth-income-account-controls.js": [
+    "wealth-account-selection.js"
+  ],
+  "wealth-holding-form-controller.js": [
+    "wealth-account-selection.js",
+    "wealth-holding-record-actions.js"
+  ],
+  "wealth-holding-record-actions.js": [
+    "wealth-operation-feedback.js",
+    "wealth-form-read-scope.js"
+  ],
+  "wealth-income-stock-resolution.js": [
+    "wealth-form-read-scope.js"
   ]
 }
