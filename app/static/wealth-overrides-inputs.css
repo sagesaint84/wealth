@@ -397,7 +397,9 @@
 .portfolio-today-sell { background:rgba(56,189,248,.06); border-left:3px solid #38bdf8; }
 .portfolio-today-buy .card-icon { color:#f43f5e; background:rgba(244,63,94,.2); }
 .portfolio-today-sell .card-icon { color:#38bdf8; background:rgba(56,189,248,.2); }
-.portfolio-today-trades .summary-row-val { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+.portfolio-today-trades .portfolio-trade-periods { display:grid; grid-template-columns:max-content max-content; align-items:baseline; justify-content:end; gap:3px 8px; text-align:right; }
+.portfolio-trade-periods > div, .portfolio-trade-periods strong { display:flex; flex-direction:column; align-items:flex-end; }
+#realizedPnlRow [hidden], #dividendRow [hidden] { display:none !important; }
 .portfolio-today-trades .summary-row-val small { color:var(--muted); }
 #portfolioTodayOpenJournal { align-self:flex-end; }
 .portfolio-today-trades .summary-row-val > strong { display:flex; flex-direction:column; align-items:flex-end; }

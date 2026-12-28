@@ -41,7 +41,7 @@ ALLOWED = {
            "wealth-layout.js", "wealth-layout.css", "wealth-invest-tab-state.js", "wealth-settings-surface.js", "wealth-settings.js", "wealth-automation-status.js", "wealth-planning.js", "wealth-planning-model.js", "icon-192.png", "apple-touch-icon.png"}
 ALLOWED.add('wealth-ledger-analysis-view.js')
 ALLOWED.update({'wealth-ledger-form-view.js','wealth-ledger-account-options-view.js'})
-ALLOWED.update({'wealth-settings-panels.js', 'wealth-timeseries-tooltip.js', 'wealth-ui-help.js'})
+ALLOWED.update({'wealth-settings-system-panel.js', 'wealth-settings-panels.js', 'wealth-timeseries-tooltip.js', 'wealth-ui-help.js'})
 ALLOWED.update({"wealth-national-pension.js", "wealth-national-pension.css", "wealth-pension-import.js"})
 ALLOWED.update({'wealth-trade-journal-read-state.js', 'wealth-trade-journal-fx.js', 'wealth-trade-journal-rows.js'})
 ALLOWED.update({'wealth-trade-journal-view.js', 'wealth-trade-journal-summary.js', 'wealth-trade-journal-portfolio-today.js', 'wealth-trade-journal.js', 'wealth-trade-journal.css'})

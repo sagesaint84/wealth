@@ -119,7 +119,8 @@
     "wealth-tax-account-descriptions.js"
   ],
   "wealth-settings-panels.js": [
-    "wealth-ui-help.js"
+    "wealth-ui-help.js",
+    "wealth-settings-system-panel.js"
   ],
   "wealth-settings-surface.js": [
     "wealth-settings-panels.js"

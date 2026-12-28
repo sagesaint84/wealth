@@ -6,6 +6,7 @@
 |---|---|---|
 | 31~40 | 금융 화면 조회와 공통 디자인 후속 분리 | PR #629 병합, [실행 기록](MODULARIZATION_31_40_EXECUTION.md) |
 | 41~50 | 조회 신호 격리와 세금계좌 설명 분리 | PR #630 병합, [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
+| 61~70 | 설정 시스템 업데이트 패널 마크업 분리 | 관련 검사 완료. [실행 기록](MODULARIZATION_61_70.md) |
 | 51~60 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | PR #632 병합, 로컬 검사 완료. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
 
 ### 최근 책임과 호출 경계
@@ -16,6 +17,7 @@
 | `app/static/wealth-tax-account-descriptions.js` | ISA·IRP·연금저축·전체 및 계좌별 설명. `wealth-tax-accounts-view.js`가 표시할 값을 사용한다. |
 | `app/static/wealth-estimated-dividend-loader.js` | 예상 배당 조회 전 세대·epoch를 확보하고 입금 조회 후 재확인한다. 모드·소유자 변경과 이전 요청의 뒤늦은 진행을 막는다. |
 | `app/static/wealth-dividend-read-state.js` | 실제 입금과 WTS 보고서의 소유자·epoch·재시도 상태를 관리한다. |
+| `app/static/wealth-settings-system-panel.js` | 시스템 업데이트 패널 마크업. 기존 `WealthSettingsPanels.system()`이 위임한다. |
 | `scripts/measure_api_reads.cjs` | 로컬 합성 요청 수·시간 측정용이다. 앱 실행 경로에는 연결하지 않는다. |
 
 51~60단계는 대부분 기존 경계를 확인한 작업이다. 신규 모듈 분리와 계약 점검을 구분한다. 회귀 검사와 측정 조건은 실행 기록에 있으며 실제 공급자·Oracle 검증은 [현재 상태](PROJECT_STATE.md)를 따른다.

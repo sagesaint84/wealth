@@ -1,8 +1,14 @@
 # Wealth 현재 프로젝트 상태
 
+## 이번 변경
+
+[61~70단계](MODULARIZATION_61_70.md)에서 설정 시스템 업데이트 패널의 마크업을 분리했다. 관련 검사와 합성 Chromium 검사를 통과했다.
+
+주식 포트폴리오에 당월·당일 매매금액과 당일 실현손익·배당 이자를 표시한다. 은행별 표의 열 폭을 통일하고 대출 카드를 넓은 화면에서 3열로 배치한다. 버전은 v2.2.8을 유지한다.
+
 ## v2.2.8 병합
 
-[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md)을 참조한다. 예상 배당 조회 순서 수정, 계좌 설명 검사와 합성 측정을 로컬에 저장했다. [PR #632](https://github.com/sagesaint84/wealth/pull/632)를 main에 병합했다. 병합 커밋과 v2.2.8 태그는 `98b397342d5b2f7b81eabe0d351c726d51af0930`이다. [이미지 게시](https://github.com/sagesaint84/wealth/actions/runs/52289333551)는 병합 직후 실행 중이었다. Oracle 설치는 미확인이다.
+[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md)을 참조한다. 예상 배당 조회 순서 수정, 계좌 설명 검사와 합성 측정을 로컬에 저장했다. [PR #632](https://github.com/sagesaint84/wealth/pull/632)를 main에 병합했다. 병합 커밋과 v2.2.8 태그는 `98b397342d5b2f7b81eabe0d351c726d51af0930`이다. [이미지 빌드·게시](https://github.com/sagesaint84/wealth/actions/runs/52289333551)는 성공했다. v2.2.8 digest는 `sha256:d5797339790a2b89ab070a77dbbee746c1616677858eabae735cb590719f6155`다. Oracle 설치는 미확인이다.
 
 ## v2.2.7 병합 및 정리
 
