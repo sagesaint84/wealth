@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+`stock_master_search_candidates.py`는 동기·비동기 검색의 로컬 후보 준비와 공급자 결과 조합을 담당한다. `stock_master_search.py`는 각 방식에 맞는 외부 조회를 호출하고 종목 해석을 유지한다.
+
 보유종목·실현손익·배당 폼은 `wealth-stock-autocomplete.js`의 검색 결과 확인 함수를 재사용한다. 추천 후보와 자동 확정을 구분한다. 서버의 금융 저장과 가져오기 처리는 기존 서비스가 담당한다.
 
 국내 종목 자료의 책임과 단계별 전환 기준은 [국내 종목 자료 모듈화 계획](DOMESTIC_INSTRUMENT_PLAN.md)을 따른다.
