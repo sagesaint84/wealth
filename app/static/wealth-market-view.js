@@ -194,7 +194,7 @@ function renderMarkets(result, historical=false) {
     `;
   }).join("") + (period==='RANGE' || hidden.has('cnn-fng') ? '' : renderMarketFearGreed(display.fear_greed));
   if(!grid.childElementCount){
-    const empty=document.createElement('p'),button=document.createElement('button');empty.textContent='표시할 지수를 선택하세요';button.type='button';button.className='button secondary';button.textContent='표시 설정';button.onclick=()=>document.getElementById('marketCardSettings').click();empty.append(button);grid.append(empty);
+    const empty=document.createElement('p');empty.className='wealth-market-empty';empty.textContent='표시 설정에서 지수를 선택하세요.';grid.append(empty);
   }
 }
 

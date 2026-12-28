@@ -52,7 +52,7 @@ class AccountSectionSummary106BFrontendTests(unittest.TestCase):
     def test_bank_summary_uses_actual_debt_not_agreement_count_as_debt(self) -> None:
         self.assertIn("const totalCombinedDebt = totalPureLoan + totalMinusDebt", self.account_feature)
         self.assertIn("Math.abs(Number(b.balance) || 0)", self.account_feature)
-        self.assertIn('number(totalCombinedDebt, 0)', self.account_feature)
+        self.assertIn('window.WealthFormat.formatWon(totalCombinedDebt)', self.account_feature)
 
     def test_bank_summary_dedupes_linked_overdraft_debt(self) -> None:
         self.assertIn("const representedOverdraftBanks = new Set", self.account_feature)

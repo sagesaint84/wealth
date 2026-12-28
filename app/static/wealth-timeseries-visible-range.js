@@ -195,6 +195,8 @@
   }
 
   function installFlow(shell, aggregated) {
+    // A completely zero-valued chart has a single fixed baseline and no range to rescale.
+    if (shell.parentElement?.dataset.chartZero === 'true') return;
     const buckets = aggregated?.buckets || [];
     if (!buckets.length) return;
     const viewport = shell.querySelector('.wealth-unified-viewport');

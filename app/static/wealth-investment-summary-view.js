@@ -21,9 +21,9 @@
           profitEl.style.color = "#94a3b8";
         } else {
           const rateText = rate === null ? '' : ` (${rate >= 0 ? '+' : ''}${rate.toFixed(2)}%)`;
-          const sign = profit >= 0 ? "+" : "";
+          const sign = profit > 0 ? "+" : "";
           profitEl.textContent = `일 수익 ${sign}${money(profit)}${rateText}`;
-          profitEl.style.color = profit >= 0 ? "#f43f5e" : "#38bdf8";
+          profitEl.style.color = profit === 0 ? "var(--muted)" : profit > 0 ? "#f43f5e" : "#38bdf8";
         }
       }
     }
@@ -52,18 +52,18 @@
       if ($("#totalStockProfit")) {
         const profit = Number(s.profit_krw) || 0;
         const rate = Number(s.return_rate) || 0;
-        $("#totalStockProfit").textContent = `${profit >= 0 ? '+' : ''}${money(profit)} (${rate >= 0 ? '+' : ''}${number(rate, 2)}%)`;
-        $("#totalStockProfit").style.color = profit >= 0 ? "#f43f5e" : "#38bdf8";
+        $("#totalStockProfit").textContent = `${profit > 0 ? '+' : ''}${money(profit)} (${rate >= 0 ? '+' : ''}${number(rate, 2)}%)`;
+        $("#totalStockProfit").style.color = profit === 0 ? "var(--muted)" : profit > 0 ? "#f43f5e" : "#38bdf8";
       }
 
       // 2-1. 원화 주식 카드 표시
       if ($("#krwStockRow")) $("#krwStockRow").style.display = "flex";
       if ($("#summaryKrwStockVal")) $("#summaryKrwStockVal").textContent = money(krwStockVal);
       if ($("#summaryKrwStockProfit")) {
-        const kSign = krwStockProfit >= 0 ? "+" : "";
+        const kSign = krwStockProfit > 0 ? "+" : "";
         const krSign = krwStockReturnRate >= 0 ? "+" : "";
         $("#summaryKrwStockProfit").textContent = `${kSign}${money(krwStockProfit)} (${krSign}${number(krwStockReturnRate, 2)}%)`;
-        $("#summaryKrwStockProfit").style.color = krwStockProfit >= 0 ? "#f43f5e" : "#38bdf8";
+        $("#summaryKrwStockProfit").style.color = krwStockProfit === 0 ? "var(--muted)" : krwStockProfit > 0 ? "#f43f5e" : "#38bdf8";
       }
       if ($("#summaryKrwStockCount")) {
         $("#summaryKrwStockCount").textContent = `(${krwHoldingCount}개 종목)`;
@@ -76,10 +76,10 @@
       }
       if ($("#summaryUsdStockCount")) $("#summaryUsdStockCount").textContent = `(${usdHoldingCount}개 종목)`;
       if ($("#summaryUsdStockProfit")) {
-        const uSign = usdStockProfitUsd >= 0 ? "+" : "−";
+        const uSign = usdStockProfitUsd === 0 ? "" : usdStockProfitUsd > 0 ? "+" : "−";
         const urSign = usdStockReturnRate >= 0 ? "+" : "";
         $("#summaryUsdStockProfit").textContent = `${uSign}$${number(Math.abs(usdStockProfitUsd), 2)} (${urSign}${number(usdStockReturnRate, 2)}%)`;
-        $("#summaryUsdStockProfit").style.color = usdStockProfitUsd >= 0 ? "#f43f5e" : "#38bdf8";
+        $("#summaryUsdStockProfit").style.color = usdStockProfitUsd === 0 ? "var(--muted)" : usdStockProfitUsd > 0 ? "#f43f5e" : "#38bdf8";
       }
 
       // 3. 주식 기대수익 (주식 평가손익) & 일간 수익

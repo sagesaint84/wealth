@@ -1,0 +1,59 @@
+/* Shared responsive metrics and controls. Uses the existing theme and type tokens. */
+.wealth-ui-input {
+  box-sizing:border-box; min-width:0; max-width:100%;
+  color:var(--text); background:var(--panel);
+  border:1px solid var(--line); border-radius:8px;
+  padding:8px 10px; font:inherit;
+}
+.wealth-ui-input:focus-visible { outline:2px solid var(--accent,#8b5cf6); outline-offset:2px; }
+.wealth-debt-tone { color:var(--wealth-debt-color,#c4a1f5) !important; }
+.heatmap-legend { flex-wrap:wrap; max-width:100%; min-width:0; }
+.heatmap-legend .legend-bar { flex:1 1 100px; max-width:190px; min-width:50px; }
+.heatmap-legend .legend-text { flex-basis:100%; white-space:normal; }
+.wealth-bucket-legend-filter,.wealth-inline-color-control,.money-month-text { min-height:32px; }
+@media(max-width:767px) {
+  .dividend-summary-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .dividend-summary-cards > * { min-width:0; }
+  .dividend-summary-cards strong { overflow-wrap:anywhere; }
+  #homeTabs button { min-width:0; padding-inline:6px; white-space:normal; }
+  #homeTabs { align-items:stretch; }
+}
+@media(max-width:359px) {
+  .dividend-summary-cards { grid-template-columns:minmax(0,1fr); }
+}
+/* Shared navigation, empty chart and settings layout refinements. */
+.wealth-refresh-actions { position:relative; width:auto; margin-left:auto; }
+.wealth-refresh-actions > summary { cursor:pointer; list-style:none; min-height:36px; display:flex; align-items:center; }
+.wealth-refresh-actions > summary::-webkit-details-marker { display:none; }
+.wealth-refresh-actions[open] > summary { outline:2px solid var(--workspace-accent,var(--purple)); }
+.wealth-refresh-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:160px; display:grid; gap:8px; padding:10px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 24px #0003; }
+.wealth-refresh-menu .button { width:100%; margin:0 !important; text-align:left; }
+.wealth-workspace[data-active-view="settings"] #wealthPeriodHeader { display:none !important; }
+[data-chart-empty="true"] { min-height:0 !important; height:auto !important; }
+[data-chart-empty="true"] .wealth-unified-empty { padding:26px 12px; color:var(--muted); }
+[data-chart-zero="true"] .wealth-unified-chart { height:180px; }
+[data-chart-zero="true"] .wealth-unified-axis { height:180px; }
+.wealth-zero-axis { position:absolute; top:75px; right:6px; color:var(--muted); font-size:var(--ui-text-caption); }
+.design-type-group > .design-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; }
+.design-type-group .design-options > label { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0; }
+.design-type-group .design-options select { width:100%; min-width:0; }
+.design-type-group .design-options > label:has(input[type="checkbox"]) { display:flex; grid-column:1/-1; }
+@media(max-width:767px) {
+ .wealth-layout .wealth-owner-bar { flex-wrap:nowrap; gap:8px; padding-bottom:10px; margin-bottom:12px; }
+ .wealth-owner-bar #wealthOwnerSlot { flex:1; min-width:0; }
+ .wealth-layout .wealth-refresh-actions { width:auto; flex-shrink:0; }
+ .wealth-refresh-actions > summary { padding:6px 10px; }
+ .design-type-group > .design-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .design-type-group .design-options > label:first-child { grid-column:1/-1; }
+}
+@media(min-width:1100px) {
+ #settingsDesignPanel > .settings-section:nth-child(2) { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.8fr); align-items:start; gap:0 20px; }
+ #settingsDesignPanel > .settings-section:nth-child(2) > :not(.design-preview) { grid-column:1; }
+ #settingsDesignPanel .design-preview { grid-column:2; grid-row:2 / span 6; position:sticky; top:16px; }
+}
+@media(min-width:360px) and (max-width:767px) {
+ #insuranceSummaryCards,#realEstateSummaryCards,#savingsSummaryCards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ #insuranceSummaryCards > :last-child,#realEstateSummaryCards > :last-child { grid-column:1/-1; }
+}
+.wealth-market-empty { padding:16px 0; color:var(--muted); }
+#recordsPanel .record-chart-wrap:has(.wealth-unified-empty) { min-height:0; height:auto; }

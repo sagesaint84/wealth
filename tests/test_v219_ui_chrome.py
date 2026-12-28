@@ -61,11 +61,11 @@ def test_market_settings_and_bank_four_cards(chrome_preview, width, theme):
         evaluate(f'''currentOwner={owner!r};document.querySelectorAll('.family-tab').forEach(n=>n.classList.toggle('active',n.dataset.owner===currentOwner));
           renderSavings(__bankData.savings_accounts,__bankData.bank_accounts,__bankData.loan_accounts,currentOwner);
           WealthAccountSectionSummary.renderBankSummary(rawDashboard,currentOwner);''')
-        assert evaluate('document.getElementById("totalBankBalanceVal").textContent') == '₩' + cash
-        assert evaluate('document.getElementById("totalLoanBalanceVal").textContent') == '₩' + debt
-        assert '₩' + interest in evaluate('document.getElementById("totalLoanInterestSub").textContent')
-        assert evaluate('document.getElementById("totalSavingsPaidVal").textContent') == '₩' + paid
-        assert evaluate('document.getElementById("totalSavingsMaturityVal").textContent') == ('₩0' if owner == '엄마' else '₩220,000')
+        assert evaluate('document.getElementById("totalBankBalanceVal").textContent') == cash + '원'
+        assert evaluate('document.getElementById("totalLoanBalanceVal").textContent') == debt + '원'
+        assert interest + '원' in evaluate('document.getElementById("totalLoanInterestSub").textContent')
+        assert evaluate('document.getElementById("totalSavingsPaidVal").textContent') == paid + '원'
+        assert evaluate('document.getElementById("totalSavingsMaturityVal").textContent') == ('0원' if owner == '엄마' else '220,000원')
         assert evaluate('document.querySelectorAll("#catPanelBanking .saving-stat-card").length') == 4
         assert not evaluate('!!document.getElementById("bankAccountSectionSummary")')
         assert not evaluate('document.getElementById("catPanelBanking").textContent.includes("소유자별 계좌")')
@@ -73,12 +73,12 @@ def test_market_settings_and_bank_four_cards(chrome_preview, width, theme):
     assert evaluate('getComputedStyle(document.getElementById("savingsSummaryCards")).gridTemplateColumns.split(" ").length') == (4 if width == 1280 else 2 if width == 768 else 1)
     wait_for(evaluate, '!!document.querySelector(".family-tab[data-owner=아빠]")')
     evaluate('document.querySelector(".family-tab[data-owner=아빠]").click()')
-    wait_for(evaluate,'document.getElementById("totalBankBalanceVal").textContent==="₩300,000"')
-    assert evaluate('document.getElementById("totalLoanBalanceVal").textContent')=='₩100,000'
+    wait_for(evaluate,'document.getElementById("totalBankBalanceVal").textContent==="300,000원"')
+    assert evaluate('document.getElementById("totalLoanBalanceVal").textContent')=='100,000원'
     wait_for(evaluate,'document.getElementById("bankAccountSummarySub").textContent.includes("전체 은행계좌 3개") && document.getElementById("savingsAccountSummarySub").textContent==="예·적금 1개" && document.getElementById("loanAccountSummarySub").textContent==="대출·한도약정 1건"')
     assert evaluate('document.getElementById("allBankCount").textContent')=='3'
     evaluate('__bankData.bank_accounts[0].balance=12345678901234;renderSavingsWithOwner("아빠")')
-    assert evaluate('document.getElementById("totalBankBalanceVal").textContent')=='₩12,345,678,901,234'
+    assert evaluate('document.getElementById("totalBankBalanceVal").textContent')=='12,345,678,901,234원'
     assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert evaluate("(()=>{const cards=[...document.querySelectorAll('#savingsSummaryCards .saving-stat-card')].map(n=>n.getBoundingClientRect());return cards.every((a,i)=>cards.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));})()")
     assert evaluate('!!document.getElementById("securitiesAccountSectionSummary")')
