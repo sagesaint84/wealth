@@ -48,7 +48,7 @@ def test_market_card_preferences_are_local_per_account(chrome_preview,width):
         assert evaluate('getComputedStyle(document.querySelector("#marketGrid .market-card"),"::after").content') in ['none','normal']
         evaluate('document.getElementById("marketCardSettings").click();document.querySelectorAll("#marketCardDialog input").forEach(n=>n.checked=false);document.querySelector("#marketCardDialog form").requestSubmit()')
         assert evaluate('document.querySelectorAll("#marketGrid .market-card").length')==0
-        assert '표시할 지수를 선택하세요' in evaluate('document.getElementById("marketGrid").textContent')
+        assert '표시 설정에서 지수를 선택하세요.' in evaluate('document.getElementById("marketGrid").textContent')
         reads=evaluate('__tabs.markets')
         evaluate('renderMarkets()')
         assert evaluate('__tabs.markets')==reads
