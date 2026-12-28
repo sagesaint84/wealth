@@ -1,5 +1,7 @@
 # 모듈화 구조와 변경 지침
 
+국내 종목 자료의 책임과 단계별 전환 기준은 [국내 종목 자료 모듈화 계획](DOMESTIC_INSTRUMENT_PLAN.md)을 따른다.
+
 국내 종목코드 정규화와 KIND 종목명 색인은 `domestic_instruments.py`가 담당한다. 종목 검색과 IPO 코드 정규화, OpenDART 종목코드 매핑이 이를 재사용한다. DART 고유번호는 별도 식별자로 유지한다. IPO 검색 투영은 `stock_master_ipo_search.py`로 분리했다. 검색과 종목 해석은 새 KIND 스냅샷의 변경 시각을 확인해 재시작 없이 색인을 갱신한다.
 
 KIND 전용 출구 설정은 `app/services/kind_proxy.py`가 소유한다. 고배당 목록, ETF 공시, IPO 일정·기업 목록 클라이언트와 공개 목록 생성기가 `KIND_PROXY_URL` 선택 설정을 사용한다. OpenDART 공시 수집과 자격 판정은 `high_dividend_qualification.py`가 소유하며 HTML 표의 법정 항목과 인접 값을 검증한다.

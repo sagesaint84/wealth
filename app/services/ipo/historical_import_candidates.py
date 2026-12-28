@@ -7,6 +7,7 @@ import re
 from typing import Any
 from app.services.ipo.market_date import current_market_date as _current_kst_date
 from app.services.ipo.identity import generate_ipo_id, is_spac_ipo, normalize_company_name
+from app.services.domestic_instruments import stock_code
 
 
 def _header(value: object) -> str:
@@ -20,7 +21,7 @@ def _stock_code(value: object) -> str | None:
     if isinstance(value, float) and value.is_integer():
         text = str(int(value))
     if text.isdigit() and 1 <= len(text) <= 6:
-        return text.zfill(6)
+        return stock_code(text.zfill(6)) or None
     return None
 
 

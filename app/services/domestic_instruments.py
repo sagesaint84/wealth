@@ -8,6 +8,22 @@ def stock_code(value: object) -> str:
     return code if re.fullmatch(r"[0-9A-Z]{6}", code) else ""
 
 
+def broker_stock_code(value: object) -> str:
+    """Normalize a broker's A-prefixed Korean short code."""
+    code = str(value or "").strip().upper()
+    if len(code) == 7 and code.startswith("A") and code[1].isdigit():
+        code = code[1:]
+    return stock_code(code)
+
+
+def security_code_text(value: object) -> str:
+    """Normalize broker prefixes while retaining non-Korean tickers."""
+    code = str(value or "").strip().upper()
+    if len(code) == 7 and code.startswith("A"):
+        code = code[1:]
+    return code
+
+
 def name_key(value: object) -> str:
     return re.sub(r"[^a-zA-Z0-9가-힣]", "", str(value or "")).upper()
 
