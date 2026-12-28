@@ -437,6 +437,7 @@ async function prepare(id='',code=' syn '){
     {capital_dividend_mode:'HIGH_DIVIDEND',gross_amount:15,tax:2.5,estimated_tax_rate:15,
       capital_exempt_amount:'',high_dividend_amount:10});
   for(const [key,value] of Object.entries(values))field(key).value=value;
+  await frame();
   return form;
 }
 function saved(start,{id='',code='SYN',currency='USD',dateValue=date}={}){
@@ -512,7 +513,7 @@ try {
   autocomplete.resolve({found:true,code:'STALE',name,currency:'KRW'});
   await frame();
   check(field('code').value===''&&field('currency').value==='USD','old autocomplete did not update form');
-  lookup.resolve({code:'FRESH',currency:'KRW'});
+  lookup.resolve({found:true,name,code:'FRESH',currency:'KRW'});
   await autoSave;saved(2,{code:'FRESH',currency:'KRW'});
   check(field('code').value==='FRESH'&&field('currency').value==='KRW','save lookup applied');
 
@@ -545,13 +546,14 @@ try {
   const fxState=JSON.stringify({rate:shownRate,won:shownWon,currency:field('currency').value,amount:field(amount).value});
   check(Number(shownRate)===1400,'FX rate expected 1400: '+fxState);
   check(Number(shownWon)===17500,'FX won display expected 17500: '+fxState);
-  fxStock.resolve({code:'FX',currency:'USD'});
+  fxStock.resolve({found:true,name,code:'FX',currency:'USD'});
   await fxSave;saved(3,{code:'FX',dateValue:'2026-10-08'});
 
   await prepare('','');
   const fallback=save();
   take(stock,'failed lookup').resolve({detail:'합성 검색 실패'},503);
-  await fallback;saved(4,{code:''});
+  await fallback;
+  check(writes.length===4&&dialog.open,'unconfirmed code keeps form open');
   check(__dialogProbe.mutations.every(({url})=>new URL(url,location.href).pathname==='/api/refresh-prices'),
     'no save escaped the synthetic request handler');
   return {writes:writes.length,remainingLookups:stock.length+fx.length};
@@ -561,7 +563,7 @@ try {
 }
 '''
     assert evaluate(f'(async(kind)=>{{{scenario}}})({json.dumps(kind)})') == {
-        'writes': 5, 'remainingLookups': 0,
+        'writes': 4, 'remainingLookups': 0,
     }
 
 
@@ -1043,6 +1045,7 @@ try {
     byId('reSellRemoveFromAssets').checked=removeChecked;
     calcRealEstateSellProfit();
     same(byId('reSellPnlPreview').textContent,'+₩48,750,001','existing profit preview');
+    await new Promise(requestAnimationFrame);
     const before=values(), count=writes.length;
     const body=editing?{name:`[부동산] ${name}`,code:'REAL_ESTATE',asset_type:'real_estate',date,currency:'KRW',
       pnl:profit,pnl_krw:profit,owner,memo,real_estate_name:name,purchase_price:purchase,sell_price:price,expenses,address}:

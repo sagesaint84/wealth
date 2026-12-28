@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.services.dividend_event_identity import normalize_dividend_code
+from app.services.domestic_instruments import security_identifier
 from app.services.test_safety import assert_write_allowed
 from app.services.financial_json import (FinancialStorageError, financial_lock,
     read_financial_json, write_financial_json)
@@ -397,7 +397,7 @@ def evaluate_dividend_forecast_snapshot(
         for item in bucket.get("items") or []:
             if not isinstance(item, dict):
                 continue
-            code = normalize_dividend_code(item.get("code"))
+            code = security_identifier(item.get("code"))
             if code is None:
                 item_amounts_valid = False
                 continue
@@ -454,7 +454,7 @@ def evaluate_dividend_forecast_snapshot(
         month_key = _month_key(date_text)
         if month_key not in evaluated_month_keys:
             continue
-        code = normalize_dividend_code(record.get("code"))
+        code = security_identifier(record.get("code"))
         if code is None:
             continue
         year = int(month_key[:4])

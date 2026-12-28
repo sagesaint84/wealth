@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from app.services.dividend_event_identity import normalize_dividend_code
+from app.services.domestic_instruments import security_identifier
 
 def _number(value: object, default: float = 0.0) -> float:
     if value is None or value == "" or isinstance(value, bool):
@@ -20,7 +20,7 @@ def _pct(numerator: float, denominator: float) -> float | None:
     return round((numerator / denominator) * 100.0, 4) if denominator > 0 else None
 
 def _instrument_key(code: object, currency: object) -> tuple[str, str] | None:
-    normalized = normalize_dividend_code(code)
+    normalized = security_identifier(code)
     currency_text = str(currency or "").strip().upper()
     if normalized is None or not currency_text:
         return None

@@ -62,7 +62,8 @@ class DividendIntelligenceFrontendStaticTests(unittest.TestCase):
             self.assertNotIn(forbidden, self.js)
 
     def test_official_enrichment_attaches_c5_before_intelligence(self) -> None:
-        self.assertIn("def _attach_dividend_intelligence", self.official)
+        attachments = (ROOT / "app/services/dividend_official_attachments.py").read_text(encoding="utf-8")
+        self.assertIn("def _attach_dividend_intelligence", attachments)
         c5 = self.official.rfind("_attach_portfolio_after_tax(summary, holdings)")
         intelligence = self.official.rfind("_attach_dividend_intelligence(summary, holdings")
         self.assertGreater(c5, -1)

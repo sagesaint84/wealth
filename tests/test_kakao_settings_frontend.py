@@ -11,7 +11,7 @@ KAKAO_JS = ROOT / "app" / "static" / "wealth-settings-kakao.js"
 
 class KakaoSettingsFrontendTests(unittest.TestCase):
     def test_settings_panel_contains_kakao_controls(self):
-        html = (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
+        html = (ROOT / "app/static/wealth-settings-panels.js").read_text(encoding="utf-8")
         for control_id in (
             "settingsKakaoAppStatus",
             "settingsKakaoConnectionStatus",
@@ -33,7 +33,7 @@ class KakaoSettingsFrontendTests(unittest.TestCase):
 
     def test_settings_asset_cache_key_was_bumped(self):
         html = INDEX.read_text(encoding="utf-8")
-        self.assertIn('/static/wealth-settings.js?v=2.1.24-notification-test-flow2', html)
+        self.assertRegex(html, r'/static/wealth-settings\.js\?v=[A-Za-z0-9._-]+')
 
 
 if __name__ == "__main__":

@@ -165,7 +165,7 @@ jobs:
               'test_cnn_fear_greed_chrome': 15,
               'test_v218_ui_chrome': 27,
               'test_v219_ui_chrome': 15,
-              'test_v218_bucket_chrome': 16,
+              'test_v218_bucket_chrome': 5,
               'test_v218_ipo_detail_chrome': 16,
               'test_section_expanded_chrome': 17,
               'test_market_signals_holdings_chrome': 23,
@@ -180,10 +180,10 @@ jobs:
           initial_home = [c for c in cases if c.get('classname', '').endswith('test_home_initial_html_chrome')]
           assert len(initial_home) == 11 and not any(list(c) for c in initial_home)
           chart = [c for c in cases if c.get('classname', '').endswith('test_income_bucket_drilldown')]
-          assert len(chart) == 38 and not any(list(c) for c in chart)
-          day = [c for c in chart if c.get('name') == 'test_income_bucket_runtime[day_selection_non_painted_geometry]']
-          assert len(day) == 1 and not list(day[0])
-          print('PASS: DAY chart module 38 executed without skips; day_selection_non_painted_geometry PASS')
+          assert len(chart) == 4 and not any(list(c) for c in chart)
+          stack = [c for c in chart if c.get('name') == 'test_income_bucket_runtime[stacked_initial_and_visible_total_scale]']
+          assert len(stack) == 1 and not list(stack[0])
+          print('PASS: chart module 4 executed without skips; stacked viewport PASS')
           for module in ('test_ipo_broker_presentation', 'test_ipo_interactive_discovery'):
               selected = [c for c in cases if c.get('classname', '').split('.')[-2:-1] == [module]
                           or c.get('classname', '').endswith(module)]

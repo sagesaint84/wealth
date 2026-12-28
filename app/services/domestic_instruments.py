@@ -16,6 +16,18 @@ def broker_stock_code(value: object) -> str:
     return stock_code(code)
 
 
+def security_identifier(value: object) -> str | None:
+    """Normalize a security identifier used in income and tax matching.
+
+    Strip a broker prefix only from a domestic short code beginning with a
+    digit. Preserve overseas tickers and provider identifiers as supplied.
+    """
+    code = str(value or "").strip().upper()
+    if len(code) == 7 and code.startswith("A") and re.fullmatch(r"[0-9][A-Z0-9]{5}", code[1:]):
+        code = broker_stock_code(code)
+    return code if re.fullmatch(r"[A-Z0-9._-]{1,24}", code) else None
+
+
 def security_code_text(value: object) -> str:
     """Normalize broker prefixes while retaining non-Korean tickers."""
     code = str(value or "").strip().upper()

@@ -141,6 +141,13 @@
     }
     return control.set(mode,anchor);
   }
+  // An aggregate chart can resolve ALL or RANGE into a smaller bucket mode.
+  // Selecting a bar should show its detail without replacing the user's filter.
+  function selectChartBucket(kind,key,mode) {
+    const state=states.get(kind);
+    if (!state || state.mode!==mode) return false;
+    return selectBucket(kind,key,mode);
+  }
   function setMode(kind,mode) {
     const state=states.get(kind);
     if (!state || !['1D','1W','1M','1Y','ALL'].includes(mode)) return false;
@@ -153,5 +160,5 @@
     controls.get(kind).set(mode,state.anchor,null,false);
   }
   function setRange(kind,from,to) { return controls.get(kind)?.set('RANGE',to,{from,to}) || false; }
-  window.WealthDateScope=Object.freeze({bounds,shift,label,contains,months,register,selectBucket,setMode,setRange,syncMode,get:kind=>states.get(kind) || null});
+  window.WealthDateScope=Object.freeze({bounds,shift,label,contains,months,register,selectBucket,selectChartBucket,setMode,setRange,syncMode,get:kind=>states.get(kind) || null});
 })();

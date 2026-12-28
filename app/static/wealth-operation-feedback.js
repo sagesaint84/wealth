@@ -153,6 +153,12 @@
 
     return Object.freeze({
       get pending() { return pending; },
+      tryStart(button) {
+        if (pending) return false;
+        pending = true;
+        if (button) app.busy(button, true);
+        return true;
+      },
       start(button) {
         pending = true;
         if (button) app.busy(button, true);

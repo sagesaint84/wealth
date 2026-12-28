@@ -84,10 +84,9 @@
       Object.assign(payload, dividendRecordTaxInputs(form));
 
       // A second submit can reach this point after its own stock lookup.
-      if (saveGuard.pending) return;
       const restoreScroll = captureIncomeRecordScroll("#dividendMonthlyDetail .div-detail-grid, #dividendMonthlyDetail .detail-table-wrap");
 
-      saveGuard.start();
+      if (!saveGuard.tryStart()) return;
       try {
         const url = rId ? `/api/actual-dividends/${rId}` : "/api/actual-dividends";
         const method = rId ? "PUT" : "POST";
@@ -185,7 +184,7 @@
       const readEpoch = app.startupReadEpoch;
       loadDividends.generation = generation;
       try {
-        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${fullScan ? "&full_scan=true" : forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store"});
+        const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${fullScan ? "&full_scan=true" : forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store", freshRead: !!(fullScan || forceRefresh)});
         if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',
           () => readEpoch === app.startupReadEpoch && currentDividendMode === 'estimated')) return;
         dividendData = res;
@@ -334,23 +333,6 @@
       window.WealthUnifiedTimeseries?.installAmountTooltip(host,
         forecastSchedule(data).map(item => ({key:item.period, total:item.total_krw})),
         bucket => [['예상 배당', bucket.total]]);
-    }
-
-    function disclosureStatus(policy) {
-      const labels = { timeout:'응답 시간 초과', network_error:'네트워크 연결 실패',
-        response_error:'응답 처리 실패' };
-      const describe = reason => labels[reason] || (reason === 'http_403' ? 'HTTP 403 접근 거부' : /^http_\d+$/.test(reason) ? `HTTP ${reason.slice(5)}`
-        : /^dart_\d+$/.test(reason) ? `OpenDART 코드 ${reason.slice(5)}` : '조회 실패');
-      const issues = [];
-      if (policy.status === 'missing_api_key') issues.push('OpenDART API 키 미설정');
-      if (policy.status === 'network_disabled') issues.push('외부 조회 비활성화');
-      const dart = policy.opendart_failure_reasons || [];
-      if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0)
-        issues.push(`OpenDART ${[...dart, policy.failure_reason].filter(Boolean).map(describe).join(', ') || '조회 실패'}`);
-      if (policy.stock_rights_status === 'unavailable' || policy.stock_rights_status === 'partial')
-        issues.push('공공데이터 권리일정 조회 실패');
-      if (policy.status === 'official_enrichment_failed') issues.push('공시 자료 처리 실패');
-      return issues.join(' · ');
     }
 
     function renderMonthlyDividendDetail(month = null, data = dividendData) {
@@ -517,7 +499,7 @@
         const estimateCount = window.WealthDividendForecastModel.futureSchedule(result, undefined, {includeEstimates:true})
           .reduce((n, row) => n + row.items.length, 0) - count;
         const windowCount = window.WealthDividendForecastModel.paymentWindowItems(result).length;
-        const issues = disclosureStatus(policy);
+        const issues = window.WealthDividendScreenModel.disclosureStatus(policy);
         const cacheStatus = result.forecast_cache?.status;
         const saveLabel = cacheStatus === 'refreshed' ? '예상 자료 저장 완료'
           : cacheStatus === 'save_failed' ? '예상 자료 저장 실패'

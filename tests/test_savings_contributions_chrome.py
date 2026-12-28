@@ -44,7 +44,7 @@ def prepare(preview,width):
 
 
 def fill(evaluate,name,value):
-    evaluate(f"(()=>{{const e=document.querySelector('#savingContributionForm [name={json.dumps(name)}]');e.value={json.dumps(value)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
+    evaluate(f"(()=>{{const source=document.querySelector('#savingContributionForm [name={json.dumps(name)}]');const e=source.parentElement.querySelector('.wealth-money-editor')||source;e.value={json.dumps(value)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
 
 
 def fits(evaluate,width):
@@ -64,7 +64,7 @@ def test_native_payment_crud_and_history_total_readonly(chrome_preview,width,tmp
     assert '₩8,000,000' in evaluate("document.getElementById('savingContributionSummary').textContent")
     assert evaluate('__contributions.writes.length')==0
     fill(evaluate,'date','2026-10-04');fill(evaluate,'amount','100000');fill(evaluate,'withdraw_account_id','bank');fill(evaluate,'memo','실제 납입 메모')
-    assert '10만' in evaluate("document.querySelector('#savingContributionForm label[for=savingContributionAmount]').textContent").replace(' ','')
+    assert '10만' in evaluate("document.getElementById('savingContributionAmount').parentElement.querySelector('.korean-currency-hint').textContent").replace(' ','')
     click(call,evaluate,'#savingContributionSave')
     wait_for(evaluate,"document.getElementById('savingContributionNotice').textContent.includes('저장되었습니다')")
     text=evaluate("document.getElementById('savingContributionHistory').textContent")

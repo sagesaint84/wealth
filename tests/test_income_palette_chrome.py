@@ -143,7 +143,9 @@ def test_portfolio_and_dividend_palette(chrome_preview):
         total_krw:1100,items:[{code:'005930',currency:'KRW',payout_krw:900},{code:'ABC',currency:'USD',payout_krw:200}]}],
       dividend_intelligence:{instruments:[]}})""")
     color = evaluate("({color:getComputedStyle(document.getElementById('divMonthlyAvg')).color,cls:document.getElementById('divMonthlyAvg').className,palette:WealthColorPreferences.incomeColors()})")
-    assert color['color'].startswith('color(srgb '), color
+    expected = color['palette']['special'].lstrip('#')
+    rgb = tuple(int(expected[i:i+2], 16) for i in (0, 2, 4))
+    assert color['color'] == f'rgb({rgb[0]}, {rgb[1]}, {rgb[2]})', color
     assert evaluate("document.getElementById('divMonthlyAvg').dataset.incomeCategory==='special' && document.getElementById('divPayingCount').dataset.incomeCategory==='general'")
     colors = evaluate("""(() => {
       WealthColorPreferences.replace({});

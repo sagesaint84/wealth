@@ -42,6 +42,10 @@ window.fetch=async function(url,options={}) {
     __signalsFixture.writes.push(entry);
     return {ok:true,json:async()=>({message:'synthetic intercepted save'})};
   }
+  // This test covers startup with the three optional refreshes enabled.
+  if(path==='/api/settings/automation/startup') {
+    return {ok:true,json:async()=>({prices:true,stock_record:true,snapshot:true,focus_refresh:true})};
+  }
   if(path==='/api/market-overview' && window.__marketFixture) {
     __signalsFixture.marketReads.push(address.href);
     return {ok:true,json:async()=>structuredClone(window.__marketFixture)};

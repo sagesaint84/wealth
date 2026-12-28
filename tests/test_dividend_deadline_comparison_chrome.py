@@ -21,9 +21,8 @@ def test_deadline_comparison_visible(chrome_preview, width):
       };
     """})
     call("Page.navigate", {"url": f"http://127.0.0.1:{port}/#dividend"})
-    wait_for(evaluate, "!!window.WealthDividendForecastModel && !!document.getElementById('tossIncomeForecastBtn') && currentIncomeTab==='dividend' && !setIncomeTab.pendingTarget")
-    assert evaluate("getComputedStyle(document.getElementById('tossIncomeForecastBtn')).display !== 'none'")
-    evaluate("document.getElementById('tossIncomeForecastBtn').click()")
+    wait_for(evaluate, "!!window.WealthDividendForecastModel && !!document.getElementById('btnRefreshIncomeTossApi') && currentIncomeTab==='dividend' && !setIncomeTab.pendingTarget")
+    evaluate("document.querySelector('#dividendModeTabs [data-div-mode=actual]').click(); document.getElementById('btnTabIncomeTossApi').click(); document.getElementById('btnRefreshIncomeTossApi').click()")
     wait_for(evaluate, "document.getElementById('tossIncomeForecastDetail').textContent.includes('일치 후보 2건')")
     assert evaluate("!document.getElementById('tossIncomeForecastDetail').hidden")
     result = evaluate("""(() => {

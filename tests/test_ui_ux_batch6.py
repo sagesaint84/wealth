@@ -14,7 +14,7 @@ Covers:
 """
 
 
-from tests.css_source import read_css
+from tests.css_source import read_css_with_base_font_sizes as read_css
 from pathlib import Path
 import re
 import unittest

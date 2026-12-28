@@ -76,7 +76,7 @@ def chrome_preview():
                         return result['result']
             def evaluate(expression):
                 result = call('Runtime.evaluate', {'expression': expression, 'returnByValue': True, 'awaitPromise': True})
-                assert 'exceptionDetails' not in result, result
+                assert 'exceptionDetails' not in result, result.get('exceptionDetails', {}).get('exception', {}).get('description', result)
                 return result['result'].get('value')
             evaluate.load_errors = load_errors
             call('Page.enable'); call('Runtime.enable'); call('Network.enable')

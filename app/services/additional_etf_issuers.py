@@ -5,7 +5,7 @@ from html import unescape
 
 import httpx
 
-from app.services.etf_kind_distributions import _RowsParser
+from app.services.etf_kind_parsing import _RowsParser
 
 KIWOOM = "https://www.kiwoometf.com/service/etf/KO02010200M"
 PLUS = "https://www.plusetf.co.kr/product/detail"

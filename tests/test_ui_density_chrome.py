@@ -25,7 +25,7 @@ def unchanged_styles(evaluate):
     return evaluate("""[...document.querySelectorAll(`#settingsSurface input,#settingsSurface button,
       #settingsSurface h3,#settingsSurface strong,#settingsSurface .settings-help,
       #settingsSurface .openapi-badge,#settingsSurface label`)]
-      .filter(e=>!e.matches('#openapiKrxSection .settings-data-source-fields>label'))
+      .filter(e=>!e.matches('#openapiKrxSection .settings-data-source-fields>label, .wealth-ui-help-button'))
       .map(e=>({id:e.id,text:e.textContent,font:getComputedStyle(e).fontSize}))""")
 
 

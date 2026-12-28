@@ -10,7 +10,7 @@ from tests.test_settings_surface_chrome import click, FRAMES, no_overflow, start
 
 
 def field(evaluate, name, value):
-    evaluate(f"(()=>{{const e=document.querySelector('#savingAccountForm [name={json.dumps(name)}]');e.value={json.dumps(value)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
+    evaluate(f"(()=>{{const source=document.querySelector('#savingAccountForm [name={json.dumps(name)}]');const e=source.parentElement.querySelector('.wealth-money-editor')||source;e.value={json.dumps(value)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
 
 
 def fits(evaluate, width):
@@ -56,7 +56,7 @@ openSavingAccountDialog(accountFeature.rawSavingsAccounts.find(s=>s.id==='housin
     assert '총자산' in evaluate("document.getElementById('savingAutoDebitWarning').textContent")
     assert not evaluate("document.getElementById('savingAccountForm').checkValidity()")
     field(evaluate, 'withdraw_account_id', 'bank')
-    assert evaluate("document.getElementById('savingAccountForm').checkValidity()")
+    assert evaluate("document.getElementById('savingAccountForm').checkValidity()"), evaluate("[...document.querySelectorAll('#savingAccountForm :invalid')].map(e=>[e.id,e.name,e.validationMessage])")
     fits(evaluate, width)
     (tmp_path/f'savings-auto-{width}.png').write_bytes(base64.b64decode(call('Page.captureScreenshot', {'format':'png'})['data']))
     click(call, evaluate, '#savingAccountForm button[type=submit]')

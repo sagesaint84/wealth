@@ -48,9 +48,10 @@ class PortfolioDividendAfterTaxFrontendTests(unittest.TestCase):
         self.assertNotIn("*0.15", self.js)
 
     def test_final_official_summary_attaches_derived_view_fail_open(self):
-        self.assertIn("build_portfolio_after_tax_dividend_summary", self.source)
-        self.assertIn('summary["portfolio_after_tax"]', self.source)
-        self.assertIn('"portfolio_after_tax_calculation_failed"', self.source)
+        attachments = (ROOT / "app/services/dividend_official_attachments.py").read_text(encoding="utf-8")
+        self.assertIn("build_portfolio_after_tax_dividend_summary", attachments)
+        self.assertIn('summary["portfolio_after_tax"]', attachments)
+        self.assertIn('"portfolio_after_tax_calculation_failed"', attachments)
         kind_pos = self.source.index("await apply_history_projections(")
         attach_pos = self.source.rindex(
             "_attach_portfolio_after_tax(summary, holdings)"

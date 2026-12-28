@@ -122,3 +122,22 @@ selection.toggle(rows,'b',false);
 assert.equal(selection.size,1);
 selection.clear(); assert.equal(selection.size,0);
 """)
+
+
+def test_transport_blocks_superseded_requests_and_denial_callbacks():
+    run_js("""
+load('wealth-trade-journal-read-transport.js');
+let current=true, calls=0, denied=0, resolve;
+globalThis.fetch=()=>{calls++;return new Promise(r=>resolve=r);};
+const controller=new AbortController();
+const request=window.WealthTradeJournalReadTransport.create({
+  signal:controller.signal,current:()=>current,label:k=>k,onDenied:()=>denied++
+});
+const pending=request('/journal',{editor:'synthetic'},'PATCH');
+current=false; controller.abort();
+resolve({ok:false,status:403,json:async()=>({code:'DENIED'})});
+await assert.rejects(pending,/화면 변경/);
+await assert.rejects(request('/journal',{editor:'synthetic'},'PATCH'),/화면 변경/);
+assert.equal(calls,1);
+assert.equal(denied,0);
+""")

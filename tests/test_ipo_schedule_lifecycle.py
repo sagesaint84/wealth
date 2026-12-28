@@ -22,7 +22,7 @@ WINDOW = {"target_date_str": "2026-10-19", "start": date(2026, 9, 1), "end": dat
 
 
 def market():
-    return {"ipos": [{"ipo_id": "synthetic-eucast", "company_name": "유캐스트",
+    return {"ipos": [{"ipo_id": "synthetic-eucast", "stock_code": "123456", "company_name": "유캐스트",
         "corp_code": "01000001", "subscription_start": "2026-10-19",
         "subscription_end": "2026-10-20", "expected_listing_date": "2026-10-30",
         "sources": {"dart_schedule": {"source_date": "20260909", "rcept_no": ORIGINAL["rcept_no"]}}}]}
@@ -49,6 +49,16 @@ def events(data):
     with patch("app.services.ipo.store.read_market_store", return_value=data), \
          patch("app.services.ipo.display.market_day", return_value=WINDOW["target_date_str"]):
         return get_ipo_calendar_events(None, "2026-09-01", "2026-11-30")
+
+
+def test_calendar_hides_code_less_schedule_without_changing_source():
+    data = market()
+    data["ipos"][0]["stock_code"] = ""
+    original = deepcopy(data)
+    assert events(data) == []
+    assert data == original
+    data["ipos"][0]["stock_code"] = "0221D0"
+    assert events(data)
 
 
 @pytest.mark.parametrize("title,status", [
@@ -107,7 +117,7 @@ def test_newer_official_registration_with_new_dates_reopens_schedule():
 
 def test_unlinked_amendment_does_not_clear_demand_or_affect_other_issuer():
     data = market()
-    data["ipos"].append({"ipo_id": "other", "company_name": "다른합성기업",
+    data["ipos"].append({"ipo_id": "other", "stock_code": "234567", "company_name": "다른합성기업",
                          "subscription_start": "2026-10-19", "subscription_end": "2026-10-20"})
     reads = {"failed": 0, "candidates": [{"index": 0, "corp_code": "01000001", "master_row": {},
         "status": "ok", "restriction": dart_schedule_restriction([DEMAND]),

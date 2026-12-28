@@ -20,7 +20,7 @@
           const result = await app.api('/api/actual-dividends/estimate', {method:'POST',
             headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
           if (revision !== dividendTaxPreviewRevision || !form.closest('dialog')?.open) return;
-          const fmt = value => Number(value).toLocaleString('ko-KR', {maximumFractionDigits:values.currency === 'USD' ? 2 : 0});
+          const fmt = value => window.WealthFormat.formatDecimalKoKr(Number(value), values.currency === 'USD' ? 2 : 0);
           output.textContent = `${result.tax_type_label} · ${result.estimated ? '예상 ' : ''}세전 ${fmt(result.gross_amount)} / 세금 ${fmt(result.tax)} ${values.currency} · 자산관리용 추정${result.high_dividend_qualification?.status === 'official_qualified' ? ` · 공식 고배당기업 근거 (${result.high_dividend_qualification.business_year ?? '연도 미확인'} 사업연도)` : result.high_dividend_selected ? ' · 공식 자격 미확인' : ''}`;
         } catch (_) {
           if (revision === dividendTaxPreviewRevision) output.textContent = '예상 계산을 불러오지 못했습니다. 실제 입금액은 그대로 저장할 수 있습니다.';
