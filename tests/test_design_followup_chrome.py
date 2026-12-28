@@ -43,5 +43,6 @@ def test_shared_design_followup(chrome_preview,width,theme):
     assert evaluate("__auditHost.dataset.chartZero")=="true"
     assert evaluate("__auditHost.querySelector('.wealth-zero-axis').textContent")=="0원"
     assert evaluate("__auditHost.querySelector('[data-bucket-key]')!==null")
+    assert evaluate("[...__auditHost.querySelectorAll('svg text')].every(n=>Number(n.getAttribute('y'))<180)")
     evaluate("__auditHost.remove()")
     assert not [e for e in evaluate.load_errors if e["method"]=="Runtime.exceptionThrown"]
