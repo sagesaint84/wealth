@@ -138,5 +138,3 @@ def finish_stock_search(state, naver_items):
         "currency": best_curr,
         "suggestions": suggestions,
     }
-
-
