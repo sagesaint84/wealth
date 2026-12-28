@@ -5,7 +5,7 @@ from app.services import portfolio
 
 FIELDS = set('salary business expenses other interest dividend deduction national umbrella credit localCredit prepaid insurance disabledInsurance medical education donation eligibleDividend foreignIncome foreignPaid foreignLimit pensionDeposit irpDeposit'.split())
 FLAGS = {'forced', 'specialEligible', 'foreignConfirmed','standardBlocked','faithfulBusiness','disasterDonation'}
-TEXT_FIELDS = {'deductionMode','foreignRows'}
+TEXT_FIELDS = {'deductionMode','foreignRows','estimateBracket','pensionIncomeBand'}
 FIELDS.update('medicalUnlimited medicalPremature medicalFertility politicalDonation hometownDonation'.split())
 
 
@@ -32,6 +32,10 @@ def save(username, owner, year, payload):
         raise ValueError('세금 입력 항목을 확인하세요.')
     clean = {}
     for key, value in values.items():
+        if key == 'estimateBracket' and value not in ('', '6', '15', '24', '35', '38', '40', '42', '45'):
+            raise ValueError('과세 구간을 확인하세요.')
+        if key == 'pensionIncomeBand' and value not in ('auto', 'low', 'high'):
+            raise ValueError('연금 소득 구간을 확인하세요.')
         if key in TEXT_FIELDS:
             if not isinstance(value,str) or len(value)>12000:
                 raise ValueError('입력 길이를 확인하세요.')
