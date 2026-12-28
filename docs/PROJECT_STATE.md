@@ -506,4 +506,4 @@ no-store·reload·no-cache 조회는 앱 내부 캐시와 진행 중 요청 합�
 
 ## 브랜치 및 태그 정리
 
-main에 포함된 원격 브랜치 12개와 로컬 브랜치 13개를 정리했다. Desktop에서 사용 중인 `fix/shared-control-styles`, main 및 독립 커밋이 남은 로컬 브랜치는 보존했다. 기존 릴리스 태그는 유지하고 v2.2.7을 추가했다. [이미지 게시 실행](https://github.com/sagesaint84/wealth/actions/runs/52284164846)은 병합 직후 실행 중이었으며 게시 성공과 Oracle 설치는 별도 확인 대상이다.
+main에 포함된 원격 브랜치 12개와 로컬 브랜치 13개를 정리했다. Desktop에서 사용 중인 `fix/shared-control-styles`, main 및 독립 커밋이 남은 로컬 브랜치는 보존했다. 기존 릴리스 태그는 유지하고 v2.2.7을 추가했다. [이미지 빌드·게시](https://github.com/sagesaint84/wealth/actions/runs/52284164846)는 성공했다. 태그는 `2.2.7`, `23c16db`, `latest`이며 digest는 `sha256:31c68c72b4de863d1065e7443d1ee7be6fab22e3767bcffe872fe47a0bc2626b`다. Oracle 설치는 미확인이다.
