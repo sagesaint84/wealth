@@ -1,5 +1,9 @@
 # Wealth 현재 프로젝트 상태
 
+## 현재 로컬 후속 작업
+
+[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md)을 참조한다. 예상 배당 조회 순서 수정, 계좌 설명 검사와 합성 측정을 로컬에 저장했다. 후속 변경은 미병합이며 운영 확인은 남아 있다.
+
 ## v2.2.7 병합 및 정리
 
 [실행 기록](MODULARIZATION_41_50_EXECUTION.md)에 조회 신호 분리, 세금계좌 설명 모듈 이동 및 검사 결과를 정리했다. [PR #630](https://github.com/sagesaint84/wealth/pull/630)을 main에 병합했다. 병합 커밋은 `23c16dbc52232e83e71ea9b5bf3b09657c93bc9c`이며 [v2.2.7 태그](https://github.com/sagesaint84/wealth/releases/tag/v2.2.7)는 이 커밋을 가리킨다. Oracle 배포는 미확인이다.
@@ -8,7 +12,6 @@
 
 병합 전 파일 트리 일치 및 변경 파일 구문과 차이 검사를 확인했다. 후속 변경은 PR #630에 포함했다.
 
-[51~60단계 계획](MODULARIZATION_51_60.md)을 다음 작업으로 정리했다.
 
 ## PR #629 병합 및 이미지 게시
 

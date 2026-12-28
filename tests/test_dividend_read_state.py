@@ -67,6 +67,35 @@ def test_actual_loader_rejects_late_period_response():
     subprocess.run(['node', '-e', script, str(path)], check=True)
 
 
+def test_estimated_loader_rejects_older_receipt_wait():
+    if not shutil.which('node'):
+        pytest.skip('Node.js required')
+    path = Path(__file__).resolve().parents[1] / 'app/static/wealth-estimated-dividend-loader.js'
+    script = r"""
+      const assert = require('node:assert/strict');
+      global.window = {renderDividends:()=>{}};
+      require(process.argv[1]);
+      const receipts = [], calls = [], state = {};
+      const app = {currentOwner:'A', startupReadEpoch:1,
+        api:async url=>{calls.push(url);return {records:[]};}};
+      const load = window.WealthEstimatedDividendLoader.create({app,state,getMode:()=> 'estimated',
+        dividendReads:{loadReceipts:()=>new Promise(resolve=>receipts.push(resolve))},
+        beginIncomeRead:loader=>(loader.generation || 0)+1,
+        isCurrentIncomeRead:(loader,g,owner,panel,scope)=>g===loader.generation && owner===app.currentOwner && scope(),
+        loadWtsReports:async()=>[]});
+      (async()=>{
+        const older=load('A',{forceRefresh:true});
+        const newer=load('A');
+        receipts[1](); await newer;
+        receipts[0](); await older;
+        assert.equal(calls.length,1);
+        assert.doesNotMatch(calls[0],/refresh=true/);
+        assert.equal(state.dividendDataOwner,'A');
+      })().catch(e=>{console.error(e);process.exitCode=1;});
+    """
+    subprocess.run(['node', '-e', script, str(path)], check=True)
+
+
 def test_dividend_read_state_isolates_owner_epoch_and_retries():
     if not shutil.which("node"):
         pytest.skip("Node.js required")
