@@ -1,12 +1,12 @@
 # Wealth 현재 프로젝트 상태
 
-## 41~50단계 로컬 실행
+## v2.2.7 병합 및 정리
 
-[실행 기록](MODULARIZATION_41_50_EXECUTION.md)에 조회 신호 분리, 세금계좌 설명 모듈 이동 및 검사 결과를 정리했다. v2.2.7 병합 후보의 변경을 정리했다. Oracle 배포는 미확인이다.
+[실행 기록](MODULARIZATION_41_50_EXECUTION.md)에 조회 신호 분리, 세금계좌 설명 모듈 이동 및 검사 결과를 정리했다. [PR #630](https://github.com/sagesaint84/wealth/pull/630)을 main에 병합했다. 병합 커밋은 `23c16dbc52232e83e71ea9b5bf3b09657c93bc9c`이며 [v2.2.7 태그](https://github.com/sagesaint84/wealth/releases/tag/v2.2.7)는 이 커밋을 가리킨다. Oracle 배포는 미확인이다.
 
 추가 비브라우저 선정 회귀는 4,920건 통과, 10건 건너뜀, 하위 검사 927건 통과다. 과거 실패 28개 원본 목록과 운영 연결은 미확인이다.
 
-병합 준비 점검에서 원격 main과 로컬 HEAD의 파일 트리 일치를 확인했다. 변경 파일 구문과 차이 검사 통과. 후속 변경은 v2.2.7 후보에 포함한다.
+병합 전 파일 트리 일치 및 변경 파일 구문과 차이 검사를 확인했다. 후속 변경은 PR #630에 포함했다.
 
 [51~60단계 계획](MODULARIZATION_51_60.md)을 다음 작업으로 정리했다.
 
@@ -503,3 +503,7 @@ no-store·reload·no-cache 조회는 앱 내부 캐시와 진행 중 요청 합�
 ## 31~40단계 실행 기록
 
 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)에 관련 검사와 보류 범위를 기록했다. PR #629 병합 및 이미지 게시 결과는 문서 상단을 참고한다.
+
+## 브랜치 및 태그 정리
+
+main에 포함된 원격 브랜치 12개와 로컬 브랜치 13개를 정리했다. Desktop에서 사용 중인 `fix/shared-control-styles`, main 및 독립 커밋이 남은 로컬 브랜치는 보존했다. 기존 릴리스 태그는 유지하고 v2.2.7을 추가했다. [이미지 게시 실행](https://github.com/sagesaint84/wealth/actions/runs/52284164846)은 병합 직후 실행 중이었으며 게시 성공과 Oracle 설치는 별도 확인 대상이다.
