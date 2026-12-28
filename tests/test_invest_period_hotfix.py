@@ -86,7 +86,7 @@ def test_all_time_year_and_current_month_match_same_year_pnl_page():
     assert canonical(ROWS)['monthly_schedule'][9]['total_krw'] == 19711550
     assert view['summary']['realizedMonth'] == canonical(ROWS, year=2026)['monthly_schedule'][9]['total_krw']
     month = view['elements']['#summaryRealizedPnlMonth']
-    assert month['textContent'] == '-₩789,783'
+    assert month['textContent'] == '-789,783원'
     assert month['className'] == 'loss down'
     assert month['style']['color'] == '#38bdf8'
     assert view['elements']['#pnlMonthLabel']['textContent'] == '10월'

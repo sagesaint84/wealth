@@ -4,7 +4,7 @@
 
 [20단계 계획](MODULARIZATION_PLAN_20.md), [후속 10단계](MODULARIZATION_NEXT_10.md), [실행 기록](MODULARIZATION_EXECUTION.md)을 바탕으로 남은 작업을 정리한다. 기존 1~30단계의 구현·호출 검토 기록은 보존한다. 실행 결과와 남은 범위는 [31~40단계 실행 결과](MODULARIZATION_31_40_EXECUTION.md)에 기록했다. 운영 확인은 별도다.
 
-현재 작업 브랜치는 `fix/family-read-and-design-followup`이다. HEAD와 조회한 원격 main은 `22a5cff4fe6a0ec15409cce050277a9b4885e1b3`으로 일치한다. 작업 트리에 수정 45개와 미추적 49개가 있어 독립 변경을 포함한 후보 범위를 먼저 확인해야 한다. 이 문서 작성으로 커밋·병합·배포하지 않는다.
+계획 수립 당시 작업 브랜치는 `fix/family-read-and-design-followup`이다. HEAD와 조회한 원격 main은 `22a5cff4fe6a0ec15409cce050277a9b4885e1b3`으로 일치한다. 작업 트리에 수정 45개와 미추적 49개가 있어 독립 변경을 포함한 후보 범위를 먼저 확인해야 한다. 이후 PR #629로 main에 병합했다. 이미지 게시와 운영 확인 상태는 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)를 참고한다.
 
 ## 순서와 완료 기준
 

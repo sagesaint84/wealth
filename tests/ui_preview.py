@@ -140,6 +140,7 @@ ALLOWED.update({
     'wealth-form-read-scope.js',
     'wealth-holding-record-actions.js',
     'wealth-holding-form-controller.js',
+    'wealth-tax-account-descriptions.js',
     'wealth-tax-accounts-view.js',
     'wealth-securities-accounts-view.js',
     'wealth-broker-import-preview-model.js',

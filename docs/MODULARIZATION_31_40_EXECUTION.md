@@ -1,5 +1,9 @@
 # 31~40단계 실행 결과
 
+## 병합 후 상태
+
+[PR #629](https://github.com/sagesaint84/wealth/pull/629) 병합 커밋 `b9b16ae`가 main에 반영됐다. [이미지 게시](https://github.com/sagesaint84/wealth/actions/runs/52276012532)는 성공했다. Oracle 배포와 운영 화면은 미확인이다. 아래 표는 병합 전 검증 시점의 상태를 보존한다.
+
 [계획](MODULARIZATION_31_40.md) 순서로 기존 구현과 관련 호출·검사를 대조했다. 이미 분리된 책임은 유지했다. 운영 데이터와 외부 공급자 실시간 연결은 이 로컬 작업에서 확인하지 않았다.
 
 | 단계 | 결과 | 근거와 남은 사항 |

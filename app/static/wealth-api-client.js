@@ -35,7 +35,8 @@
       const bypassReuse = options.freshRead === true || ['reload', 'no-cache'].includes(options.cache);
       const noStore = options.cache === 'no-store';
       const shareable = isRead && ['/api/realized-pnl', '/api/actual-dividends', '/api/family-members', '/api/ipo/market', '/api/accounts', '/api/asset-records', '/api/ledger', '/api/market-overview', '/api/dividends'].includes(parsed.pathname);
-      const shared = shareable && !bypassReuse;
+      // A caller-owned abort signal must never cancel another caller's request.
+      const shared = shareable && !bypassReuse && !options.signal;
       if (shareable && bypassReuse) {
         // Prevent older requests from repopulating the cache after a fresh read.
         allTimeReadCache.delete(key);
