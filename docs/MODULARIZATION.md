@@ -6,7 +6,7 @@
 |---|---|---|
 | 31~40 | 금융 화면 조회와 공통 디자인 후속 분리 | PR #629 병합, [실행 기록](MODULARIZATION_31_40_EXECUTION.md) |
 | 41~50 | 조회 신호 격리와 세금계좌 설명 분리 | PR #630 병합, [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
-| 51~60 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | 로컬 적용·검사 완료, 미병합. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
+| 51~60 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | PR #632 병합, 로컬 검사 완료. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
 
 ### 최근 책임과 호출 경계
 

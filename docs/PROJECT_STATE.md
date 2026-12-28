@@ -1,8 +1,8 @@
 # Wealth 현재 프로젝트 상태
 
-## 현재 로컬 후속 작업
+## v2.2.8 병합
 
-[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md)을 참조한다. 예상 배당 조회 순서 수정, 계좌 설명 검사와 합성 측정을 로컬에 저장했다. 후속 변경은 미병합이며 운영 확인은 남아 있다.
+[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md)을 참조한다. 예상 배당 조회 순서 수정, 계좌 설명 검사와 합성 측정을 로컬에 저장했다. [PR #632](https://github.com/sagesaint84/wealth/pull/632)를 main에 병합했다. 병합 커밋과 v2.2.8 태그는 `98b397342d5b2f7b81eabe0d351c726d51af0930`이다. [이미지 게시](https://github.com/sagesaint84/wealth/actions/runs/52289333551)는 병합 직후 실행 중이었다. Oracle 설치는 미확인이다.
 
 ## v2.2.7 병합 및 정리
 
