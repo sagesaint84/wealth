@@ -71,6 +71,7 @@ def test_market_settings_and_bank_four_cards(chrome_preview, width, theme):
         assert not evaluate('document.getElementById("catPanelBanking").textContent.includes("소유자별 계좌")')
         assert evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert evaluate('getComputedStyle(document.getElementById("savingsSummaryCards")).gridTemplateColumns.split(" ").length') == (4 if width == 1280 else 2 if width == 768 else 1)
+    wait_for(evaluate, '!!document.querySelector(".family-tab[data-owner=아빠]")')
     evaluate('document.querySelector(".family-tab[data-owner=아빠]").click()')
     wait_for(evaluate,'document.getElementById("totalBankBalanceVal").textContent==="₩300,000"')
     assert evaluate('document.getElementById("totalLoanBalanceVal").textContent')=='₩100,000'

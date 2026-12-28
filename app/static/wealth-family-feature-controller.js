@@ -22,7 +22,9 @@
       const owner = session?.capture();
       if (session && !owner) return;
       try {
-        const res = await app.api('/api/family-members', { signal: owner?.signal });
+        // A settings/import widget may have started this read before login
+        // completed. Never reuse a request belonging to that earlier session.
+        const res = await app.api('/api/family-members', { signal: owner?.signal, freshRead: true });
         if (session && !session.isCurrent(owner)) return;
         const members = res.members || [];
         renderFamilyTabs(members);
