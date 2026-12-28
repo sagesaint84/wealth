@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.services.ipo.identity import find_matching_ipo, generate_ipo_id, official_ipo_identifiers_conflict
+from app.services.ipo.identity import find_matching_ipo, generate_ipo_id, normalize_ipo_stock_code, official_ipo_identifiers_conflict
 from app.services.ipo.models import IpoRecord
 from app.services.ipo.display import (
     annotate_visibility,
@@ -263,6 +263,10 @@ def get_ipo_calendar_events(
     events: list[dict[str, Any]] = []
 
     for ipo in display_records(store.get("ipos", [])):
+        # A schedule without a valid short code cannot identify a security.
+        # Keep the source and application records intact, but do not project it.
+        if not normalize_ipo_stock_code(ipo.get("stock_code")):
+            continue
         if annotate_visibility(ipo, exclusions)["user_excluded"]:
             continue
         ipo = current_schedule(ipo)
