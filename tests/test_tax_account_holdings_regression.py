@@ -4,6 +4,26 @@ from pathlib import Path
 import subprocess
 
 
+def test_tax_account_descriptions_cover_filters_and_owner():
+    source = Path(__file__).resolve().parents[1] / 'app/static/wealth-tax-account-descriptions.js'
+    script = r"""
+const assert = require('node:assert/strict');
+global.window = {};
+require(process.argv[1]);
+const {describeFilter, describeHoldingAccount} = window.WealthTaxAccountDescriptions;
+for (const [filter, label] of [['isa','ISA'], ['irp','IRP'], ['pension_savings','연금저축']]) {
+  const result = describeFilter(filter, 2);
+  assert.equal(result.filterBadgeName, label);
+  assert.ok(result.filterSubtitle.includes('2개 계좌'));
+}
+assert.equal(describeFilter('all', 3).filterBadgeName, '전체');
+assert.equal(describeFilter('account', 1, {name:'계좌',broker:'증권',owner:'엄마'}).filterSubtitle, '증권 [엄마]');
+assert.equal(describeHoldingAccount({id:'h',quantity:2,owner:'엄마'}, {name:'계좌'}, '모두').ownerLabel, ' [엄마]');
+assert.equal(describeHoldingAccount({}, {name:'계좌',owner:'엄마'}, '엄마').ownerLabel, '');
+"""
+    subprocess.run(['node', '-e', script, str(source)], check=True)
+
+
 def test_tax_holdings_all_account_filter_and_sort():
     source_path = Path(__file__).resolve().parents[1] / "app/static/wealth-tax-account-holdings-controller.js"
     script = r"""

@@ -1,6 +1,24 @@
 # 모듈화 구조와 변경 지침
 
-[41~50단계 실행 기록](MODULARIZATION_41_50_EXECUTION.md)과 [51~60단계 계획](MODULARIZATION_51_60.md)을 참조한다.
+## 최근 모듈화 현황
+
+| 범위 | 적용 책임 | 상태와 근거 |
+|---|---|---|
+| 31~40 | 금융 화면 조회와 공통 디자인 후속 분리 | PR #629 병합, [실행 기록](MODULARIZATION_31_40_EXECUTION.md) |
+| 41~50 | 조회 신호 격리와 세금계좌 설명 분리 | PR #630 병합, [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
+| 51~60 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | 로컬 적용·검사 완료, 미병합. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
+
+### 최근 책임과 호출 경계
+
+| 소유 파일 | 책임과 재사용 경계 |
+|---|---|
+| `app/static/wealth-api-client.js` | GET 공유·캐시·freshRead와 세션 보호. 호출자 신호가 있으면 독립 요청으로 처리한다. |
+| `app/static/wealth-tax-account-descriptions.js` | ISA·IRP·연금저축·전체 및 계좌별 설명. `wealth-tax-accounts-view.js`가 표시할 값을 사용한다. |
+| `app/static/wealth-estimated-dividend-loader.js` | 예상 배당 조회 전 세대·epoch를 확보하고 입금 조회 후 재확인한다. 모드·소유자 변경과 이전 요청의 뒤늦은 진행을 막는다. |
+| `app/static/wealth-dividend-read-state.js` | 실제 입금과 WTS 보고서의 소유자·epoch·재시도 상태를 관리한다. |
+| `scripts/measure_api_reads.cjs` | 로컬 합성 요청 수·시간 측정용이다. 앱 실행 경로에는 연결하지 않는다. |
+
+51~60단계는 대부분 기존 경계를 확인한 작업이다. 신규 모듈 분리와 계약 점검을 구분한다. 회귀 검사와 측정 조건은 실행 기록에 있으며 실제 공급자·Oracle 검증은 [현재 상태](PROJECT_STATE.md)를 따른다.
 
 향후 작업 순서는 [ROADMAP](ROADMAP.md#모듈화-후속-우선순위), 단계별 상태는 [모듈화 20단계 현황](MODULARIZATION_PLAN_20.md)을 참고한다. 이 문서는 실제 책임 이동과 검증 이력을 유지한다.
 

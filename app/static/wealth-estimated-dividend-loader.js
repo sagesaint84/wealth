@@ -4,19 +4,20 @@
   function create({app, state, getMode, dividendReads, loadWtsReports, beginIncomeRead, isCurrentIncomeRead}) {
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (getMode() !== 'estimated') return;
-      if (forceRefresh || fullScan) state.lastWtsRefresh = null;
-      await dividendReads.loadReceipts({force:true});
-      if (getMode() !== 'estimated' || owner !== app.currentOwner) return;
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
       if (generation === null || owner !== app.currentOwner) return;
+      const readEpoch = app.startupReadEpoch;
+      loadDividends.generation = generation;
+      if (forceRefresh || fullScan) state.lastWtsRefresh = null;
+      await dividendReads.loadReceipts({force:true});
+      if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',
+        () => readEpoch === app.startupReadEpoch && getMode() === 'estimated')) return;
       if (reuse && !forceRefresh && !fullScan && state.dividendData && state.dividendDataOwner === owner && state.dividendDataEpoch === app.startupReadEpoch) {
         window.renderDividends(state.dividendData);
         return state.dividendData;
       }
       // A failed explicit refresh must not leave an older success marked reusable.
       state.dividendDataEpoch = -1;
-      const readEpoch = app.startupReadEpoch;
-      loadDividends.generation = generation;
       try {
         const res = await app.api(`/api/dividends?owner=${encodeURIComponent(owner)}${fullScan ? "&full_scan=true" : forceRefresh ? "&refresh=true" : ""}`, {cache:"no-store", freshRead: !!(fullScan || forceRefresh)});
         if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',

@@ -1,12 +1,18 @@
 # Wealth 목표와 향후 계획
 
-[51~60단계 다음 계획](MODULARIZATION_51_60.md)을 순서대로 진행한다.
+## 현재 진행 순서
 
-[41~50단계 계획](MODULARIZATION_41_50.md)의 [로컬 실행 결과](MODULARIZATION_41_50_EXECUTION.md)를 확인한다. 과거 실패 노드 원본과 운영 확인은 남아 있다.
+1. 51~60단계 로컬 변경의 병합 후보를 검토한다. 예상 배당 조회 세대 보호와 추가 회귀 검사를 포함한다.
+2. 병합 후 이미지 게시와 Oracle 설치 상태를 각각 확인한다. 실제 공급자 연결과 사용자 계좌는 운영 확인 대상으로 남긴다.
+3. 과거 실패 28개 노드의 원본 목록을 확보하면 현재 결과와 대조한다.
 
-[31~40단계](MODULARIZATION_31_40.md)는 PR #629로 main에 병합했다. [실행 결과](MODULARIZATION_31_40_EXECUTION.md)의 과거 실패 재현과 Oracle 운영 확인을 후속으로 남긴다. 아래 이전 우선순위는 당시 이력이다.
+[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md) · [모듈 책임](MODULARIZATION.md) · [현재 상태](PROJECT_STATE.md)
 
-이전 후속 작업은 [모듈화 다음 10단계](MODULARIZATION_NEXT_10.md)에 기록했다. 기존 20단계와 M 단계 이력은 검증 근거로 보존한다.
+## 이전 계획 및 우선순위 이력
+
+아래 단계의 '다음' 표현은 당시 계획을 보존한다. 현재 우선순위는 위 목록을 따른다.
+
+[41~50단계](MODULARIZATION_41_50.md)는 [실행 기록](MODULARIZATION_41_50_EXECUTION.md)과 PR #630에 정리했다. [31~40단계](MODULARIZATION_31_40.md)는 PR #629로 병합했다. 이전 계획은 [모듈화 다음 10단계](MODULARIZATION_NEXT_10.md)를 참조한다.
 
 개인·가족의 자산과 금융 기록을 한곳에서 관리하고, 계좌별 계산과 출처를 이해하기 쉽게 제공한다. 현재 기능 우선순위는 배당 계획과 실제 입금 확인이다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.
 
