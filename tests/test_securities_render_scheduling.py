@@ -12,9 +12,9 @@ STATIC = ROOT / "app/static"
 def run_node(body, *assets):
     sources = "\n".join(
         f"vm.runInThisContext({json.dumps(read_static_bundle(STATIC / asset))});"
-        for asset in assets
+        for asset in ("wealth-format.js", *assets)
     )
-    script = "const assert=require('node:assert/strict'),vm=require('node:vm');globalThis.window=globalThis;\n"
+    script = "const assert=require('node:assert/strict'),vm=require('node:vm');globalThis.window=globalThis;globalThis.addEventListener=()=>{};\n"
     result = subprocess.run(
         ["node"], input=script + sources + "\n" + body, cwd=ROOT,
         capture_output=True, text=True, encoding="utf-8", timeout=30,

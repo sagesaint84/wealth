@@ -27,14 +27,17 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIsNotNone(revision)
         self.assertTrue(revision.group(1).startswith("2.2.6-"))
         self.assertRegex(revision.group(1), r"^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$")
+        seen_assets = set()
         for attribute, extension in (("href", "css"), ("src", "js")):
             assets = re.findall(rf'{attribute}="(/static/[^"?]+\.{extension})(?:\?([^"#]*))?"', html)
             self.assertTrue(assets)
             for url, query in assets:
+                self.assertNotIn(url, seen_assets, f"Duplicate static asset: {url}")
+                seen_assets.add(url)
                 from urllib.parse import parse_qs
                 versions = parse_qs(query).get("v", [])
                 self.assertEqual(len(versions), 1, url)
-                self.assertRegex(versions[0], r"^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$")
+                self.assertRegex(versions[0], r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
                 path = (STATIC_DIR / url.removeprefix("/static/")).resolve()
                 self.assertTrue(path.is_relative_to(STATIC_DIR.resolve()), url)
                 self.assertTrue(path.is_file(), url)

@@ -128,7 +128,7 @@ class IpoPresentationTests(unittest.TestCase):
         market = {
             "schema_version": 1,
             "ipos": [{
-                "ipo_id": "ipo-period",
+                "ipo_id": "ipo-period", "stock_code": "123456",
                 "sources": {"dart_schedule_verification": {"status": "verified", "checked_date": market_day()}},
                 "company_name": "기간테스트",
                 "subscription_start": "2026-09-18",
@@ -198,8 +198,8 @@ class IpoPresentationTests(unittest.TestCase):
 
     def test_actual_listing_date_has_priority_and_expected_is_fallback(self):
         market = {"schema_version": 1, "ipos": [
-            {"ipo_id": "actual", "company_name": "실제상장", "actual_listing_date": "2026-09-22", "expected_listing_date": "2026-09-20"},
-            {"ipo_id": "expected", "company_name": "예정상장", "expected_listing_date": "2026-09-21"},
+            {"ipo_id": "actual", "stock_code": "234567", "company_name": "실제상장", "actual_listing_date": "2026-09-22", "expected_listing_date": "2026-09-20"},
+            {"ipo_id": "expected", "stock_code": "345678", "company_name": "예정상장", "expected_listing_date": "2026-09-21"},
         ]}
         with patch("app.services.ipo.store.read_market_store", return_value=market):
             events = get_ipo_calendar_events(None, "2026-09-01", "2026-09-30")

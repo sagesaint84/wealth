@@ -53,6 +53,7 @@
     return new Promise(resolve => {
       const done = () => resolve(dialog.returnValue === 'confirm');
       dialog.addEventListener('close', done, {once: true});
+      dialog.returnValue = '';
       dialog.showModal();
       dialog.querySelector('#wealthConfirmDialogAccept').focus();
     });
@@ -65,7 +66,7 @@
     }
   }
 
-  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, confirm, bindInputChanges, ensure({id, labelledBy, onClose}) {
+  function ensure({id, labelledBy, onClose}) {
     let dialog = document.getElementById(id);
     if (!dialog) {
       dialog = create({id, labelledBy});
@@ -76,5 +77,6 @@
       dialog.addEventListener('close', () => onClose?.());
     }
     return dialog;
-  }});
+  }
+  window.WealthDialogShell = Object.freeze({create, close, prepareForm, setTitle, openForm, confirm, bindInputChanges, ensure});
 })();

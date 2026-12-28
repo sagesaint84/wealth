@@ -58,6 +58,7 @@ def test_tax_cards_keep_titles_and_selection_on_one_line(chrome_preview, width, 
 @pytest.mark.parametrize('width', [1280, 390, 320])
 def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome_preview, width):
     call, evaluate = prepare(chrome_preview, width)
+    evaluate('window.__baseFetch=window.fetch')
     for workflow, selector, populate, route in (
         ('toss_wts_realized', 'wtsDestinationAccount', 'populateWtsAccounts', 'pnl'),
         ('toss_wts_income', 'wtsIncomeDestinationAccount', 'populateTossWtsIncomeAccounts', 'dividend'),
@@ -81,12 +82,16 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
         wait_for(evaluate, "__clearRequests.length>0")
         assert evaluate("__clearRequests.at(-1)") == {"enabled": False, "account_id": "toss-a"}
         assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 해제됨'
-        evaluate("window.__previousConfirm=window.confirm;window.confirm=()=>false")
         evaluate(f"document.getElementById('{selector}Remember').click()")
+        wait_for(evaluate, "document.getElementById('wealthConfirmDialog')?.open")
+        evaluate("document.getElementById('wealthConfirmDialogCancel').click()")
         wait_for(evaluate, f"__defaults.imports.{workflow}==='toss-a'")
-        assert evaluate(f"document.getElementById('{selector}DefaultNotice').textContent") == '기본계좌 지정됨 · 자동 저장 연결 확인 필요'
+        wait_for(evaluate, "!document.getElementById('wealthConfirmDialog').open")
+        evaluate(FRAMES)
+        notice = evaluate(f"document.getElementById('{selector}DefaultNotice').textContent")
+        assert '자동 저장 연결 확인 필요' in notice, ascii(notice)
         evaluate(r'''window.__linkRequests=[];window.__linkFetch=window.fetch;
-          window.confirm=()=>true;window.fetch=(url,opts)=>{
+          window.fetch=(url,opts)=>{
             if(String(url).includes('/api/toss-wts/auto-import-link')){
               if(opts?.method==='POST') __linkRequests.push(JSON.parse(opts.body));
               return Promise.resolve(new Response(JSON.stringify({enabled:true}),{status:200,headers:{'Content-Type':'application/json'}}));
@@ -94,10 +99,12 @@ def test_import_default_controls_keep_explicit_save_clear_and_no_overflow(chrome
             return __linkFetch(url,opts);
           };''')
         evaluate(f"document.getElementById('{selector}Remember').click()")
+        wait_for(evaluate, "document.getElementById('wealthConfirmDialog')?.open")
+        evaluate("document.getElementById('wealthConfirmDialogAccept').click()")
         wait_for(evaluate, f"document.getElementById('{selector}DefaultNotice').textContent.includes('자동 저장 연결됨')")
         assert evaluate("__linkRequests.at(-1)") == {
             'enabled': True, 'account_id': 'toss-a', 'confirm_single_account': True}
-        evaluate("window.confirm=__previousConfirm;window.fetch=__linkFetch")
+        evaluate("window.fetch=__baseFetch")
         evaluate(FRAMES)
         geometry = evaluate(f'''(()=>{{
           const select=document.getElementById('{selector}'),control=select.parentElement;

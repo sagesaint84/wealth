@@ -169,10 +169,9 @@
       });
 
       // A second submit can reach this point after its own stock lookup.
-      if (saveGuard.pending) return;
       const restoreScroll = captureIncomeRecordScroll("#pnlMonthlyDetail .detail-table-wrap");
 
-      saveGuard.start();
+      if (!saveGuard.tryStart()) return;
       try {
         const url = rId ? `/api/realized-pnl/${rId}` : "/api/realized-pnl";
         const method = rId ? "PUT" : "POST";
@@ -192,7 +191,11 @@
       }
     }
 
+    const boundRecordForms = new WeakSet();
     function bindRecordInputs() {
+      const recordForm = document.getElementById('pnlRecordForm');
+      if (!recordForm || boundRecordForms.has(recordForm)) return;
+      boundRecordForms.add(recordForm);
       document.querySelector("#pnlRecordForm [name='code']")?.addEventListener("input", (e) => {
         const form = document.getElementById("pnlRecordForm");
         if (!form) return;

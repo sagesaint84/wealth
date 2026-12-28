@@ -13,6 +13,11 @@
       startupReadPending.clear();
     }
 
+    function resetStartupSessionReads() {
+      invalidateStartupReads();
+      startupIncomeReuse = true;
+    }
+
     function finishStartupIncomeReads() {
       startupIncomeReuse = false;
       for (const key of allTimeReadCache.keys()) {
@@ -26,13 +31,22 @@
       const key = parsed.pathname + parsed.search;
       const isRead = !options.method || options.method.toUpperCase() === 'GET';
       if (!isRead && parsed.pathname.startsWith('/api/ledger')) invalidateLedgerRead();
-      const shared = isRead && ['/api/realized-pnl', '/api/actual-dividends', '/api/family-members', '/api/ipo/market', '/api/accounts', '/api/asset-records', '/api/ledger', '/api/market-overview', '/api/dividends'].includes(parsed.pathname);
-      const reusable = shared && ((startupIncomeReuse && parsed.searchParams.get('year') === 'all') || parsed.pathname === '/api/ipo/market');
+      // Explicit fresh reads must not reuse an older in-flight request or app cache.
+      const bypassReuse = options.freshRead === true || ['reload', 'no-cache'].includes(options.cache);
+      const noStore = options.cache === 'no-store';
+      const shareable = isRead && ['/api/realized-pnl', '/api/actual-dividends', '/api/family-members', '/api/ipo/market', '/api/accounts', '/api/asset-records', '/api/ledger', '/api/market-overview', '/api/dividends'].includes(parsed.pathname);
+      const shared = shareable && !bypassReuse;
+      if (shareable && bypassReuse) {
+        // Prevent older requests from repopulating the cache after a fresh read.
+        allTimeReadCache.delete(key);
+        startupReadPending.delete(key);
+      }
+      const reusable = shared && !noStore && ((startupIncomeReuse && parsed.searchParams.get('year') === 'all') || parsed.pathname === '/api/ipo/market');
       // Price/snapshot writes do not change realized income or IPO market records.
       if (!isRead && !['/api/refresh-prices', '/api/planning/snapshot-all'].includes(parsed.pathname)) {
         invalidateStartupReads();
       }
-      if (reusable && options.cache !== 'no-store' && allTimeReadCache.has(key)) { getStartup()?.count('cache_hit'); return allTimeReadCache.get(key); }
+      if (reusable && allTimeReadCache.has(key)) { getStartup()?.count('cache_hit'); return allTimeReadCache.get(key); }
       if (shared && startupReadPending.has(key)) { getStartup()?.count('merged_get'); return startupReadPending.get(key); }
       const epoch = startupReadEpoch;
       const pending = apiRequest(url, options);
@@ -40,7 +54,7 @@
       startupReadPending.set(key, pending);
       try {
         const result = await pending;
-        if (reusable && epoch === startupReadEpoch && (startupIncomeReuse || parsed.pathname === '/api/ipo/market')) allTimeReadCache.set(key, result);
+        if (reusable && epoch === startupReadEpoch && startupReadPending.get(key) === pending && (startupIncomeReuse || parsed.pathname === '/api/ipo/market')) allTimeReadCache.set(key, result);
         return result;
       } finally {
         if (startupReadPending.get(key) === pending) startupReadPending.delete(key);
@@ -49,25 +63,42 @@
 
     async function apiRequest(url, options = {}) {
       getStartup()?.count('request');
+      const session = window.WealthAuthSession;
+      const requestOwner = session?.capture();
       const address = new URL(url, location.origin);
       getStartup()?.request(address.pathname, address.searchParams.get('year') === 'all');
       const phase = ({'/api/auth/me':'auth', '/api/refresh-prices':'prices', '/api/planning/snapshot-all':'snapshot'})[address.pathname];
       if (phase) getStartup()?.count(`${phase}:start`);
       try {
         options.credentials = options.credentials || 'include';
-        const response = await fetch(url, options);
+        const {freshRead, ...fetchOptions} = options;
+        const response = await fetch(url, fetchOptions);
         if (response.status === 401) {
+          // A response from an earlier session must not redirect the current user.
+          if (session && requestOwner !== session.capture()) {
+            const error = new Error('이전 세션의 요청이 종료되었습니다.');
+            error.name = 'AbortError';
+            throw error;
+          }
           window.location.href = '/login';
           throw new Error('로그인이 필요합니다.');
         }
         const result = await response.json().catch(() => ({}));
+        // Discard stale reads after body parsing as well as after the HTTP response.
+        // A completed write may already have committed on the server.
+        const isRead = !options.method || options.method.toUpperCase() === 'GET';
+        if (isRead && session && requestOwner !== session.capture()) {
+          const error = new Error('이전 세션의 요청이 종료되었습니다.');
+          error.name = 'AbortError';
+          throw error;
+        }
         if (!response.ok) throw new Error(result.detail || result.message || "요청을 처리하지 못했습니다.");
         return result;
       } finally { if (phase) getStartup()?.count(`${phase}:end`); }
     }
 
     return {
-      api, apiRequest, invalidateStartupReads, finishStartupIncomeReads,
+      api, apiRequest, invalidateStartupReads, resetStartupSessionReads, finishStartupIncomeReads,
       getReadEpoch: () => startupReadEpoch,
       isStartupIncomeReuseEnabled: () => startupIncomeReuse,
       pendingReads: Object.freeze({

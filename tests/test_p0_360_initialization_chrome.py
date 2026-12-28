@@ -1,6 +1,7 @@
 """Real Chromium coverage for direct dividend startup at 360 CSS pixels."""
 
 import json
+import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -93,6 +94,11 @@ def test_p0_360_dividend_visible_chart_initializes_after_assets_ready(p0_chrome_
           }
           record('request', {path: url.pathname, query: url.search,
             canRead: window.WealthStartup?.canRead() === true});
+          if (url.pathname === '/api/settings/automation/startup') {
+            record('response', {path: url.pathname, status: 200});
+            return Promise.resolve(new Response(JSON.stringify({prices:true,stock_record:true,snapshot:true,focus_refresh:false}),
+              {status:200,headers:{'Content-Type':'application/json'}}));
+          }
           return originalFetch.apply(this, args).then(response => {
             record('response', {path: url.pathname, status: response.status});
             return response;
@@ -205,9 +211,8 @@ def test_p0_service_worker_real_browser_cache_and_navigation(p0_chrome_preview):
     """Exercise the production SW policy with the existing synthetic APIs."""
     call, evaluate, port = p0_chrome_preview
     origin = f'http://127.0.0.1:{port}'
-    cache_name = 'wealth-cache-v2.2.4-toss-shadow1'
     sw_source = (dividend_preview.STATIC / 'sw.js').read_text(encoding='utf-8')
-    assert f'const CACHE_NAME = "{cache_name}";' in sw_source
+    cache_name = re.search(r'const CACHE_NAME = "(wealth-cache-[^"]+)";', sw_source).group(1)
     call('Network.enable')
     call('Network.setBypassServiceWorker', {'bypass': False})
     call('Network.setCacheDisabled', {'cacheDisabled': False})

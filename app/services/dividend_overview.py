@@ -108,20 +108,20 @@ def create_dividend_overview(runtime: ModuleType) -> dict[str, object]:
         context = hashlib.sha256(f'{username}\0{owner}\0{tax_year}'.encode()).hexdigest()
         # Refuse mixed/ambiguous quantity scopes without changing the legacy summary.
         import math
-        from app.services.dividend_event_identity import normalize_dividend_code
+        from app.services.domestic_instruments import security_identifier
         quantities = {}
         for holding in full.get('holdings', []):
             if str(holding.get('currency') or 'KRW').upper() != 'KRW':
                 continue
             if str(holding.get('owner') or accounts.get(holding.get('account_id')) or '') != owner:
                 continue
-            code = normalize_dividend_code(holding.get('code'))
+            code = security_identifier(holding.get('code'))
             quantity = holding.get('quantity')
             if isinstance(quantity, (int, float)) and not isinstance(quantity, bool) and math.isfinite(quantity) and quantity > 0:
                 quantities[code] = quantities.get(code, 0) + quantity
         scoped = {**summary, 'monthly_schedule': [{**bucket, 'items': [item for item in bucket.get('items', [])
             if isinstance(item.get('quantity'), (int, float))
-            and item.get('quantity') == quantities.get(normalize_dividend_code(item.get('code')))]}
+            and item.get('quantity') == quantities.get(security_identifier(item.get('code')))]}
             for bucket in summary.get('monthly_schedule', [])]}
         result = ({'owner': owner, 'tax_year': tax_year, 'events': [], 'requires_owner': True,
             'session_only': True, 'invalid_owner': invalid_owner} if owner == '모두' or invalid_owner else build_dividend_benefit_preview(

@@ -16,7 +16,10 @@
       receiptRead = read;
       try {
         const data = await api(`/api/actual-dividends?owner=${encodeURIComponent(owner)}&year=${year}&include_tax_evidence=false`, {cache:'no-store'});
-        if (!current(read, receiptRead)) return;
+        if (!current(read, receiptRead)) {
+          if (receiptRead === read) receiptRead = null;
+          return;
+        }
         receipts = {owner, epoch, records:data.records || []};
         onChange();
       } catch {
@@ -35,11 +38,17 @@
           const readiness = await ensureWtsReady();
           if (!readiness.confirmed) throw new Error('WTS unavailable');
         }
-        if (!current(read, reportRead)) return;
+        if (!current(read, reportRead)) {
+          if (reportRead === read) reportRead = null;
+          return;
+        }
         const result = await Promise.all([year, year + 1].map(y =>
           api(`/api/toss/wts-dividend-report?year=${y}${force ? "&refresh=true" : ""}`, {cache:'no-store'})
             .catch(() => ({status:'lookup_failed', year:y}))));
-        if (!current(read, reportRead)) return;
+        if (!current(read, reportRead)) {
+          if (reportRead === read) reportRead = null;
+          return;
+        }
         const previous = reports?.owner === owner && reports.epoch === epoch ? reports.reports : [];
         const displayed = force ? await Promise.all(result.map(async (row, index) => {
           if (row.status === 'ok') return row;
@@ -50,7 +59,10 @@
             return cached.status === 'ok' ? cached : row;
           } catch { return row; }
         })) : result;
-        if (!current(read, reportRead)) return;
+        if (!current(read, reportRead)) {
+          if (reportRead === read) reportRead = null;
+          return;
+        }
         reports = {owner, epoch, reports:displayed};
         onChange();
         return result;
@@ -65,8 +77,8 @@
 
     return Object.freeze({
       loadReceipts, loadReports,
-      receiptsFor: owner => receipts?.owner === owner && receipts.epoch === getEpoch() ? receipts.records : [],
-      reportsFor: owner => reports?.owner === owner && reports.epoch === getEpoch() ? reports.reports : [],
+      receiptsFor: owner => owner === getOwner() && receipts?.owner === owner && receipts.epoch === getEpoch() ? receipts.records : [],
+      reportsFor: owner => owner === getOwner() && reports?.owner === owner && reports.epoch === getEpoch() ? reports.reports : [],
     });
   }
 

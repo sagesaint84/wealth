@@ -109,7 +109,7 @@ def test_non_admin_tab_hidden_and_keyboard_skips_it(chrome_preview):
     assert evaluate("document.getElementById('settingsSystemTab').hidden")
     evaluate("document.getElementById('settingsApiTab').focus()")
     call('Input.dispatchKeyEvent',{'type':'keyDown','key':'End'})
-    assert evaluate('document.activeElement.id')=='settingsNotificationsTab'
+    assert evaluate('document.activeElement.id')=='settingsDesignTab'
     assert evaluate('__u.requests')==[]
 
 

@@ -262,7 +262,7 @@ class MoneylogCalendarTests(unittest.TestCase):
         fake_market = {
             "schema_version": 1,
             "ipos": [{
-                "ipo_id": "ipo-dual-listing",
+                "ipo_id": "ipo-dual-listing", "stock_code": "123456",
                 "company_name": "상장테스트",
                 "expected_listing_date": "2026-09-20",
                 "actual_listing_date": "2026-09-22",
@@ -281,7 +281,7 @@ class MoneylogCalendarTests(unittest.TestCase):
         fake_market = {
             "schema_version": 1,
             "ipos": [{
-                "ipo_id": "ipo-schedule",
+                "ipo_id": "ipo-schedule", "stock_code": "234567",
                 "company_name": "일정테스트",
                 "subscription_start": "2026-09-15",
                 "subscription_end": "2026-09-16",
@@ -302,7 +302,7 @@ class MoneylogCalendarTests(unittest.TestCase):
         fake_market = {
             "schema_version": 1,
             "ipos": [{
-                "ipo_id": "ipo-app-check",
+                "ipo_id": "ipo-app-check", "stock_code": "345678",
                 "company_name": "신청테스트",
                 "subscription_start": "2026-09-15",
                 "subscription_end": "2026-09-16",

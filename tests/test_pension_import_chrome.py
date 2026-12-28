@@ -69,7 +69,8 @@ def assert_real_estate_details_inside(evaluate,width):
 
 
 def assert_real_estate_buttons_hittable(call,evaluate):
-    evaluate(FRAMES)  # Allow the existing MutationObserver to wrap delete menus.
+    evaluate("document.querySelector('#catPanelRealEstate .real-estate-card').scrollIntoView({block:'center',behavior:'instant'})")
+    evaluate(FRAMES)  # Flush the visible-panel render queue and menu enhancement before retaining nodes.
     menu_count=evaluate(r'''(()=>{
       const menus=[...document.querySelectorAll('#catPanelRealEstate .wealth-row-more')].filter(menu=>{
         const summary=menu.querySelector(':scope > summary');
@@ -185,6 +186,9 @@ def assert_real_estate_form_usable(evaluate,width):
 def test_review_partial_approval_draft_conflict_and_five_tab_geometry(chrome_preview,width,theme):
     call,evaluate=prepare(chrome_preview,width)
     wait_for(evaluate,"typeof window.WealthAssetCategoryState?.current==='function'")
+    wait_for(evaluate,"window.WealthStartup?.canRead() && !loadAssetDataForUser.pending")
+    evaluate("(async()=>{await loadAssetDataForUser.supplementary;return true})()")
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:startup-preferences',{detail:{prices:false,stock_record:false,snapshot:false,focus_refresh:false}}))")
     assert evaluate(r'''(()=>{
       const paths=[...document.scripts].map(script=>new URL(script.src||location.href).pathname);
       return paths.filter(path=>path==='/static/wealth-asset-category-state.js').length===1&&
@@ -228,6 +232,7 @@ def test_review_partial_approval_draft_conflict_and_five_tab_geometry(chrome_pre
         if category=='insurance':
             assert_pension_actions_inside(evaluate)
         if category=='real_estate':
+            evaluate(FRAMES)  # Settle the category's scheduled paint before retaining DOM nodes.
             assert_real_estate_details_inside(evaluate,width)
             assert_real_estate_buttons_hittable(call,evaluate)
             no_overflow(evaluate,width)

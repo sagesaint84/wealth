@@ -30,6 +30,7 @@ def transport_server(compressed=False):
     async def api(request):
         key = request.url.path
         data = {
+            '/api/settings/automation/startup': {'prices':True,'stock_record':True,'snapshot':True,'focus_refresh':True},
             '/api/auth/me': {'username':'SYNTHETIC','role':'user','must_change_password':False},
             '/api/dashboard': DASHBOARD,
             '/api/planning': {'revision':0,'buckets':[],'accounts':{},'holdings':{},'history':[]},

@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 import math
 from typing import Any
 
-from app.services.dividend_event_identity import normalize_dividend_code
+from app.services.domestic_instruments import security_identifier
 
 from app.services.tax.rules_2026 import (
     FINANCIAL_INCOME_COMPREHENSIVE_TAX_THRESHOLD_KRW,
@@ -139,7 +139,7 @@ def _forecast_months(
     dedup_count = 0
     for actual in actuals:
         actual_identity = str(actual.get("event_identity") or "").strip()
-        actual_code = normalize_dividend_code(actual.get("code"))
+        actual_code = security_identifier(actual.get("code"))
         actual_date = str(actual.get("date") or "").strip()
         match_index: int | None = None
 
@@ -155,7 +155,7 @@ def _forecast_months(
                 if index in consumed_candidates:
                     continue
                 if (
-                    normalize_dividend_code(item.get("code")) == actual_code
+                    security_identifier(item.get("code")) == actual_code
                     and str(item.get("payment_date") or "").strip() == actual_date
                 ):
                     match_index = index

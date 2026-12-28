@@ -75,3 +75,6 @@ session.json
 
 data/샘플_*.xlsx
 !샘플_증권계좌.xlsx
+
+# Generated synthetic ledger browser captures
+/ledger-artifacts/

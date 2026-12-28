@@ -13,7 +13,7 @@ from tests.test_broker_realized_ipo_frontend import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8") + (ROOT / "app/static/wealth-settings-surface.js").read_text(encoding="utf-8")
+HTML = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8") + (ROOT / "app/static/wealth-settings-panels.js").read_text(encoding="utf-8")
 
 
 class KbRealizedFrontendTests(unittest.TestCase):

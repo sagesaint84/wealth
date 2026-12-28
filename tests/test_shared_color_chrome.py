@@ -103,6 +103,12 @@ def test_desktop_free_color_hex_validation_preview_save_reload(chrome_preview, t
     click(call, evaluate, panel + ' .wealth-color-apply')
     click(call, evaluate, '#wealthBucketForm button[type=submit]')
     wait_for(evaluate, "__qState.buckets[0].color==='#12ABEF'")
+    # Reload restores settings, while the planning view needs its portfolio data.
+    evaluate("location.hash='invest'")
+    evaluate(FRAMES)
+    click(call, evaluate, '[data-invest="buckets"]')
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:__qView}))")
+    wait_for(evaluate, "!!document.querySelector('[data-assign-holding=h1]')")
     assignment(call, evaluate, 'core')
     for selector in ('[data-bucket-filter=core]', '.wealth-bucket-legend-row[data-bucket-key=core]', '[data-assign-holding=h1]'):
         assert evaluate(f"getComputedStyle(document.querySelector({json.dumps(selector)})).getPropertyValue('--bucket-color').trim()") == '#12ABEF'

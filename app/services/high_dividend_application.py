@@ -2,7 +2,8 @@
 from datetime import date
 from urllib.parse import urlsplit
 
-from app.services.dividend_event_identity import build_dividend_event_identity, normalize_dividend_code
+from app.services.dividend_event_identity import build_dividend_event_identity
+from app.services.domestic_instruments import security_identifier
 
 
 def _day(value):
@@ -31,7 +32,7 @@ def qualifies(item, qualification, *, as_of, general):
     """Require the same verified dividend event and disclosed business year."""
     if not general or not isinstance(qualification, dict) or item.get("currency", "KRW") != "KRW":
         return False
-    code = normalize_dividend_code(item.get("code"))
+    code = security_identifier(item.get("code"))
     record, paid = _day(item.get("record_date")), _day(item.get("payment_date"))
     decision, published = _day(qualification.get("decision_date")), _day(qualification.get("receipt_date"))
     try:
@@ -86,7 +87,7 @@ async def refresh_kind_evidence(records, username, *, as_of):
     from app.services.network_policy import external_network_allowed
     from app.services import dividend_forecast_live_cache as cache
     from app.services.financial_json import FinancialStorageError
-    codes = {normalize_dividend_code(r.get('code')) for r in records
+    codes = {security_identifier(r.get('code')) for r in records
              if str(r.get('currency') or 'KRW').upper() == 'KRW'}
     codes = {c for c in codes if c and len(c) == 6 and c[0].isdigit()}
     if not external_network_allowed():
@@ -171,7 +172,7 @@ def annotate_forecast(summary, accounts, *, as_of, holdings=()):
             item['high_dividend_qualification'] = qualifications.get(str(item.get('code'))) or {}
             account_item = item
             if item.get('account_id') is None:
-                matches = [h for h in holdings if normalize_dividend_code(h.get('code')) == normalize_dividend_code(item.get('code'))
+                matches = [h for h in holdings if security_identifier(h.get('code')) == security_identifier(item.get('code'))
                     and h.get('currency') == item.get('currency') and h.get('quantity') == item.get('quantity')
                     and h.get('account_id') is not None]
                 if len(matches) == 1:

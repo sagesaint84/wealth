@@ -26,12 +26,22 @@ import zipfile
 
 import httpx
 
+from app.services.dividend_official_attachments import (
+    _attach_portfolio_after_tax, _attach_dividend_intelligence,
+    _attach_high_dividend_qualification,
+)
 from app.services.dividend_disclosure_diagnostics import source_failure
 from app.services.network_policy import external_network_allowed
 from app.services.dividend_disclosure_cache import FULL_LOOKBACK_DAYS
 from app.services.dividend_confirmed_disclosures import (
-    COMPONENT_PARSER_VERSION, PARSER_VERSION, parse_dividend_decision_document,
+    PARSER_VERSION, parse_dividend_decision_document,
     parse_dividend_payment_components,
+)
+from app.services.dividend_capital_evidence import (
+    _capital_revision_context, _capital_evidence as _build_capital_evidence,
+)
+from app.services.dividend_decision_lookup import (
+    OPENDART_LIST_URL, _DecisionLookupError, _fetch_recent_decision,
 )
 from app.services.dividend_event_identity import build_dividend_event_identity
 from app.services.ipo.dart_client import DartClient, extract_document_text_from_zip
@@ -55,7 +65,6 @@ KST = timezone(timedelta(hours=9))
 
 OPENDART_CORP_CODE_URL = "https://opendart.fss.or.kr/api/corpCode.xml"
 OPENDART_DIVIDEND_URL = "https://opendart.fss.or.kr/api/alotMatter.json"
-OPENDART_LIST_URL = "https://opendart.fss.or.kr/api/list.json"
 OPENDART_DOCUMENT_URL = "https://opendart.fss.or.kr/api/document.xml"
 KIND_DIVIDEND_INFO_URL = (
     "https://kind.krx.co.kr/dividendsinfo/dividendinfo.do?method=searchDividendInfoMain"
@@ -71,22 +80,6 @@ _CORP_CODE_CACHE_TTL_SECONDS = 24 * 60 * 60
 
 def _now_kst() -> datetime:
     return datetime.now(KST)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 async def _load_corp_codes(client: httpx.AsyncClient, api_key: str) -> dict[str, str]:
@@ -138,182 +131,13 @@ async def _fetch_periodic_dividend(
     }
 
 
-class _DecisionLookupError(ValueError):
-    """Safe lookup metadata, never the remote response or credentials."""
-
-    def __init__(self, reason: str, api_status: str | None = None, *, request_failed: bool = False):
-        super().__init__(reason)
-        self.reason = reason
-        self.api_status = api_status
-        self.request_failed = request_failed
-
-
-async def _fetch_recent_decision(
-    client: httpx.AsyncClient,
-    api_key: str,
-    corp_code: str,
-    *,
-    as_of: date,
-    since: date | None = None,
-    lookback_days: int = FULL_LOOKBACK_DAYS,
-) -> dict[str, Any] | None:
-    begin = since or (as_of - timedelta(days=lookback_days))
-    response = await client.get(
-        OPENDART_LIST_URL,
-        params={
-            "crtfc_key": api_key,
-            "corp_code": corp_code,
-            "bgn_de": begin.strftime("%Y%m%d"),
-            "end_de": as_of.strftime("%Y%m%d"),
-            "page_count": "100",
-            "sort": "date",
-            "sort_mth": "desc",
-        },
-        timeout=7.0,
-    )
-    response.raise_for_status()
-    try:
-        payload = response.json()
-    except ValueError:
-        raise _DecisionLookupError('invalid_response', request_failed=True) from None
-    if not isinstance(payload, dict):
-        raise _DecisionLookupError('invalid_response', request_failed=True)
-    status = payload.get("status")
-    if not isinstance(status, str) or len(status) != 3 or not status.isascii() or not status.isdigit():
-        raise _DecisionLookupError('invalid_response')
-    if status == "013":
-        return None
-    if status != "000":
-        raise _DecisionLookupError('source_unavailable', status)
-    if not isinstance(payload.get("list"), list) or any(not isinstance(row, dict) for row in payload['list']):
-        raise _DecisionLookupError('invalid_response')
-    if lookback_days > FULL_LOOKBACK_DAYS and since is None:
-        # Full scans must include later pages before resolving corrections or
-        # selecting decisions. A failed page leaves the scan unconfirmed.
-        try:
-            page_count = int(payload.get("total_page") or 1)
-        except (TypeError, ValueError):
-            raise _DecisionLookupError('invalid_response') from None
-        for page in range(2, page_count + 1):
-            next_response = await client.get(OPENDART_LIST_URL, params={
-                "crtfc_key": api_key, "corp_code": corp_code,
-                "bgn_de": begin.strftime("%Y%m%d"), "end_de": as_of.strftime("%Y%m%d"),
-                "page_count": "100", "page_no": str(page), "sort": "date", "sort_mth": "desc",
-            }, timeout=7.0)
-            next_response.raise_for_status()
-            try:
-                next_payload = next_response.json()
-            except ValueError:
-                raise _DecisionLookupError('invalid_response') from None
-            if not isinstance(next_payload, dict) or next_payload.get('status') != '000' or not isinstance(next_payload.get('list'), list) or any(not isinstance(row, dict) for row in next_payload['list']):
-                raise _DecisionLookupError('incomplete_page')
-            payload['list'].extend(next_payload['list'])
-    selected = _latest_dividend_decision(payload.get("list"))
-    if selected is not None:
-        # Supplemental metadata only. Keep the legacy selection and HTTP query.
-        selected["capital_dividend_revision"] = _capital_revision_context(payload.get("list"), selected, lookback_days=lookback_days)
-        if lookback_days > FULL_LOOKBACK_DAYS and since is None:
-            rows = payload["list"]
-            # Older decisions may still have a future payment date. Unresolved
-            # corrections or withdrawals make historical selection ambiguous.
-            ambiguous = any(("정" in str(r.get("rm") or "") or "철" in str(r.get("rm") or "")
-                or any(word in str(r.get("report_nm") or "") for word in ("정정", "철회")))
-                for r in rows if "배당" in str(r.get("report_nm") or "")
-                and "결정" in str(r.get("report_nm") or ""))
-            if not ambiguous:
-                candidates = {}
-                for raw in rows:
-                    candidate = _latest_dividend_decision([raw])
-                    if candidate and candidate["receipt_no"] != selected["receipt_no"]:
-                        candidates[candidate["receipt_no"]] = candidate
-                selected["older_decision_candidates"] = sorted(candidates.values(),
-                    key=lambda r: (r["receipt_date"], r["receipt_no"]), reverse=True)
-                candidate_count = len(candidates)
-            else:
-                candidate_count = None
-            selected["scan_diagnostics"] = {
-                "list_rows": len(rows), "total_count": payload.get("total_count"),
-                "older_candidate_count": candidate_count,
-                "older_search_blocked": "correction_or_withdrawal" if ambiguous else None,
-                "scope": "all_pages",
-            }
-    return selected
-
-
-def _capital_revision_context(rows: object, selected: dict[str, Any], *, lookback_days: int = FULL_LOOKBACK_DAYS) -> dict[str, Any]:
-    """Inspect this limited list page without inventing correction relationships.
-
-    OpenDART list.json documents rm='정' (later correction) and rm='철'
-    (withdrawn). Neither a title marker nor receipt ordering proves a linkage.
-    """
-    selected_rows = [row for row in rows if isinstance(row, dict)
-        and str(row.get('rcept_no') or '').strip() == selected['receipt_no']] if isinstance(rows, list) else []
-    remarks = ''.join(dict.fromkeys(''.join(str(row.get('rm') or '') for row in selected_rows)))
-    withdrawal = any(isinstance(row, dict) and '배당' in str(row.get('report_nm') or '')
-        and ('철' in str(row.get('rm') or '') or '철회' in str(row.get('report_nm') or ''))
-        for row in rows) if isinstance(rows, list) else False
-    identities = {(str(row.get('report_nm') or '').strip(), str(row.get('rcept_dt') or '').strip())
-        for row in selected_rows}
-    return {
-        'status': 'not_resolved', 'original_receipt_no': None, 'supersedes_receipt_no': None,
-        'selected_remarks': remarks,
-        'title_has_correction_marker': '정정' in str(selected.get('report_name') or ''),
-        'later_correction_indicated': '정' in remarks,
-        'withdrawal_in_search_results': withdrawal,
-        'selected_metadata_conflict': len(identities) > 1,
-        'search_scope': f'{lookback_days}_days_' + ('all_pages' if lookback_days > FULL_LOOKBACK_DAYS else 'first_page_100'),
-    }
-
-
 def _capital_evidence(
     document_text: str | None, decision: dict[str, Any] | None, *, as_of: date,
     revision_context: dict[str, Any] | None = None, unavailable_reason: str | None = None,
 ) -> dict[str, Any]:
-    """Read-only metadata; never feed these amounts into forecast/tax fields."""
-    decision = decision or {}
-    revision = revision_context or _capital_revision_context([], {
-        'receipt_no': str(decision.get('receipt_no') or ''),
-        'report_name': str(decision.get('report_name') or ''),
-    })
-    evidence = {
-        'source': 'opendart_dividend_decision',
-        **{key: str(decision.get(key) or '') for key in ('receipt_no', 'receipt_date', 'report_name', 'viewer_url')},
-        'parser_version': COMPONENT_PARSER_VERSION, 'as_of_date': as_of.isoformat(),
-        'share_class': 'ordinary', 'status': 'unavailable',
-        'reason': unavailable_reason, 'payment_components': None,
-        'reserve_evidence_status': 'not_confirmed', 'payment_event_status': 'not_resolved',
-        'correction_relationship': revision,
-        'tax_assessment': {'status': 'not_assessed', 'excluded_income_amount_krw': None,
-                           'withholding_adjustment_krw': None},
-        # Keep exact quote offsets. A future UI must use textContent or escaping.
-        'evidence_text_format': 'plain_text', 'requires_html_escape': True,
-    }
-    if unavailable_reason:
-        return evidence
-    if not document_text or not document_text.strip():
-        evidence['reason'] = 'empty_document' if document_text is not None else 'decision_not_found'
-        return evidence
-    try:
-        parsed = parse_dividend_payment_components(document_text,
-            report_name=evidence['report_name'], share_class='ordinary')
-        components = parsed['payment_components']
-        evidence.update(status='available', reason=None, payment_components=components)
-        evidence['reserve_evidence_status'] = 'disclosed' if components['reserve_description'] else 'not_confirmed'
-        evidence['payment_event_status'] = ('single_event_scoped'
-            if components['amount_status'] in {'verified', 'partial'} else 'not_resolved')
-        if any(revision[key] for key in ('later_correction_indicated',
-                'withdrawal_in_search_results', 'selected_metadata_conflict')):
-            # Evidence blocked by this page is not a corrected/withdrawn event map.
-            # Leave the legacy cash parser completely untouched.
-            evidence.update(status='unverified', reason='revision_uncertainty',
-                payment_event_status='not_resolved', reserve_evidence_status='not_confirmed')
-            components.update(amount_status='unverified', reconciliation_status='not_evaluated',
-                reserve_description=None, **{key: None for key in ('total_cash_dps_krw',
-                    'disclosed_regular_dps_krw', 'disclosed_capital_reduction_dps_krw', 'unclassified_dps_krw')})
-    except Exception:
-        # Do not log disclosure text, credentials, or exception payloads.
-        evidence.update(status='unavailable', reason='component_parse_failed', payment_components=None)
-    return evidence
+    return _build_capital_evidence(document_text, decision, as_of=as_of,
+        revision_context=revision_context, unavailable_reason=unavailable_reason,
+        parse_components=parse_dividend_payment_components)
 
 
 def _unavailable_structured_decision(decision: dict[str, Any], reason: str) -> dict[str, Any]:
@@ -604,119 +428,6 @@ async def get_official_dividend_evidence(
     finally:
         if should_close:
             await http.aclose()
-
-
-
-
-
-
-def _attach_portfolio_after_tax(
-    summary: dict[str, Any], holdings: list[dict[str, Any]]
-) -> None:
-    """Attach C-5 derived data without risking the base dividend forecast."""
-    try:
-        from app.services.portfolio_dividend_after_tax import (
-            build_portfolio_after_tax_dividend_summary,
-        )
-
-        summary["portfolio_after_tax"] = build_portfolio_after_tax_dividend_summary(
-            holdings, summary
-        )
-    except Exception:
-        summary["portfolio_after_tax"] = {
-            "calculation_status": "unavailable",
-            "reason": "portfolio_after_tax_calculation_failed",
-            "screening_only": True,
-            "legal_tax_determination": False,
-            "instruments": [],
-        }
-
-
-def _attach_dividend_intelligence(
-    summary: dict[str, Any],
-    holdings: list[dict[str, Any]],
-    *,
-    username: str | None,
-    as_of: date,
-) -> None:
-    """Attach Phase 10.5D derived data without changing forecast/tax contracts."""
-    try:
-        from app.services.dividend_intelligence import build_dividend_intelligence_summary
-
-        summary["dividend_intelligence"] = build_dividend_intelligence_summary(
-            summary,
-            holdings,
-            username=username,
-            as_of=as_of,
-            owner="모두",
-        )
-    except Exception:
-        summary["dividend_intelligence"] = {
-            "schema_version": 1,
-            "as_of_date": as_of.isoformat(),
-            "owner": "모두",
-            "unavailable": True,
-            "reason": "dividend_intelligence_calculation_failed",
-            "trust": {},
-            "instruments": [],
-            "accuracy": {
-                "status": "unavailable",
-                "reason": "dividend_intelligence_calculation_failed",
-            },
-            "contracts": {
-                "canonical_gross_total_unchanged": True,
-                "residual_assigned_to_instrument": False,
-                "screening_only": True,
-            },
-        }
-
-
-async def _attach_high_dividend_qualification(
-    summary: dict[str, Any],
-    holdings: list[dict[str, Any]],
-    *,
-    username: str | None,
-    api_key: str | None,
-    as_of: date,
-    client: httpx.AsyncClient | None,
-    force_refresh: bool = False,
-) -> None:
-    """Attach Phase 10.5E official status without changing any tax calculation."""
-    try:
-        from app.services.high_dividend_qualification import (
-            KIND_HIGH_DIVIDEND_URL,
-            enrich_dividend_intelligence_with_high_dividend_qualification,
-        )
-
-        await enrich_dividend_intelligence_with_high_dividend_qualification(
-            summary,
-            holdings,
-            username=username,
-            api_key=api_key,
-            as_of=as_of,
-            client=client, force_refresh=force_refresh,
-        )
-    except Exception:
-        intelligence = summary.get("dividend_intelligence")
-        if not isinstance(intelligence, dict):
-            return
-        intelligence["high_dividend"] = {
-            "schema_version": 1,
-            "as_of_date": as_of.isoformat(),
-            "source_status": "source_unavailable",
-            "source": "official_valueup_disclosure",
-            "source_label": "공식 기업가치 제고 계획 공시",
-            "kind_reference_url": (
-                KIND_HIGH_DIVIDEND_URL
-                if "KIND_HIGH_DIVIDEND_URL" in locals()
-                else "https://kind.krx.co.kr/valueup/dividend.do?method=valueupHighDividendMain"
-            ),
-            "company_self_determination": True,
-            "wealth_inferred": False,
-            "absence_means_unqualified": False,
-            "tax_special_treatment_automatically_applied": False,
-            "screening_only": True,
-        }
 
 
 async def enrich_dividend_summary_with_official_sources(

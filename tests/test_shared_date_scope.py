@@ -40,3 +40,37 @@ assert.equal(result.total_expense,200);
 assert.equal(result.net_savings,300);
 """
     subprocess.run(["node", "-e", script], cwd=root, check=True)
+
+def test_chart_navigation_preserves_aggregate_and_custom_filters():
+    root = Path(__file__).resolve().parents[1]
+    script = r"""
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+global.window=global;
+global.WealthDateHelper={getKstIsoDate:()=> '2026-06-10'};
+global.CustomEvent=class {constructor(type,options){this.type=type;this.detail=options.detail;}};
+const events=[]; global.dispatchEvent=e=>events.push(e);
+class Element {
+  constructor(){this.dataset={};this.classList={add(){},toggle(){}};this.children=[];this.nodes=new Map();}
+  setAttribute(){} addEventListener(){} before(){} append(x){this.children.push(x);}
+  querySelector(s){if(!this.nodes.has(s))this.nodes.set(s,new Element());return this.nodes.get(s);}
+  querySelectorAll(){return [];}
+}
+global.document={createElement:()=>new Element()};
+for(const f of ['wealth-period-filter-core.js','wealth-date-scope.js'])
+  vm.runInThisContext(fs.readFileSync('app/static/'+f,'utf8'));
+const scope=WealthDateScope;
+scope.register('dividend',new Element(),()=>{});
+scope.setMode('dividend','1Y');
+assert.equal(scope.selectChartBucket('dividend','2025','1Y'),true);
+assert.equal(scope.get('dividend').mode,'1Y');
+assert.equal(scope.get('dividend').from,'2025-01-01');
+scope.setMode('dividend','ALL');
+const before={...scope.get('dividend')}, count=events.length;
+assert.equal(scope.selectChartBucket('dividend','2025','1Y'),false);
+assert.deepEqual(scope.get('dividend'),before);
+assert.equal(events.length,count);
+scope.setRange('dividend','2025-01-01','2025-12-31');
+assert.equal(scope.selectChartBucket('dividend','2025-04-01','1D'),false);
+assert.equal(scope.get('dividend').mode,'RANGE');
+"""
+    subprocess.run(["node", "-e", script], cwd=root, check=True)

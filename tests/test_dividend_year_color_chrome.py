@@ -74,3 +74,15 @@ def test_dividend_year_selection_and_colors(chrome_preview):
             {period:'2027-01',month:1,total_krw:70},{period:'2027-02',month:2,total_krw:90}],12,()=>{});
         })()""")
         capture_chart(call, evaluate, 'forecast')
+
+    # Aggregated chart buckets must preserve the user's explicit filter.
+    evaluate("WealthDateScope.setRange('dividend','2026-11-01','2026-11-30')")
+    wait_for(evaluate, "!!document.querySelector('#dividendBarChartWrap .wealth-unified-bucket-target')")
+    evaluate("""document.querySelector('#dividendBarChartWrap .wealth-unified-bucket-target')
+      .dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))""")
+    assert evaluate("WealthDateScope.get('dividend').mode==='RANGE' && WealthDateScope.get('dividend').from==='2026-11-01'")
+    evaluate("WealthDateScope.setMode('dividend','ALL')")
+    wait_for(evaluate, "!!document.querySelector('#dividendBarChartWrap .wealth-unified-bucket-target')")
+    evaluate("""document.querySelector('#dividendBarChartWrap .wealth-unified-bucket-target')
+      .dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))""")
+    assert evaluate("WealthDateScope.get('dividend').mode==='ALL'")

@@ -22,6 +22,7 @@ from app.services.record_input_values import (
     parse_record_date as _parse_date,
 )
 from app.services.file_import_identity import (
+    income_instrument_fields,
     FILE_IMPORT_FINGERPRINT_FIELD,
     build_file_import_fingerprint,
     canonical_number,
@@ -159,12 +160,12 @@ async def get_record_tax_evidence(records, username, *, force_refresh=False):
     """Reuse official readers; qualifications never imply a filing selection."""
     from app.services.dividend_official_sources import get_official_dividend_evidence
     from app.services.high_dividend_qualification import enrich_dividend_intelligence_with_high_dividend_qualification
-    from app.services.dividend_event_identity import normalize_dividend_code
+    from app.services.domestic_instruments import security_identifier
     codes = set()
     for record in records:
         if str(record.get('currency') or 'KRW').upper() != 'KRW':
             continue
-        code = normalize_dividend_code(record.get('code'))
+        code = security_identifier(record.get('code'))
         if (code and len(code) == 6 and code.isascii()
                 and code[0].isdigit() and code.isalnum()):
             codes.add(code)
@@ -466,9 +467,7 @@ def import_dividend_file_data(content: bytes, filename: str, fx_rate: float = 13
         raw_date = r.get("입금일 (Date)") or r.get("입금일") or r.get("date") or r.get("일자")
         date_str = _parse_date(raw_date)
         
-        raw_code = _clean_str(r.get("종목코드") or r.get("code") or r.get("심볼") or "")
-        raw_name = _clean_str(r.get("종목명") or r.get("name") or r.get("종목") or "")
-        raw_curr = _clean_str(r.get("통화") or r.get("currency") or "").upper()
+        raw_code, raw_name, raw_curr = income_instrument_fields(r)
 
         if not raw_code and not raw_name:
             continue

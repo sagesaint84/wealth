@@ -14,6 +14,12 @@ const assert = require('node:assert/strict');
 global.window = {};
 require(process.argv[1]);
 const m = window.WealthDividendScreenModel;
+assert.equal(m.disclosureStatus({}), '');
+assert.equal(m.disclosureStatus({status:'missing_api_key'}), 'OpenDART API 키 미설정');
+assert.equal(m.disclosureStatus({status:'opendart_unavailable', opendart_failure_reasons:['http_403','dart_013'], stock_rights_status:'partial'}),
+  'OpenDART HTTP 403 접근 거부, OpenDART 코드 013 · 공공데이터 권리일정 조회 실패');
+assert.equal(m.disclosureStatus({status:'official_enrichment_failed'}), '공시 자료 처리 실패');
+
 assert.equal(m.scopeYear({from:'2025-12-01',to:'2026-01-01'}), 'all');
 assert.equal(m.scopeYear({from:'2026-01-01',to:'2026-12-31'}), '2026');
 assert.deepEqual(m.scopeAction({year:'2026', selectedYear:'2025', mode:'actual', hasActual:true}), {changed:true, action:'loadActual'});

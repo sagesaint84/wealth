@@ -56,13 +56,13 @@ def test_v211_dividend_visible_chart_cards_and_optional_record_fields(chrome_pre
         {id:'v211-b',code:'005930',date:'2026-10-01',amount:846,amount_krw:846,tax_estimate:{gross_amount_krw:1000,estimated:true}}];
       actualDividendData={records:rows,interest_records:[{date:'2026-10-01',amount_krw:999999}],available_years:['2026'],monthly_schedule:[]};
       renderActualDividends(actualDividendData);
-      return {month:document.getElementById('divTotalAnnual').textContent,gross:document.getElementById('divYield').textContent,
+      return {month:document.getElementById('divYield').textContent,gross:document.getElementById('divTotalAnnual').textContent,
         annual:document.getElementById('divMonthlyAvg').textContent,count:document.getElementById('divTotalHoldings').textContent,
         estimate:document.getElementById('divYieldSub').textContent,sub:document.getElementById('divMonthlyAvgSub').textContent};
     })()""")
     assert '846' in result['month']
-    assert '213,800' in result['gross'] and '213,646' in result['annual']
-    assert '1건' in result['count'] and result['estimate'] == '일부 예상값 포함'
+    assert '213,646' in result['gross']
+    assert '공시 확인 대기' in result['count'] and result['estimate'] == '선택 기간 입금액'
     assert '12개월' not in result['sub']
     # Match month navigation, which clears the daily chart detail selection.
     evaluate("WealthUnifiedTimeseries.clearDetail('dividend',{render:false});WealthDateScope.selectBucket('dividend','2026-04','1M');renderActualDividends(actualDividendData)")
@@ -463,7 +463,7 @@ def test_dividend_mode_dashboard_visibility_and_tax_restore(chrome_preview, widt
           workspaceCount:document.querySelectorAll('#taxWorkspaceBody').length,
           panelCount:document.querySelectorAll('#catPanelTax').length,
           informationCount:document.querySelectorAll('#assetTaxInformation').length,
-          cards:[...information.querySelectorAll('.np-tax-card h3')].map(node=>node.textContent)};
+          cards:[...information.querySelectorAll('.tax-box tbody tr')].slice(0,4).map(node=>node.cells[0].textContent)};
       } finally {
         rawDashboard=originalDashboard; currentOwner=owner;
         renderInsurance(originalInsurance, owner); renderAssetTaxInformation();
@@ -474,7 +474,7 @@ def test_dividend_mode_dashboard_visibility_and_tax_restore(chrome_preview, widt
     assert preserved['riskSame'] and preserved['allocationSame'], preserved
     assert preserved['draft'] == '123456', preserved
     assert preserved['workspaceCount'] == preserved['panelCount'] == preserved['informationCount'] == 1, preserved
-    assert set(preserved['cards']) == {'합성 국민연금', '합성 IRP', '합성 연금저축'}, preserved
+    assert set(preserved['cards']) == {'노란우산공제', '국민연금', '연금저축', 'IRP'}, preserved
     assert evaluate("currentDividendMode==='actual' && document.querySelector('#dividendModeTabs .active').dataset.divMode==='actual'")
     evaluate("location.hash='#dividend'")
     wait_for(evaluate, "!document.querySelector('[data-wealth-page=income]').hidden")
@@ -500,6 +500,8 @@ def test_what_if_stale_requests_cannot_change_result_status_or_button(chrome_pre
     wait_for(evaluate, "!document.querySelector('[data-wealth-page=assets]').hidden && !!document.querySelector('.account-cat-tab[data-cat=tax]')")
     evaluate("document.querySelector('.account-cat-tab[data-cat=tax]').click()")
     wait_for(evaluate, "WealthTaxWorkspace.isActive() && !!document.getElementById('financialIncomeWhatIfPanel')?.closest('#taxWorkspaceBody')")
+    evaluate("document.querySelector('#assetTaxInformation [data-tax-tab=annual]').click(); document.querySelector('#assetTaxInformation .tax-box details').open=true; WealthFinancialIncomeWhatIf.syncVisibility()")
+    wait_for(evaluate, "WealthStartup.visible('financialIncomeWhatIfPanel') && !document.getElementById('financialIncomeWhatIfPanel').hidden")
     result = evaluate("""(async () => {
       const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const click=mode=>document.querySelector('#dividendModeTabs [data-div-mode='+mode+']').click();
@@ -555,19 +557,33 @@ def test_what_if_stale_requests_cannot_change_result_status_or_button(chrome_pre
         const workspace=document.getElementById('taxWorkspaceBody'), panel=document.getElementById('financialIncomeWhatIfPanel');
         renderAssetTaxInformation();
         checks.push({name:'tax render preserves workspace and request',pass:workspace===document.getElementById('taxWorkspaceBody')&&panel===document.getElementById('financialIncomeWhatIfPanel')&&document.querySelectorAll('#taxWorkspaceBody').length===1&&document.querySelectorAll('#catPanelTax').length===1});
+        const annualTab=document.querySelector('#assetTaxInformation [data-tax-tab=annual]');
+        if (annualTab.classList.contains('secondary')) annualTab.click();
+        document.querySelector('#assetTaxInformation .tax-box details').open=true;
+        WealthFinancialIncomeWhatIf.syncVisibility();
+        await new Promise(resolve=>setTimeout(resolve,0)); await frame();
         const returned=start(), returning=snapshot();
         await finish(taxA,888);
         checks.push({name:'tax visit invalidates old request',pass:unchanged(returning)&&snapshot().disabled});
         await finish(returned,999);
-        checks.push({name:'single panel in tax workspace',pass:document.querySelectorAll('#financialIncomeWhatIfPanel').length===1&&!!document.getElementById('financialIncomeWhatIfPanel').closest('#taxWorkspaceBody')});
+        // Navigation may schedule another automatic simulation. Settle those
+        // responses before measuring an unrelated DOM mutation.
+        for (let i=0;i<5;i++) {
+          await frame();
+          for (const request of pending) request.resolve(new Response(JSON.stringify({what_if:{
+            baseline_projected_gross_screening_income_krw:999}}),{status:200,headers:{'Content-Type':'application/json'}}));
+        }
+        await frame();
+        const finalRun=start(); await finish(finalRun,999);
+        const settled=snapshot();
         const unrelated=document.createElement('div'); document.body.append(unrelated);
         unrelated.className='synthetic-unrelated'; unrelated.hidden=true;
         await frame(); unrelated.remove();
-        checks.push({name:'unrelated DOM preserves state',pass:!snapshot().disabled&&snapshot().status==='계산 완료'});
+        checks.push({name:'unrelated DOM preserves state',pass:unchanged(settled)&&!snapshot().disabled&&snapshot().status==='계산 완료'});
         return checks;
       } finally { window.fetch=originalFetch; currentOwner=originalOwner; }
     })()""")
-    assert result and all(check['pass'] for check in result), result
+    assert result and all(check['pass'] for check in result), [check for check in result if not check['pass']]
 
 
 def wait_for(evaluate, expression, timeout=20):

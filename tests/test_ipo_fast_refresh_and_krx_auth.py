@@ -100,7 +100,7 @@ def test_krx_credentials_are_not_wired_through_env_or_compose():
 
 def test_settings_surface_contains_user_krx_settings_controls():
     root = Path(__file__).resolve().parents[1]
-    html = (root / 'app/static/wealth-settings-surface.js').read_text(encoding='utf-8')
+    html = (root / 'app/static/wealth-settings-panels.js').read_text(encoding='utf-8')
     js = (root / 'app/static/wealth-user-credentials-feature-controller.js').read_text(encoding='utf-8')
     for token in ('openapiKrxLoginId','openapiKrxPassword','openapiKrxBadge'):
         assert token in html

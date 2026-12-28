@@ -622,7 +622,7 @@ Object.defineProperty(window, 'currentUserProfile', {
 });
 Object.assign(window, userAccessFeature.actions);
 window.addEventListener('wealth:auth-session', ({detail}) => {
-  if (!detail.authenticated) invalidateStartupReads();
+  if (!detail.authenticated) apiClient.resetStartupSessionReads();
 });
 
 const userCredentialsFeature = window.WealthUserCredentialsFeatureController.create({ window, document, api, toast });

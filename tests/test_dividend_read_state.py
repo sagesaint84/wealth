@@ -49,6 +49,10 @@ def test_dividend_read_state_isolates_owner_epoch_and_retries():
         const reports = await state.loadReports({force:true});
         assert.equal(reports.length, 2);
         assert.equal(state.reportsFor('B').length, 2);
+        owner = 'C';
+        assert.deepEqual(state.reportsFor('B'), []);
+        assert.deepEqual(state.receiptsFor('B'), []);
+        owner = 'B';
         epoch++;
         assert.deepEqual(state.reportsFor('B'), []);
         assert.deepEqual(state.receiptsFor('B'), []);

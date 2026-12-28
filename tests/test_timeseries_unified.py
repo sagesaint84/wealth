@@ -101,7 +101,8 @@ class UnifiedTimeseriesTests(unittest.TestCase):
     def test_estimated_dividend_keeps_legacy_chart_without_misleading_period_controls(self):
         controls_code = 'function syncDividendPeriodControls(' + self.js.split(
             'function syncDividendPeriodControls(', 1)[1].split('\n  let ledgerExtension = null;', 1)[0]
-        flow_code = self.coordinator + '  const flow = window.WealthTimeseriesFlowCoordinator.create(' + self.js.split(
+        color_code = 'function incomeColor(key) {' + self.js.split('function incomeColor(key) {', 1)[1].split('  const core =', 1)[0]
+        flow_code = color_code + self.coordinator + '  const flow = window.WealthTimeseriesFlowCoordinator.create(' + self.js.split(
             '  const flow = window.WealthTimeseriesFlowCoordinator.create(', 1)[1].split('  function injectStyles()', 1)[0]
         click_code = 'function handleExternalClick(event) {' + self.interaction.split(
             'function handleExternalClick(event) {', 1)[1].split('\n    function hostNeedsUnified', 1)[0]

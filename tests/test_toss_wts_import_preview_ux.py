@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from tests.css_source import read_css
+from tests.css_source import read_css_with_base_font_sizes as read_css
 
 from pathlib import Path
 
@@ -44,8 +44,8 @@ def test_broker_import_preview_formats_currency_and_profit_loss_direction() -> N
     assert 'class="broker-import-item-name ${itemNameSizeClass}"' in UI
     assert "brokerImportPnlPresentation(candidate, choice.provider_realized_pnl" in MODEL
     assert "brokerImportPnlPresentation(candidate, choice.final_wealth_pnl" in MODEL
-    assert 'class="broker-import-pnl ${providerPnl.toneClass}"' in UI
-    assert 'class="broker-import-pnl ${finalPnl.toneClass}"' in UI
+    assert 'class="wealth-design-number broker-import-pnl ${providerPnl.toneClass}"' in UI
+    assert 'class="wealth-design-number broker-import-pnl ${finalPnl.toneClass}"' in UI
 
 
 def test_broker_import_preview_has_compact_name_and_red_blue_pnl_styles() -> None:

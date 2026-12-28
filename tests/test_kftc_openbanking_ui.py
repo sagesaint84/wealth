@@ -5,7 +5,7 @@ from pathlib import Path
 class KftcOpenBankingUITests(unittest.TestCase):
     def setUp(self):
         self.static_dir = Path(__file__).resolve().parents[1] / "app" / "static"
-        self.index_html = (self.static_dir / "index.html").read_text(encoding="utf-8") + (self.static_dir / "wealth-settings-surface.js").read_text(encoding="utf-8")
+        self.index_html = (self.static_dir / "index.html").read_text(encoding="utf-8") + (self.static_dir / "wealth-settings-surface.js").read_text(encoding="utf-8") + (self.static_dir / "wealth-settings-panels.js").read_text(encoding="utf-8")
         self.wealth_js = (self.static_dir / "wealth.js").read_text(encoding="utf-8")
         self.wealth_settings_js = (self.static_dir / "wealth-settings.js").read_text(encoding="utf-8")
 

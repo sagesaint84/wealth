@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import csv
-import io
 import json
 import math
 import re
@@ -11,10 +9,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from openpyxl import load_workbook
 from app.services.test_safety import assert_write_allowed
 from app.services.fx_validation import valid_usd_krw_rate, resolve_usd_krw_rate
 from app.services.broker_registry import normalize_broker
+from app.services.portfolio_import_reader import FIELD_ALIASES, find_column, rows_from_upload
+from app.services.portfolio_holdings import to_number, normalize_currency, normalize_market, normalize_holding
 from app.services.portfolio_account_dashboard import build_dashboard_accounts
 from app.services.portfolio_holding_dashboard import build_dashboard_holdings
 from app.services.portfolio_daily_metrics import build_daily_metrics
@@ -48,19 +47,6 @@ EMPTY_PORTFOLIO: dict[str, Any] = {
     "loan_accounts": [],
     "real_estates": [],
     "updated_at": None,
-}
-
-FIELD_ALIASES = {
-    "broker": ("증권사", "broker", "brokerage"),
-    "account": ("계좌명", "계좌번호", "계좌", "account", "account_name"),
-    "owner": ("소유자", "소유자명", "가족", "owner", "member"),
-    "code": ("종목코드", "종목번호", "단축코드", "code", "symbol", "ticker"),
-    "name": ("종목명", "종목", "name", "security_name"),
-    "quantity": ("보유수량", "수량", "잔고수량", "quantity", "shares"),
-    "avg_price": ("평균매입가", "매입단가", "매입평균가", "buy_price", "avg_price"),
-    "current_price": ("현재가", "평가단가", "price", "current_price", "last_price"),
-    "currency": ("통화", "currency", "화폐"),
-    "market": ("거래소", "시장", "market", "exchange"),
 }
 
 ACCOUNT_IMPORT_ALIASES = {
@@ -183,19 +169,6 @@ def migrate_add_family_group(username: str | None = None) -> None:
         write_portfolio(data, username)
 
 
-
-def to_number(value: Any, default: float = 0.0) -> float:
-    if value is None or value == "":
-        return default
-    if isinstance(value, (int, float)):
-        return float(value)
-    cleaned = re.sub(r"[^0-9.\-]", "", str(value).replace(",", ""))
-    try:
-        return float(cleaned) if cleaned not in {"", "-", "."} else default
-    except ValueError:
-        return default
-
-
 def _account_import_value(row: dict[str, Any], field: str) -> Any:
     normalized = {clean_text(key).lower(): value for key, value in row.items() if key is not None}
     for alias in ACCOUNT_IMPORT_ALIASES[field]:
@@ -256,21 +229,6 @@ def import_account_rows(filename: str, contents: bytes, *, username: str | None 
     return {"created": created, "duplicates": duplicates, "invalid": invalid, "warnings": warnings[:10]}
 
 
-def normalize_currency(value: Any) -> str:
-    value = clean_text(value).upper()
-    return {"원": "KRW", "₩": "KRW", "달러": "USD", "미국달러": "USD", "$": "USD", "US$": "USD"}.get(value, value or "KRW")
-
-
-def normalize_market(value: Any, code: str, currency: str) -> str:
-    value = clean_text(value).upper().replace(" ", "")
-    aliases = {"코스피": "KRX", "코스닥": "KRX", "국내": "KRX", "NASDAQ": "NAS", "나스닥": "NAS", "NYSE": "NYS", "뉴욕": "NYS", "AMEX": "AMX", "아멕스": "AMX"}
-    if value in aliases:
-        return aliases[value]
-    if value:
-        return value
-    return "KRX" if currency == "KRW" and code.isdigit() else ""
-
-
 def get_or_add_account(data: dict[str, Any], broker: str, account_name: str, family_group: str = "All", source: str = "import") -> str:
     broker = broker or "기타 증권사"
     account_name = account_name or f"{broker} 계좌"
@@ -286,34 +244,6 @@ def get_or_add_account(data: dict[str, Any], broker: str, account_name: str, fam
         "source": source,
     })
     return account_id
-
-
-
-def normalize_holding(raw: dict[str, Any], account_id: str, broker: str, account_name: str, source: str = "manual") -> dict[str, Any]:
-    from app.services.stock_master import resolve_stock_info
-    raw_code = clean_text(raw.get("code"))
-    raw_name = clean_text(raw.get("name"))
-    raw_curr = normalize_currency(raw.get("currency"))
-
-    code, name, currency = resolve_stock_info(raw_code, raw_name, raw_curr)
-    if not name:
-        name = code
-    return {
-        "id": clean_text(raw.get("id")) or str(uuid.uuid4()),
-        "account_id": account_id,
-        "broker": broker,
-        "account_name": account_name,
-        "code": code,
-        "name": name,
-        "quantity": to_number(raw.get("quantity")),
-        "avg_price": to_number(raw.get("avg_price")),
-        "current_price": to_number(raw.get("current_price")),
-        "currency": currency,
-        "market": normalize_market(raw.get("market"), code, currency),
-        "source": source,
-        "sector": clean_text(raw.get("sector")) or get_default_sector(code, name),
-        "price_updated_at": raw.get("price_updated_at"),
-    }
 
 
 def upsert_holdings(data: dict[str, Any], holdings: Iterable[dict[str, Any]], replace_source: str | None = None) -> int:
@@ -418,32 +348,6 @@ def get_dashboard(data: dict[str, Any] | None = None, username: str | None = Non
         "sector_classifications": sector_list,
         "updated_at": data["updated_at"],
     }
-
-
-def find_column(row: dict[str, Any], field: str) -> Any:
-    normalized = {clean_text(key).lower(): value for key, value in row.items() if key is not None}
-    for alias in FIELD_ALIASES[field]:
-        if alias.lower() in normalized:
-            return normalized[alias.lower()]
-    return None
-
-
-def rows_from_upload(filename: str, contents: bytes) -> list[dict[str, Any]]:
-    suffix = Path(filename or "").suffix.lower()
-    if suffix in {".xlsx", ".xlsm"}:
-        workbook = load_workbook(io.BytesIO(contents), read_only=True, data_only=True)
-        sheet = workbook.active
-        values = list(sheet.iter_rows(values_only=True))
-        if not values:
-            return []
-        headers = [clean_text(value) for value in values[0]]
-        return [dict(zip(headers, row)) for row in values[1:] if any(value is not None for value in row)]
-    for encoding in ("utf-8-sig", "cp949", "euc-kr"):
-        try:
-            return list(csv.DictReader(io.StringIO(contents.decode(encoding))))
-        except UnicodeDecodeError:
-            continue
-    raise ValueError("CSV 인코딩을 읽을 수 없습니다. UTF-8 또는 CP949 파일을 사용하세요.")
 
 
 @financial_rmw('portfolio.json')

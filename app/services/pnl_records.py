@@ -22,6 +22,7 @@ from app.services.record_input_values import (
     parse_record_date as _parse_date,
 )
 from app.services.file_import_identity import (
+    income_instrument_fields,
     FILE_IMPORT_FINGERPRINT_FIELD,
     build_file_import_fingerprint,
     canonical_number,
@@ -481,9 +482,7 @@ def import_pnl_file_data(content: bytes, filename: str, fx_rate: float = 1385.0,
         raw_date = r.get("매도일 (Date)") or r.get("매도일") or r.get("date") or r.get("일자")
         date_str = _parse_date(raw_date)
         
-        raw_code = _clean_str(r.get("종목코드") or r.get("code") or r.get("심볼") or "")
-        raw_name = _clean_str(r.get("종목명") or r.get("name") or r.get("종목") or "")
-        raw_curr = _clean_str(r.get("통화") or r.get("currency") or "").upper()
+        raw_code, raw_name, raw_curr = income_instrument_fields(r)
 
         if not raw_code and not raw_name:
             continue

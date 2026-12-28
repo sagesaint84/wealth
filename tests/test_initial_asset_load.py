@@ -13,6 +13,7 @@ ACCESS = (STATIC / "wealth-financial-refresh.js").read_text(encoding="utf-8") + 
 ACCESS_SETUP = """
 globalThis.document ||= {getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];}};
 window.WealthAdminUsersView = {create: () => ({})};
+window.WealthAutomationPreferences = {load: async () => ({prices:true, stock_record:true, snapshot:true})};
 Object.assign(globalThis, window.WealthUserAccessFeatureController.create({
   window, document: globalThis.document, api, html: String, toast, loadFamilyMembers,
   loadDashboard, finishStartupIncomeReads,

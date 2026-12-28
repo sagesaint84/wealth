@@ -38,6 +38,13 @@
     return roundGroupedKoKr(num);
   }
 
+  function formatDecimalKoKr(value, maximumFractionDigits = 3) {
+    if (value === null || value === undefined || value === '') return '—';
+    const number = Number(value);
+    return Number.isFinite(number)
+      ? number.toLocaleString('ko-KR', { maximumFractionDigits }) : '—';
+  }
+
   function fixedNumberKoKr(value, digits = 0) {
     if (value === null || value === undefined || value === '') return '—';
     const number = Number(value);
@@ -73,5 +80,5 @@
     return value ? escapeHtml(value) : '';
   }
 
-  window.WealthFormat = Object.freeze({ createTextMatcher, formatRecordCount, formatMoney, formatWon, compactWon, roundGroupedKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
+  window.WealthFormat = Object.freeze({ createTextMatcher, formatRecordCount, formatMoney, formatWon, compactWon, roundGroupedKoKr, formatDecimalKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
 })();

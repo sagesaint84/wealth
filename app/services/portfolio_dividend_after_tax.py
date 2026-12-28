@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from app.services.dividend_event_identity import normalize_dividend_code
+from app.services.domestic_instruments import security_identifier
 from app.services.tax.investment_tax import compare_investment_tax_2026
 
 
@@ -49,7 +49,7 @@ def _pct(numerator: float, denominator: float) -> float | None:
 
 
 def _instrument_key(code: object, currency: object) -> tuple[str, str] | None:
-    normalized_code = normalize_dividend_code(code)
+    normalized_code = security_identifier(code)
     normalized_currency = str(currency or "").strip().upper()
     if normalized_code is None or not normalized_currency:
         return None

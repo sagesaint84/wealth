@@ -163,8 +163,11 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                   await unified.renderPnl();
                   const bars=host.querySelectorAll('.wealth-unified-flow-bar[data-bucket-index]');
                   const legacyPeriodBefore={year:selectedPnlYear,month:selectedPnlMonth};
+                  const scopeBefore={...window.WealthDateScope?.get('pnl')};
+                  const expectedBucket=bars[bars.length-1]?.dataset.bucketKey;
                   bars[bars.length-1]?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-                  const clickedBucket=window.WealthDateScope?.get('pnl')?.anchor;
+                  const clickedBucket=unified.getDetail('pnl')?.key;
+                  const scopeAfter={...window.WealthDateScope?.get('pnl')};
                   const legacyPeriodAfter={year:selectedPnlYear,month:selectedPnlMonth};
                   document.querySelector('#incomeTabs .income-tab[data-income="calendar"]').click();
                   const dividendHost=document.getElementById('dividendBarChartWrap');
@@ -188,7 +191,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                   const fast=unified.renderPnl();
                   await Promise.all([slow,fast]);
                   const raceLabel=[...host.querySelectorAll('svg text')].map(node=>node.textContent).join(' ');
-                  return {hidden,clickAt,frames,settled,modes,legacyPeriodBefore,legacyPeriodAfter,clickedBucket,
+                  return {hidden,clickAt,frames,settled,modes,legacyPeriodBefore,legacyPeriodAfter,clickedBucket,expectedBucket,scopeBefore,scopeAfter,
                     dividendHidden,dividendFrames,raceLabel,initialTrace,trace:window.__pnlTrace};
                 })()""")
                 results.append({"width": width, **row})
@@ -218,7 +221,9 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                     ), (row["width"], key, pair)
                     assert after["last"] == after["count"], (row["width"], key, pair)
                 assert row["legacyPeriodAfter"] == row["legacyPeriodBefore"], row
-                assert row["clickedBucket"] == "2026-12-01", row
+                assert row["expectedBucket"] == "2026-12", row
+                assert row["clickedBucket"] == row["expectedBucket"], row
+                assert row["scopeAfter"] == row["scopeBefore"], row
                 assert not any(write["kind"] == "legacy" and write["at"] >= row["clickAt"]
                                for write in row["initialTrace"]["writes"]), row
                 dividend = row["dividendFrames"]

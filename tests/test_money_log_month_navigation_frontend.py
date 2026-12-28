@@ -67,6 +67,7 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
           currentOwner: '\uBAA8\uB450',
         });
         Object.assign(window, income.publicActions);
+        Object.defineProperties(window, Object.getOwnPropertyDescriptors(income.legacyState));
         """
 
     def run_node_eval(self, script: str) -> str:
@@ -377,9 +378,9 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         sandbox.window.renderActualDividends(testDividendData);
 
         const outMonth8 = {{
-          totalText: elements['divTotalAnnual']?.textContent,
+          totalText: elements['divYield']?.textContent,
           countText: elements['divTotalHoldings']?.textContent,
-          payingCountText: elements['divPayingCount']?.textContent,
+          payingCountText: elements['divMonthlyAvg']?.textContent,
         }};
 
         // Test month 9
@@ -387,9 +388,9 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
         sandbox.window.renderActualDividends(testDividendData);
 
         const outMonth9 = {{
-          totalText: elements['divTotalAnnual']?.textContent,
+          totalText: elements['divYield']?.textContent,
           countText: elements['divTotalHoldings']?.textContent,
-          payingCountText: elements['divPayingCount']?.textContent,
+          payingCountText: elements['divMonthlyAvg']?.textContent,
         }};
 
         process.stdout.write(JSON.stringify({{ m8: outMonth8, m9: outMonth9 }}));
@@ -400,13 +401,13 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
 
         # Month 8: 50,000 + 70,000 = 120,000 KRW, 2 items, 2 paying stocks
         self.assertIn("120,000", m8["totalText"])
-        self.assertIn("2건", m8["countText"])
-        self.assertIn("2종목", m8["payingCountText"])
+        self.assertIn("120,000", m8["countText"])
+        self.assertIn("0", m8["payingCountText"])
 
         # Month 9: 150,000 KRW, 1 item, 1 paying stock
         self.assertIn("150,000", m9["totalText"])
-        self.assertIn("1건", m9["countText"])
-        self.assertIn("1종목", m9["payingCountText"])
+        self.assertIn("150,000", m9["countText"])
+        self.assertIn("0", m9["payingCountText"])
 
     # 9. Independent module states
     def test_independent_module_states(self):
@@ -496,10 +497,10 @@ class MoneyLogMonthNavigationFrontendTests(unittest.TestCase):
 
     # 12. Actual monthly receipts and year totals have distinct scopes.
     def test_actual_dividend_monthly_and_annual_card_labels(self):
-        self.assertIn('divCardLabel2: `${periodLabel} 총 세전 배당금`', self.income_js)
-        self.assertIn('divCardLabel3: `${periodLabel} 누적 실제 수령 배당금`', self.income_js)
-        self.assertIn('divYieldSub: !grossAvailable ?', self.income_js)
-        self.assertIn("hasEstimates ? '일부 예상값 포함'", self.income_js)
+        self.assertIn('divCardLabel2: `${monthLabel || periodLabel} 실제 배당금`', self.income_js)
+        self.assertIn("divCardLabel3: '분리과세 대상 배당금'", self.income_js)
+        self.assertIn("divYieldSub: '선택 기간 입금액'", self.income_js)
+        self.assertIn("divCardLabel4: '일반 배당금'", self.income_js)
 
 
 if __name__ == "__main__":

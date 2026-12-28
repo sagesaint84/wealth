@@ -117,3 +117,11 @@ def retain_new_occurrences(
         record[FILE_IMPORT_OCCURRENCE_FIELD] = occurrence
         retained.append(record)
     return retained, skipped
+
+
+def income_instrument_fields(row: dict[str, Any]) -> tuple[str, str, str]:
+    """Read the shared stock columns of income import rows."""
+    raw_code = strip_import_text(row.get("종목코드") or row.get("code") or row.get("심볼") or "")
+    raw_name = strip_import_text(row.get("종목명") or row.get("name") or row.get("종목") or "")
+    raw_curr = strip_import_text(row.get("통화") or row.get("currency") or "").upper()
+    return raw_code, raw_name, raw_curr

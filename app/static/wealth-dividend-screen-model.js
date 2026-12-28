@@ -1,6 +1,23 @@
 (() => {
   'use strict';
 
+  function disclosureStatus(policy) {
+    const labels = { timeout:'응답 시간 초과', network_error:'네트워크 연결 실패',
+      response_error:'응답 처리 실패' };
+    const describe = reason => labels[reason] || (reason === 'http_403' ? 'HTTP 403 접근 거부' : /^http_\d+$/.test(reason) ? `HTTP ${reason.slice(5)}`
+      : /^dart_\d+$/.test(reason) ? `OpenDART 코드 ${reason.slice(5)}` : '조회 실패');
+    const issues = [];
+    if (policy.status === 'missing_api_key') issues.push('OpenDART API 키 미설정');
+    if (policy.status === 'network_disabled') issues.push('외부 조회 비활성화');
+    const dart = policy.opendart_failure_reasons || [];
+    if (policy.status === 'opendart_unavailable' || policy.opendart_failed_code_count > 0)
+      issues.push(`OpenDART ${[...dart, policy.failure_reason].filter(Boolean).map(describe).join(', ') || '조회 실패'}`);
+    if (policy.stock_rights_status === 'unavailable' || policy.stock_rights_status === 'partial')
+      issues.push('공공데이터 권리일정 조회 실패');
+    if (policy.status === 'official_enrichment_failed') issues.push('공시 자료 처리 실패');
+    return issues.join(' · ');
+  }
+
   function scopeYear(scope) {
     return scope.from.slice(0, 4) === scope.to.slice(0, 4) ? scope.from.slice(0, 4) : 'all';
   }
@@ -100,6 +117,6 @@
     };
   }
 
-  window.WealthDividendScreenModel = Object.freeze({scopeYear, scopeAction, estimatedSummary, actualSummary,
+  window.WealthDividendScreenModel = Object.freeze({disclosureStatus, scopeYear, scopeAction, estimatedSummary, actualSummary,
     forecastBreakdown, actualBreakdown, estimatedDetail});
 })();
