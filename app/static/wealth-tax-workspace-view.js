@@ -62,9 +62,30 @@
      }).catch(()=>{if(bracketCurrent())bracketStatus.textContent='설정을 불러오지 못했습니다. 저장 시 다시 확인합니다.';})
        .finally(()=>pending.delete(estimateKey));
    }
-   bracketSave.disabled=owner==='모두';
+   let settingOwnerSelect=null;
+   if(owner==='모두'){
+     const configured=app.rawDashboard?.family_members;
+     const members=Array.isArray(configured)&&configured.length?configured:[...document.querySelectorAll('.family-tabs .family-tab')].map(tab=>tab.dataset.owner);
+     const label=document.createElement('label'), select=document.createElement('select');
+     label.textContent='설정할 개인 ';
+     select.className='wealth-ui-select';
+     select.setAttribute('aria-label','추정 설정을 저장할 개인');
+     select.add(new Option('개인 선택',''));
+     for(const member of [...new Set(members)].filter(name=>name&&name!=='모두'))select.add(new Option(member,member));
+     label.append(select);bracketSelect.parentElement.before(label);settingOwnerSelect=select;
+     select.onchange=()=>{
+       if(!select.value)return;
+       // Use the shared owner switch so all tax inputs and totals follow the selected person.
+       if(typeof window.selectOwner==='function')window.selectOwner(select.value);
+       else [...document.querySelectorAll('.family-tabs .family-tab')].find(tab=>tab.dataset.owner===select.value)?.click();
+     };
+   }
+   bracketSave.disabled=false;
    bracketSave.onclick=async()=>{
-     if(owner==='모두')return;
+     if(owner==='모두'){
+       bracketStatus.textContent='저장할 개인을 선택하세요.';
+       settingOwnerSelect?.focus();return;
+     }
      const rate=bracketSelect.value, auth=window.WealthAuthSession?.capture();
      bracketSave.disabled=true;
      try{
