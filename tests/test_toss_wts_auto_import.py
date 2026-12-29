@@ -69,7 +69,7 @@ def test_changed_session_never_fetches(monkeypatch):
     runtime = SimpleNamespace(is_test_mode=lambda: False, TossWtsAdapter=forbidden,
         get_current_runtime_generation_id_for_username=lambda *_: "new")
     result = asyncio.run(worker.collect_toss_wts(runtime, "user", "u", date(2026, 1, 1)))
-    assert result == {"status": "skipped", "pnl": 0, "income": 0, "review": 0}
+    assert result == {"status": "skipped", "pnl": 0, "income": 0, "review": 0, "reason": "SESSION_RECONFIRM"}
 
 
 def test_scheduled_status_is_scoped_and_redacted(monkeypatch):
@@ -112,3 +112,32 @@ def test_clear_link_only_for_matching_user_and_account(monkeypatch):
     assert link
     assert worker.clear_link_for_account("user", "a", "u")
     assert not link
+
+def test_income_refresh_recovers_month_and_skips_existing(monkeypatch):
+    from app.services import user_manager, toss_wts_income_feed, toss_wts_income_import
+    monkeypatch.setattr(user_manager, "get_user_by_name", lambda _: {"id": "u", "active": True})
+    monkeypatch.setattr(worker, "read_link", lambda _: {"account_id": "a", "generation": "g", "user_id": "u"})
+    monkeypatch.setattr(worker, "toss_account", lambda *_: {"id": "a", "broker": "토스증권", "owner": "아빠", "account_name": "test"})
+    monkeypatch.setattr(toss_wts_income_feed, "sign_income_feed_row", lambda *a, **k: "token")
+    monkeypatch.setattr(toss_wts_income_import, "verify_income_feed_row_token", lambda *a, **k: (True, None))
+    row = {"market": "us", "currency": "USD", "datetime": "2026-12-01T10:00:00",
+           "adjusted_amount": 12.5, "source_meta": {"summary_no": "1207",
+           "transaction_type_code": "1", "transaction_type_name": "입금", "stock_code": "TLT",
+           "stock_name": "TLT", "provider_amount": 12.5, "provider_tax_amount": 0,
+           "composite_key": {"date": "2026-12-01", "no": 1}}}
+    saved, windows = [], []
+    def fetch(start, end):
+        windows.append((start, end))
+        return {"rows": [row]}
+    runtime = SimpleNamespace(is_test_mode=lambda: False,
+        TossWtsAdapter=lambda **_: SimpleNamespace(get_income_transactions=fetch),
+        get_current_runtime_generation_id_for_username=lambda *_: "g",
+        financial_user_locks=lambda *_: nullcontext(),
+        read_dividend_records_for_import=lambda **_: list(saved),
+        create_dividend_record=lambda payload, **_: saved.append(payload))
+    async def run():
+        return await worker.collect_toss_wts(runtime, "user", "u", date(2026, 12, 29), kinds=("income",))
+    first, second = asyncio.run(run()), asyncio.run(run())
+    assert windows == [("2026-11-30", "2026-12-29")] * 2
+    assert first["income"] == 1 and second["income"] == 0
+    assert len(saved) == 1 and saved[0]["account_id"] == "a"
