@@ -42,7 +42,8 @@ async def execute_job(
         result = await journal.execute(job, now, job.get("_session_check"))
         # Fetch linked Toss realized P/L and income after the paired journal sync
         # finishes, so a single sync does not issue duplicate WTS collection calls.
-        if job_type == "journal_us" and result.get("status") == "success":
+        if (job_type == "journal_us" and result.get("status") == "success"
+                and not job.get("skip_financial_collection")):
             try:
                 from app.services.automation.mapped_realized import refresh_mapped_realized
                 collected = await refresh_mapped_realized(

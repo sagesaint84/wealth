@@ -320,7 +320,12 @@
         <section class="settings-section" aria-labelledby="automationSettingsTitle">
           <div class="settings-section-title"><div><h3 id="automationSettingsTitle">자동화</h3><p>시간대: <strong id="settingsTimezone">Asia/Seoul</strong></p></div></div>
           <h4>접속 및 화면 갱신</h4>
-          <p>로그인과 기본 대시보드는 항상 불러옵니다. 두 기록은 각각 시세 갱신 성공 시에만 저장됩니다.</p>
+          <p>로그인과 기본 대시보드는 항상 불러옵니다. 선택한 계좌 내역을 먼저 수집합니다. 일부 동기화가 실패하면 당일 자동 기록을 보류합니다. 주식기록과 순자산 저장에는 시세 갱신이 필요합니다.</p>
+          <h4>접속 시 계좌 동기화</h4>
+          <div class="settings-task"><label><input id="settingsStartupHoldings" type="checkbox"> 보유종목·잔고</label></div>
+          <div class="settings-task"><label><input id="settingsStartupTrades" type="checkbox"> 매매내역 (토스 매매일지 자동 기록 필요)</label></div>
+          <div class="settings-task"><label><input id="settingsStartupRealized" type="checkbox"> 실현손익 (연결된 NH·한국투자·토스)</label></div>
+          <div class="settings-task"><label><input id="settingsStartupIncome" type="checkbox"> 배당·이자 (연결된 토스 WTS)</label></div>
           <div class="settings-task"><label><input id="settingsStartupPrices" type="checkbox"> 접속 시 시세·환율 갱신</label></div>
           <div class="settings-task"><label><input id="settingsStartupStock" type="checkbox"> 접속 시 주식기록 자동 저장</label></div>
           <div class="settings-task"><label><input id="settingsStartupSnapshot" type="checkbox"> 접속 시 순자산 자동 기록</label></div>

@@ -87,6 +87,68 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
     async def sync_kiwoom(request: Request = None) -> dict:
         return await sync_broker(request, runtime.sync_kiwoom_for_user)
 
+    @all_accounts_router.post("/api/sync/startup")
+    async def sync_startup(request: Request) -> dict:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from app.services import settings
+        from app.services.automation.dispatcher import sync_journal_now
+        from app.services.automation.mapped_realized import refresh_mapped_realized
+        from app.services.update_permissions import active_account
+
+        username = runtime.get_current_username(request)
+        uid = request.state.user_id
+
+        def current():
+            user = runtime._get_authenticated_user(request)
+            return active_account(user) and user.get("id") == uid and user.get("username") == username
+
+        from app.routers.trade_journal import journal_origin
+        if not current() or not journal_origin(runtime, request):
+            raise runtime.HTTPException(403, "로그인 상태와 요청 출처를 확인하세요.")
+        automation = settings.get_effective_settings(username, include_automation_status=False)["automation"]
+        selected = automation["startup_refresh"]
+        incomplete = []
+        toss_ready = True
+        if selected["holdings"]:
+            try:
+                result = await runtime.sync_all_accounts_for_user(username=username)
+            except Exception:
+                result = {"synced": 0, "errors": [], "brokers": []}
+            brokers = result["brokers"]
+            if not result["synced"] or result["errors"] or any(b["status"] == "PARTIAL_SUCCESS" for b in brokers):
+                incomplete.append("보유종목·잔고")
+            toss_ready = any(b["broker"] == "토스증권" and b["status"] in ("SUCCESS", "CONFIRMED_EMPTY")
+                             and b.get("holdings_valid") is True and b.get("cash_valid") is True
+                             and b.get("data_preserved") is False and not b.get("failure_reason") for b in brokers)
+        if selected["trades"] and current():
+            if toss_ready and settings.journal_schedule(automation, uid)["enabled"]:
+                try:
+                    run = await sync_journal_now({"username": username, "id": uid}, current,
+                                                 request.is_disconnected, collect_financial=False)
+                except Exception:
+                    run = {"jobs": []}
+                if len(run["jobs"]) != 2 or any(job["status"] != "success" for job in run["jobs"]):
+                    incomplete.append("매매내역")
+            else:
+                incomplete.append("매매내역")
+        if (selected["realized"] or selected["income"]) and current():
+            try:
+                collected = await refresh_mapped_realized(
+                    username, datetime.now(ZoneInfo("Asia/Seoul")).date(),
+                    pnl=selected["realized"], income=selected["income"])
+            except Exception:
+                collected = {"status": "failed"}
+            providers = collected.get("providers", {})
+            if selected["realized"] and (collected["status"] != "success" or
+                                         not any(v.get("status") == "success" for v in providers.values())):
+                incomplete.append("실현손익")
+            if selected["income"] and providers.get("toss", {}).get("status") != "success":
+                incomplete.append("배당·이자")
+        if not current():
+            raise runtime.HTTPException(403, "로그인 상태를 확인하세요.")
+        return {"incomplete": incomplete}
+
     @all_accounts_router.post("/api/sync/all")
     async def sync_all_accounts(request: Request) -> dict:
         username = runtime.get_current_username(request)

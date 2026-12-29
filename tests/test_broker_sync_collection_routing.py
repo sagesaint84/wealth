@@ -42,3 +42,48 @@ def test_sync_dispatches_only_requested_collection(monkeypatch, path, provider):
         assert calls[1:] == [("collect", "fixture", None if provider == "all" else provider)]
         assert "실현손익 신규 1건" in result["message"]
         assert "배당·이자 신규 2건" in result["message"]
+
+
+@pytest.mark.parametrize("enabled", [
+    set(), {"holdings"}, {"trades"}, {"realized"}, {"income"},
+    {"holdings", "trades", "realized", "income"},
+])
+def test_startup_selection(monkeypatch, enabled):
+    from app.routers import trade_journal
+    from app.services import settings
+    from app.services.automation import dispatcher
+
+    calls = []
+    user = {"id": "uid", "username": "fixture"}
+    selected = {key: key in enabled for key in ("holdings", "trades", "realized", "income")}
+    monkeypatch.setattr(trade_journal, "journal_origin", lambda *_: True)
+    monkeypatch.setattr(settings, "get_effective_settings",
+                        lambda *a, **kw: {"automation": {"startup_refresh": selected}})
+    monkeypatch.setattr(settings, "journal_schedule", lambda *_: {"enabled": True})
+
+    async def accounts(**kwargs):
+        calls.append("holdings")
+        return {"synced": 1, "errors": [], "brokers": [
+            {"broker": "토스증권", "status": "SUCCESS", "holdings_valid": True,
+             "cash_valid": True, "data_preserved": False}]}
+
+    async def journal(*args, collect_financial):
+        assert not collect_financial
+        calls.append("trades")
+        return {"jobs": [{"status": "success"}] * 2}
+
+    async def financial(*args, pnl, income):
+        if pnl:
+            calls.append("realized")
+        if income:
+            calls.append("income")
+        return {"status": "success", "providers": {"toss": {"status": "success"}}}
+
+    monkeypatch.setattr(dispatcher, "sync_journal_now", journal)
+    monkeypatch.setattr(mapped_realized, "refresh_mapped_realized", financial)
+    runtime = SimpleNamespace(get_current_username=lambda _: "fixture",
+                              _get_authenticated_user=lambda _: user, sync_all_accounts_for_user=accounts)
+    route = next(r for r in create_broker_sync_routers(runtime)[1].routes if r.path == "/api/sync/startup")
+    request = SimpleNamespace(state=SimpleNamespace(user_id="uid"), is_disconnected=None)
+    assert asyncio.run(route.endpoint(request)) == {"incomplete": []}
+    assert calls == [key for key in selected if key in enabled]

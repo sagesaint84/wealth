@@ -2,7 +2,8 @@
 from dataclasses import replace
 from html import escape
 
-STARTUP_DEFAULTS = {"prices": True, "stock_record": True, "snapshot": True, "focus_refresh": True}
+STARTUP_DEFAULTS = {"holdings": False, "trades": False, "realized": False, "income": False,
+                    "prices": True, "stock_record": True, "snapshot": True, "focus_refresh": True}
 MESSAGE_TYPES = ("daily_close", "ipo", "dividend", "financial_income")
 TEXT_DEFAULTS = {key: {"before": "", "after": ""} for key in MESSAGE_TYPES}
 

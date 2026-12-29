@@ -45,7 +45,7 @@ def toss_account(runtime, username, account_id):
                  and str(a.get("broker") or "").strip() in ("토스증권", "토스")), None)
 
 
-async def collect_toss_wts(runtime, username, user_id, today):
+async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "income")):
     result = {"status": "skipped", "pnl": 0, "income": 0, "review": 0}
     if runtime.is_test_mode() or not user_id:
         return result
@@ -71,7 +71,7 @@ async def collect_toss_wts(runtime, username, user_id, today):
                 and toss_account(runtime, username, account_id))
 
     # Provider reads are blocking subprocess operations.
-    for kind in ("pnl", "income"):
+    for kind in kinds:
         try:
             if not authorized():
                 result["status"] = "paused"

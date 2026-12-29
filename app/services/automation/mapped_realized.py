@@ -153,7 +153,7 @@ async def collect_kis_realized(runtime, username, user_id, today):
     return counts
 
 
-async def refresh_mapped_realized(username, today, *, provider=None):
+async def refresh_mapped_realized(username, today, *, provider=None, pnl=True, income=True):
     """Best-effort entry point for close and authenticated account sync."""
     from app import main as runtime
     from app.services.user_manager import get_user_by_name
@@ -164,5 +164,11 @@ async def refresh_mapped_realized(username, today, *, provider=None):
     if provider not in (None, "nh", "kis", "toss"):
         return {"status": "skipped"}
     from app.services.automation.toss_income import collect_toss_wts
-    collectors = {"nh": collect_mapped_realized, "kis": collect_kis_realized, "toss": collect_toss_wts}
+    from functools import partial
+    collectors = {}
+    if pnl:
+        collectors.update(nh=collect_mapped_realized, kis=collect_kis_realized)
+    kinds = tuple(kind for kind, enabled in (("pnl", pnl), ("income", income)) if enabled)
+    if kinds:
+        collectors["toss"] = partial(collect_toss_wts, kinds=kinds)
     return await run_linked_collectors(collectors, runtime, username, user["id"], today, provider=provider)

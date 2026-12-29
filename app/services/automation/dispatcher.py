@@ -138,10 +138,13 @@ async def run_due_automation(
                                 savings_auto_runner=savings_auto_runner)
 
 
-async def sync_journal_now(user, session_check, disconnected, *, requested_range=None):
+async def sync_journal_now(user, session_check, disconnected, *, requested_range=None, collect_financial=True):
     now = datetime.now(KST)
     config = journal.schedule(user["username"], user["id"])
     jobs = list(journal.jobs(user, config, now, immediate=True, requested_range=requested_range))
+    if not collect_financial:
+        for job in jobs:
+            job["skip_financial_collection"] = True
     return await _dispatch_jobs(jobs, now, None, session_check=session_check, disconnected=disconnected)
 
 
