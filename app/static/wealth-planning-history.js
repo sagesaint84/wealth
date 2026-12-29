@@ -3,6 +3,7 @@
 
   function create({ home, data, request, publish, session, esc, won }) {
     let range = '1Y';
+    let detailDateRange = null;
     const historyPanel = document.createElement('article');
     historyPanel.className = 'wealth-history wealth-composition';
     historyPanel.innerHTML = `<div class="wealth-section-heading wealth-history-heading wealth-ui-section-header" data-ui="section-header"><div><h3>순자산 추이</h3></div></div>
@@ -100,7 +101,13 @@
     historyPanel.querySelector('.wealth-periods').addEventListener('click', e => {
       if(!e.target.dataset.period) return;
       range = e.target.dataset.period;
+      detailDateRange = null;
       syncPeriodButtons();
+      renderHistory();
+    });
+    window.addEventListener('wealth:chart-range', event => {
+      if (event.detail?.kind !== 'networth') return;
+      detailDateRange = event.detail.range;
       renderHistory();
     });
     function syncPeriodButtons() {
@@ -128,9 +135,10 @@
       const records=filterHistoryPeriod(allRecords,range);
       const message = preview ? '이전 기록 · 최신 정보 확인 중' : records.length ? '' : '아직 기록이 없습니다. 자산 정보를 확인한 뒤 ‘기록’을 누르세요. 과거 값을 추정하지 않습니다.';
       showError(message);
-      const detailKey = JSON.stringify([owner, range, preview, !summary, data.syncBlocked, allRecords]);
+      const detailRecords = detailDateRange ? allRecords.filter(r => r.date >= detailDateRange.from && r.date <= detailDateRange.to) : allRecords;
+      const detailKey = JSON.stringify([owner, range, detailDateRange, preview, !summary, data.syncBlocked, allRecords]);
       if (detailKey !== lastDetailKey) {
-        renderHistoryDetails(details, records, allRecords);
+        renderHistoryDetails(details, detailRecords, allRecords);
         lastDetailKey = detailKey;
       }
       const unified = window.WealthUnifiedTimeseries?.showNetWorthRecords;
@@ -238,6 +246,7 @@
     }
 
     function reset() {
+      detailDateRange = null;
       lastPlotKey = lastDetailKey = null;
       range = '1Y';
       historyPanel.classList.remove('has-history-hover');
