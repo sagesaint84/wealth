@@ -169,10 +169,33 @@
 
     // ── 6. 보유종목 테이블 (정렬 + 섹터 뱃지 + 인터랙티브 차트 모달) ─────────────
     const holdingRows = window.WealthHoldingsRowView.create({ html: app.html, number: app.number, money: app.money, signClass: app.signClass });
+    let holdingsPreview = null;
+    function renderHoldingsPreview(snapshot, state = 'loading') {
+      holdingsPreview = snapshot?.data || null;
+      const status = app.$('#holdingsPreviewStatus');
+      if (status) {
+        status.hidden = state === 'clear';
+        status.textContent = state === 'clear' ? '' : holdingsPreview
+          ? '저장된 보유종목 · ' + new Date(snapshot.at).toLocaleString('ko-KR') +
+            (state === 'error' ? ' · 최신 자료 조회 실패' : ' · 갱신 중')
+          : state === 'error' ? '보유종목을 불러오지 못했습니다. 갱신을 다시 시도하세요.' : '보유종목을 불러오는 중입니다.';
+      }
+      if (holdingsPreview) renderHoldings(holdingsPreview, true);
+      else {
+        renderHoldings({holdings: [], accounts: []}, true);
+        const empty = app.$('#emptyHoldings');
+        if (empty) empty.hidden = true;
+      }
+    }
 
-    function renderHoldings(data) {
+    function renderHoldings(data, preview = false) {
       data = data || app.dashboard || app.rawDashboard || {};
-      syncHoldingSignalsContext();
+      if (!preview) {
+        holdingsPreview = null;
+        const status = app.$('#holdingsPreviewStatus');
+        if (status) status.hidden = true;
+        syncHoldingSignalsContext();
+      }
       const account = app.$('#holdingAccount'), market = app.$('#holdingMarket');
       window.WealthSelectOptionsView.renderStockScope(account, market,
         (data.accounts || []).map(a => ({id:a.id, label:[a.broker,a.name,a.owner].filter(Boolean).join(' · ')})));
@@ -184,7 +207,7 @@
       });
 
       holdingRows.renderTable({
-        document, $: app.$, items, sortField: holdingSortField, sortOrder: holdingSortOrder,
+        document, $: app.$, items, sortField: holdingSortField, sortOrder: holdingSortOrder, preview,
         getAccountDetails: item => item.items.map(detail => ({
           broker: detail.broker, accountName: detail.account_name, quantity: detail.quantity, id: detail.id,
         })),
@@ -302,6 +325,7 @@
       holdingSortOrder = nextSortOrder(sortField, holdingSortField, holdingSortOrder);
       holdingSortField = sortField;
       if (app.dashboard) renderHoldings(app.dashboard);
+      else if (holdingsPreview) renderHoldings(holdingsPreview, true);
     }
 
     function openHoldingChart(chartBtn) {
@@ -393,9 +417,15 @@
       bindHeatmapInteractions(app.$("#assetHeatmapContainer"));
 
       // 8. 검색창 및 종목 수정/삭제 리스너
-      app.$("#searchInput")?.addEventListener("input", () => app.dashboard && renderHoldings(app.dashboard));
+      app.$("#searchInput")?.addEventListener("input", () => {
+        if (app.dashboard) renderHoldings(app.dashboard);
+        else if (holdingsPreview) renderHoldings(holdingsPreview, true);
+      });
       for (const id of ['#holdingAccount','#holdingMarket']) {
-        app.$(id)?.addEventListener('change', () => app.dashboard && renderHoldings(app.dashboard));
+        app.$(id)?.addEventListener('change', () => {
+          if (app.dashboard) renderHoldings(app.dashboard);
+          else if (holdingsPreview) renderHoldings(holdingsPreview, true);
+        });
       }
     }
 
@@ -486,6 +516,7 @@
         openHeatmapHolding,
         bindHeatmapInteractions,
         renderHoldings,
+        renderHoldingsPreview,
         syncHoldingSignalsContext,
         loadHoldingSignals,
         openStockChart,

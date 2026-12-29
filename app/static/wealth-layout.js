@@ -296,13 +296,18 @@
     });
   };
   const investmentDetail = (value, share) => `${Number.isFinite(value) ? won(value) : '—'} (${share})`;
-  // Only display projections belong in this tab-local cache. Never replay a dashboard or a write response.
+  // Store display projections only. Holdings survive tab restarts; never replay a dashboard or write response.
   const previewKey = 'wealth.home.display.v1';
+  const holdingsPreviewKey = 'wealth.holdings.display.v1';
   const previewStorage = {
     read(kind, owner = '모두') {
       const user = window.WealthAuthSession?.capture()?.username;
       if (!user || user === 'admin') return null;
       try {
+        if (kind === 'holdings') {
+          const saved = JSON.parse(localStorage.getItem(holdingsPreviewKey));
+          return saved?.user === user ? saved.views?.[owner] || null : null;
+        }
         const saved = JSON.parse(sessionStorage.getItem(previewKey));
         if (saved?.user !== user) return null;
         const entry = saved.views?.[JSON.stringify([kind, owner])];
@@ -313,6 +318,14 @@
       const user = window.WealthAuthSession?.capture()?.username;
       if (!user || user === 'admin') return;
       try {
+        if (kind === 'holdings') {
+          let saved = null;
+          try { saved = JSON.parse(localStorage.getItem(holdingsPreviewKey)); } catch {}
+          const views = saved?.user === user ? saved.views || {} : {};
+          views[owner] = value;
+          localStorage.setItem(holdingsPreviewKey, JSON.stringify({user, views}));
+          return;
+        }
         const saved = JSON.parse(sessionStorage.getItem(previewKey));
         const views = saved?.user === user && saved.views ? saved.views : {};
         for (const [key, entry] of Object.entries(views)) {
@@ -327,6 +340,9 @@
     },
     clear() {
       try { sessionStorage.removeItem(previewKey); } catch {}
+    },
+    clearHoldings() {
+      try { localStorage.removeItem(holdingsPreviewKey); } catch {}
     },
   };
   window.WealthHomePreview = Object.freeze(previewStorage);
@@ -465,9 +481,15 @@
     }
     const user = window.WealthAuthSession?.capture()?.username;
     try {
+      if (JSON.parse(localStorage.getItem(holdingsPreviewKey))?.user !== user) localStorage.removeItem(holdingsPreviewKey);
+    } catch { try { localStorage.removeItem(holdingsPreviewKey); } catch {} }
+    try {
       if (JSON.parse(sessionStorage.getItem(previewKey))?.user !== user) previewStorage.clear();
     } catch { previewStorage.clear(); }
     restoreSummary();
+  });
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('a[href="/logout"]')) previewStorage.clearHoldings();
   });
   window.addEventListener('wealth:colors', () => {
     if (lastAssetSummary && ownsAssetSummary()) {

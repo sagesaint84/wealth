@@ -3,6 +3,17 @@
   'use strict';
 
   const groups = new WeakMap();
+  // Display-only projection. Never replay this as a dashboard or a write payload.
+  function project(data) {
+    if (!Array.isArray(data?.holdings) || !Array.isArray(data.accounts)) return null;
+    const fields = ['code','name','currency','market','asset_classification','sector','account_id',
+      'account_name','broker','quantity','market_value_krw','cost_value_krw','profit_krw',
+      'day_change_rate','current_price'];
+    return {
+      holdings: data.holdings.map(row => Object.fromEntries(fields.map(key => [key, row[key]]))),
+      accounts: data.accounts.map(({id,broker,name,owner}) => ({id,broker,name,owner})),
+    };
+  }
   function chartButton(item, html) {
     const price = item.current_price == null ? '' : ' data-price="' + html(String(item.current_price)) + '"';
     return `<button class="stock-chart-btn" data-code="${html(item.code)}" data-name="${html(item.name || item.code)}"${price}
@@ -15,8 +26,8 @@
       return `
       <span class="holding-account-detail">
         ${html(detail.broker)} ${html(detail.accountName)}${html(detail.ownerLabel || '')} ${number(detail.quantity, quantityDigits)}주
-        <button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" aria-label="계좌 보유종목 수정" type="button"><span class="wealth-ui-icon" data-icon="edit" aria-hidden="true"></span></button>
-        <button class="mini-edit-button delete-button" data-id="${detail.id}" title="삭제" aria-label="계좌 보유종목 삭제" type="button"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span></button>
+        ${variant === 'preview' ? '' : `<button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" aria-label="계좌 보유종목 수정" type="button"><span class="wealth-ui-icon" data-icon="edit" aria-hidden="true"></span></button>
+        <button class="mini-edit-button delete-button" data-id="${detail.id}" title="삭제" aria-label="계좌 보유종목 삭제" type="button"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span></button>`}
       </span>
     `;
     }
@@ -45,14 +56,14 @@
         <td class="${signClass(item.return_rate)}">${item.return_rate >= 0 ? "+" : ""}${number(item.return_rate, 2)}%</td>
         <td class="${signClass(dayRate)}">${dayRate >= 0 ? "+" : ""}${number(dayRate, 2)}%</td>
         <td style="text-align:center;">
-          ${chartButton(item, html)}
-          ${isTax ? '' : '<button type="button" class="button text compact" data-holding-plans>투자계획</button>'}
+          ${variant === 'preview' ? '—' : chartButton(item, html)}
+          ${isTax || variant === 'preview' ? '' : '<button type="button" class="button text compact" data-holding-plans>투자계획</button>'}
         </td>
       </tr>
     `;
     }
 
-    function renderTable({ document, $, items, sortField, sortOrder, getAccountDetails }) {
+    function renderTable({ document, $, items, sortField, sortOrder, getAccountDetails, preview = false }) {
       const mobileSort = document.getElementById('holdingMobileSort');
       const direction = document.getElementById('holdingMobileSortDirection');
       const headerFor = field => document.querySelector(`#holdingsBody`)?.closest('table')?.querySelector(`th[data-sort="${field}"]`);
@@ -73,17 +84,18 @@
       if (!tbody) return;
 
       tbody.innerHTML = items.map((item) => {
-        const accounts = getAccountDetails(item).map(detail => renderAccountDetail(detail)).join("");
-        return renderRow(item, { accounts });
+        const accounts = getAccountDetails(item).map(detail => renderAccountDetail(detail, preview ? 'preview' : 'general')).join("");
+        return renderRow(item, { accounts, variant: preview ? 'preview' : 'general' });
       }).join("");
 
       tbody.querySelectorAll('[data-holding-plans]').forEach((button,i) => groups.set(button,items[i].items));
       $("#emptyHoldings") && ($("#emptyHoldings").hidden = items.length > 0);
-      $(".table-wrap") && ($(".table-wrap").hidden = items.length === 0);
+      const tableWrap = tbody.closest('.table-wrap');
+      if (tableWrap) tableWrap.hidden = items.length === 0;
     }
 
     return Object.freeze({ renderRow, renderAccountDetail, renderTable });
   }
 
-  window.WealthHoldingsRowView = Object.freeze({ create, chartButton, groupFor: button => groups.get(button) });
+  window.WealthHoldingsRowView = Object.freeze({ create, project, chartButton, groupFor: button => groups.get(button) });
 })();

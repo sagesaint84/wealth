@@ -18,6 +18,7 @@
         app.rawDashboard = null;
         app.dashboard = null;
         clearInvestmentPreview();
+        app.renderHoldingsPreview?.(null, 'clear');
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: null}));
       }
     });
@@ -35,13 +36,26 @@
         app.investmentSummaryView.renderSummary(card);
       } else clearInvestmentPreview();
     }
+    function restoreHoldings(owner, state = 'loading') {
+      const saved = window.WealthHomePreview?.read('holdings', owner);
+      app.renderHoldingsPreview?.(saved, state);
+    }
     window.addEventListener('wealth:auth-session', ({detail}) => {
-      if (detail?.authenticated) restoreInvestment(app.currentOwner || '모두');
+      if (detail?.authenticated) {
+        restoreInvestment(app.currentOwner || '모두');
+        if (!app.rawDashboard) restoreHoldings(app.currentOwner || '모두');
+      }
+    });
+    window.addEventListener('wealth:dashboard-error', () => {
+      if (!app.rawDashboard) restoreHoldings(app.currentOwner || '모두', 'error');
     });
     function selectOwner(owner) {
       if (app.currentOwner !== (owner || '모두') && typeof app.invalidateStartupReads === 'function') app.invalidateStartupReads();
       app.currentOwner = owner || '모두';
-      if (!app.rawDashboard) restoreInvestment(app.currentOwner);
+      if (!app.rawDashboard) {
+        restoreInvestment(app.currentOwner);
+        restoreHoldings(app.currentOwner);
+      }
       window.dispatchEvent(new CustomEvent('wealth:owner-selected', {detail: app.currentOwner}));
       app.syncHoldingSignalsContext();
       document.querySelectorAll('.family-tabs .family-tab').forEach(t => {
@@ -144,6 +158,8 @@
       const owner = app.currentOwner;
       app.retainDashboardData(data);
       if (ownsDashboard()) {
+        const holdings = window.WealthHoldingsRowView?.project(data);
+        if (holdings) window.WealthHomePreview?.write('holdings', owner, {data: holdings, at: Date.now()});
         const snapshot = dataState.commit(app.rawDashboard || data, data, owner);
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: snapshot}));
       }
