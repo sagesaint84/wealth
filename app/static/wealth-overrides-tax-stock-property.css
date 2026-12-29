@@ -206,9 +206,28 @@
 @media (max-width: 1100px) {
   .records-panel.is-tax-view .record-list {
     max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    -webkit-overflow-scrolling: auto;
   }
   .records-panel.is-tax-view .records-grid {
     grid-template-columns: 1fr !important;
+  }
+  .records-panel.is-tax-view .tax-table-wrap {
+    max-height: none !important;
+    overflow-y: hidden;
+    overscroll-behavior: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  .records-panel.is-tax-view .tax-card {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .records-panel.is-tax-view .tax-card:hover {
+    transform: none;
+    box-shadow: none;
   }
 }
 
