@@ -111,17 +111,6 @@
   // The initial HTML already contains the current workspace and final panel parents.
   const layout = root.querySelector('.wealth-workspace');
   if (!layout) return;
-  const refreshMenu = layout.querySelector('details.wealth-refresh-actions');
-  refreshMenu?.addEventListener('click', event => {
-    if (event.target.closest('button')) refreshMenu.open = false;
-  });
-  refreshMenu?.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && refreshMenu.open) {
-      refreshMenu.open = false;
-      refreshMenu.querySelector('summary')?.focus();
-      event.preventDefault();
-    }
-  });
   const page = key => layout.querySelector(`[data-wealth-page="${key}"]`);
   page('settings').insertAdjacentHTML('afterbegin', window.WealthSettingsSurfaceMarkup());
   const move = (id, target) => { const node = document.getElementById(id); if (node) target.append(node); };

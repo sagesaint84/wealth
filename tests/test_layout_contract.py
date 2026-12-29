@@ -79,7 +79,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertFalse([key for key, count in Counter(elements.ids).items() if count > 1])
         for key in ('marketPanel', 'summaryPanel', 'accountsPanel', 'holdingsPanel',
                     'recordsPanel', 'assetHeatmapPanel', 'realizedPnlPanel', 'dividendPanel',
-                    'ledgerSectionPanel', 'topbarFamilyTabs', 'refreshButton', 'exportButton',
+                    'ledgerSectionPanel', 'topbarFamilyTabs', 'refreshAllButton', 'exportButton',
                     'importBackupBtn', 'clearButton', 'loanAccountForm'):
             with self.subTest(id=key):
                 self.assertIn(key, elements.ids)
@@ -145,9 +145,9 @@ class LayoutContractTests(unittest.TestCase):
         elements = Elements((STATIC / 'index.html').read_text(encoding="utf-8"))
         migrated = [(tag, attrs) for tag, attrs in elements.elements
                     if 'wealth-ui-button' in attrs.get('class', '').split()]
-        by_id = {attrs['id']: (tag, attrs) for tag, attrs in migrated if attrs.get('id') in {'refreshButton', 'syncAccountsButton'}}
-        self.assertEqual(set(by_id), {'refreshButton', 'syncAccountsButton'})
-        self.assertEqual(len(by_id), 2)
+        by_id = {attrs['id']: (tag, attrs) for tag, attrs in migrated if attrs.get('id') in {'refreshAllButton'}}
+        self.assertEqual(set(by_id), {'refreshAllButton'})
+        self.assertEqual(len(by_id), 1)
         for tag, attrs in by_id.values():
             with self.subTest(id=attrs['id']):
                 self.assertEqual(tag, 'button')

@@ -206,32 +206,58 @@ class NaverIpoDiscoveryClient:
             "User-Agent": "Mozilla/5.0 (compatible; Wealth-NAVER-IPO/1.0)",
             "Referer": "https://stock.naver.com/market/stock/kr/ipo/recent",
         }
+        self.discovery_page_complete = False
+        pages = []
+        seen = set()
         try:
             with httpx.Client(timeout=self.timeout_seconds, follow_redirects=False) as client:
-                response = client.get(
-                    f"{self.base_url}{NAVER_IPO_PROGRESS_PATH}",
-                    params={"startIdx": 0, "pageSize": page_size},
-                    headers=headers,
-                )
-        except Exception as exc:
-            raise NaverIpoClientError(f"NAVER discovery request failed: {exc}") from exc
-        if response.status_code != 200:
-            raise NaverIpoClientError(f"NAVER discovery HTTP error {response.status_code}")
-        if not response.text.strip():
-            raise NaverIpoClientError("Empty response body from NAVER IPO discovery endpoint")
-        try:
-            payload = json.loads(response.text)
-        except ValueError as exc:
-            raise NaverIpoClientError("NAVER IPO response is not valid JSON") from exc
-        observations = parse_naver_ipo_discovery_json(payload)
-        containers = [rows for key, rows in payload.items() if key.endswith("List")]
-        # The primary stock endpoint reads one bounded page. It provides
-        # positive evidence even when the page cannot support a negative check.
-        total = sum(map(len, containers))
-        self.discovery_page_complete = (
-            not any(payload.get(key) for key in ("hasMore", "hasNext", "hasNextPage", "nextCursor", "nextPage"))
-            and payload.get("isLast") is not False
-            and payload.get("totalCount", total) == total
-            and total < page_size
-        )
-        return observations
+                for page in range(100):
+                    response = client.get(
+                        f"{self.base_url}{NAVER_IPO_PROGRESS_PATH}",
+                        params={"startIdx": page, "pageSize": page_size},
+                        headers=headers,
+                    )
+                    if response.status_code != 200:
+                        raise NaverIpoClientError(f"NAVER discovery HTTP error {response.status_code}")
+                    payload = response.json()
+                    rows = parse_naver_ipo_discovery_json(payload)
+                    count = sum(len(v) for k, v in payload.items() if k.endswith("List"))
+                    codes = {row["stock_code"] for row in rows}
+                    if count and (len(codes) != count or seen.intersection(codes)):
+                        raise NaverIpoClientError("Incomplete or repeated NAVER IPO page")
+                    if not count:
+                        if not pages:
+                            raise NaverIpoClientError("Empty NAVER IPO list")
+                        self.discovery_page_complete = True
+                        break
+                    seen.update(codes)
+                    pages.append(rows)
+        except (httpx.HTTPError, ValueError) as exc:
+            raise NaverIpoClientError("NAVER IPO discovery request failed") from exc
+        if not self.discovery_page_complete:
+            raise NaverIpoClientError("NAVER IPO pagination did not finish")
+        self.snapshot_summary = save_discovery_snapshot(pages)
+        return [row for rows in pages for row in rows]
+
+
+def save_discovery_snapshot(pages):
+    from app.services.ipo.store import get_ipo_data_dir, _STORE_LOCK
+    from app.services.secure_files import atomic_write_private_json
+
+    path = get_ipo_data_dir() / "cache" / "npay_stock_discovery.json"
+    rows = {row["stock_code"]: row for page in pages for row in page}
+    first = {row["stock_code"] for row in pages[0]}
+    with _STORE_LOCK:
+        previous = json.loads(path.read_text(encoding="utf-8"))["items"] if path.exists() else {}
+        new = rows.keys() - previous.keys()
+        changed = {code for code in rows.keys() & previous.keys() if rows[code] != previous[code]}
+        summary = {
+            "total": len(rows), "first_page": len(first), "new": len(new),
+            "changed": len(changed), "new_first_page": len(new & first),
+            "changed_first_page": len(changed & first),
+        }
+        atomic_write_private_json(path, {
+            "observed_at": datetime.now().astimezone().isoformat(),
+            "items": rows, "summary": summary,
+        })
+    return summary

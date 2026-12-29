@@ -20,6 +20,9 @@ def test_automation_controls_and_text_save(chrome_preview):
     call, evaluate = start(chrome_preview, 1280, BOOT)
     click(call, evaluate, '#settingsNotificationsTab')
     wait_for(evaluate, "!document.getElementById('settingsNotificationsFields').disabled")
+    assert evaluate("document.querySelector('.wealth-refresh-actions #refreshAllButton') !== null")
+    for button in ("refreshButton", "syncAccountsButton"):
+        assert evaluate(f"document.querySelector('#settingsNotificationsPanel #{button}').getBoundingClientRect().width > 0")
     assert evaluate("document.getElementById('settingsStartupPrices').checked")
     for key in ("Holdings", "Trades", "Realized", "Income"):
         assert evaluate(f"document.getElementById('settingsStartup{key}').getBoundingClientRect().width > 0")
