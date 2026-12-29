@@ -20,9 +20,21 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         result["mapped_realized"] = income
         summary = summarize_collection(income.get("providers", {}))
         pnl, dividends = summary["pnl"], summary["income"]
-        if pnl or dividends or income.get("status") in ("partial", "failed"):
+        toss = income.get("providers", {}).get("toss", {})
+        reason = toss.get("reason")
+        labels = {
+            "LINK_REQUIRED": "토스 WTS 기본계좌 자동 저장 연결 필요",
+            "SESSION_RECONFIRM": "토스 WTS 세션 확인 및 자동 저장 재연결 필요",
+            "ACCOUNT_UNAVAILABLE": "토스 WTS 연결 계좌 확인 필요",
+            "DATE_DEFERRED": "오늘 자료는 제공처 날짜 제한으로 다음 갱신에서 재조회",
+            "READ_OR_IMPORT_FAILED": "토스 WTS 조회 또는 저장 실패 · 다시 확인 필요",
+            "REVIEW_REQUIRED": "토스 WTS 중복 또는 귀속 확인 필요",
+        }
+        if pnl or dividends or reason or income.get("status") in ("partial", "failed"):
             detail = f"실현손익 신규 {pnl}건 · 배당·이자 신규 {dividends}건"
-            if income.get("status") in ("partial", "failed"):
+            if reason in labels:
+                detail += " · " + labels[reason]
+            elif income.get("status") in ("partial", "failed"):
                 detail += " · 일부 확인 필요"
             result["message"] = (result.get("message") or "계좌 동기화 완료") + " · " + detail
         return result

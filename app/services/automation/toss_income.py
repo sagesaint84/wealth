@@ -1,10 +1,9 @@
 """Explicitly linked Toss WTS automatic imports. WTS scope remains unverified."""
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 from threading import RLock
 
-from app.services.automation.financial_collection import collection_window
 from app.services.secure_files import atomic_write_private_json
 from app.services.user_manager import get_user_data_dir
 
@@ -50,14 +49,22 @@ async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "
     if runtime.is_test_mode() or not user_id:
         return result
     link = read_link(username)
-    generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
     account_id = link.get("account_id")
-    if not generation or link.get("generation") != generation or link.get("user_id") != str(user_id):
+    if not account_id or link.get("user_id") != str(user_id):
+        accounts = runtime.read_portfolio(username=username).get("accounts", [])
+        if any(str(a.get("broker") or "").strip() in ("토스증권", "토스") for a in accounts):
+            result["reason"] = "LINK_REQUIRED"
+        return result
+    generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+    if not generation or link.get("generation") != generation:
+        result["reason"] = "SESSION_RECONFIRM"
         return result
     destination = toss_account(runtime, username, account_id)
     if not destination:
+        result["reason"] = "ACCOUNT_UNAVAILABLE"
         return result
-    first, last = collection_window(today)
+    # Recheck a rolling month so a missed daily run can be recovered by refresh.
+    first, last = today - timedelta(days=29), today
     start, end = first.isoformat(), last.isoformat()
     adapter = runtime.TossWtsAdapter(username=username)
 
@@ -75,12 +82,15 @@ async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "
         try:
             if not authorized():
                 result["status"] = "paused"
+                result["reason"] = "SESSION_RECONFIRM"
                 return result
             if kind == "pnl":
                 raw = await asyncio.to_thread(adapter.get_profit_daily, start, end, "KRW")
                 if raw.get("date_range_adjusted"):
+                    # The provider can reject today's date before 09:00 KST.
+                    # Import the verified effective range and report the deferred day.
                     result["review"] += 1
-                    continue
+                    result["reason"] = "DATE_DEFERRED"
                 feed = runtime.build_realized_feed_response(start, end, "KRW", raw,
                     user_id=str(user_id), generation_id=generation)
             else:
@@ -109,6 +119,7 @@ async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "
                 destination = authorized()
                 if not destination:
                     result["status"] = "paused"
+                    result["reason"] = "SESSION_RECONFIRM"
                     return result
                 if kind == "pnl":
                     existing = runtime.read_pnl_records_readonly(username=username)
@@ -153,5 +164,8 @@ async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "
                     result[kind] += 1
         except Exception:
             result["review"] += 1
+            result["reason"] = "READ_OR_IMPORT_FAILED"
+    if result["review"] and "reason" not in result:
+        result["reason"] = "REVIEW_REQUIRED"
     result["status"] = "partial" if result["review"] else "success"
     return result
