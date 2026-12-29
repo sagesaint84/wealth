@@ -224,6 +224,20 @@ def resolve_due_jobs(now, *, state_path):
 
         automation = user_settings.get("automation") or {}
 
+        signals = automation.get("holding_signals") or {}
+        if any(signals.get("notify", {}).values()) or signals.get("weekly_alert") or signals.get("monthly_alert"):
+            for region in ("kr", "us"):
+                if signals.get(f"{region}_time") != current_time_str:
+                    continue
+                job = f"holding_signals_{region}"
+                due_jobs.append({
+                    "job": job, "scope": "user", "username": username,
+                    "scheduled_time": current_time_str,
+                    "execution_key": services.build_execution_key(
+                        job=job, target_date=current_date_str, time_str=current_time_str,
+                        scope="user", username=username),
+                })
+
         # 2a. IPO reminders
         reminders_cfg = automation.get("ipo_reminders") or {}
         if reminders_cfg.get("enabled"):

@@ -155,3 +155,101 @@ def test_loader_failure_and_delayed_last_good_do_not_become_normal_signals():
     result = asyncio.run(holdings_signals(snapshot(), now=now, loader=delayed))["items"][0]
     assert result["status"] == "update_delayed" and result["events"] == []
     assert result["historical_events"]
+
+
+def test_signal_history_uses_prior_highs_and_volume():
+    candles, now = fixture([100] * 70 + [105, 110])
+    for bar in candles:
+        bar.update(high=bar["close"] + 1, low=bar["close"] - 1, volume=100)
+    candles[-2]["volume"] = 200
+    result = analyze_sessions(candles, "XNYS", now=now)
+    history = result["signal_history"]
+    assert len(history) == 10
+    assert "HIGH20" in history[1]["events"]
+    assert "HIGH20" not in history[0]["events"]
+    assert history[1]["high20"] == 101 and history[1]["volume_ratio"] == 2
+    assert "SMA20_RECOVERY" in history[1]["events"]
+
+
+def test_signal_alert_selection_and_session_deduplication(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from app.services import holding_signals as signals, portfolio, settings
+    from app.services.notifications.service import UserNotificationService
+
+    config = signals.signal_defaults()
+    config["notify"]["HIGH20"] = True
+    monkeypatch.setattr(settings, "_path", lambda _: tmp_path / "settings.json")
+    monkeypatch.setattr(settings, "get_effective_settings", lambda *a, **kw: {"automation": {"holding_signals": config}})
+    monkeypatch.setattr(portfolio, "read_portfolio_readonly", lambda _: {})
+    sent = []
+
+    async def load(*args, **kwargs):
+        assert kwargs["region"] == "kr"
+        return {"items": [{"name": "합성", "code": "TEST", "signal_history": [
+            {"date": "2026-10-22", "events": ["HIGH20", "RSI_COOLING"]}]}]}
+
+    def send(self, event):
+        sent.append(event.body)
+        return SimpleNamespace(status="sent", notifications_sent_count=1)
+
+    monkeypatch.setattr(signals, "holdings_signals", load)
+    monkeypatch.setattr(UserNotificationService, "dispatch", send)
+    now = datetime.now(timezone.utc)
+    assert asyncio.run(signals.send_holding_signal_alert("fixture", "kr", now)) == 1
+    assert asyncio.run(signals.send_holding_signal_alert("fixture", "kr", now + timedelta(days=1))) == 0
+    assert len(sent) == 1 and "20일 고점 돌파" in sent[0] and "RSI" not in sent[0]
+
+
+@pytest.mark.parametrize(("end", "week", "month"), [
+    ("2026-11-25", "2026-11-20", "2026-10-30"),
+    ("2026-11-27", "2026-11-27", "2026-10-30"),
+    ("2026-11-30", "2026-11-27", "2026-11-30"),
+    ("2026-04-02", "2026-04-02", "2026-03-31"),
+])
+def test_trends_use_completed_exchange_periods(end, week, month):
+    calendar = xcals.get_calendar("XNYS")
+    days = calendar.sessions_in_range("2024-11-01", end)
+    candles = [{"date": day.date().isoformat(), "close": 100 + i} for i, day in enumerate(days)]
+    now = calendar.session_close(days[-1]).to_pydatetime() + timedelta(minutes=31)
+    trends = analyze_sessions(candles, "XNYS", now=now)["trends"]
+    assert trends["weekly"]["date"] == week and trends["monthly"]["date"] == month
+    assert trends["weekly"]["averages"]["20"]["slope"] == "up"
+    assert trends["monthly"]["averages"]["12"]["position"] == "above"
+
+
+def test_period_alert_without_daily_signal(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from app.services import holding_signals as signals, portfolio, settings
+    from app.services.notifications.service import UserNotificationService
+
+    config = signals.signal_defaults()
+    config["weekly_alert"] = True
+    monkeypatch.setattr(settings, "_path", lambda _: tmp_path / "settings.json")
+    monkeypatch.setattr(settings, "get_effective_settings", lambda *a, **kw: {"automation": {"holding_signals": config}})
+    monkeypatch.setattr(portfolio, "read_portfolio_readonly", lambda _: {})
+    sent = []
+    day = {"date": "2026-11-27", "events": []}
+    trends = {"weekly": {"date": day["date"], "averages": {
+        "20": {"position": "above", "slope": "up", "cross": "up"}}},
+        "monthly": {"date": "2026-10-30", "averages": {
+        "12": {"position": "below", "slope": "down", "cross": "down"}}}}
+
+    async def load(*args, **kwargs):
+        return {"items": [{"name": "합성", "code": "TEST", "signal_history": [day], "trends": trends}]}
+
+    def send(self, event):
+        sent.append(event.body)
+        return SimpleNamespace(status="sent", notifications_sent_count=1)
+
+    monkeypatch.setattr(signals, "holdings_signals", load)
+    monkeypatch.setattr(UserNotificationService, "dispatch", send)
+    now = datetime.now(timezone.utc)
+    assert asyncio.run(signals.send_holding_signal_alert("fixture", "us", now)) == 1
+    assert "20주선 상향 돌파" in sent[0] and "12개월선 아래(하락)" in sent[0]
+    assert "12개월선 하향 이탈" not in sent[0]
+    day["date"] = "2026-11-30"
+    assert asyncio.run(signals.send_holding_signal_alert("fixture", "us", now)) == 0
+    trends["monthly"]["date"] = day["date"]
+    config["monthly_alert"] = True
+    assert asyncio.run(signals.send_holding_signal_alert("fixture", "us", now)) == 1
+    assert "12개월선 하향 이탈" in sent[-1]

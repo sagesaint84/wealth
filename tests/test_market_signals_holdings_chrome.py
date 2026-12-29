@@ -269,23 +269,21 @@ def test_navigation_only_loads_signals_in_visible_holdings(chrome_preview, width
 
 
 @pytest.mark.parametrize("width", [360, 390, 768, 1280])
-def test_four_signal_sections_errors_and_existing_holdings_ui(chrome_preview, width):
+def test_signal_summary_detail_and_existing_holdings_ui(chrome_preview, width):
     _, evaluate = start(chrome_preview, width, route="home/markets")
     wait_for(evaluate, "__holdingSignals.state.phase==='ready'")
     before = checkpoint(evaluate, "signals-success")
     assert evaluate("__signalsFixture.signalReads.length") == 1
-    assert evaluate("document.querySelectorAll('.holding-signals select,.holding-signals button').length") == 0
-    assert evaluate("document.querySelectorAll('.holding-signals').length") == 1
-    assert evaluate("[...document.querySelectorAll('.holding-signal-section h4')].map(n=>n.textContent)") == [
-        "20일선 이탈", "50일선 이탈", "골든크로스", "데드크로스"]
-    for signal, count in [("SMA20_BREAKDOWN", 1), ("SMA50_BREAKDOWN", 0), ("GOLDEN_CROSS", 0), ("DEAD_CROSS", 1)]:
-        selector = f".holding-signal-section[data-signal={signal}]"
-        assert evaluate(f"document.querySelectorAll('{selector} .holding-signal-row').length") == count
-        if count:
-            assert "가상 주식" in evaluate(f"document.querySelector('{selector}').textContent")
-            assert "2026-10-22" in evaluate(f"document.querySelector('{selector}').textContent")
-        else:
-            assert "해당 종목 없음" in evaluate(f"document.querySelector('{selector}').textContent")
+    assert evaluate("document.querySelectorAll('#holdingSignalsRows button').length") == 2
+    assert "가상 주식" in evaluate("document.querySelector('#holdingSignalsRows').textContent")
+    assert "데드크로스" in evaluate("document.querySelector('#holdingSignalsRows').textContent")
+    evaluate("document.querySelector('#holdingSignalsRows button').click()")
+    wait_for(evaluate, "document.querySelector('#technicalRows details[open]')?.getBoundingClientRect().width > 0")
+    assert evaluate("document.querySelector('[data-invest=signals]').getAttribute('aria-pressed')") == "true"
+    assert "매도 관심" in evaluate("document.querySelector('#technicalRows').textContent")
+    assert evaluate("document.documentElement.scrollWidth<=innerWidth")
+    evaluate("location.hash='#home/markets'")
+    wait_for(evaluate, "__holdingSignals.state.phase==='ready' && document.querySelector('#holdingSignalsRows button')!==null")
     evaluate("renderHoldings(dashboard);window.dispatchEvent(new CustomEvent('wealth:view',{detail:'invest'}));")
     assert evaluate("__signalsFixture.signalReads.length") == 1
     for identity in ["holdingsBody", "searchInput", "addButton", "importButton", "clearAllHoldingsBtn"]:
@@ -299,22 +297,19 @@ def test_four_signal_sections_errors_and_existing_holdings_ui(chrome_preview, wi
       for(const row of __signalRows)row.accounts=[{owner:'엄마'}];
       __holdingSignals.state.cache.clear();__holdingSignals.loadHoldingSignals();""")
     wait_for(evaluate, "__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length===2")
-    assert "자료 미확인 1종목" in evaluate("document.querySelector('[data-signal=SMA20_BREAKDOWN]').textContent")
-    assert "자료 미확인 2종목" in evaluate("document.querySelector('[data-signal=SMA50_BREAKDOWN]').textContent")
+    assert "자료 미확인 1종목" in evaluate("document.querySelector('#holdingSignalsStatus').textContent")
     evaluate("""__signalRows.push({code:'CROSS',name:'추가신호',status:'ok',events:['SMA50_BREAKDOWN','GOLDEN_CROSS'],
       as_of:'2026-10-23',close:101,sma20:100,sma50:99,accounts:[{owner:'엄마'}]});
       __holdingSignals.state.cache.clear();void __holdingSignals.loadHoldingSignals();""")
     wait_for(evaluate, "__holdingSignals.state.phase==='ready' && __signalsFixture.signalReads.length===3")
-    for signal in ['SMA50_BREAKDOWN', 'GOLDEN_CROSS']:
-        assert evaluate(f"document.querySelectorAll('[data-signal={signal}] .holding-signal-row').length") == 1
-        assert '추가신호' in evaluate(f"document.querySelector('[data-signal={signal}] .holding-signal-row').textContent")
-    assert '추가신호' not in evaluate("document.querySelector('[data-signal=SMA20_BREAKDOWN] .holding-signal-row').textContent")
+    assert "추가신호" in evaluate("document.querySelector('#holdingSignalsRows').textContent")
+    assert "골든크로스" in evaluate("document.querySelector('#holdingSignalsRows').textContent")
     before_failure = checkpoint(evaluate, "signals-failure")
     evaluate("__holdingSignals.state.cache.clear();__signalsFixture.fail=true;__holdingSignals.loadHoldingSignals();")
     wait_for(evaluate, "__holdingSignals.state.phase==='error'")
     assert evaluate("document.querySelector('#holdingSignalsStatus').textContent") == "자료 조회 불가"
     assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
-    assert evaluate("document.querySelectorAll('.holding-signal-empty').length") == 4
+    assert evaluate("document.querySelectorAll('#holdingSignalsRows button').length") == 1
     assert len(writes_since(evaluate, before_failure)) == 0
     assert len(writes_since(evaluate, before)) == 0
 

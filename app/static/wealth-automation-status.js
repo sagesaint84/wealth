@@ -257,6 +257,7 @@
     const jobs = Array.isArray(status.jobs) ? status.jobs : [];
     const groups = [
       ['시장 데이터', ['ipo_refresh_morning', 'ipo_refresh_evening']],
+      ['보유종목 기술적 신호', ['holding_signals_kr', 'holding_signals_us']],
       ['공모주 알림', ['ipo_reminder', 'ipo_listing_reminder']],
       ['계좌 및 자산 기록', ['daily_close']],
       ['연결 상태 관리', ['toss_session_maintenance']],

@@ -11,6 +11,142 @@ def exchange_calendar(name):
     return exchange_calendars.get_calendar(name)
 
 
+def technical_signals(days, closes, candles):
+    """Recent completed sessions. The existing SMA events remain API compatible."""
+    history = []
+    gains = losses = 0.0
+    fast = slow = closes[0]
+    signal = None
+    previous = {}
+    for i, price in enumerate(closes):
+        events = []
+        values = {}
+        if i:
+            change = price - closes[i-1]
+            gain, loss = max(change, 0), max(-change, 0)
+            if i <= 14:
+                gains += gain
+                losses += loss
+            else:
+                gains = gains * 13 / 14 + gain
+                losses = losses * 13 / 14 + loss
+            if i >= 14:
+                rsi = 100 * gains / (gains + losses) if gains + losses else 50
+                if "rsi" in previous:
+                    values["previous_rsi"] = round(previous["rsi"], 2)
+                values["rsi"] = round(rsi, 2)
+                if previous.get("rsi", 30) < 30 <= rsi:
+                    events.append("RSI_RECOVERY")
+                if previous.get("rsi", 70) > 70 >= rsi:
+                    events.append("RSI_COOLING")
+                previous["rsi"] = rsi
+        fast += (price - fast) * 2 / 13
+        slow += (price - slow) * 2 / 27
+        macd = fast - slow
+        if i >= 25:
+            signal = macd if signal is None else signal + (macd - signal) * 2 / 10
+            if i >= 33:
+                values.update(macd=round(macd, 4), signal=round(signal, 4))
+                diff = macd - signal
+                if previous.get("diff", 0) <= 0 < diff and i > 33:
+                    events.append("MACD_UP")
+                if previous.get("diff", 0) >= 0 > diff and i > 33:
+                    events.append("MACD_DOWN")
+                previous["diff"] = diff
+        for window in (20, 50):
+            if i < window:
+                continue
+            average = sum(closes[i-window+1:i+1]) / window
+            before = sum(closes[i-window:i]) / window
+            values[f"sma{window}"] = round(average, 4)
+            if closes[i-1] <= before and price > average:
+                events.append(f"SMA{window}_RECOVERY")
+            if closes[i-1] >= before and price < average:
+                events.append(f"SMA{window}_BREAKDOWN")
+        if i >= 50:
+            difference = sum(closes[i-19:i+1]) / 20 - sum(closes[i-49:i+1]) / 50
+            if previous.get("cross", 0) <= 0 < difference and i > 50:
+                events.append("GOLDEN_CROSS")
+            if previous.get("cross", 0) >= 0 > difference and i > 50:
+                events.append("DEAD_CROSS")
+            previous["cross"] = difference
+        if i >= 20:
+            bars = [candles[d] for d in days[i-20:i]]
+            for field, fn, key, event in (("high", max, "high20", "HIGH20"),
+                                          ("low", min, "low20", "LOW20")):
+                prices = [bar.get(field) for bar in bars]
+                if all(isinstance(v, (int, float)) and math.isfinite(v) and v > 0 for v in prices):
+                    boundary = fn(prices)
+                    values[key] = round(boundary, 4)
+                    crossed = price > boundary if field == "high" else price < boundary
+                    if crossed and not previous.get(event):
+                        events.append(event)
+                    previous[event] = crossed
+            volumes = [bar.get("volume") for bar in bars]
+            volume = candles[days[i]].get("volume")
+            if all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in [*volumes, volume]) and sum(volumes):
+                values["volume_ratio"] = round(volume * 20 / sum(volumes), 2)
+        if i >= len(days) - 10:
+            history.append({"date": days[i], "close": price, "events": events, **values})
+    return history[::-1]
+
+
+def completed_trends(calendar, by_day, latest_session):
+    """Use only complete exchange weeks and months, including shortened holiday periods."""
+    last = latest_session.date()
+    next_day = calendar.next_session(latest_session).date()
+    first = date.fromisoformat(min(by_day))
+    start = first - timedelta(days=first.weekday() + 31)
+    sessions = [s.date() for s in calendar.sessions_in_range(start, last)]
+    result = {}
+    for period, windows in (("weekly", (10, 20)), ("monthly", (12,))):
+        def key(day):
+            return day.isocalendar()[:2] if period == "weekly" else (day.year, day.month)
+
+        grouped = {}
+        for day in sessions:
+            grouped.setdefault(key(day), []).append(day.isoformat())
+        if key(last) == key(next_day):
+            grouped.pop(key(last), None)
+        closes = []
+        for dates in reversed(list(grouped.values())):
+            if any(day not in by_day for day in dates):
+                break
+            closes.append((dates[-1], by_day[dates[-1]]))
+        if not closes:
+            continue
+        trend = {"date": closes[0][0], "close": closes[0][1], "averages": {}}
+        for window in windows:
+            if len(closes) < window + 1:
+                continue
+            average = sum(price for _, price in closes[:window]) / window
+            previous = sum(price for _, price in closes[1:window+1]) / window
+            current = closes[0][1] - average
+            prior = closes[1][1] - previous
+            trend["averages"][str(window)] = {
+                "value": round(average, 4),
+                "position": "above" if current > 0 else "below" if current < 0 else "equal",
+                "slope": "up" if average > previous else "down" if average < previous else "flat",
+                "cross": "up" if prior <= 0 < current else "down" if prior >= 0 > current else None,
+            }
+        if trend["averages"]:
+            result[period] = trend
+    return result
+
+
+def trend_text(trends):
+    parts = []
+    for period, unit in (("weekly", "주"), ("monthly", "개월")):
+        averages = trends.get(period, {}).get("averages", {})
+        for window, item in averages.items():
+            position = {"above": "위", "below": "아래", "equal": "같음"}[item["position"]]
+            slope = {"up": "상승", "down": "하락", "flat": "보합"}[item["slope"]]
+            parts.append(f"{window}{unit}선 {position}({slope})")
+        if not averages:
+            parts.append("주봉 자료 부족" if period == "weekly" else "월봉 자료 부족")
+    return " · ".join(parts)
+
+
 def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observed_at=None):
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -26,6 +162,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
             latest_session = calendar.previous_session(latest_session)
         expected = latest_session.date().isoformat()
         by_day = {}
+        bars = {}
         for row in candles:
             day = str(row.get("date") or "")
             if date.fromisoformat(day).isoformat() != day:
@@ -40,6 +177,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
             if day in by_day and by_day[day] != close:
                 raise ValueError("conflicting session closes")
             by_day[day] = float(close)
+            bars[day] = row
         days = sorted(by_day)[-51:]
         if not days:
             return {"status": "insufficient_data", "events": [], "count": 0, "expected_session": expected}
@@ -66,7 +204,21 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
             if prev20 >= prev50 and s20 < s50:
                 events.append("DEAD_CROSS")
         stale = days[-1] != expected
+        recent = sorted(by_day)[-150:]
+        sessions = [s.date().isoformat() for s in calendar.sessions_in_range(recent[0], recent[-1])]
+        continuous = []
+        for day in reversed(sessions):
+            if day not in by_day:
+                break
+            continuous.append(day)
+        continuous.reverse()
+        history = technical_signals(continuous, [by_day[d] for d in continuous], bars)
+        if history:
+            history[0]["events"] = events + [e for e in history[0]["events"]
+                                             if e not in {"GOLDEN_CROSS", "DEAD_CROSS", "SMA20_BREAKDOWN", "SMA50_BREAKDOWN"}]
         return {"status": "stale" if stale else ("ok" if n >= 51 else "insufficient_data"),
+                "signal_history": history if not stale else [],
+                "trends": completed_trends(calendar, by_day, latest_session) if not stale else {},
                 "count": n, "as_of": days[-1], "previous_session": days[-2] if n >= 2 else None,
                 "expected_session": expected, "close": closes[-1], "sma20": s20, "sma50": s50,
                 "below_sma20": closes[-1] < s20 if s20 is not None else None,
@@ -80,7 +232,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
         return {"status": "invalid_data", "events": []}
 
 
-async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None):
+async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None, region=None):
     from app.services.web_finance import fetch_signal_daily_series
     loader = loader or fetch_signal_daily_series
     accounts = {a["id"]: a for a in snapshot.get("accounts", []) if a.get("id")}
@@ -98,6 +250,8 @@ async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None):
         if not code:
             continue
         currency = str(holding.get("currency") or "").upper()
+        if region and region != ("kr" if currency == "KRW" else "us"):
+            continue
         market = str(holding.get("market") or "").upper()
         key = (code, currency)
         row = groups.setdefault(key, {"code": code, "name": holding.get("name") or code,
@@ -124,10 +278,94 @@ async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None):
                 result = analyze_sessions(series["candles"], series["calendar"], now=now, observed_at=seen_at)
                 if fetched.get("update_delayed"):
                     result["historical_events"] = result.get("events", [])
-                    result.update(status="update_delayed", events=[])
+                    result.update(status="update_delayed", events=[], signal_history=[], trends={})
                 return {**row, **result, "price_basis": "adjusted_close", "source": series["source"],
                         "source_url": series["source_url"], "exchange": series["exchange"],
                         **{k: v for k, v in fetched.items() if k != "value"}}
             except Exception:
                 return {**row, "status": "source_error", "events": []}
     return {"owner": owner, "items": await asyncio.gather(*(analyze(k, r) for k, r in groups.items()))}
+
+
+SIGNAL_LABELS = {
+    "SMA20_BREAKDOWN": "20일선 이탈", "SMA50_BREAKDOWN": "50일선 이탈",
+    "GOLDEN_CROSS": "골든크로스", "DEAD_CROSS": "데드크로스",
+    "SMA20_RECOVERY": "20일선 재돌파", "SMA50_RECOVERY": "50일선 재돌파",
+    "HIGH20": "20일 고점 돌파", "LOW20": "20일 저점 이탈",
+    "RSI_RECOVERY": "RSI 30 회복", "RSI_COOLING": "RSI 70 하향",
+    "MACD_UP": "MACD 상향 교차", "MACD_DOWN": "MACD 하향 교차",
+}
+
+
+def signal_defaults():
+    return {"kr_time": "16:30", "us_time": "07:00",
+            "display": dict.fromkeys(SIGNAL_LABELS, True),
+            "notify": dict.fromkeys(SIGNAL_LABELS, False),
+            "weekly_alert": False, "monthly_alert": False}
+
+
+def validate_signal_settings(config):
+    import re
+    if not isinstance(config, dict) or set(config) != set(signal_defaults()):
+        raise ValueError("INVALID_SIGNAL_SETTINGS")
+    if any(type(config[key]) is not bool for key in ("weekly_alert", "monthly_alert")):
+        raise ValueError("INVALID_SIGNAL_SETTINGS")
+    for key in ("kr_time", "us_time"):
+        if not isinstance(config[key], str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", config[key]):
+            raise ValueError("INVALID_SIGNAL_TIME")
+    for key in ("display", "notify"):
+        values = config[key]
+        if not isinstance(values, dict) or set(values) != set(SIGNAL_LABELS) or any(type(v) is not bool for v in values.values()):
+            raise ValueError("INVALID_SIGNAL_SETTINGS")
+
+
+async def send_holding_signal_alert(username, region, now):
+    from app.services.settings import get_effective_settings, _path
+    from app.services.portfolio import read_portfolio_readonly
+    from app.services.notifications.models import NotificationEvent
+    from app.services.notifications.service import UserNotificationService
+    from app.services.secure_files import atomic_write_private_json
+    import json
+
+    config = get_effective_settings(username, include_automation_status=False)["automation"]["holding_signals"]
+    if not (any(config["notify"].values()) or config["weekly_alert"] or config["monthly_alert"]):
+        return 0
+    result = await holdings_signals(read_portfolio_readonly(username), now=now, region=region)
+    lines = []
+    session = None
+    for row in result["items"]:
+        history = row.get("signal_history") or []
+        if not history:
+            continue
+        day = history[0]
+        session = day["date"]
+        labels = [SIGNAL_LABELS[key] for key in day["events"] if config["notify"].get(key)]
+        trends = row.get("trends", {})
+        for period, window, unit in (("weekly", "20", "주"), ("monthly", "12", "개월")):
+            trend = trends.get(period, {})
+            if not config[f"{period}_alert"] or trend.get("date") != session:
+                continue
+            cross = trend.get("averages", {}).get(window, {}).get("cross")
+            if cross:
+                labels.append(f"{window}{unit}선 " + ("상향 돌파" if cross == "up" else "하향 이탈"))
+        if labels:
+            lines.append(f"{row['name']} ({row['code']}) · " + " · ".join(labels)
+                         + "\n" + trend_text(trends))
+    if not lines:
+        return 0
+    path = _path(username).with_name("holding_signal_delivery.json")
+    sent = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if sent.get(region) == session:
+        return 0
+    market = "국내" if region == "kr" else "미국"
+    title = f"보유종목 기술적 신호 · {market} · {session}"
+    event = NotificationEvent(event_key=f"holding_signals:{username}:{region}:{session}",
+                              event_type="holding_signals", username=username, title=title,
+                              body=title + "\n" + "\n".join(lines))
+    report = await asyncio.to_thread(UserNotificationService(username).dispatch, event)
+    if report.notifications_sent_count:
+        sent[region] = session
+        atomic_write_private_json(path, sent)
+    if report.status == "failed":
+        raise RuntimeError("SIGNAL_NOTIFICATION_FAILED")
+    return report.notifications_sent_count

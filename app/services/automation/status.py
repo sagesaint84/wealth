@@ -37,6 +37,8 @@ _JOB_LABELS = {
     "ipo_reminder": "공모주 청약 알림",
     "ipo_listing_reminder": "공모주 상장일 알림",
     "ipo_refresh_evening": "IPO 시장 데이터 장후 갱신",
+    "holding_signals_kr": "국내 보유종목 신호",
+    "holding_signals_us": "미국 보유종목 신호",
     "daily_close": "일일 마감",
     "toss_session_maintenance": "Toss WTS 세션 점검",
     "savings_auto_contribution": "예·적금 자동납입 확인",
@@ -71,6 +73,8 @@ _TOKEN_DETAIL_KEYS = {
     "notification_dispatch_status",
 }
 _DETAIL_KEYS = {
+    "holding_signals_kr": {"notifications_sent_count"},
+    "holding_signals_us": {"notifications_sent_count"},
     "savings_auto_contribution": {"created_count", "skipped_count"},
     "toss_wts_auto_import": {"pnl", "income", "review"},
     "ipo_refresh_morning": {"total_ipos", "status"},
@@ -548,6 +552,15 @@ def build_automation_status(
             now=current,
         ),
     ]
+
+    signals = user_automation.get("holding_signals") or {}
+    if any(signals.get("notify", {}).values()) or signals.get("weekly_alert") or signals.get("monthly_alert"):
+        for region in ("kr", "us"):
+            jobs.append(_job_summary(
+                job=f"holding_signals_{region}", scope="user", enabled=True, configured=True,
+                times=_valid_times([signals.get(f"{region}_time")]), reason=None,
+                records=relevant_records, now=current,
+            ))
 
     relevant_records.sort(key=_record_sort_value, reverse=True)
     recent = [
