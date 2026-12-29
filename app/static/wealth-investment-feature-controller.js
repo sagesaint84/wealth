@@ -71,7 +71,7 @@
       $: app.$, html: app.html, money: app.money, number: app.number, signClass: app.signClass, document, window, renderHoldings,
       getDashboard: () => app.dashboard, getRawDashboard: () => app.rawDashboard,
     });
-    function renderClassifications(items) { return sectorView.renderClassifications(items); }
+    function renderClassifications() { return sectorView.renderClassifications(); }
     function filterHoldingsByClassification(name) { return sectorView.filterHoldingsByClassification(name); }
 
     const PERIOD_LABELS = {
@@ -237,6 +237,7 @@
     function renderAssetRecords(records) {
       globalThis.WealthStartup?.count('render');
       assetRecords = records || [];
+      if (currentRecordView !== 'tax_accounts') clearTaxPreview();
 
       assetRecordsScreenController.render(records, currentRecordPeriod, currentRecordView, app.currentOwner);
     }
@@ -251,13 +252,53 @@
     });
 
     function renderTaxAccountHoldings(owner = app.currentOwner) {
+      const saved = !app.dashboard && !app.rawDashboard ? window.WealthHomePreview?.read('tax-accounts', owner) : null;
+      clearTaxPreview();
+      if (!app.dashboard && !app.rawDashboard) {
+        if (saved?.data) taxAccountHoldingsController.renderTaxAccountHoldings(owner, saved.data);
+        const chart = app.$('#assetChart'), list = app.$('#assetRecordList');
+        if (!saved?.data) {
+          if (chart) chart.replaceChildren();
+          if (list) list.replaceChildren();
+        }
+        if (chart) chart.inert = !!saved?.data;
+        if (list) list.inert = !!saved?.data;
+        if (chart) {
+          const status = document.createElement('p');
+          status.id = 'taxAccountsPreviewStatus';
+          status.className = 'wealth-help';
+          status.setAttribute('role', 'status');
+          status.textContent = saved?.data
+            ? '저장된 절세계좌 · ' + new Date(saved.at).toLocaleString('ko-KR') + ' · 최신 자료 확인 중'
+            : '절세계좌를 불러오는 중입니다.';
+          chart.before(status);
+        }
+        return;
+      }
       return taxAccountHoldingsController.renderTaxAccountHoldings(owner);
+    }
+
+    function clearTaxPreview() {
+      app.$('#taxAccountsPreviewStatus')?.remove();
+      for (const id of ['#assetChart','#assetRecordList']) {
+        const node = app.$(id);
+        if (node) node.inert = false;
+      }
     }
 
     let investmentRenderedData = null;
     let classificationColorsDirty = false;
     function renderInvestmentView(data = app.dashboard) {
-      if (!data || app.currentWealthView() !== 'invest') return;
+      if (app.currentWealthView() !== 'invest') return;
+      if (currentRecordView === 'tax_accounts') renderTaxAccountHoldings(app.currentOwner);
+      if (!data) {
+        const saved = window.WealthHomePreview?.read('tax-accounts', app.currentOwner);
+        if (saved?.data) {
+          renderHeatmaps(saved.data);
+          sectorView.renderClassifications(saved.data.sector_classifications || []);
+        }
+        return;
+      }
       if (investmentRenderedData === data) {
         if (classificationColorsDirty) renderClassifications();
         classificationColorsDirty = false;
@@ -360,7 +401,16 @@
         if (!detail.authenticated) {
           allAssetRecords = [];
           assetRecords = [];
+          if (app.$('#taxAccountsPreviewStatus')) {
+            clearTaxPreview();
+            app.$('#assetChart').innerHTML = '';
+            app.$('#assetRecordList').innerHTML = '';
+          }
         }
+      });
+      window.addEventListener('wealth:dashboard-error', () => {
+        const status = app.$('#taxAccountsPreviewStatus');
+        if (status) status.textContent = '절세계좌 최신 자료 조회 실패 · 갱신을 다시 시도하세요.';
       });
       app.$("#addButton")?.addEventListener("click", () => openHoldingDialog());
       app.$("#importButton")?.addEventListener("click", openImport);

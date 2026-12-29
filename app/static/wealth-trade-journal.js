@@ -200,6 +200,11 @@
     picked.clear();
     revision = snapshot.revision; editorTicket = snapshot.editor; refreshNeeded = false;
     plans = snapshot.plans; records = snapshot.records; accounts = snapshot.accounts; owners = snapshot.owners;
+    const owner = family();
+    const key = `journal:${from}:${to}`;
+    const rows = records.filter(row => owner === '모두' || row.owner === owner);
+    window.WealthHomePreview?.write(key, owner, {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(rows)});
+    window.WealthDashboardDisplayPreview?.clear('tradeJournalPanel');
   }
 
   const {showSchedule,fetchSchedule,syncJournal,afterAccounts}=window.WealthTradeJournalSyncController.create({
@@ -279,6 +284,9 @@
     if (busy) return false;
     const op = begin();
     if (!op) return false;
+    const [from,to] = bounds();
+    const preview = window.WealthHomePreview?.read(`journal:${from}:${to}`, family());
+    window.WealthDashboardDisplayPreview?.showRows('tradeJournalPanel', preview);
     try {
       await refreshJournal(op);
       if (family() === '모두') await fetchSchedule(op);
@@ -287,6 +295,7 @@
       return true;
     } catch (e) {
       if (op.current()) {
+        window.WealthDashboardDisplayPreview?.showRows('tradeJournalPanel', preview, 'error');
         revision = editorTicket = null;
         records = []; plans = []; accounts = []; owners = [];
         notice(safeMessage(e)); filters(); render();

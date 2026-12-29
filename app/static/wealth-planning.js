@@ -123,6 +123,9 @@
     if (!session.isCurrent(owner)) return false;
     loadGeneration++;
     data.state = result;
+    window.WealthHomePreview?.write('bucket-list', '모두', {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(
+      (result.buckets || []).map(bucket => ({name:bucket.name, amount:bucket.target, currency:'%'})))});
+    window.WealthDashboardDisplayPreview?.clear('bucketPanel');
     data.preview = null;
     cacheHistory(data.summary?.owner || previewOwner);
     return true;
@@ -132,6 +135,8 @@
     const owner = session.capture();
     if (!owner) return;
     const generation = ++loadGeneration;
+    const preview = window.WealthHomePreview?.read('bucket-list', '모두');
+    if (!buckets.hasDraft()) window.WealthDashboardDisplayPreview?.showRows('bucketPanel', preview);
     try {
       const next = await request('', undefined, owner);
       if (generation !== loadGeneration) return;
@@ -140,6 +145,7 @@
       buckets.renderAfterLoad(discardDraft);
     } catch (error) {
       if (!session.isCurrent(owner) || generation !== loadGeneration) return;
+      if (!buckets.hasDraft()) window.WealthDashboardDisplayPreview?.showRows('bucketPanel', preview, 'error');
       history.showError(data.preview ? "이전 기록 · 최신 정보 조회 실패" : error.message);
       buckets.showError(error.message);
     }

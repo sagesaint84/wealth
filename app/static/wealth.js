@@ -81,6 +81,7 @@ const dashboardController = window.WealthDashboardController.create({
   paintInsurance: owner => insuranceFeature.publicActions.renderInsuranceWithOwner(owner),
   paintRealEstate: owner => realEstateFeature.publicActions.renderRealEstateWithOwner(owner),
   get renderInvestmentView() { return renderInvestmentView; },
+  get isTaxAdvantagedAccount() { return pensionTaxModel.isTaxAdvantagedAccount; },
   get renderHoldingsPreview() { return investmentFeature.publicActions.renderHoldingsPreview; },
   get loadDashboard() { return loadDashboard; },
   set currentOwner(value) {

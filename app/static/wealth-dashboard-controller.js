@@ -19,6 +19,7 @@
         app.dashboard = null;
         clearInvestmentPreview();
         app.renderHoldingsPreview?.(null, 'clear');
+        window.WealthDashboardDisplayPreview?.clearAll();
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: null}));
       }
     });
@@ -39,11 +40,13 @@
     function restoreHoldings(owner, state = 'loading') {
       const saved = window.WealthHomePreview?.read('holdings', owner);
       app.renderHoldingsPreview?.(saved, state);
+      window.WealthDashboardDisplayPreview?.show(window.WealthHomePreview?.read('dashboard-panels', owner), state);
     }
     window.addEventListener('wealth:auth-session', ({detail}) => {
       if (detail?.authenticated) {
         restoreInvestment(app.currentOwner || '모두');
         if (!app.rawDashboard) restoreHoldings(app.currentOwner || '모두');
+        app.renderInvestmentView();
       }
     });
     window.addEventListener('wealth:dashboard-error', () => {
@@ -55,6 +58,7 @@
       if (!app.rawDashboard) {
         restoreInvestment(app.currentOwner);
         restoreHoldings(app.currentOwner);
+        app.renderInvestmentView();
       }
       window.dispatchEvent(new CustomEvent('wealth:owner-selected', {detail: app.currentOwner}));
       app.syncHoldingSignalsContext();
@@ -160,14 +164,22 @@
       if (ownsDashboard()) {
         const holdings = window.WealthHoldingsRowView?.project(data);
         if (holdings) window.WealthHomePreview?.write('holdings', owner, {data: holdings, at: Date.now()});
+        const tax = window.WealthHoldingsRowView?.projectTaxAccounts(data);
+        if (tax) window.WealthHomePreview?.write('tax-accounts', owner, {data: tax, at: Date.now()});
+        const panels = window.WealthDashboardDisplayPreview?.project(data, owner, app.isTaxAdvantagedAccount);
+        if (panels) window.WealthHomePreview?.write('dashboard-panels', owner, {data: panels, at: Date.now()});
         const snapshot = dataState.commit(app.rawDashboard || data, data, owner);
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: snapshot}));
       }
-      pendingPanels.update('catPanelSecurities', () => app.renderAccounts(data.accounts));
-      pendingPanels.update('catPanelBanking', () => app.paintBanking(owner));
-      pendingPanels.update('catPanelInsurance', () => app.paintInsurance(owner));
-      pendingPanels.update('catPanelRealEstate', () => app.paintRealEstate(owner));
-      pendingPanels.update('catPanelTax', () => app.renderAssetTaxInformation());
+      const paintPanel = (id, paint) => pendingPanels.update(id, () => {
+        window.WealthDashboardDisplayPreview?.clear(id);
+        paint();
+      });
+      paintPanel('catPanelSecurities', () => app.renderAccounts(data.accounts));
+      paintPanel('catPanelBanking', () => app.paintBanking(owner));
+      paintPanel('catPanelInsurance', () => app.paintInsurance(owner));
+      paintPanel('catPanelRealEstate', () => app.paintRealEstate(owner));
+      paintPanel('catPanelTax', () => app.renderAssetTaxInformation());
       window.WealthSectorView?.registerCategories(data.sector_classifications || []);
       app.renderInvestmentView(data);
       if (!ownsDashboard()) return;

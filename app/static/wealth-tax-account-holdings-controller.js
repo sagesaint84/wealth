@@ -2,12 +2,12 @@
   'use strict';
 
   function create({ app, assetRecordsScreenController, taxAccountsView, getFilter, setFilter, getSort }) {
-    function renderTaxAccountHoldings(owner = app.currentOwner) {
+    function renderTaxAccountHoldings(owner = app.currentOwner, previewData = null) {
       let currentTaxAccountFilter = getFilter();
       const { taxHoldingSortField, taxHoldingSortOrder } = getSort();
       assetRecordsScreenController.enterTaxMode();
       const o = owner || app.currentOwner || '모두';
-      const curData = app.dashboard || app.rawDashboard || {};
+      const curData = previewData || app.dashboard || app.rawDashboard || {};
       const allAccounts = curData.accounts || [];
       const allHoldings = curData.holdings || [];
 
@@ -63,7 +63,7 @@
 
       const getAccountCash = (acct) => {
         return window.WealthDashboardOwnerModel.accountCashKrw(
-          acct, app.dashboard?.fx_rates || app.rawDashboard?.fx_rates || {}
+          acct, curData.fx_rates || {}
         ) ?? 0;
       };
 

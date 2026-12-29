@@ -299,6 +299,7 @@
   // Store display projections only. Holdings survive tab restarts; never replay a dashboard or write response.
   const previewKey = 'wealth.home.display.v1';
   const holdingsPreviewKey = 'wealth.holdings.display.v1';
+  const displayPreviewKey = 'wealth.display.views.v1';
   const previewStorage = {
     read(kind, owner = '모두') {
       const user = window.WealthAuthSession?.capture()?.username;
@@ -308,10 +309,13 @@
           const saved = JSON.parse(localStorage.getItem(holdingsPreviewKey));
           return saved?.user === user ? saved.views?.[owner] || null : null;
         }
+        const durable = JSON.parse(localStorage.getItem(displayPreviewKey));
+        const entry = durable?.user === user ? durable.views?.[JSON.stringify([kind, owner])] : null;
+        if (entry) return entry.value;
         const saved = JSON.parse(sessionStorage.getItem(previewKey));
         if (saved?.user !== user) return null;
-        const entry = saved.views?.[JSON.stringify([kind, owner])];
-        return entry && Date.now() - entry.at < 86400000 && entry.at <= Date.now() ? entry.value : null;
+        const previous = saved.views?.[JSON.stringify([kind, owner])];
+        return previous && Date.now() - previous.at < 86400000 && previous.at <= Date.now() ? previous.value : null;
       } catch { return null; }
     },
     write(kind, owner, value) {
@@ -326,16 +330,14 @@
           localStorage.setItem(holdingsPreviewKey, JSON.stringify({user, views}));
           return;
         }
-        const saved = JSON.parse(sessionStorage.getItem(previewKey));
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(displayPreviewKey)); } catch {}
         const views = saved?.user === user && saved.views ? saved.views : {};
-        for (const [key, entry] of Object.entries(views)) {
-          if (!entry || Date.now() - entry.at >= 86400000) delete views[key];
-        }
         if (kind.startsWith('range:')) {
           for (const key of Object.keys(views)) if (key.startsWith('["range:')) delete views[key];
         }
         views[JSON.stringify([kind, owner])] = {at: Date.now(), value};
-        sessionStorage.setItem(previewKey, JSON.stringify({user, views}));
+        localStorage.setItem(displayPreviewKey, JSON.stringify({user, views}));
       } catch { /* Private browsing and quota limits must not block live data. */ }
     },
     clear() {
@@ -343,6 +345,7 @@
     },
     clearHoldings() {
       try { localStorage.removeItem(holdingsPreviewKey); } catch {}
+      try { localStorage.removeItem(displayPreviewKey); } catch {}
     },
   };
   window.WealthHomePreview = Object.freeze(previewStorage);
@@ -483,6 +486,9 @@
     try {
       if (JSON.parse(localStorage.getItem(holdingsPreviewKey))?.user !== user) localStorage.removeItem(holdingsPreviewKey);
     } catch { try { localStorage.removeItem(holdingsPreviewKey); } catch {} }
+    try {
+      if (JSON.parse(localStorage.getItem(displayPreviewKey))?.user !== user) localStorage.removeItem(displayPreviewKey);
+    } catch { try { localStorage.removeItem(displayPreviewKey); } catch {} }
     try {
       if (JSON.parse(sessionStorage.getItem(previewKey))?.user !== user) previewStorage.clear();
     } catch { previewStorage.clear(); }

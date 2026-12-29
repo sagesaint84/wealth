@@ -68,10 +68,10 @@ function filterHoldingsByClassification(name) {
   searchInput.classList.add('search-pulse');
 }
 
-function renderClassifications() {
+function renderClassifications(previewItems = null) {
   const dashboard = getDashboard();
   const rawDashboard = getRawDashboard();
-  renderAllocationDonut(dashboard?.sector_classifications || rawDashboard?.sector_classifications || []);
+  renderAllocationDonut(previewItems || dashboard?.sector_classifications || rawDashboard?.sector_classifications || []);
 }
 
     return Object.freeze({ renderClassifications, filterHoldingsByClassification });

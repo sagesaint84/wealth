@@ -14,6 +14,23 @@
       accounts: data.accounts.map(({id,broker,name,owner}) => ({id,broker,name,owner})),
     };
   }
+  function projectTaxAccounts(data) {
+    const base = project(data);
+    if (!base) return null;
+    const fields = ['account_type','tax_deductible','income_level','annual_deposit','isa_transfer_amount',
+      'cash_krw','cash_usd','cash_total_krw','cash_known_currencies','stock_value_krw','market_value_krw'];
+    base.accounts = data.accounts.map(account => ({
+      ...Object.fromEntries(['id','broker','name','owner', ...fields].map(key => [key, account[key]])),
+      yearly_contributions: (account.yearly_contributions || []).map(({year,deposit,is_deductible,income_level}) =>
+        ({year,deposit,is_deductible,income_level})),
+    }));
+    base.holdings = base.holdings.map((holding, index) => ({...holding,
+      owner: data.holdings[index].owner, avg_price: data.holdings[index].avg_price}));
+    base.fx_rates = {KRW: 1, USD: data.fx_rates?.USD};
+    base.sector_classifications = (data.sector_classifications || []).map(({name,market_value_krw,profit_krw,return_rate,holding_count}) =>
+      ({name,market_value_krw,profit_krw,return_rate,holding_count}));
+    return base;
+  }
   function chartButton(item, html) {
     const price = item.current_price == null ? '' : ' data-price="' + html(String(item.current_price)) + '"';
     return `<button class="stock-chart-btn" data-code="${html(item.code)}" data-name="${html(item.name || item.code)}"${price}
@@ -97,5 +114,5 @@
     return Object.freeze({ renderRow, renderAccountDetail, renderTable });
   }
 
-  window.WealthHoldingsRowView = Object.freeze({ create, project, chartButton, groupFor: button => groups.get(button) });
+  window.WealthHoldingsRowView = Object.freeze({ create, project, projectTaxAccounts, chartButton, groupFor: button => groups.get(button) });
 })();

@@ -13,6 +13,8 @@
       marketIpos = Array.isArray(items) ? items : [];
       if (!projection) {
         canonicalMarketIpos = marketIpos;
+        window.WealthHomePreview?.write('ipo-market', '모두', {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(marketIpos)});
+        window.WealthDashboardDisplayPreview?.clear('ipoPanel');
         marketSnapshotRevision += 1;
         window.dispatchEvent(new CustomEvent('wealth:ipo-market-changed'));
       }
@@ -23,13 +25,20 @@
       const wrapper = document.getElementById('ipoListWrapper');
       if (!wrapper) return Promise.resolve();
       const revision = marketSnapshotRevision;
+      const sessionOwner = window.WealthAuthSession?.capture();
+      if (window.WealthAuthSession && !sessionOwner) return Promise.resolve();
+      const currentSession = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(sessionOwner);
+      const preview = window.WealthHomePreview?.read('ipo-market', '모두');
+      window.WealthDashboardDisplayPreview?.showRows('ipoPanel', preview);
 
       ipoLoadPending = (async () => {
         try {
           // 1. Fetch user applications and current revision
           const appRes = await fetch('/api/ipo/applications');
+          if (!currentSession()) return;
           if (appRes.ok) {
             const appData = await appRes.json();
+            if (!currentSession()) return;
             source.currentRevision = appData.revision || 0;
             source.userApplications = appData.applications || {};
             if (Array.isArray(appData.family_members) && appData.family_members.length > 0) {
@@ -39,13 +48,19 @@
 
           // 2. Fetch canonical market IPO records
           const marketData = await window.fetchJson('/api/ipo/market', marketLoaded ? { cache: 'no-store' } : {});
+          if (!currentSession()) return;
           marketLoaded = true;
           // A GET started before a successful refresh cannot replace its snapshot.
           if (revision !== marketSnapshotRevision) return;
           setMarketIpos(marketData.ipos);
           renderIpoList();
         } catch (err) {
+          if (!currentSession()) return;
           if (revision !== marketSnapshotRevision) return;
+          if (preview) {
+            window.WealthDashboardDisplayPreview?.showRows('ipoPanel', preview, 'error');
+            return;
+          }
           console.error('Failed to load IPO data:', err);
           const notice = document.createElement('p');
           notice.setAttribute('style', 'padding:24px;text-align:center;');
