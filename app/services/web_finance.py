@@ -57,7 +57,7 @@ async def fetch_signal_daily_series(code: str, currency: str, market: str) -> di
         async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
             for symbol in symbols:
                 response = await client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
-                    params={"interval": "1d", "range": "1y", "includeAdjustedClose": "true", "events": "splits"}, headers=HEADERS)
+                    params={"interval": "1d", "range": "2y", "includeAdjustedClose": "true", "events": "splits"}, headers=HEADERS)
                 if response.status_code != 200:
                     continue
                 result = response.json().get("chart", {}).get("result") or []
@@ -78,8 +78,19 @@ async def fetch_signal_daily_series(code: str, currency: str, market: str) -> di
                 timestamps = entry.get("timestamp", [])
                 if not timestamps or len(adjusted) != len(timestamps):
                     continue
-                candles = [{"date": datetime.fromtimestamp(ts, ZoneInfo(tz)).date().isoformat(), "close": close}
-                           for ts, close in zip(timestamps, adjusted) if close is not None]
+                quote = entry.get("indicators", {}).get("quote", [{}])[0]
+                candles = []
+                for i, (ts, close) in enumerate(zip(timestamps, adjusted)):
+                    if close is None:
+                        continue
+                    bar = {"date": datetime.fromtimestamp(ts, ZoneInfo(tz)).date().isoformat(), "close": close}
+                    raw = quote.get("close") or []
+                    if i < len(raw) and raw[i] and raw[i] > 0:
+                        for field in ("high", "low", "volume"):
+                            values = quote.get(field) or []
+                            if i < len(values) and values[i] is not None:
+                                bar[field] = values[i] if field == "volume" else values[i] * close / raw[i]
+                    candles.append(bar)
                 found.append({"candles": candles, "adjustment": "adjusted_close", "source": "Yahoo Finance 일봉 조정종가",
                               "source_url": f"https://finance.yahoo.com/quote/{symbol}/history/",
                               "calendar": "XKRX" if kr else "XNYS", "exchange": meta.get("exchangeName") or tz})

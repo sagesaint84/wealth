@@ -62,6 +62,16 @@
       window.dispatchEvent(new CustomEvent('wealth:automation-settings', {detail: automationStatusSnapshot}));
       const automation = data.automation;
       templates.render(data.template_catalog || {}, automation.notification_templates || {});
+      const signals = automation.holding_signals || {};
+      byId('technicalWeeklyAlert').checked = signals.weekly_alert === true;
+      byId('technicalMonthlyAlert').checked = signals.monthly_alert === true;
+      byId('technicalKrTime').value = signals.kr_time || '16:30';
+      byId('technicalUsTime').value = signals.us_time || '07:00';
+      byId('technicalPreferences').innerHTML = Object.entries(window.WealthHoldingSignals.labels).map(([key,label]) =>
+        `<div class="settings-task"><span>${label}</span><div class="settings-management-actions">
+          <label><input type="checkbox" id="display-${key}" ${signals.display?.[key] !== false ? 'checked' : ''}> 화면 표시</label>
+          <label><input type="checkbox" id="notify-${key}" ${signals.notify?.[key] ? 'checked' : ''}> 알림</label>
+        </div></div>`).join('');
       const startup=automation.startup_refresh || startupDefaults;
       byId('settingsStartupHoldings').checked = startup.holdings !== false;
       byId('settingsStartupTrades').checked = startup.trades !== false;
@@ -107,6 +117,13 @@
         if (new Set(times).size !== times.length || new Set(listingTimes).size !== listingTimes.length) throw new Error('알림 시간을 중복해서 입력할 수 없습니다.');
         const automation = {
           timezone: 'Asia/Seoul',
+          holding_signals: {
+            weekly_alert: byId('technicalWeeklyAlert').checked,
+            monthly_alert: byId('technicalMonthlyAlert').checked,
+            kr_time: byId('technicalKrTime').value, us_time: byId('technicalUsTime').value,
+            display: Object.fromEntries(Object.keys(window.WealthHoldingSignals.labels).map(key => [key, byId('display-'+key).checked])),
+            notify: Object.fromEntries(Object.keys(window.WealthHoldingSignals.labels).map(key => [key, byId('notify-'+key).checked])),
+          },
           startup_refresh:{
             holdings: byId('settingsStartupHoldings').checked,
             trades: byId('settingsStartupTrades').checked,
@@ -128,6 +145,7 @@
         const result = await api('/api/settings/automation', {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({automation})});
         if (!session.isCurrent(owner)) return;
         renderAutomation(result);
+        window.dispatchEvent(new CustomEvent('wealth:signal-preferences', {detail: automation.holding_signals.display}));
         window.dispatchEvent(new CustomEvent('wealth:startup-preferences',{detail:result.automation.startup_refresh}));
         toast('자동화 설정을 저장했습니다.');
       } catch (error) {

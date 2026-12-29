@@ -271,6 +271,17 @@ async def execute_job(
                     "scheduled_time": scheduled_time, "status": "failed",
                     "error": "ACCOUNT_PRE_SYNC_FAILED"}
 
+    if job_type in ("holding_signals_kr", "holding_signals_us"):
+        from app.services.holding_signals import send_holding_signal_alert
+        result = {"job": job_type, "scope": "user", "username": job["username"],
+                  "scheduled_time": scheduled_time}
+        try:
+            count = await send_holding_signal_alert(job["username"], job_type.rsplit("_", 1)[-1], now)
+            result.update(status="success", details={"notifications_sent_count": count})
+        except Exception:
+            result.update(status="failed", error="HOLDING_SIGNALS_FAILED")
+        return result
+
     if job_type == "daily_close":
         username = job.get("username")
         runner = daily_close_runner or run_daily_close_for_user

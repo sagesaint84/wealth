@@ -100,7 +100,9 @@ def _merge(base: dict, patch: dict) -> dict:
 
 def default_settings() -> dict[str, Any]:
     from app.services.automation_preferences import STARTUP_DEFAULTS, TEXT_DEFAULTS
+    from app.services.holding_signals import signal_defaults
     doc = _base_settings()
+    doc["automation"]["holding_signals"] = signal_defaults()
     doc["automation"]["startup_refresh"] = copy.deepcopy(STARTUP_DEFAULTS)
     doc["automation"]["notification_text"] = copy.deepcopy(TEXT_DEFAULTS)
     from app.services.notification_templates import CATALOG
@@ -125,9 +127,11 @@ def _validate(doc: Any) -> dict:
     if type(t["enabled"]) is not bool or any(v is not None and (type(v) is not int) for k,v in t.items() if k!="enabled"): raise SettingsValidationError("INVALID_TELEGRAM_ID")
     if not isinstance(d,dict) or set(d)!={"enabled"} or type(d["enabled"]) is not bool: raise SettingsValidationError("INVALID_DISCORD_SETTINGS")
     if not isinstance(k,dict) or set(k)!={"enabled"} or type(k["enabled"]) is not bool: raise SettingsValidationError("INVALID_KAKAO_SETTINGS")
-    if not isinstance(a,dict) or set(a) - {"trade_journal","startup_refresh","notification_text","notification_templates"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
+    if not isinstance(a,dict) or set(a) - {"trade_journal","startup_refresh","notification_text","notification_templates","holding_signals"} != {"timezone","ipo_refresh_morning","ipo_reminders","ipo_listing_reminders","ipo_refresh_evening","daily_close","dividend_intelligence_alerts"} or a["timezone"]!="Asia/Seoul": raise SettingsValidationError("INVALID_AUTOMATION_SETTINGS")
     from app.services.automation_preferences import validate_preferences
     try:
+        from app.services.holding_signals import validate_signal_settings
+        validate_signal_settings(a["holding_signals"])
         validate_preferences(a["startup_refresh"], a["notification_text"])
         from app.services.notification_templates import validate_templates
         validate_templates(a["notification_templates"])

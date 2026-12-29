@@ -40,9 +40,17 @@ def test_automation_controls_and_text_save(chrome_preview):
       document.getElementById('settingsStartupIncome').click();
       document.getElementById('settingsStartupStock').checked=false;
       document.getElementById('settingsText-daily_close-before').value='마감 확인';
+      document.getElementById('notify-HIGH20').click();
+      document.getElementById('technicalWeeklyAlert').click();
+      document.getElementById('display-RSI_COOLING').click();
+      document.getElementById('technicalKrTime').value='17:10';
       document.getElementById('settingsSaveAutomation').click();})()""")
     wait_for(evaluate, "__settingsProbe.requests.some(r=>r.path==='/api/settings/automation'&&r.method==='PATCH')")
     body=evaluate("__settingsProbe.requests.filter(r=>r.path==='/api/settings/automation'&&r.method==='PATCH').at(-1).body")
+    signals = body['automation']['holding_signals']
+    assert signals['notify']['HIGH20'] and not signals['display']['RSI_COOLING']
+    assert signals['kr_time'] == '17:10'
+    assert signals['weekly_alert'] and not signals['monthly_alert']
     startup = body['automation']['startup_refresh']
     assert startup['holdings'] and startup['realized']
     assert not startup['trades'] and not startup['income']

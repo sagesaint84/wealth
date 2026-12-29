@@ -50,17 +50,30 @@
   nav.setAttribute('aria-label','투자 화면 선택');
   const investmentTabs = [
     ['overview','포트폴리오','portfolio'], ['heatmap','히트맵','map'],
+    ['signals','기술적 신호','invest'],
     ['records','주식기록','calendar-grid'],
     ['buckets','전략 버킷','target'], ['tax_accounts','절세계좌','receipt'],
     ['holdings','보유종목','list']
   ];
   nav.innerHTML = investmentTabs.map(([key,label,icon]) =>
     `<button type="button" data-invest="${key}"><span class="wealth-ui-icon" data-icon="${icon}" aria-hidden="true"></span>${label}</button>`).join('');
-  invest.prepend(nav);
+  const signals = document.createElement('section');
+  signals.id = 'technicalSignalsPanel';
+  signals.className = 'panel wealth-invest-hidden';
+  signals.innerHTML = `<h2>보유종목 기술적 신호</h2>
+    <div class="settings-management-actions">
+      <select id="technicalMarket" aria-label="시장"><option value="">전체 시장</option><option value="KRW">국내</option><option value="USD">해외</option></select>
+      <select id="technicalDirection" aria-label="신호 방향"><option value="">전체 신호</option><option value="buy">매수 관심</option><option value="sell">매도 관심</option></select>
+      <select id="technicalType" aria-label="신호 종류"><option value="">모든 지표</option></select>
+      <select id="technicalPeriod" aria-label="조회 기간"><option value="1">최근 마감</option><option value="10">최근 10거래일</option></select>
+    </div>
+    <p id="technicalStatus" role="status"></p><div id="technicalRows"></div>`;
+  invest.prepend(nav, signals);
   function selectTab(tab) {
     tab = window.WealthInvestTabState.select(tab);
     ['summaryPanel','assetHeatmapPanel','holdingsPanel'].forEach(id => document.getElementById(id).classList.toggle('wealth-invest-hidden', !((tab === 'overview' && id === 'summaryPanel') || (tab === 'heatmap' && id === 'assetHeatmapPanel') || (tab === 'holdings' && id === 'holdingsPanel'))));
     document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
+    signals.classList.toggle('wealth-invest-hidden', tab !== 'signals');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
     rebalancing.onTab(tab === 'holdings');
     exitSimulation.onTab(tab === 'holdings');

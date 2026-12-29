@@ -216,7 +216,11 @@ body.wealth-layout {
 .holding-signals { margin-block:16px; padding:12px; border:1px solid var(--line); border-radius:12px; }
 .holding-signals > h3 { margin:0; font-size:calc(14px * var(--wealth-title-scale,1)); }
 #holdingSignalsStatus { margin:6px 0; color:var(--muted); font-size:calc(12px * var(--wealth-font-scale,1)); }
-#holdingSignalsRows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#holdingSignalsRows { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#holdingSignalsRows button { max-width:100%; white-space:normal; text-align:left; }
+#technicalSignalsPanel .settings-management-actions { flex-wrap:wrap; }
+#technicalSignalsPanel select { max-width:100%; }
+#technicalSignalsPanel summary { cursor:pointer; overflow-wrap:anywhere; }
 .holding-signal-section { min-width:0; }
 .holding-signal-section h4 { margin:8px 0; font-size:calc(13px * var(--wealth-title-scale,1)); }
 .holding-signal-empty { margin:8px 0; color:var(--muted); font-size:calc(12px * var(--wealth-font-scale,1)); }

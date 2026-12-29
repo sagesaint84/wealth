@@ -52,10 +52,18 @@ def create_holdings_routers(
     async def get_holding_signals(request: Request, owner: str = "모두") -> JSONResponse:
         from app.services.portfolio import read_portfolio_readonly
         from app.services.holding_signals import holdings_signals
-        snapshot = read_portfolio_readonly(get_current_username(request))
+        username = get_current_username(request)
+        snapshot = read_portfolio_readonly(username)
         if owner not in set(get_family_members(snapshot)) | {"모두"}:
             raise HTTPException(400, "등록된 가족 구성원을 선택해 주세요.")
-        return JSONResponse(await holdings_signals(snapshot, owner), headers={"Cache-Control": "no-store"})
+        from app.services.settings import get_effective_settings
+        from app.services.user_manager import USERS_DIR
+        result = await holdings_signals(snapshot, owner)
+        settings = get_effective_settings(username,
+                                          path=USERS_DIR / username / "settings.json",
+                                          include_automation_status=False)
+        result["display"] = settings["automation"]["holding_signals"]["display"]
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @holdings_collection_router.post("/api/holdings", status_code=201)
     async def create_holding(payload: HoldingCreate, request: Request) -> dict:
