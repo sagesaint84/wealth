@@ -252,3 +252,35 @@ def test_primary_price_provenance_preserves_first_observation_and_score_cutoff()
     item["sources"]["npay"]["observed_at"] = "2026-10-08T10:00:00+09:00"
     discovery._apply_observation({"ipos": [row]}, item, source_name="npay")
     assert row["sources"]["final_offer_price"]["source_date"] == "2026-10-07"
+
+
+def test_npay_pagination_and_snapshot_changes(monkeypatch, tmp_path):
+    import httpx
+    import pytest
+    from app.services.ipo import naver_discovery as discovery, store
+
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(discovery, "require_external_network", lambda _: None)
+    pages = [
+        [{"ipoCode": "A123456", "compName": "가나다"}],
+        [{"ipoCode": "A234567", "compName": "라마바"}],
+        [],
+    ]
+
+    def read(self, url, *, params, headers):
+        return httpx.Response(200, json={"examinationList": pages[params["startIdx"]]})
+
+    monkeypatch.setattr(httpx.Client, "get", read)
+    client = discovery.NaverIpoDiscoveryClient()
+    assert len(client.fetch_ipo_discovery_items(page_size=1)) == 2
+    assert client.snapshot_summary["new_first_page"] == 1
+    pages[1][0]["poStartDate"] = "2026-12-30"
+    client.fetch_ipo_discovery_items(page_size=1)
+    assert client.snapshot_summary["changed"] == 1
+    assert client.snapshot_summary["changed_first_page"] == 0
+    path = tmp_path / "cache" / "npay_stock_discovery.json"
+    saved = path.read_bytes()
+    pages[1] = pages[0]
+    with pytest.raises(discovery.NaverIpoClientError):
+        client.fetch_ipo_discovery_items(page_size=1)
+    assert path.read_bytes() == saved

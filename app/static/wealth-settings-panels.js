@@ -319,6 +319,8 @@
 
         <section class="settings-section" aria-labelledby="automationSettingsTitle">
           <div class="settings-section-title"><div><h3 id="automationSettingsTitle">자동화</h3><p>시간대: <strong id="settingsTimezone">Asia/Seoul</strong></p></div></div>
+          <h4>개별 갱신</h4>
+          <div class="settings-management-actions"><button id="refreshButton" title="시세를 갱신합니다. 증권사 잔고 동기화와 별개입니다." class="button secondary wealth-ui-button" data-ui="button" type="button">시세 갱신</button><button id="syncAccountsButton" title="설정된 증권사에서 잔고와 보유종목을 가져옵니다." class="button secondary wealth-ui-button" data-ui="button" type="button">계좌 동기화</button></div>
           <h4>접속 및 화면 갱신</h4>
           <p>로그인과 기본 대시보드는 항상 불러옵니다. 선택한 계좌 내역을 먼저 수집합니다. 일부 동기화가 실패하면 당일 자동 기록을 보류합니다. 주식기록과 순자산 저장에는 시세 갱신이 필요합니다.</p>
           <h4>접속 시 계좌 동기화</h4>

@@ -193,6 +193,7 @@
     const refreshOutcomeText = refreshAttempts.map(([source, attempt]) => {
       const outcome = String(attempt.outcome || '');
       const label = outcome === 'read_ok' ? '목록 조회 완료'
+        : outcome.startsWith('partial') ? '일부 조회 · 기존 일정 유지'
         : outcome.includes('api_key_missing') ? '인증 미설정'
           : outcome.startsWith('source_unavailable') ? '조회 불가' : '조회 실패';
       return `${sourceLabels[source] || escapeHtml(source)} ${label}`;

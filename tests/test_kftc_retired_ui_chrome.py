@@ -64,7 +64,7 @@ def test_reload_bank_settings_and_refresh_need_no_retirement_shim(chrome_preview
         click(call,evaluate,'.account-cat-tab[data-cat=banking]')
         evaluate(FRAMES)
         assert_retired(evaluate)
-        click(call,evaluate,'#refreshButton')
+        click(call,evaluate,'#refreshAllButton')
         evaluate(FRAMES)
         assert_retired(evaluate)
         no_overflow(evaluate,width)
