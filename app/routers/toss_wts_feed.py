@@ -19,12 +19,12 @@ def create_toss_wts_feed_router(runtime: ModuleType) -> APIRouter:
             username = runtime.get_current_username(request)
             user_id = getattr(request.state, "user_id", None)
             link = read_link(username)
-            generation = runtime.get_current_runtime_generation_id_for_username(user_id, username) if user_id else None
             same_user = bool(user_id and link.get("user_id") == str(user_id))
-            enabled = bool(same_user and generation and link.get("generation") == generation
+            enabled = bool(same_user and link.get("account_id")
                            and toss_account(runtime, username, link.get("account_id")))
             from app.services.automation.toss_wts_schedule import last_scheduled_result
             return JSONResponse({"enabled": enabled, "needs_relink": same_user and not enabled,
+                                 "session_ready": bool(enabled and runtime.get_current_runtime_generation_id_for_username(user_id, username)),
                                  "account_id": link.get("account_id") if enabled else None,
                                  "last_scheduled": last_scheduled_result(user_id)},
                                 headers={"Cache-Control": "no-store"})

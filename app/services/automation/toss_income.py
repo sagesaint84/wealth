@@ -44,6 +44,28 @@ def toss_account(runtime, username, account_id):
                  and str(a.get("broker") or "").strip() in ("토스증권", "토스")), None)
 
 
+def linked_wts_generation(runtime, username, user_id, link, *, confirm_session=False):
+    """Keep explicit account consent independent of the current WTS process generation."""
+    account_id = link.get("account_id")
+    if not user_id or not account_id or link.get("user_id") != str(user_id):
+        return None
+    if not toss_account(runtime, username, account_id):
+        return None
+    generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+    if not generation and confirm_session:
+        from app.services.user_manager import get_user_by_name
+        from app.services.update_permissions import active_account
+        user = get_user_by_name(username)
+        if not active_account(user) or str(user.get("id")) != str(user_id):
+            return None
+        # Revalidate the allowed user and per-user runtime material using the
+        # existing confirmation routine. No client-supplied generation is trusted.
+        confirm = getattr(runtime, "confirm_wts_feed_runtime_session_for_username", None)
+        if confirm and confirm(user_id, username).confirmed:
+            generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
+    return generation
+
+
 async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "income")):
     result = {"status": "skipped", "pnl": 0, "income": 0, "review": 0}
     if runtime.is_test_mode() or not user_id:
@@ -55,13 +77,13 @@ async def collect_toss_wts(runtime, username, user_id, today, *, kinds=("pnl", "
         if any(str(a.get("broker") or "").strip() in ("토스증권", "토스") for a in accounts):
             result["reason"] = "LINK_REQUIRED"
         return result
-    generation = runtime.get_current_runtime_generation_id_for_username(user_id, username)
-    if not generation or link.get("generation") != generation:
-        result["reason"] = "SESSION_RECONFIRM"
-        return result
     destination = toss_account(runtime, username, account_id)
     if not destination:
         result["reason"] = "ACCOUNT_UNAVAILABLE"
+        return result
+    generation = linked_wts_generation(runtime, username, user_id, link, confirm_session=True)
+    if not generation:
+        result["reason"] = "SESSION_RECONFIRM"
         return result
     # Recheck a rolling month so a missed daily run can be recovered by refresh.
     first, last = today - timedelta(days=29), today

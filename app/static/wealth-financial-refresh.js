@@ -24,6 +24,15 @@
     if (!current()) return;
     await app.loadDashboard(!!options.recordStock);
     if (!current()) return;
+    if (options.recordNetWorth) {
+      await app.api('/api/planning/snapshot-all', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({source: 'auto'}),
+      });
+      if (!current()) return;
+      window.dispatchEvent(new CustomEvent('wealth:planning-refresh'));
+    }
     if (options.views) await refreshViews(app, {isCurrent: current});
     else {
       if (options.records) {

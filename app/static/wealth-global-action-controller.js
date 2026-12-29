@@ -459,7 +459,9 @@
           if (!withPrices || !isCurrent()) return result;
           try {
             await app.api("/api/refresh-prices", {method: "POST", signal: owner?.signal});
-            if (isCurrent()) await app.loadDashboard(true);
+            if (isCurrent()) await window.WealthFinancialRefresh.refresh(app, {
+              recordStock: true, recordNetWorth: true, isCurrent,
+            });
             return {...result, message: result.message + "\n시세·환율 갱신 완료"};
           } catch {
             return {...result, message: result.message + "\n시세 갱신 또는 화면 반영 실패"};
@@ -479,7 +481,7 @@
       if (session && !owner) return;
       return app.action(e.currentTarget, () => app.api("/api/refresh-prices", { method: "POST" }), async () => {
         await window.WealthFinancialRefresh.refresh(app, {
-          recordStock: true, views: true, markets: true,
+          recordStock: true, recordNetWorth: true, views: true, markets: true,
           isCurrent: () => !session || session.isCurrent(owner),
         });
       }, owner);

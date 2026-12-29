@@ -7,6 +7,8 @@
       amount:document.getElementById('portfolio' + period + side),
       count:document.getElementById('portfolio' + period + side + 'Count')
     })));
+    // Counts add no information to the portfolio amount cards.
+    periods.forEach(({count}) => count?.remove());
     let request = 0, rows = null, loadedDate = '';
     function portfolioVisible() {
       return document.documentElement.dataset.wealthInvestTab === 'overview' &&
@@ -23,7 +25,7 @@
       const scoped = records.filter(r => (owner === '모두' || r.owner === owner) &&
         typeof r.order_day === 'string' && r.order_day.startsWith(month) && r.order_day <= today);
       periods.forEach(({period,side,amount,count}) => {
-        if (!amount || !count) return;
+        if (!amount) return;
         const trades = scoped.filter(r => r.side === side && (period === 'Month' || r.order_day === today));
         const summary = amountSummary(trades);
         amount.replaceChildren();
@@ -33,14 +35,13 @@
         if (summary.usd) {
           const usd = document.createElement('span');
           usd.className = 'portfolio-today-usd';
-          usd.textContent = summary.usd + ' · 해외 거래분';
+          usd.textContent = summary.usd;
           amount.append(usd);
         }
-        count.textContent = trades.length + '건';
       });
     }
     async function loadPortfolioToday() {
-      if (!periods[0].amount || !portfolioVisible()) return;
+      if (!periods.some(({amount}) => amount) || !portfolioVisible()) return;
       const id = ++request, owner = family();
       const today = window.WealthDateHelper.getKstIsoDate();
       if (fixture) {

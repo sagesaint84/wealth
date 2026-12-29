@@ -24,7 +24,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         reason = toss.get("reason")
         labels = {
             "LINK_REQUIRED": "토스 WTS 기본계좌 자동 저장 연결 필요",
-            "SESSION_RECONFIRM": "토스 WTS 세션 확인 및 자동 저장 재연결 필요",
+            "SESSION_RECONFIRM": "토스 WTS 실행 환경 또는 권한 확인 필요",
             "ACCOUNT_UNAVAILABLE": "토스 WTS 연결 계좌 확인 필요",
             "DATE_DEFERRED": "오늘 자료는 제공처 날짜 제한으로 다음 갱신에서 재조회",
             "READ_OR_IMPORT_FAILED": "토스 WTS 조회 또는 저장 실패 · 다시 확인 필요",

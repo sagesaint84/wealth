@@ -23,7 +23,7 @@ async def run_due(runtime, now):
             continue
         username, uid = user["username"], user["id"]
         link = read_link(username)
-        if not link or runtime.get_current_runtime_generation_id_for_username(uid, username) != link.get("generation"):
+        if not link.get("account_id") or link.get("user_id") != str(uid):
             continue
         settings = load_stored_settings(username) or default_settings()
         close = settings["automation"]["daily_close"]
