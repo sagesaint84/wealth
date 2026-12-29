@@ -451,7 +451,7 @@
       flow.draw('pnl', frame.host, aggregated, pnlSeries, {
         ariaLabel: '기간별 실현손익',
         onBucketClick: (bucket, resolvedMode) => {
-          if (!window.WealthDateScope?.selectChartBucket('pnl',bucket.key,resolvedMode)) selectBucket('pnl',bucket,resolvedMode);
+          if (!window.WealthDateScope?.selectBucket?.('pnl',bucket.key,resolvedMode)) selectBucket('pnl',bucket,resolvedMode);
         },
       });
       finishFlow('pnl', frame.host, aggregated);
@@ -528,7 +528,7 @@
     } else {
       flow.draw('dividend', host, prepared.aggregated, dividendSeries(), {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
         onBucketClick:(bucket, mode) => {
-          if (!window.WealthDateScope?.selectChartBucket('dividend',bucket.key,mode)) selectBucket('dividend',bucket,mode);
+          if (!window.WealthDateScope?.selectBucket?.('dividend',bucket.key,mode)) selectBucket('dividend',bucket,mode);
         }});
     }
     if (!prepared.error) finishFlow('dividend', host, prepared.aggregated);
