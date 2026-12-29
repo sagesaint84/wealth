@@ -129,7 +129,8 @@
     const visible = document.createElement('input');
     visible.type = 'text';
     visible.inputMode = 'decimal';
-    visible.className = 'wealth-money-editor';
+    visible.className = 'wealth-money-editor wealth-ui-input';
+    visible.dataset.ui = 'input';
     visible.id = 'wealthMoneyEditor' + (++editorSequence);
     visible.placeholder = input.placeholder;
     visible.autocomplete = 'off';

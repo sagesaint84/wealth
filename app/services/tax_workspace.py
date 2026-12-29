@@ -3,9 +3,9 @@ from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 from app.services import portfolio
 
-FIELDS = set('salary business expenses other interest dividend deduction national umbrella credit localCredit prepaid insurance disabledInsurance medical education donation eligibleDividend foreignIncome foreignPaid foreignLimit pensionDeposit irpDeposit'.split())
+FIELDS = set('salary business expenses other interest dividend deduction national umbrella credit localCredit prepaid insurance disabledInsurance medical education donation eligibleDividend foreignIncome foreignPaid foreignLimit pensionDeposit irpDeposit isaTransfer'.split())
 FLAGS = {'forced', 'specialEligible', 'foreignConfirmed','standardBlocked','faithfulBusiness','disasterDonation'}
-TEXT_FIELDS = {'deductionMode','foreignRows','estimateBracket','pensionIncomeBand'}
+TEXT_FIELDS = {'deductionMode','foreignRows','estimateBracket','pensionIncomeBand','isaDestination'}
 FIELDS.update('medicalUnlimited medicalPremature medicalFertility politicalDonation hometownDonation'.split())
 
 
@@ -36,6 +36,8 @@ def save(username, owner, year, payload):
             raise ValueError('과세 구간을 확인하세요.')
         if key == 'pensionIncomeBand' and value not in ('auto', 'low', 'high'):
             raise ValueError('연금 소득 구간을 확인하세요.')
+        if key == 'isaDestination' and value not in ('pension_savings', 'irp'):
+            raise ValueError('ISA 전환 계좌를 확인하세요.')
         if key in TEXT_FIELDS:
             if not isinstance(value,str) or len(value)>12000:
                 raise ValueError('입력 길이를 확인하세요.')

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<title>포트폴리오 카드 목업</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101b;color:#f1f5ff;font:15px "Malgun Gothic",sans-serif;padding:28px}
+main{max-width:1200px;margin:auto}h1{font-size:23px;margin:0 0 8px}p{color:#94a9ca;margin:0 0 22px;font-size:13px}
+.layout{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;align-items:start}
+.panel{background:#101827;border:1px solid #293b59;border-radius:17px;padding:20px}
+.tabs{display:flex;gap:7px;margin:0 0 18px;color:#a8bbd8;font-size:13px}.tabs span{padding:7px 12px;border:1px solid #314365;border-radius:8px}.tabs .active{background:#7154e8;color:white;border-color:#8c73fa}
+.row{display:flex;align-items:center;justify-content:space-between;border:1px solid #2c3b59;border-left:3px solid var(--accent);border-radius:10px;background:#182238;padding:13px 15px;margin:8px 0;gap:14px;min-height:66px}
+.name{font-weight:700;white-space:nowrap}.icon{color:var(--accent);display:inline-block;width:27px;font-size:18px}
+.values{display:grid;gap:6px;text-align:right}.line{display:flex;justify-content:flex-end;align-items:baseline;gap:12px;white-space:nowrap}
+small{color:#95a9c8;font-size:12px}.value{font-weight:700;font-variant-numeric:tabular-nums}.profit{color:#f43f5e}.buy{color:#f1f5ff}.sell{color:#f1f5ff}.dividend{color:#ffe082}
+.hint{border-top:1px solid #2c3b59;margin-top:18px;padding-top:14px;color:#9aafd0;font-size:13px;line-height:1.7}
+.mobile{max-width:365px;margin:auto}.mobile .panel{padding:14px}.mobile .row{padding:12px 9px;gap:6px}.mobile .line{gap:6px;font-size:12px}.mobile small{font-size:11px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+<main><h1>포트폴리오 기간별 표시 목업</h1><p>예시 금액 · 2026년 12월 26일 기준</p>
+<div class="layout"><section class="panel">
+<div class="tabs"><span>일간</span><span>월간</span><span class="active">연간</span></div>
+<div class="row" style="--accent:#ffe082"><div class="name"><i class="icon">●</i><span class="dividend">배당·이자</span></div>
+<div class="values"><div class="line"><small>누적</small><b class="value">₩19,987,044</b></div>
+<div class="line"><small>26년</small><b class="value dividend">+₩11,422,415</b></div>
+<div class="line"><small>12월</small><b class="value dividend">+₩694,126</b></div></div></div>
+<div class="row" style="--accent:#f43f5e"><div class="name"><i class="icon">↘</i>매수 금액</div>
+<div class="values"><div class="line"><small>12월</small><b class="value buy">₩24,500,000</b></div>
+<div class="line"><small>12월 26일</small><b class="value buy">₩3,200,000</b></div></div></div>
+<div class="row" style="--accent:#38bdf8"><div class="name"><i class="icon">↗</i>매도 금액</div>
+<div class="values"><div class="line"><small>12월</small><b class="value sell">₩18,700,000</b></div>
+<div class="line"><small>12월 26일</small><b class="value sell">₩1,450,000</b></div></div></div>
+<div class="hint">배당·이자 제목과 금액은 설정된 배당색을 사용합니다. 매수·매도는 거래 규모이므로 금액은 중립색으로 표시합니다.</div>
+</section><section class="mobile"><div class="panel">
+<div class="tabs"><span class="active">모바일</span></div>
+<div class="row" style="--accent:#ffe082"><div class="name"><span class="dividend">배당·이자</span></div><div class="values">
+<div class="line"><small>누적</small><b>₩19,987,044</b></div><div class="line"><small>26년</small><b class="dividend">+₩11,422,415</b></div>
+<div class="line"><small>12월</small><b class="dividend">+₩694,126</b></div></div></div>
+<div class="row" style="--accent:#f43f5e"><div class="name">매수 금액</div><div class="values">
+<div class="line"><small>12월</small><b>₩24,500,000</b></div><div class="line"><small>당일</small><b>₩3,200,000</b></div></div></div>
+<div class="row" style="--accent:#38bdf8"><div class="name">매도 금액</div><div class="values">
+<div class="line"><small>12월</small><b>₩18,700,000</b></div><div class="line"><small>당일</small><b>₩1,450,000</b></div></div></div>
+</div></section></div></main></html>

@@ -545,3 +545,7 @@ no-store·reload·no-cache 조회는 앱 내부 캐시와 진행 중 요청 합�
 ## 브랜치 및 태그 정리
 
 main에 포함된 원격 브랜치 12개와 로컬 브랜치 13개를 정리했다. Desktop에서 사용 중인 `fix/shared-control-styles`, main 및 독립 커밋이 남은 로컬 브랜치는 보존했다. 기존 릴리스 태그는 유지하고 v2.2.7을 추가했다. [이미지 빌드·게시](https://github.com/sagesaint84/wealth/actions/runs/52284164846)는 성공했다. 태그는 `2.2.7`, `23c16db`, `latest`이며 digest는 `sha256:31c68c72b4de863d1065e7443d1ee7be6fab22e3767bcffe872fe47a0bc2626b`다. Oracle 설치는 미확인이다.
+
+## 통합 점검
+
+순자산 상세 목록은 PR #644에서 반영했다. 추가로 수동 갱신 시 순자산과 주식기록 저장을 연결하고 토스 WTS 계좌 연결 유지, 배당 비교와 금액 입력 표시를 보완했다. 운영 배포 후 실제 계좌 조회와 예약 실행 상태는 별도 확인한다.

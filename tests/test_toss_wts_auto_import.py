@@ -8,6 +8,9 @@ from app.services.automation import toss_income as worker
 
 
 def test_unconfirmed_session_never_fetches(monkeypatch):
+    from app.services import user_manager
+    monkeypatch.setattr(user_manager, "get_user_by_name", lambda _: {"id": "u", "active": True})
+    monkeypatch.setattr(worker, "toss_account", lambda *_: {"id": "a"})
     monkeypatch.setattr(worker, "read_link", lambda _: {"account_id": "a", "generation": "old", "user_id": "u"})
     runtime = SimpleNamespace(is_test_mode=lambda: False,
         get_current_runtime_generation_id_for_username=lambda *_: None)
@@ -61,15 +64,22 @@ def test_link_revoked_during_fetch_prevents_write(monkeypatch):
     assert saved == []
 
 
-def test_changed_session_never_fetches(monkeypatch):
-    monkeypatch.setattr(worker, "read_link",
-        lambda _: {"account_id": "a", "generation": "old", "user_id": "u"})
-    def forbidden(**_):
-        raise AssertionError("provider must not be called")
-    runtime = SimpleNamespace(is_test_mode=lambda: False, TossWtsAdapter=forbidden,
-        get_current_runtime_generation_id_for_username=lambda *_: "new")
-    result = asyncio.run(worker.collect_toss_wts(runtime, "user", "u", date(2026, 1, 1)))
-    assert result == {"status": "skipped", "pnl": 0, "income": 0, "review": 0, "reason": "SESSION_RECONFIRM"}
+def test_saved_account_survives_confirmed_session_change(monkeypatch):
+    from app.services import user_manager
+    monkeypatch.setattr(user_manager, "get_user_by_name", lambda _: {"id": "u", "active": True})
+    monkeypatch.setattr(worker, "toss_account", lambda *_: {"id": "a"})
+    state = {"generation": None, "confirmations": 0}
+    def confirm(*_):
+        state.update(generation="new", confirmations=state["confirmations"] + 1)
+        return SimpleNamespace(confirmed=True)
+    runtime = SimpleNamespace(
+        get_current_runtime_generation_id_for_username=lambda *_: state["generation"],
+        confirm_wts_feed_runtime_session_for_username=confirm)
+    link = {"account_id": "a", "generation": "old", "user_id": "u"}
+    assert worker.linked_wts_generation(runtime, "user", "u", link, confirm_session=True) == "new"
+    assert worker.linked_wts_generation(runtime, "user", "u", link, confirm_session=True) == "new"
+    assert state["confirmations"] == 1
+    assert worker.linked_wts_generation(runtime, "other", "other", link, confirm_session=True) is None
 
 
 def test_scheduled_status_is_scoped_and_redacted(monkeypatch):

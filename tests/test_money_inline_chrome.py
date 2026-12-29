@@ -35,6 +35,9 @@ __editor.value=WealthMoneyInput.groupAmount('{raw}');__editor.dispatchEvent(new 
     evaluate("const rb=document.getElementById('rbDeposit');rb.value='2000000';WealthMoneyInput.scan(rb.form)")
     assert evaluate("document.getElementById('rbDeposit').parentElement.querySelector('.wealth-money-editor').value")=='2,000,000'
     assert evaluate("new FormData(document.getElementById('rbDeposit').form).get('deposit')")=='2000000'
+    assert evaluate("document.querySelector('#rbDeposit + .wealth-money-editor').matches('.wealth-ui-input[data-ui=input]')")
+    assert evaluate("getComputedStyle(document.querySelector('#rbDeposit + .wealth-money-editor')).backgroundColor===getComputedStyle(document.getElementById('rbDeposit')).backgroundColor")
+    assert evaluate("getComputedStyle(document.querySelector('#rbDeposit + .wealth-money-editor')).borderRadius===getComputedStyle(document.getElementById('rbDeposit')).borderRadius")
     # Real text insertion in the middle, with decimal precision and raw event delivery.
     evaluate("document.getElementById('bankAccountDialog').showModal();__source=document.getElementById('bankBalanceInput');__source.value='12345.67';WealthMoneyInput.scan(__source.form);__editor=__source.parentElement.querySelector('.wealth-money-editor');__editor.focus();__editor.setSelectionRange(2,2)")
     call('Input.insertText',{'text':'9'})
