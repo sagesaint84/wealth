@@ -63,10 +63,10 @@
       const automation = data.automation;
       templates.render(data.template_catalog || {}, automation.notification_templates || {});
       const startup=automation.startup_refresh || startupDefaults;
-      byId('settingsStartupHoldings').checked = startup.holdings === true;
-      byId('settingsStartupTrades').checked = startup.trades === true;
-      byId('settingsStartupRealized').checked = startup.realized === true;
-      byId('settingsStartupIncome').checked = startup.income === true;
+      byId('settingsStartupHoldings').checked = startup.holdings !== false;
+      byId('settingsStartupTrades').checked = startup.trades !== false;
+      byId('settingsStartupRealized').checked = startup.realized !== false;
+      byId('settingsStartupIncome').checked = startup.income !== false;
       byId('settingsStartupPrices').checked=startup.prices;
       byId('settingsStartupStock').checked=startup.stock_record ?? startup.snapshot;
       byId('settingsStartupSnapshot').checked=startup.snapshot;

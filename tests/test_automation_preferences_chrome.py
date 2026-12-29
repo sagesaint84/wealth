@@ -23,6 +23,7 @@ def test_automation_controls_and_text_save(chrome_preview):
     assert evaluate("document.getElementById('settingsStartupPrices').checked")
     for key in ("Holdings", "Trades", "Realized", "Income"):
         assert evaluate(f"document.getElementById('settingsStartup{key}').getBoundingClientRect().width > 0")
+        assert evaluate(f"document.getElementById('settingsStartup{key}').checked")
     if os.environ.get('WEALTH_AUTOMATION_CAPTURE'):
         evaluate("""(async()=>{document.getElementById('settingsStartupPrices').closest('h4')
           ?.scrollIntoView();document.getElementById('settingsStartupPrices').scrollIntoView({block:'center'});
@@ -32,8 +33,8 @@ def test_automation_controls_and_text_save(chrome_preview):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(base64.b64decode(image))
     evaluate("""(()=>{document.getElementById('settingsStartupPrices').checked=false;
-      document.getElementById('settingsStartupHoldings').click();
-      document.getElementById('settingsStartupRealized').click();
+      document.getElementById('settingsStartupTrades').click();
+      document.getElementById('settingsStartupIncome').click();
       document.getElementById('settingsStartupStock').checked=false;
       document.getElementById('settingsText-daily_close-before').value='마감 확인';
       document.getElementById('settingsSaveAutomation').click();})()""")

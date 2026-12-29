@@ -111,7 +111,7 @@
   // The initial HTML already contains the current workspace and final panel parents.
   const layout = root.querySelector('.wealth-workspace');
   if (!layout) return;
-  const refreshMenu = layout.querySelector('.wealth-refresh-actions');
+  const refreshMenu = layout.querySelector('details.wealth-refresh-actions');
   refreshMenu?.addEventListener('click', event => {
     if (event.target.closest('button')) refreshMenu.open = false;
   });
