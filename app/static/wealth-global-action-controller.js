@@ -412,7 +412,7 @@
   function bindPortfolioRefresh(app) {
     const { $ } = app;
     let syncing = false;
-    $("#syncAccountsButton")?.addEventListener("click", async (e) => {
+    const syncAccounts = async (e, withPrices) => {
       if (syncing) return;
       const journal = window.WealthTradeJournal;
       const scope = journal?.scope();
@@ -424,7 +424,7 @@
       try {
         return await app.action(e.currentTarget, async () => {
           window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
-          try {
+          const sync = async () => {
             const result = await app.api("/api/sync/all", { method: "POST" });
             if (!isCurrent()) return;
             await window.WealthFinancialRefresh.refresh(app, {isCurrent});
@@ -447,17 +447,33 @@
             if (!isCurrent()) return;
             return message && scope === journal.scope() ?
               {...result,message:(result.message || '계좌 동기화 완료') + '\n매매일지 · ' + message} : result;
+          };
+          let result;
+          try {
+            result = await sync();
           } catch (error) {
             if (isCurrent()) window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'error'}}));
-            throw error;
+            if (!withPrices) throw error;
+            result = {message: "계좌 동기화 실패"};
+          }
+          if (!withPrices || !isCurrent()) return result;
+          try {
+            await app.api("/api/refresh-prices", {method: "POST", signal: owner?.signal});
+            if (isCurrent()) await app.loadDashboard(true);
+            return {...result, message: result.message + "\n시세·환율 갱신 완료"};
+          } catch {
+            return {...result, message: result.message + "\n시세 갱신 또는 화면 반영 실패"};
           }
         }, async () => {
           await window.WealthFinancialRefresh.refreshViews(app, {isCurrent});
           if (isCurrent()) await app.loadMarkets();
         }, owner);
       } finally { syncing = false; }
-    });
+    };
+    $("#syncAccountsButton")?.addEventListener("click", e => syncAccounts(e, false));
+    $("#refreshAllButton")?.addEventListener("click", e => syncAccounts(e, true));
     const refreshPrices = (e) => {
+      if (syncing) return;
       const session = window.WealthAuthSession;
       const owner = session?.capture();
       if (session && !owner) return;
