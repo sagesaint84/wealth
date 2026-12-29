@@ -21,6 +21,8 @@ def test_automation_controls_and_text_save(chrome_preview):
     click(call, evaluate, '#settingsNotificationsTab')
     wait_for(evaluate, "!document.getElementById('settingsNotificationsFields').disabled")
     assert evaluate("document.getElementById('settingsStartupPrices').checked")
+    for key in ("Holdings", "Trades", "Realized", "Income"):
+        assert evaluate(f"document.getElementById('settingsStartup{key}').getBoundingClientRect().width > 0")
     if os.environ.get('WEALTH_AUTOMATION_CAPTURE'):
         evaluate("""(async()=>{document.getElementById('settingsStartupPrices').closest('h4')
           ?.scrollIntoView();document.getElementById('settingsStartupPrices').scrollIntoView({block:'center'});
@@ -30,11 +32,16 @@ def test_automation_controls_and_text_save(chrome_preview):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(base64.b64decode(image))
     evaluate("""(()=>{document.getElementById('settingsStartupPrices').checked=false;
+      document.getElementById('settingsStartupHoldings').click();
+      document.getElementById('settingsStartupRealized').click();
       document.getElementById('settingsStartupStock').checked=false;
       document.getElementById('settingsText-daily_close-before').value='마감 확인';
       document.getElementById('settingsSaveAutomation').click();})()""")
     wait_for(evaluate, "__settingsProbe.requests.some(r=>r.path==='/api/settings/automation'&&r.method==='PATCH')")
     body=evaluate("__settingsProbe.requests.filter(r=>r.path==='/api/settings/automation'&&r.method==='PATCH').at(-1).body")
+    startup = body['automation']['startup_refresh']
+    assert startup['holdings'] and startup['realized']
+    assert not startup['trades'] and not startup['income']
     assert body['automation']['startup_refresh']['prices'] is False
     assert body['automation']['startup_refresh']['stock_record'] is False
     assert body['automation']['startup_refresh']['snapshot'] is True

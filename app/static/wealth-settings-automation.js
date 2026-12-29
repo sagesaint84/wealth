@@ -63,6 +63,10 @@
       const automation = data.automation;
       templates.render(data.template_catalog || {}, automation.notification_templates || {});
       const startup=automation.startup_refresh || startupDefaults;
+      byId('settingsStartupHoldings').checked = startup.holdings === true;
+      byId('settingsStartupTrades').checked = startup.trades === true;
+      byId('settingsStartupRealized').checked = startup.realized === true;
+      byId('settingsStartupIncome').checked = startup.income === true;
       byId('settingsStartupPrices').checked=startup.prices;
       byId('settingsStartupStock').checked=startup.stock_record ?? startup.snapshot;
       byId('settingsStartupSnapshot').checked=startup.snapshot;
@@ -103,7 +107,12 @@
         if (new Set(times).size !== times.length || new Set(listingTimes).size !== listingTimes.length) throw new Error('알림 시간을 중복해서 입력할 수 없습니다.');
         const automation = {
           timezone: 'Asia/Seoul',
-          startup_refresh:{prices:byId('settingsStartupPrices').checked,stock_record:byId('settingsStartupStock').checked,snapshot:byId('settingsStartupSnapshot').checked,
+          startup_refresh:{
+            holdings: byId('settingsStartupHoldings').checked,
+            trades: byId('settingsStartupTrades').checked,
+            realized: byId('settingsStartupRealized').checked,
+            income: byId('settingsStartupIncome').checked,
+            prices:byId('settingsStartupPrices').checked,stock_record:byId('settingsStartupStock').checked,snapshot:byId('settingsStartupSnapshot').checked,
             focus_refresh:byId('settingsStartupFocus').checked},
           dividend_intelligence_alerts:{enabled:byId('settingsDividendAlerts').checked},
           ...(Object.keys(templates.values()).length ? {notification_templates:templates.values()} : {}),
