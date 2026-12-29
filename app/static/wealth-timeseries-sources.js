@@ -27,6 +27,11 @@
     }
     function netWorthSource() { return isCurrent(capture()) ? cache.networth : []; }
     function clearNetWorth() { cache.networth = []; }
+    function setNetWorthRecords(records) {
+      if (!isCurrent(capture())) return false;
+      cache.networth = records.map(({date, net_worth}) => ({date, net_worth}));
+      return true;
+    }
     function captureNetWorthFromLegacy(records, ticket) {
       if (!isCurrent(ticket) || getNetWorthReference() === previousSessionNetWorthReference || !records.length) return false;
       cache.networth = records.sort((a, b) => a.date.localeCompare(b.date));
@@ -256,7 +261,7 @@
       }
     }
 
-    return {stockSource, netWorthSource, clearNetWorth, captureNetWorthFromLegacy,
+    return {stockSource, netWorthSource, clearNetWorth, setNetWorthRecords, captureNetWorthFromLegacy,
       pnlSource, dividendSource, invalidatePnl, invalidateDividend, hasDividendSource,
       seedLedgerMonthly, fetchLedgerMonth, ensureLedgerTransactionMonths, ledgerTransactionRows, ledgerMonthlyRows,
       acceptLedgerData, extendLedgerHistory, invalidateOwner, resetSession, capture, isCurrent};

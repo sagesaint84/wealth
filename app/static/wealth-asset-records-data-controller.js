@@ -39,6 +39,9 @@
         const allRes = await app.api('/api/asset-records');
         if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
         setAllRecords(allRes.records || []);
+        const rows = filterOwnerRecords(getAllRecords(), o).map(({date, total_value_krw, day_profit_krw}) =>
+          ({date, total_value_krw, day_profit_krw}));
+        window.WealthHomePreview?.write('stock-chart', o, rows);
       } catch (e) {}
       if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) return;
       renderAssetRecords(filterOwnerRecords(getAllRecords(), o));

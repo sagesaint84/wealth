@@ -14,12 +14,34 @@
     window.addEventListener('wealth:auth-session', ({detail}) => {
       if (detail?.authenticated === false) {
         pendingPanels.clear(); dataState.clear();
+        dashboardOwner = null;
+        app.rawDashboard = null;
+        app.dashboard = null;
+        clearInvestmentPreview();
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: null}));
       }
+    });
+    function clearInvestmentPreview() {
+      const panel = document.getElementById('summaryPanel');
+      if (!panel) return;
+      panel.querySelectorAll('strong[id], small[id], [id^="summary"], #totalValue, #updatedAt, #profitRate, #totalStockCount')
+        .forEach(node => {
+          if (!node.childElementCount && !node.id.endsWith('Label')) node.textContent = '—';
+        });
+    }
+    function restoreInvestment(owner) {
+      const card = window.WealthHomePreview?.read('investment', owner);
+      if (card?.s && card.realizedView && card.dailyPnl && card.krwCurrency && card.usdCurrency) {
+        app.investmentSummaryView.renderSummary(card);
+      } else clearInvestmentPreview();
+    }
+    window.addEventListener('wealth:auth-session', ({detail}) => {
+      if (detail?.authenticated) restoreInvestment(app.currentOwner || '모두');
     });
     function selectOwner(owner) {
       if (app.currentOwner !== (owner || '모두') && typeof app.invalidateStartupReads === 'function') app.invalidateStartupReads();
       app.currentOwner = owner || '모두';
+      if (!app.rawDashboard) restoreInvestment(app.currentOwner);
       window.dispatchEvent(new CustomEvent('wealth:owner-selected', {detail: app.currentOwner}));
       app.syncHoldingSignalsContext();
       document.querySelectorAll('.family-tabs .family-tab').forEach(t => {
@@ -104,6 +126,11 @@
       const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth, window.WealthDateHelper.getKstIsoDate);
       app.investmentSummaryView.renderSummary(card);
       if (!ownsDashboard()) return;
+      const {s, realizedView, ...values} = card;
+      window.WealthHomePreview?.write('investment', owner, {...values,
+        s: {profit_krw:s.profit_krw, return_rate:s.return_rate},
+        realizedView: {winRate:realizedView.winRate, recordCount:realizedView.recordCount,
+          completenessNote:realizedView.completenessNote}});
       window.dispatchEvent(new CustomEvent('wealth:summary', { detail: {
         ...home,
         insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || app.dashboardInputs.rawInsuranceAccounts || [], owner),
@@ -145,6 +172,7 @@
         data = await app.api(`/api/dashboard${suffix}`, { signal: owner?.signal });
       } catch (error) {
         if (session && !session.isCurrent(owner)) return;
+        if (generation === app.loadDashboard.generation) window.dispatchEvent(new Event('wealth:dashboard-error'));
         throw error;
       }
       if (generation !== app.loadDashboard.generation || (session && !session.isCurrent(owner))) {

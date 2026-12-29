@@ -296,6 +296,61 @@
     });
   };
   const investmentDetail = (value, share) => `${Number.isFinite(value) ? won(value) : '—'} (${share})`;
+  // Only display projections belong in this tab-local cache. Never replay a dashboard or a write response.
+  const previewKey = 'wealth.home.display.v1';
+  const previewStorage = {
+    read(kind, owner = '모두') {
+      const user = window.WealthAuthSession?.capture()?.username;
+      if (!user || user === 'admin') return null;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(previewKey));
+        if (saved?.user !== user) return null;
+        const entry = saved.views?.[JSON.stringify([kind, owner])];
+        return entry && Date.now() - entry.at < 86400000 && entry.at <= Date.now() ? entry.value : null;
+      } catch { return null; }
+    },
+    write(kind, owner, value) {
+      const user = window.WealthAuthSession?.capture()?.username;
+      if (!user || user === 'admin') return;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(previewKey));
+        const views = saved?.user === user && saved.views ? saved.views : {};
+        for (const [key, entry] of Object.entries(views)) {
+          if (!entry || Date.now() - entry.at >= 86400000) delete views[key];
+        }
+        if (kind.startsWith('range:')) {
+          for (const key of Object.keys(views)) if (key.startsWith('["range:')) delete views[key];
+        }
+        views[JSON.stringify([kind, owner])] = {at: Date.now(), value};
+        sessionStorage.setItem(previewKey, JSON.stringify({user, views}));
+      } catch { /* Private browsing and quota limits must not block live data. */ }
+    },
+    clear() {
+      try { sessionStorage.removeItem(previewKey); } catch {}
+    },
+  };
+  window.WealthHomePreview = Object.freeze(previewStorage);
+  const assetFields = ['netWorth','invest','expected','realized','safe','debt','stock','property',
+    'propertyExpected','propertyExpectedRate','propertyPurchaseValue','stockExpected','stockExpectedRate',
+    'dayProfit','propertyRealized','realizedTrade','dividendInterest','realizedYear','realizedMonth',
+    'cash','deposits','insurance'];
+  function projectSummary(summary) {
+    const values = Object.fromEntries(assetFields.map(key => [key, Number.isFinite(summary[key]) ? summary[key] : null]));
+    const classifications = (summary.classifications || []).map(item => ({
+      name: item.name, market_value_krw: item.market_value_krw, cost_value_krw: item.cost_value_krw,
+      profit_krw: item.profit_krw, return_rate: item.return_rate, holding_count: item.holding_count,
+    }));
+    return {...values, classifications, dayDate: summary.dayDate, owner: summary.owner,
+      insuranceReturn: summary.insuranceReturn && {rate:summary.insuranceReturn.rate,
+        description:summary.insuranceReturn.description}};
+  }
+  const portfolioPanel = document.getElementById('homeAssetPortfolioPanel');
+  const previewStatus = document.createElement('p');
+  previewStatus.className = 'wealth-help';
+  previewStatus.setAttribute('role', 'status');
+  previewStatus.hidden = true;
+  portfolioPanel.querySelector('h3, h2')?.after(previewStatus);
+  let selectedOwner = '모두';
   let lastAssetSummary = null;
   let assetSummarySession = null;
   const ownsAssetSummary = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(assetSummarySession);
@@ -343,25 +398,85 @@
         detail, metricText, metricClass:rate >= 0 ? 'is-positive' : 'is-negative',
         metricTitle:label === '보험' ? s.insuranceReturn?.description || '보험 수익률' : '수익률'};
     });
-    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'자산 분류별 평가금액 비중',
-      totalText:won(s.netWorth), totalLabel:'순자산 · 부채 차감', centerLabel:'구성 자산 합계', centerText:window.WealthFormat.compactWon(total),
+    window.WealthDonutChart.renderPortfolio(root, {title:'전체 자산 구성', caption:'',
+      totalText:won(s.netWorth), centerLabel:'전체 자산', centerText:window.WealthFormat.compactWon(total),
       items:rows, colorGroup:'asset_category_colors'});
   }
   document.querySelectorAll('.wealth-filter-details').forEach(node => {
     if (matchMedia('(max-width: 767px)').matches) node.open = false;
   });
-  window.addEventListener('wealth:summary', ({ detail: s }) => {
-    lastAssetSummary = s;
+  function paintSummary(summary, cached) {
+    lastAssetSummary = summary;
     assetSummarySession = window.WealthAuthSession?.capture();
-    homeRenderQueue.update('portfolio', () => renderAssetSummary(s));
+    previewStatus.hidden = !cached;
+    previewStatus.textContent = cached ? '이전 자료 · 최신 정보 확인 중' : '';
+    homeRenderQueue.update('portfolio', () => renderAssetSummary(summary));
+  }
+  function clearSummary() {
+    lastAssetSummary = null;
+    assetSummarySession = null;
+    homeRenderQueue.clear();
+    previewStatus.hidden = true;
+    portfolioPanel.querySelectorAll('[id^="wealthAsset"]').forEach(node => {
+      if (node.matches('strong,small')) {
+        node.textContent = '—';
+        node.classList.remove('is-positive','is-negative');
+      }
+    });
+    document.getElementById('homePortfolioAllocation').replaceChildren();
+  }
+  function restoreSummary() {
+    const cached = previewStorage.read('summary', selectedOwner);
+    if (!cached || cached.owner !== selectedOwner || !Number.isFinite(cached.netWorth)
+        || !Array.isArray(cached.classifications) || !cached.classifications.every(item =>
+          item && typeof item.name === 'string' && Number.isFinite(item.market_value_krw))) {
+      clearSummary();
+      return;
+    }
+    paintSummary(cached, true);
+  }
+  window.addEventListener('wealth:summary', ({ detail: s }) => {
+    const summary = s;
+    if (!summary || !window.WealthAuthSession?.capture()) return;
+    selectedOwner = summary.owner || '모두';
+    const projected = projectSummary(summary);
+    const unchanged = lastAssetSummary && JSON.stringify(projectSummary(lastAssetSummary)) === JSON.stringify(projected);
+    if (!unchanged) paintSummary(summary, false);
+    else {
+      lastAssetSummary = summary;
+      previewStatus.hidden = true;
+      previewStatus.textContent = '';
+    }
+    previewStorage.write('summary', selectedOwner, projected);
   });
   window.addEventListener('wealth:view', ({detail}) => {
     if (detail === 'home') homeRenderQueue.flush();
   });
-  window.addEventListener('wealth:auth-session', ({detail}) => {
-    if (detail?.authenticated === false) { lastAssetSummary = null; assetSummarySession = null; homeRenderQueue.clear(); }
+  window.addEventListener('wealth:owner-selected', ({detail}) => {
+    if (selectedOwner === detail) return;
+    selectedOwner = detail;
+    restoreSummary();
   });
-  window.addEventListener('wealth:colors', () => { if(lastAssetSummary && ownsAssetSummary()) window.dispatchEvent(new CustomEvent('wealth:summary',{detail:lastAssetSummary})); });
+  window.addEventListener('wealth:auth-session', ({detail}) => {
+    if (!detail?.authenticated) {
+      clearSummary();
+      selectedOwner = '모두';
+      return;
+    }
+    const user = window.WealthAuthSession?.capture()?.username;
+    try {
+      if (JSON.parse(sessionStorage.getItem(previewKey))?.user !== user) previewStorage.clear();
+    } catch { previewStorage.clear(); }
+    restoreSummary();
+  });
+  window.addEventListener('wealth:colors', () => {
+    if (lastAssetSummary && ownsAssetSummary()) {
+      homeRenderQueue.update('portfolio', () => renderAssetSummary(lastAssetSummary));
+    }
+  });
+  window.addEventListener('wealth:dashboard-error', () => {
+    if (!previewStatus.hidden) previewStatus.textContent = '이전 자료 · 최신 정보 조회 실패';
+  });
 })();
 
 // Settings operational status is an optional UI module. It fails independently

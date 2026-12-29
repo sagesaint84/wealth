@@ -107,15 +107,43 @@
       window.WealthIncomeTabsController.applyTabSelection(historyPanel.querySelectorAll('[data-period]'), 'period', range, false);
     }
 
+    let lastPlotKey = null;
+    let lastDetailKey = null;
     function renderHistory() {
       const { state, summary } = data;
-      if(home.hidden || home.querySelector('#wealthHistorySlot').hidden || !state || !summary) return;
-      const allRecords=state.history.filter(r=>r.owner===summary.owner).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const records=filterHistoryPeriod(allRecords,range);
+      if(home.hidden || home.querySelector('#wealthHistorySlot').hidden) return;
+      const preview = !state;
+      const source = state || data.preview;
+      const owner = summary?.owner || data.historyOwner;
       const plot = document.getElementById('wealthHistoryPlot');
       const details = document.getElementById('wealthHistoryDetails');
-      window.WealthOperationFeedback.renderMessage(document.getElementById('wealthHistoryStatus'), records.length ? '' : '아직 기록이 없습니다. 자산 정보를 확인한 뒤 ‘기록’을 누르세요. 과거 값을 추정하지 않습니다.');
-      if(!records.length) { plot.replaceChildren(); renderHistoryDetails(details, records, allRecords); return; }
+      if (!source || !owner) {
+        plot.replaceChildren();
+        details.replaceChildren();
+        lastPlotKey = lastDetailKey = null;
+        showError('기록을 불러오는 중입니다.');
+        return;
+      }
+      const allRecords=source.history.filter(r=>r.owner===owner).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const records=filterHistoryPeriod(allRecords,range);
+      const message = preview ? '이전 기록 · 최신 정보 확인 중' : records.length ? '' : '아직 기록이 없습니다. 자산 정보를 확인한 뒤 ‘기록’을 누르세요. 과거 값을 추정하지 않습니다.';
+      showError(message);
+      const detailKey = JSON.stringify([owner, range, preview, !summary, data.syncBlocked, allRecords]);
+      if (detailKey !== lastDetailKey) {
+        renderHistoryDetails(details, records, allRecords);
+        lastDetailKey = detailKey;
+      }
+      const unified = window.WealthUnifiedTimeseries?.showNetWorthRecords;
+      const plotKey = JSON.stringify([owner, range, plot.clientWidth, Boolean(unified),
+        (unified ? allRecords : records).map(r=>[r.date,r.net_worth])]);
+      if (plotKey === lastPlotKey) return;
+      if (unified && unified(allRecords, owner)) {
+        lastPlotKey = plotKey;
+        return;
+      }
+      if(!records.length) { plot.replaceChildren(); lastPlotKey = plotKey; return; }
+      if (!plot.clientWidth) return;
+      lastPlotKey = plotKey;
       const values=records.map(r=>Number(r.net_worth)||0);
       const lo=Math.min(...values), hi=Math.max(...values), span=hi-lo || Math.max(Math.abs(hi)*0.05,1);
       const first=Date.parse(records[0].date), duration=Date.parse(records.at(-1).date)-first || 1;
@@ -147,17 +175,18 @@
       }
       const pointLabels=points.map((p,i)=>`<g class="wealth-history-point" data-history-date="${esc(records[i].date)}"><circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#9b8afb" stroke="#0e162b" stroke-width="2"><title>${esc(records[i].date)} · 순자산 ${won(records[i].net_worth)}${i?' · 전 기록 대비 '+(deltas[i]>0?'+':'')+won(deltas[i]):' · 비교할 이전 기록 없음'}</title></circle>${showLabels[i] ? `<text x="${p[0]}" y="${Math.max(16,p[1]-10)}" fill="#f3f5ff" font-size="10" font-weight="700" text-anchor="middle">${won(records[i].net_worth)}</text><text x="${p[0]}" y="232" fill="currentColor" font-size="10" text-anchor="middle">${esc(records[i].date)}</text>` : ''}</g>`).join('');
       plot.innerHTML = `<div class="wealth-history-chart-card"><div class="wealth-history-legend" aria-label="그래프 범례"><span><i class="legend-line"></i>순자산</span><span><i class="legend-positive"></i>순자산 증가</span><span><i class="legend-negative"></i>순자산 감소</span></div><svg class="wealth-history-chart" viewBox="0 0 ${width} 250" style="width:100%;height:250px;display:block" role="img" aria-label="날짜별 순자산과 전 기록 대비 변화 추이"><path d="M${left} ${barBaseline}H${right}" stroke="currentColor" opacity=".2"/><path d="M${left} ${lineBottom}H${right}" stroke="currentColor" opacity=".12" stroke-dasharray="2 4"/>${bars}<polyline points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9b8afb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${pointLabels}</svg></div>`;
-      renderHistoryDetails(details, records, allRecords);
-      const setHistoryActive=date=>{const root=historyPanel;root.classList.toggle('has-history-hover',Boolean(date));root.querySelectorAll('[data-history-date]').forEach(node=>node.classList.toggle('is-history-active',node.dataset.historyDate===date));};
+
       plot.querySelectorAll('[data-history-date]').forEach(node=>{node.addEventListener('pointerenter',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('pointerleave',()=>setHistoryActive(null));});
-      details.querySelectorAll('[data-history-date]').forEach(node=>{node.addEventListener('pointerenter',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('pointerleave',()=>setHistoryActive(null));node.addEventListener('focusin',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('focusout',()=>setHistoryActive(null));});
+
     }
+    const setHistoryActive=date=>{const root=historyPanel;root.classList.toggle('has-history-hover',Boolean(date));root.querySelectorAll('[data-history-date]').forEach(node=>node.classList.toggle('is-history-active',node.dataset.historyDate===date));};
     function renderHistoryDetails(details, records, allRecords) {
       const { state, summary, syncBlocked } = data;
       const disabled = !state || !summary || syncBlocked ? ' disabled' : '';
       const previousByRecord = buildHistoryPreviousRecordMap(allRecords);
-      const recordCards=[...records].reverse().map(r=>{const previous=previousByRecord.get(r), change=previous?(Number(r.net_worth)||0)-(Number(previous.net_worth)||0):null, changeClass=change==null||change===0?'is-neutral':change>0?'is-positive':'is-negative', changeText=change==null?'직전 기록 없음':`${change>0?'+':''}${won(change)}`;return `<article class="wealth-history-record wealth-compact-record" data-history-date="${esc(r.date)}" tabindex="0" title="${esc(r.memo || '')}"><div class="wealth-history-record-head"><time datetime="${esc(r.date)}">${esc(r.date)}</time><strong>${won(r.net_worth)}</strong></div><div class="wealth-compact-record-footer"><strong class="wealth-history-delta ${changeClass}" title="직전 기록 대비">${changeText}</strong><div class="wealth-history-record-actions"><button type="button" class="button secondary tiny" data-history-edit="${esc(r.date)}">수정</button><button type="button" class="button text danger tiny" data-history-delete="${esc(r.date)}">삭제</button></div></div></article>`;}).join('');
+      const recordCards=[...records].reverse().map(r=>{const previous=previousByRecord.get(r), change=previous?(Number(r.net_worth)||0)-(Number(previous.net_worth)||0):null, changeClass=change==null||change===0?'is-neutral':change>0?'is-positive':'is-negative', changeText=change==null?'직전 기록 없음':`${change>0?'+':''}${won(change)}`;return `<article class="wealth-history-record wealth-compact-record" data-history-date="${esc(r.date)}" tabindex="0" title="${esc(r.memo || '')}"><div class="wealth-history-record-head"><time datetime="${esc(r.date)}">${esc(r.date)}</time><strong>${won(r.net_worth)}</strong></div><div class="wealth-compact-record-footer"><strong class="wealth-history-delta ${changeClass}" title="직전 기록 대비">${changeText}</strong><div class="wealth-history-record-actions"><button type="button" class="button secondary tiny" data-history-edit="${esc(r.date)}"${disabled}>수정</button><button type="button" class="button text danger tiny" data-history-delete="${esc(r.date)}"${disabled}>삭제</button></div></div></article>`;}).join('');
       details.innerHTML = `<summary><span>기록 상세 보기</span><span>${records.length}개 <button type="button" class="button primary tiny" data-history-action="wealthSaveSnapshot"${disabled}>기록</button><button type="button" class="button secondary tiny" data-history-action="wealthAddHistory"${disabled}>추가</button></span></summary>${records.length ? `<div class="wealth-history-record-list">${recordCards}</div>` : ''}`;
+      details.querySelectorAll('[data-history-date]').forEach(node=>{node.addEventListener('pointerenter',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('pointerleave',()=>setHistoryActive(null));node.addEventListener('focusin',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('focusout',()=>setHistoryActive(null));});
     }
     function buildHistoryPreviousRecordMap(records) {
       const previousByRecord = new Map(), latestByOwner = new Map();
@@ -209,6 +238,7 @@
     }
 
     function reset() {
+      lastPlotKey = lastDetailKey = null;
       range = '1Y';
       historyPanel.classList.remove('has-history-hover');
       syncPeriodButtons();
@@ -225,6 +255,7 @@
       document.getElementById('wealthHistoryScope').textContent = '';
     }
 
+    window.addEventListener("wealth:unified-ready", renderHistory);
     return Object.freeze({ render: renderHistory, showError, reset, hasDraft: () => Boolean(editingRecord) });
   }
 

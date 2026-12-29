@@ -100,23 +100,47 @@
     return result;
   }
 
+  let loadGeneration = 0;
+  let previewOwner = '모두';
+  function restoreHistory(owner) {
+    previewOwner = owner;
+    data.historyOwner = owner;
+    const cached = window.WealthHomePreview?.read('history', owner);
+    data.preview = Array.isArray(cached) && cached.every(row => row && row.owner === owner
+      && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(row.net_worth))
+      ? {owner, history: cached} : null;
+    history.render();
+  }
+  function cacheHistory(owner) {
+    if (!data.state || !owner) return;
+    const rows = data.state.history.filter(row => row.owner === owner).map(row => ({
+      owner, date: row.date, net_worth: row.net_worth,
+    }));
+    window.WealthHomePreview?.write('history', owner, rows);
+  }
+
   function publish(result, owner) {
     if (!session.isCurrent(owner)) return false;
+    loadGeneration++;
     data.state = result;
+    data.preview = null;
+    cacheHistory(data.summary?.owner || previewOwner);
     return true;
   }
 
   async function load(discardDraft = false) {
     const owner = session.capture();
     if (!owner) return;
+    const generation = ++loadGeneration;
     try {
       const next = await request('', undefined, owner);
+      if (generation !== loadGeneration) return;
       if (!publish(next, owner)) return;
       history.render();
       buckets.renderAfterLoad(discardDraft);
     } catch (error) {
-      if (!session.isCurrent(owner)) return;
-      history.showError(error.message);
+      if (!session.isCurrent(owner) || generation !== loadGeneration) return;
+      history.showError(data.preview ? "이전 기록 · 최신 정보 조회 실패" : error.message);
       buckets.showError(error.message);
     }
   }
@@ -135,6 +159,10 @@
       });
       return;
     }
+    loadGeneration++;
+    data.preview = null;
+    data.historyOwner = null;
+    previewOwner = "모두";
     data.state = data.summary = data.portfolioView = null;
     data.syncBlocked = false;
     syncStatus.textContent = '';
@@ -147,13 +175,21 @@
   let roleOwner = null;
   window.addEventListener('wealth:role', ({detail}) => {
     roleOwner = session.capture();
-    if(!detail.isAdminUser) void load();
+    if(!detail.isAdminUser) {
+      restoreHistory(previewOwner);
+      void load();
+    }
     buckets.closeTarget();
   });
   window.addEventListener('wealth:planning-refresh', () => load());
   window.addEventListener('wealth:financial-data', () => {
     if ((home.getClientRects().length || invest.getClientRects().length)
         && !buckets.hasDraft() && !history.hasDraft()) void load();
+  });
+  window.addEventListener('wealth:owner-selected', ({detail}) => {
+    if (!session.capture() || previewOwner === detail) return;
+    data.summary = null;
+    restoreHistory(detail);
   });
   window.addEventListener('wealth:summary', ({detail}) => {
     const owner = session.capture();
@@ -162,6 +198,8 @@
     if (summaryOwners.has(detail) && summaryOwners.get(detail) !== owner) return;
     summaryOwners.set(detail, owner);
     data.summary = detail;
+    if (previewOwner !== detail.owner) restoreHistory(detail.owner);
+    if (data.state) cacheHistory(detail.owner);
     history.render();
   });
   window.addEventListener('wealth:portfolio', ({detail}) => {

@@ -21,6 +21,23 @@ window.addEventListener('wealth:signal-preferences', event => {
   renderHoldingSignals();
 });
 const visibleEvents = events => events.filter(key => display[key] !== false);
+window.addEventListener('wealth:auth-session', ({detail}) => {
+  if (!detail?.authenticated) {
+    holdingSignalState.generation++;
+    holdingSignalState.cache.clear();
+    holdingSignalState.requests.clear();
+    Object.assign(holdingSignalState, {context:'', active:false, rows:[], pending:false, phase:'idle'});
+    renderHoldingSignals();
+  } else if ((currentWealthView() === 'home' && window.WealthWorkspaceRoute?.resolve().homeTab === 'markets')
+          || detailsActive()) {
+    const cached = window.WealthHomePreview?.read('signals', getCurrentOwner());
+    if (cached?.items) {
+      display = cached.display || {};
+      Object.assign(holdingSignalState, {rows:cached.items, phase:'loading'});
+      renderHoldingSignals();
+    }
+  }
+});
 const detailsActive = () => currentWealthView() === 'invest' && window.WealthInvestTabState?.current() === 'signals';
 function openSignals(code) {
   $('#technicalRows').dataset.selectedCode = code || '';
@@ -106,7 +123,9 @@ function syncHoldingSignalsContext() {
   }
   if (context !== holdingSignalState.context || active !== holdingSignalState.active) {
     holdingSignalState.generation++;
-    Object.assign(holdingSignalState, {context, active, rows: [], pending: false, phase: 'idle'});
+    const cached = active ? window.WealthHomePreview?.read('signals', getCurrentOwner()) : null;
+    if (cached?.items) display = cached.display || {};
+    Object.assign(holdingSignalState, {context, active, rows: cached?.items || [], pending: false, phase: 'idle'});
     renderHoldingSignals();
   }
   if (active) void loadHoldingSignals();
@@ -118,7 +137,7 @@ function renderHoldingSignals() {
   renderSignalDetails(rows, phase);
   const matches = rows.filter(row => visibleEvents(row.signal_history?.[0]?.events || row.events || []).length);
   const missing = rows.filter(row => !['ok','insufficient_data'].includes(row.status)).length;
-  if (status) status.textContent = phase === 'loading' ? '신호 조회 중…' : phase === 'error' ? '자료 조회 불가' :
+  if (status) status.textContent = phase === 'loading' ? (rows.length ? '이전 신호 · 최신 정보 확인 중' : '신호 조회 중…') : phase === 'error' ? (rows.length ? '이전 신호 · 최신 정보 조회 실패' : '자료 조회 불가') :
     phase === 'ready' ? `최근 마감 신호 ${matches.length}종목${missing ? ' · 자료 미확인 ' + missing + '종목' : ''}` : '';
   host.replaceChildren();
   for (const row of matches.slice(0, 3)) {
@@ -144,7 +163,7 @@ async function loadHoldingSignals() {
   if (holdingSignalState.phase === 'ready' && cached && Date.now() - cached.at < 900000) return;
   if (holdingSignalState.phase === 'error' && Date.now() - holdingSignalState.checkedAt < 30000) return;
   const generation = ++holdingSignalState.generation;
-  Object.assign(holdingSignalState, {rows: [], pending: true, phase: 'loading'});
+  Object.assign(holdingSignalState, {pending: true, phase: 'loading'});
   renderHoldingSignals();
   try {
     let response;
@@ -165,8 +184,19 @@ async function loadHoldingSignals() {
       response = await pending;
     }
     if (generation !== holdingSignalState.generation || context !== holdingSignalsContext() || !holdingSignalsActive()) return;
+    if (response.items?.length && response.items.every(row => !['ok','insufficient_data'].includes(row.status))
+        && holdingSignalState.rows.length) {
+      holdingSignalState.phase = 'error';
+      holdingSignalState.checkedAt = Date.now();
+      return;
+    }
     display = response.display || {};
     Object.assign(holdingSignalState, {rows: response.items || [], phase: 'ready'});
+    const items = holdingSignalState.rows.map(({code, name, currency, status, events, as_of, close, signal_history, trends, source}) =>
+      ({code, name, currency, status, events, as_of, close, signal_history, trends, source}));
+    if (!items.length || items.some(row => ['ok','insufficient_data'].includes(row.status))) {
+      window.WealthHomePreview?.write('signals', owner, {items, display});
+    }
   } catch (_) {
     if (generation === holdingSignalState.generation && context === holdingSignalsContext() && holdingSignalsActive()) {
       holdingSignalState.phase = 'error';

@@ -307,9 +307,9 @@ def test_signal_summary_detail_and_existing_holdings_ui(chrome_preview, width):
     before_failure = checkpoint(evaluate, "signals-failure")
     evaluate("__holdingSignals.state.cache.clear();__signalsFixture.fail=true;__holdingSignals.loadHoldingSignals();")
     wait_for(evaluate, "__holdingSignals.state.phase==='error'")
-    assert evaluate("document.querySelector('#holdingSignalsStatus').textContent") == "자료 조회 불가"
-    assert evaluate("document.querySelectorAll('.holding-signal-row').length") == 0
-    assert evaluate("document.querySelectorAll('#holdingSignalsRows button').length") == 1
+    assert evaluate("document.querySelector('#holdingSignalsStatus').textContent") == "이전 신호 · 최신 정보 조회 실패"
+    assert "추가신호" in evaluate("document.querySelector('#holdingSignalsRows').textContent")
+    assert evaluate("document.querySelectorAll('#holdingSignalsRows button').length") == 3
     assert len(writes_since(evaluate, before_failure)) == 0
     assert len(writes_since(evaluate, before)) == 0
 
