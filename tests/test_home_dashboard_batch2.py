@@ -107,7 +107,7 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
     def test_period_and_owner_record_semantics_remain_intact(self):
         for period in ("1D", "1W", "1M", "1Y", "ALL"):
             self.assertIn(f'data-period="{period}"', self.planning)
-        self.assertIn("state.history.filter(r=>r.owner===summary.owner)", self.planning)
+        self.assertIn("source.history.filter(r=>r.owner===owner)", self.planning)
         self.assertIn("const records=filterHistoryPeriod(allRecords,range)", self.planning)
         self.assertIn("net_worth:assets-debt", self.planning)
 

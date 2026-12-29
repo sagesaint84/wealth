@@ -99,10 +99,11 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         self.assertIn("renderActualDividendDetail(null, value)", self.js)
 
     def test_estimated_dividend_keeps_legacy_chart_without_misleading_period_controls(self):
+        preview_code = self.js.split('  // Cached buckets contain only totals', 1)[1].split('  async function renderPnl()', 1)[0]
         controls_code = 'function syncDividendPeriodControls(' + self.js.split(
             'function syncDividendPeriodControls(', 1)[1].split('\n  let ledgerExtension = null;', 1)[0]
-        color_code = 'function incomeColor(key) {' + self.js.split('function incomeColor(key) {', 1)[1].split('  const core =', 1)[0]
-        flow_code = color_code + self.coordinator + '  const flow = window.WealthTimeseriesFlowCoordinator.create(' + self.js.split(
+        controls_code = preview_code[preview_code.index('  function flowPreviewKey'):]+controls_code
+        flow_code = self.coordinator + '  const flow = window.WealthTimeseriesFlowCoordinator.create(' + self.js.split(
             '  const flow = window.WealthTimeseriesFlowCoordinator.create(', 1)[1].split('  function injectStyles()', 1)[0]
         click_code = 'function handleExternalClick(event) {' + self.interaction.split(
             'function handleExternalClick(event) {', 1)[1].split('\n    function hostNeedsUnified', 1)[0]
@@ -115,7 +116,7 @@ const controls={hidden:true};
 const host={dataset:{},firstElementChild:null,
  closest:()=>({querySelector:()=>({})}),querySelector(){return this.firstElementChild?.unified?{}:null;}};
 const c={document:{querySelector:()=>controls,getElementById:id=>id==='dividendBarChartWrap'?host:null},
- dividendMode:()=>mode,WealthStartup:{visible:()=>visible},
+ dividendMode:()=>mode,WealthStartup:{visible:()=>visible},incomeColor:()=> '#fff',
  dividendScopeKey:()=>mode,currentOwnerValue:()=> 'synthetic',
  committedDividend:null,resetDetail(){},
  sources:{isCurrent:()=>true,hasDividendSource:()=>false},

@@ -289,7 +289,9 @@
     const controls = document.getElementById('recordPeriodTabs');
     if (!host || !controls) return;
     adoptExistingControls('stock', controls);
-    const source = sources.stockSource().filter(row => inChartRange(row,'stock') && row.total_value_krw != null && Number.isFinite(Number(row.total_value_krw)));
+    const live = sources.stockSource();
+    const cached = live.length ? null : globalThis.WealthHomePreview?.read('stock-chart', currentOwnerValue());
+    const source = (Array.isArray(cached) ? cached : live).filter(row => inChartRange(row,'stock') && row.total_value_krw != null && Number.isFinite(Number(row.total_value_krw)));
     const aggregated = aggregateState(source, modes.stock, {
       valueField: 'total_value_krw',
       changeField: 'day_profit_krw',
@@ -324,7 +326,7 @@
     allButton.click();
     internalNetWorthClick = false;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!sources.isCurrent(ticket)) return;
+      if (!netWorthCapturePending || !sources.isCurrent(ticket)) return;
       if (captureOwner !== currentOwnerValue()) { netWorthCapturePending = false; return; }
       const captured = sources.captureNetWorthFromLegacy(readLegacyNetWorthRecords(), ticket);
       adoptExistingControls('networth', controls);
@@ -337,15 +339,27 @@
     return false;
   }
 
+  function showNetWorthRecords(records, owner) {
+    if (owner !== currentOwnerValue() || !sources.setNetWorthRecords(records)) return false;
+    netWorthCapturePending = false;
+    const controls = document.querySelector('.wealth-history .wealth-periods');
+    if (controls) adoptExistingControls('networth', controls);
+    renderNetWorthChart();
+    return true;
+  }
   function renderNetWorth() {
     if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     if (!ensureNetWorthSource()) return;
     renderNetWorthChart();
   }
 
+  let previousNetWorthChart = null;
   function renderNetWorthChart() {
     const host = document.getElementById('wealthHistoryPlot');
-    const aggregated = aggregateState(sources.netWorthSource().filter(row => inChartRange(row,'networth') && row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
+    const source = sources.netWorthSource();
+    const key = JSON.stringify([currentOwnerValue(), modes.networth, chartRanges.networth, host?.clientWidth, source]);
+    if (previousNetWorthChart?.key === key && previousNetWorthChart.node === host?.firstElementChild) return;
+    const aggregated = aggregateState(source.filter(row => inChartRange(row,'networth') && row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
       valueField: 'net_worth',
     });
     renderStateChart(host, aggregated, {
@@ -353,6 +367,7 @@
       ariaLabel: '순자산 및 기간별 변화량',
       changeLabel: `${MODE_LABEL[aggregated.mode]} 순자산 변화`,
     });
+    previousNetWorthChart = {key, node: host?.firstElementChild};
   }
 
   function activePnlTradeType() {
@@ -362,6 +377,59 @@
   function activeBroker(selectId) {
     return document.getElementById(selectId)?.value || 'all';
   }
+
+  // Cached buckets contain only totals and chart labels, never editable transaction rows.
+  function flowPreviewKey(kind) {
+    const selection = kind === 'pnl' ? [activePnlTradeType(), activeBroker('pnlBrokerFilter')]
+      : kind === 'dividend' ? [activeBroker('dividendBrokerFilter'), dividendMode()]
+      : [typeof currentLedgerYear === 'undefined' ? null : currentLedgerYear,
+         typeof currentLedgerMonth === 'undefined' ? null : currentLedgerMonth, ledgerHistoryRequested];
+    return 'chart:' + JSON.stringify([kind, modes[kind], selection]);
+  }
+  function rememberFlow(kind, aggregated) {
+    const buckets = aggregated.buckets.map(({key,label,year,yearMarker,values}) =>
+      ({key,label,year,yearMarker,values,items:[]}));
+    window.WealthHomePreview?.write(flowPreviewKey(kind), currentOwnerValue(), {mode:aggregated.mode,buckets});
+  }
+  function showFlowPreview(kind, host, series, ariaLabel) {
+    if (!host) return false;
+    const owner = currentOwnerValue();
+    if (host.dataset.displayOwner && host.dataset.displayOwner !== owner) {
+      host.replaceChildren();
+      delete host.dataset.previewScope;
+      delete host.dataset.liveScope;
+      delete host.dataset.unifiedState;
+    }
+    if (!window.WealthHomePreview) return false;
+    const key = flowPreviewKey(kind);
+    const cached = window.WealthHomePreview?.read(key, currentOwnerValue());
+    if (!host || !cached?.buckets?.length || !Array.isArray(cached.buckets)) return false;
+    if (host.dataset.previewScope === key && host.firstElementChild) return true;
+    if (host.dataset.liveScope === key && host.firstElementChild) return true;
+    flow.draw(kind, host, cached, series, {ariaLabel, stacked:kind === 'dividend'});
+    host.dataset.displayOwner = owner;
+    host.dataset.previewScope = key;
+    host.dataset.unifiedState = 'preview';
+    host.setAttribute('aria-label', '이전 자료 · 최신 정보 확인 중');
+    return true;
+  }
+  function finishFlow(kind, host, aggregated) {
+    if (!window.WealthHomePreview) return;
+    rememberFlow(kind, aggregated);
+    delete host.dataset.previewScope;
+    host.dataset.displayOwner = currentOwnerValue();
+    host.dataset.liveScope = flowPreviewKey(kind);
+    host.removeAttribute('aria-label');
+  }
+  const pnlSeries = [{key:'pnl_value', label:'실현손익', color:'#f05268', negativeColor:'#438ee6'}];
+  const dividendSeries = () => [
+    {key:'dividend_value', label:'배당', color:incomeColor('dividend')},
+    {key:'interest_value', label:'이자', color:incomeColor('interest')},
+  ];
+  const ledgerSeries = [
+    {key:'income_value', label:'수입', color:'#42dc88'},
+    {key:'expense_value', label:'지출', color:'#ef476f'},
+  ];
 
   async function renderPnl() {
     if (!flow.isVisible('pnl')) return;
@@ -374,19 +442,19 @@
     ensureInjectedControls('pnl', frame.anchor);
     const owner = currentOwnerValue();
     const generation = flow.nextRender('pnl');
+    showFlowPreview('pnl', frame.host, pnlSeries, '기간별 실현손익');
     try {
       const source = await sources.pnlSource();
       if (!flow.canRender('pnl', ticket, generation, owner)) return;
       const rows = source.map(record => ({ ...record, pnl_value: finite(record?.pnl_krw) }));
       const aggregated = aggregateFlow(rows, modes.pnl, { fields: ['pnl_value'] });
-      flow.draw('pnl', frame.host, aggregated, [
-        { key: 'pnl_value', label: '실현손익', color: '#f05268', negativeColor: '#438ee6' },
-      ], {
+      flow.draw('pnl', frame.host, aggregated, pnlSeries, {
         ariaLabel: '기간별 실현손익',
         onBucketClick: (bucket, resolvedMode) => {
           if (!window.WealthDateScope?.selectChartBucket('pnl',bucket.key,resolvedMode)) selectBucket('pnl',bucket,resolvedMode);
         },
       });
+      finishFlow('pnl', frame.host, aggregated);
       flow.setTitle('pnl', aggregated.mode);
     } catch (error) {
       flow.reportError('pnl', ticket, error);
@@ -454,17 +522,16 @@
     const controls = ensureInjectedControls('dividend', anchor);
     syncDividendPeriodControls(controls);
     if (prepared.error) {
+      if (showFlowPreview('dividend', host, dividendSeries(), '기간별 실제 배당 및 이자')) return true;
       resetDetail('dividend');
       host.innerHTML = '<div class="wealth-unified-empty" role="alert">배당 차트를 불러오지 못했습니다. 배당 탭을 다시 선택해 주세요.</div>';
     } else {
-      flow.draw('dividend', host, prepared.aggregated, [
-        {key:'dividend_value', label:'배당', color:incomeColor('dividend')},
-        {key:'interest_value', label:'이자', color:incomeColor('interest')},
-      ], {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
+      flow.draw('dividend', host, prepared.aggregated, dividendSeries(), {stacked:true, ariaLabel:'기간별 실제 배당 및 이자',
         onBucketClick:(bucket, mode) => {
           if (!window.WealthDateScope?.selectChartBucket('dividend',bucket.key,mode)) selectBucket('dividend',bucket,mode);
         }});
     }
+    if (!prepared.error) finishFlow('dividend', host, prepared.aggregated);
     const owned = host.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty');
     if (!owned) return false;
     host.dataset.unifiedState = prepared.error ? 'error' : prepared.aggregated.buckets.length ? 'ready' : 'empty';
@@ -484,6 +551,7 @@
         && (committedDividend.prepared.error || sources.hasDividendSource())
         && committedDividend.node === host.firstElementChild) return true;
     const generation = flow.nextRender('dividend');
+    showFlowPreview('dividend', host, dividendSeries(), '기간별 실제 배당 및 이자');
     const prepared = await prepareDividend();
     if (!flow.isLatest('dividend', generation)) return false;
     return commitDividend(prepared);
@@ -530,6 +598,7 @@
       else panel.prepend(controlAnchor);
     }
     ensureInjectedControls('ledger', controlAnchor);
+    showFlowPreview('ledger', host, ledgerSeries, '기간별 가계부 수입 지출');
     try {
       let rows;
       if (modes.ledger === MODES.DAY || modes.ledger === MODES.WEEK) {
@@ -550,13 +619,11 @@
       }
       if (!flow.canRender('ledger', ticket, generation, owner)) return;
       const aggregated = aggregateFlow(rows, modes.ledger, { fields: ['income_value', 'expense_value'] });
-      flow.draw('ledger', host, aggregated, [
-        { key: 'income_value', label: '수입', color: '#42dc88' },
-        { key: 'expense_value', label: '지출', color: '#ef476f' },
-      ], {
+      flow.draw('ledger', host, aggregated, ledgerSeries, {
         ariaLabel: '기간별 가계부 수입 지출',
         onNeedOlder: extendLedgerHistory,
       });
+      finishFlow('ledger', host, aggregated);
       flow.setTitle('ledger', aggregated.mode, panel);
     } catch (error) {
       flow.reportError('ledger', ticket, error);
@@ -675,7 +742,7 @@
     installAmountTooltip,
     getDetail, getDetailMode, clearDetail, bucketContains, bucketHeading,
     renderStock,
-    renderNetWorth,
+    renderNetWorth, showNetWorthRecords,
     renderPnl,
     renderForecast(host, schedule, selectedMonth, onSelect) {
       const aggregated = aggregateFlow(schedule.map(row => ({

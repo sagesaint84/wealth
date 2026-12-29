@@ -121,7 +121,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=2.2.17-display-detail5';
+      script.src = '/static/wealth-timeseries-unified.js?v=display-preview1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -175,7 +175,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-sources.js?v=2.2.3-dividend-read1';
+      script.src = '/static/wealth-timeseries-sources.js?v=display-preview1';
       script.async = false;
       script.dataset.wealthTimeseriesSources = '1';
       script.addEventListener('load', loadInteraction, { once: true });
