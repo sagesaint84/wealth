@@ -11,6 +11,22 @@ def create_savings_pension_router(
 ) -> APIRouter:
     router = APIRouter()
 
+    @router.get("/api/tax-workspace/national-pension-estimates")
+    async def get_national_pension_estimates(request: Request, owner: str) -> dict:
+        from app.services.tax import national_pension_estimates
+        try:
+            return national_pension_estimates.read(get_current_username(request), owner)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @router.put("/api/tax-workspace/national-pension-estimates")
+    async def put_national_pension_estimate(request: Request, owner: str, year: int) -> dict:
+        from app.services.tax import national_pension_estimates
+        try:
+            return national_pension_estimates.save(get_current_username(request), owner, year, await request.json())
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @router.post("/api/tax-workspace/calculate")
     async def calculate_tax_workspace(request: Request) -> dict:
         from app.services.tax_workspace import calculate

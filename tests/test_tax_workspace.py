@@ -88,3 +88,43 @@ assert.equal(data.products[0].deposit,7387080);
 assert.equal(data.products[0].unknown,true);
 assert.equal(data.years[0].values['국민연금'],null);
 """)
+
+def test_national_pension_history_uses_person_year_results():
+    run_js("""
+load('wealth-tax-workspace-model.js');
+const m=window.WealthTaxWorkspaceModel;
+const pension={calculateOwnerYearPensionTaxBenefits:()=>({cumulative:{byOwnerYear:{}}})};
+const data=m.history([
+ {owner:'아빠',insurance_type:'national_pension',yearly_contributions:[{year:2025,deposit:6000000}]},
+ {owner:'아빠',insurance_type:'national_pension',yearly_contributions:[{year:2025,deposit:1000000}]},
+ {owner:'엄마',insurance_type:'national_pension',yearly_contributions:[{year:2025,deposit:1000000}]}
+],[],'모두',pension,{}, {}, {'아빠:2025':{status:'estimated',total:2830528}});
+assert.equal(data.products[0].deposit,8000000);
+assert.equal(data.products[0].saved,2830528);
+assert.equal(data.products[0].unknown,true);
+assert.equal(data.estimates.length,1);
+""")
+
+
+def test_national_estimate_panel_uses_saved_values(chrome_preview):
+    call, evaluate = start(chrome_preview, 1280)
+    loaded(evaluate)
+    evaluate("""
+const originalFetch=window.fetch.bind(window);
+window.fetch=(url,options)=>String(url).includes('/national-pension-estimates') ?
+ Promise.resolve(new Response(JSON.stringify(Object.fromEntries([2025,2026].map(year=>[year,{
+   year,settings:{},status:'unknown',eligible:null,total:null,brackets:[{lower:150000000,upper:300000000,rate:38,representative:225000000}]
+ }]))),{status:200,headers:{'Content-Type':'application/json'}})) : originalFetch(url,options);
+window.__npPanel=document.createElement('div');document.body.append(__npPanel);
+WealthTaxWorkspaceView.render({panel:__npPanel,owner:'아빠',accounts:[],insurances:[
+ {owner:'아빠',insurance_type:'national_pension',yearly_contributions:[{year:2025,deposit:6771600}]}
+],app:{}});
+""")
+    from tests.test_account_reorder_runtime import wait_for
+    wait_for(evaluate, "!!__npPanel.querySelector('[name=taxable_before]')")
+    assert evaluate("__npPanel.querySelector('[name=taxable_before]').value") == ""
+    evaluate("""
+const bracket=__npPanel.querySelector('[name=bracket]');
+bracket.value='225000000';bracket.dispatchEvent(new Event('change'));
+""")
+    assert evaluate("__npPanel.querySelector('[name=taxable_before]').value") == "225000000"
