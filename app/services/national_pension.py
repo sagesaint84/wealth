@@ -176,6 +176,17 @@ def validate_analysis(payload: Any) -> dict:
             "tax_years": annual_rows(payload.get("tax_years", []), TAX_MONEY), "scenario": clean}
 
 
+def progressive_tax(amount: Decimal, table: tuple) -> Decimal:
+    previous, total = Decimal(0), Decimal(0)
+    for upper, percent in zip((*table[2], None), table[3]):
+        portion = max(Decimal(0), amount - previous) if upper is None else max(Decimal(0), min(amount, Decimal(upper)) - previous)
+        total += portion * Decimal(percent) / Decimal(100)
+        if upper is None or amount <= upper:
+            break
+        previous = Decimal(upper)
+    return total
+
+
 def tax_saving(row: dict) -> dict:
     confirmed_filing = row.get("source") == "tax_return" and row.get("verified") is True
     input_basis = ("filing_confirmed" if confirmed_filing else "estimate" if row.get("source") == "estimate"
@@ -193,16 +204,7 @@ def tax_saving(row: dict) -> dict:
         return {**result, "status": "unknown", "reason": "공제 전 과세표준과 실제 인정 공제액의 확인이 필요합니다."}
     base = Decimal(str(row["taxable_before"]))
     deduction = min(base, Decimal(str(row["allowed_deduction"])))
-    def tax(amount):
-        previous, total = Decimal(0), Decimal(0)
-        for upper, percent in zip((*table[2], None), table[3]):
-            portion = max(Decimal(0), amount - previous) if upper is None else max(Decimal(0), min(amount, Decimal(upper)) - previous)
-            total += portion * Decimal(percent) / Decimal(100)
-            if upper is None or amount <= upper:
-                break
-            previous = Decimal(upper)
-        return total
-    before, after = tax(base), tax(base - deduction)
+    before, after = progressive_tax(base, table), progressive_tax(base - deduction, table)
     def rounded(value):
         return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
     return {**result, "status": "estimated", "tax_before": rounded(before), "tax_after": rounded(after),
