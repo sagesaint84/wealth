@@ -15,6 +15,11 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parents[1] / 'app' / 'static'
 
 
+def app_version():
+    source = (STATIC.parent / 'main.py').read_text(encoding='utf-8')
+    return re.search(r'^APP_VERSION = "([^"]+)"', source, re.M).group(1)
+
+
 class Elements(HTMLParser):
     def __init__(self, source):
         super().__init__()
@@ -199,7 +204,7 @@ class LayoutContractTests(unittest.TestCase):
     def test_m1_changed_layout_asset_has_its_own_revision(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
         self.assertEqual(source.count('/static/wealth-layout.css?v='), 1)
-        self.assertIn('<meta name="application-version" content="2.2.6" />', source)
+        self.assertIn(f'<meta name="application-version" content="{app_version()}" />', source)
 
 
     def test_m2_section_header_is_shared_by_two_section_level_headings(self):
@@ -277,7 +282,7 @@ class LayoutContractTests(unittest.TestCase):
     def test_m2_header_layout_revision_is_independent_of_app_version(self):
         source = (STATIC / 'index.html').read_text(encoding="utf-8")
         self.assertEqual(source.count('/static/wealth-layout.css?v='), 1)
-        self.assertIn('<meta name="application-version" content="2.2.6" />', source)
+        self.assertIn(f'<meta name="application-version" content="{app_version()}" />', source)
 
 
     def test_m3_metric_card_scope_and_existing_dom_contract(self):

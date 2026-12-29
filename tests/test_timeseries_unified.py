@@ -27,6 +27,13 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         ):
             self.assertIn(marker, self.js)
 
+    def test_income_bucket_click_uses_exported_date_scope_method(self):
+        scope = (Path(__file__).resolve().parents[1] / 'app/static/wealth-date-scope.js').read_text(encoding='utf-8')
+        self.assertIn('register,selectBucket,setMode', scope)
+        for kind in ('pnl', 'dividend'):
+            self.assertIn(f"window.WealthDateScope?.selectBucket?.('{kind}'", self.js)
+        self.assertNotIn('WealthDateScope?.selectChartBucket', self.js)
+
     def test_all_five_period_buttons_share_one_mode_set(self):
         self.assertIn("MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR, MODES.ALL", self.js)
         for label in ("'일간'", "'주간'", "'월간'", "'연간'", "'전체'"):
