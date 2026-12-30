@@ -56,12 +56,14 @@
 
   let applicationReadGeneration = 0;
   async function fetchApplications() {
+    const session = window.WealthAuthSession?.capture();
+    if (!session) return;
     const generation = ++applicationReadGeneration;
     try {
       const res = await fetch('/api/ipo/applications');
       if (res.ok) {
         const data = await res.json();
-        if (generation !== applicationReadGeneration || (data.revision || 0) < currentRevision) return;
+        if (!window.WealthAuthSession.isCurrent(session) || generation !== applicationReadGeneration || (data.revision || 0) < currentRevision) return;
         currentRevision = data.revision || 0;
         userApplications = data.applications || {};
         if (Array.isArray(data.family_members) && data.family_members.length > 0) {
@@ -76,9 +78,27 @@
   const getMonthDateRange = window.WealthDateHelper.getMonthDateRange;
 
   let calendarReadGeneration = 0;
+  let displayedCalendarScope = null;
+  function paintCalendar() {
+    renderCalendarGrid();
+    if (selectedDate && isDateInCurrentMonth(selectedDate)) {
+      renderDetailPanel(selectedDate, calendarEvents.filter(ev => ev.date === selectedDate));
+    } else {
+      const panel = document.getElementById('calendarDetailPanel');
+      if (panel) panel.hidden = true;
+    }
+  }
   async function loadCalendar() {
+    const session = window.WealthAuthSession?.capture();
+    if (!session) return;
     const generation = ++calendarReadGeneration;
     const requestedOwner = currentOwner;
+    const scope = `calendar:${currentYear}:${currentMonth}`;
+    const cached = window.WealthHomePreview?.read(scope, requestedOwner);
+    if (displayedCalendarScope !== scope + ':' + requestedOwner) {
+      calendarEvents = Array.isArray(cached?.events) ? cached.events : [];
+      displayedCalendarScope = scope + ':' + requestedOwner;
+    }
     if (!hasInitializedDefaultDate) {
       hasInitializedDefaultDate = true;
       const todayStr = getKstToday();
@@ -88,8 +108,9 @@
       }
     }
 
+    paintCalendar();
     await fetchApplications();
-    if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
+    if (!window.WealthAuthSession.isCurrent(session) || generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
     const { fromStr, toStr } = getMonthDateRange(currentYear, currentMonth);
     const label = document.getElementById('calendarCurrentMonthLabel');
     if (label) {
@@ -103,22 +124,17 @@
         throw new Error(`Calendar API returned HTTP ${res.status}`);
       }
       const data = await res.json();
-      if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
-      calendarEvents = Array.isArray(data.events) ? data.events : [];
+      if (!window.WealthAuthSession.isCurrent(session) || generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
+      if (Array.isArray(data.events)) {
+        calendarEvents = data.events;
+        window.WealthHomePreview?.write(scope, requestedOwner, {events: calendarEvents});
+      }
     } catch (err) {
-      if (generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
+      if (!window.WealthAuthSession.isCurrent(session) || generation !== calendarReadGeneration || requestedOwner !== currentOwner) return;
       console.error('Failed to load calendar events:', err);
-      calendarEvents = [];
     }
 
-    renderCalendarGrid();
-    if (selectedDate && isDateInCurrentMonth(selectedDate)) {
-      const dayEvents = calendarEvents.filter(ev => ev.date === selectedDate);
-      renderDetailPanel(selectedDate, dayEvents);
-    } else {
-      const panel = document.getElementById('calendarDetailPanel');
-      if (panel) panel.hidden = true;
-    }
+    paintCalendar();
   }
 
   function renderCalendarGrid() {
@@ -540,17 +556,32 @@
 
   document.getElementById('calendarDetailCloseBtn')?.addEventListener('click', closeDetailPanel);
 
-  window.addEventListener('wealth:owner', e => {
-    const nextOwner = e.detail?.owner || '모두';
+  window.addEventListener('wealth:owner-selected', e => {
+    const nextOwner = e.detail || '모두';
     if (nextOwner !== currentOwner) {
       currentOwner = nextOwner;
       const calendarPanel = document.getElementById('calendarPanel');
-      if (calendarPanel && !calendarPanel.classList.contains('wealth-income-hidden')) {
+      if (calendarPanel && isCalendarPanelActive()) {
         loadCalendar();
       }
     }
   });
 
+  window.addEventListener('wealth:auth-session', ({detail}) => {
+    if (!detail?.authenticated) {
+      calendarReadGeneration++;
+      applicationReadGeneration++;
+      displayedCalendarScope = null;
+      calendarEvents = [];
+      userApplications = {};
+      currentRevision = 0;
+      currentOwner = '모두';
+      return;
+    }
+  });
+  window.addEventListener('wealth:workspace-visible', () => {
+    if (isCalendarPanelActive()) void loadCalendar();
+  });
   window.loadCalendar = loadCalendar;
   window.WealthCalendar = {
     getSelectedDate: () => selectedDate,

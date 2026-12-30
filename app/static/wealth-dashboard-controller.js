@@ -9,7 +9,7 @@
     window.WealthDashboardData = Object.freeze({read: () => ownsDashboard() ? dataState.read() : null});
     const panelVisible = id => !!document.getElementById(id)?.getClientRects().length;
     const pendingPanels = window.WealthVisibleRenderQueue.create({visible: panelVisible, isCurrent: ownsDashboard});
-    for (const event of ['wealth:view', 'wealth:asset-category', 'wealth:assets-ready']) {
+    for (const event of ['wealth:view', 'wealth:asset-category', 'wealth:assets-ready', 'wealth:workspace-visible']) {
       window.addEventListener(event, pendingPanels.flush);
     }
     window.addEventListener('wealth:auth-session', ({detail}) => {
@@ -21,7 +21,6 @@
         app.dashboard = null;
         clearInvestmentPreview();
         app.renderHoldingsPreview?.(null, 'clear');
-        window.WealthDashboardDisplayPreview?.clearAll();
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: null}));
       }
     });
@@ -42,7 +41,6 @@
     function restoreHoldings(owner, state = 'loading') {
       const saved = window.WealthHomePreview?.read('holdings', owner);
       app.renderHoldingsPreview?.(saved, state);
-      window.WealthDashboardDisplayPreview?.show(window.WealthHomePreview?.read('dashboard-panels', owner), state);
     }
     function restoreDashboard() {
       const session = window.WealthAuthSession?.capture();
@@ -158,8 +156,18 @@
       const owner = app.currentOwner || '모두';
       const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth, window.WealthDateHelper.getKstIsoDate);
       app.investmentSummaryView.renderSummary(card);
-      if (showingSavedDashboard) return;
       if (!ownsDashboard()) return;
+      if (showingSavedDashboard) {
+        // Prefer the exact saved home summary when it is available.
+        const savedSummary = window.WealthHomePreview?.read('summary', owner);
+        if (savedSummary?.owner === owner && Number.isFinite(savedSummary.netWorth)
+            && Array.isArray(savedSummary.classifications)) return;
+        window.dispatchEvent(new CustomEvent('wealth:summary', { detail: {
+          ...home, savedPreview: true,
+          insuranceReturn: window.WealthInsuranceReturnDisplay?.(data.insurance_accounts || app.dashboardInputs.rawInsuranceAccounts || [], owner),
+        }}));
+        return;
+      }
       const {s, realizedView, ...values} = card;
       window.WealthHomePreview?.write('investment', owner, {...values,
         s: {profit_krw:s.profit_krw, return_rate:s.return_rate},
@@ -188,15 +196,10 @@
         if (holdings) window.WealthHomePreview?.write('holdings', owner, {data: holdings, at: Date.now()});
         const tax = window.WealthHoldingsRowView?.projectTaxAccounts(data);
         if (tax) window.WealthHomePreview?.write('tax-accounts', owner, {data: tax, at: Date.now()});
-        const panels = window.WealthDashboardDisplayPreview?.project(data, owner, app.isTaxAdvantagedAccount);
-        if (panels) window.WealthHomePreview?.write('dashboard-panels', owner, {data: panels, at: Date.now()});
         const snapshot = dataState.commit(app.rawDashboard || data, data, owner);
         window.dispatchEvent(new CustomEvent('wealth:dashboard-data', {detail: snapshot}));
       }
-      const paintPanel = (id, paint) => pendingPanels.update(id, () => {
-        window.WealthDashboardDisplayPreview?.clear(id);
-        paint();
-      });
+      const paintPanel = (id, paint) => pendingPanels.update(id, paint);
       paintPanel('catPanelSecurities', () => app.renderAccounts(data.accounts));
       paintPanel('catPanelBanking', () => app.paintBanking(owner));
       paintPanel('catPanelInsurance', () => app.paintInsurance(owner));

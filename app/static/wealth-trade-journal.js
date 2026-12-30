@@ -208,7 +208,6 @@
     window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:{
       records:rows, plans, accounts, owners
     }});
-    window.WealthDashboardDisplayPreview?.clear('tradeJournalPanel');
   }
 
   const {showSchedule,fetchSchedule,syncJournal,afterAccounts}=window.WealthTradeJournalSyncController.create({
@@ -294,7 +293,6 @@
       showingSavedJournal = true;
       revision = editorTicket = null;
       ({records, plans, accounts, owners} = preview.response);
-      window.WealthDashboardDisplayPreview?.clear('tradeJournalPanel');
       filters(); render();
     }
     try {

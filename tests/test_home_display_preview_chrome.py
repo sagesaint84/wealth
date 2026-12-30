@@ -40,3 +40,29 @@ def test_reload(chrome_preview):
     ev("window.dispatchEvent(new CustomEvent('wealth:owner-selected',{detail:'다른 가족'}))")
     assert ev("document.querySelector('#wealthAssetNetWorth').textContent") == '—'
     assert ev("document.querySelector('#homePortfolioAllocation').childElementCount") == 0
+
+def test_saved_normal_layout_across_pages(chrome_preview):
+    from tests.test_market_signals_holdings_chrome import start
+    call, ev = start(chrome_preview, 390, route="home")
+    wait_for(ev, "localStorage.getItem('wealth.dashboard.source.v1')!==null")
+    call("Page.addScriptToEvaluateOnNewDocument", {"source": """
+      const fetchBeforeHold=window.fetch;
+      window.fetch=function(url,options) {
+        const path=new URL(String(url),location.href).pathname;
+        if(path==='/api/dashboard') return new Promise(resolve=>{
+          (window.releaseDashboards ||= []).push(()=>resolve(fetchBeforeHold.call(window,url,options)));
+        });
+        return fetchBeforeHold.apply(this,arguments);
+      };
+    """})
+    ev("location.hash='assets'")
+    wait_for(ev, "document.querySelector('[data-wealth-page=assets]').hidden===false")
+    call("Page.reload", {"ignoreCache": True})
+    wait_for(ev, "window.releaseDashboards?.length>0 && document.querySelector('#catPanelSecurities').getClientRects().length>0")
+    assert ev("!document.querySelector('.wealth-cached-panel') && !!document.querySelector('#catPanelSecurities').innerText.trim()")
+    ev("location.hash='invest'")
+    wait_for(ev, "document.querySelector('[data-wealth-page=invest]').hidden===false")
+    ev("document.querySelector('[data-invest=holdings]').click()")
+    wait_for(ev, "document.querySelector('#holdingsPanel').getClientRects().length>0")
+    assert ev("!document.querySelector('.wealth-cached-panel') && !!document.querySelector('#holdingsPanel').innerText.trim()")
+    ev("window.releaseDashboards.forEach(release=>release())")

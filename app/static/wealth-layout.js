@@ -468,6 +468,10 @@
     const summary = s;
     if (!summary || !window.WealthAuthSession?.capture()) return;
     selectedOwner = summary.owner || '모두';
+    if (summary.savedPreview) {
+      paintSummary(summary, true);
+      return;
+    }
     const projected = projectSummary(summary);
     const unchanged = lastAssetSummary && JSON.stringify(projectSummary(lastAssetSummary)) === JSON.stringify(projected);
     if (!unchanged) paintSummary(summary, false);
@@ -478,6 +482,7 @@
     }
     previewStorage.write('summary', selectedOwner, projected);
   });
+  window.addEventListener('wealth:workspace-visible', () => homeRenderQueue.flush());
   window.addEventListener('wealth:view', ({detail}) => {
     if (detail === 'home') homeRenderQueue.flush();
   });

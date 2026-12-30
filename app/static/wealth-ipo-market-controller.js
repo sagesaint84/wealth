@@ -16,7 +16,6 @@
         window.WealthHomePreview?.write('ipo-market', '모두', {at:Date.now(), response:{
           ipos:marketIpos, applications:source.userApplications, familyMembers:source.familyMembers
         }});
-        window.WealthDashboardDisplayPreview?.clear('ipoPanel');
         marketSnapshotRevision += 1;
         window.dispatchEvent(new CustomEvent('wealth:ipo-market-changed'));
       }
@@ -35,7 +34,6 @@
         source.userApplications = preview.response.applications || {};
         if (preview.response.familyMembers?.length) source.familyMembers = preview.response.familyMembers;
         setMarketIpos(preview.response.ipos, {projection:true});
-        window.WealthDashboardDisplayPreview?.clear('ipoPanel');
         renderIpoList();
       }
 

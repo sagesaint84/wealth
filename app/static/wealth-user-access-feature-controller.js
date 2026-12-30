@@ -13,6 +13,9 @@
     }
 
     function invalidateSession() {
+      document.body.classList.remove('wealth-session-ready');
+      const wrapper = document.getElementById('userAssetDashboardWrapper');
+      if (wrapper) wrapper.style.display = 'none';
       lifetime.abort();
       lifetime = new AbortController();
       owner = null;
@@ -88,6 +91,7 @@
     async function applyUserRoleView(me) {
       if (!me || me.must_change_password) return;
       const isAdminUser = (me.username === 'admin');
+      document.body.classList.add('wealth-session-ready');
       window.dispatchEvent(new CustomEvent('wealth:role', { detail: { isAdminUser } }));
 
       // 상단 사용자명 표시
@@ -133,6 +137,7 @@
         // 👤 일반 사용자/마스터 사용자(sagesaint 등): 자산 관리 화면 정상 노출
         if (adminMainPanel) adminMainPanel.style.display = 'none';
         if (assetWrapper) assetWrapper.style.display = '';
+        window.dispatchEvent(new Event('wealth:workspace-visible'));
 
         // 일반 자산 데이터 로드
         await loadAssetDataForUser();
@@ -145,6 +150,11 @@
       if (!requestOwner || currentUserProfile?.must_change_password || currentUserProfile?.username === 'admin') return;
       if (loadAssetDataForUser.pending && assetLoadOwner === requestOwner) return loadAssetDataForUser.pending;
       const pending = (async () => {
+        // Read the ordinary dashboard independently of the potentially slow broker sync.
+        // A saved dashboard has already been rendered by the authenticated view.
+        if (!window.WealthHomePreview?.read('dashboard-source')?.data) {
+          void loadDashboard().catch(() => {});
+        }
         let priceRefreshSucceeded = false;
         const familyMembersReady = loadFamilyMembers().catch(() => {});
         const startup = await window.WealthAutomationPreferences.load();

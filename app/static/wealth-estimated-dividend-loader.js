@@ -2,6 +2,12 @@
   'use strict';
 
   function create({app, state, getMode, dividendReads, loadWtsReports, beginIncomeRead, isCurrentIncomeRead}) {
+    window.WealthSavedViews?.register('dividendPanel', () => {
+      if (getMode() !== 'estimated') return;
+      const preview = window.WealthHomePreview?.read('estimated-income', app.currentOwner);
+      if (preview?.response) window.renderDividends(preview.response);
+    });
+
     async function loadDividends(owner = app.currentOwner, {reuse = false, forceRefresh = false, fullScan = false} = {}) {
       if (getMode() !== 'estimated') return;
       const generation = beginIncomeRead(loadDividends, 'dividendPanel');
@@ -11,7 +17,6 @@
       const key = 'estimated-income';
       const preview = window.WealthHomePreview?.read(key, owner);
       if (preview?.response) {
-        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         window.renderDividends(preview.response);
       }
       if (forceRefresh || fullScan) state.lastWtsRefresh = null;
@@ -20,7 +25,6 @@
         () => readEpoch === app.startupReadEpoch && getMode() === 'estimated')) return;
       if (reuse && !forceRefresh && !fullScan && state.dividendData && state.dividendDataOwner === owner && state.dividendDataEpoch === app.startupReadEpoch) {
         window.renderDividends(state.dividendData);
-        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         return state.dividendData;
       }
       // A failed explicit refresh must not leave an older success marked reusable.
@@ -33,7 +37,6 @@
         state.dividendDataOwner = owner;
         state.dividendDataEpoch = readEpoch;
         window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:res});
-        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         if (getMode() === 'estimated') {
           window.renderDividends(res);
           if (forceRefresh || fullScan) {

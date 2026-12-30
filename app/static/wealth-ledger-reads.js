@@ -26,6 +26,15 @@
       return window.WealthStartup?.visible('ledgerSectionPanel') !== false;
     }
 
+    function previewKeyFor(scope) {
+      return `ledger:${scope.year}:${scope.month}:${scope.annual}:${JSON.stringify(scope.dateScope)}`;
+    }
+    window.WealthSavedViews?.register('ledgerSectionPanel', () => {
+      const scope = readScope();
+      const preview = window.WealthHomePreview?.read(previewKeyFor(scope), scope.owner);
+      if (preview?.response) renderLedger(preview.response);
+    });
+
     async function loadLedger() {
       if (!isVisible()) {
         window.WealthStartup?.count('inactive_skipped');
@@ -39,10 +48,9 @@
       pendingRead = entry;
       const isCurrent = () => entry.sequence === readSequence && isVisible() && key === JSON.stringify(readScope());
       const { owner, year, month, annual } = scope;
-      const previewKey = `ledger:${year}:${month}:${annual}:${JSON.stringify(scope.dateScope)}`;
+      const previewKey = previewKeyFor(scope);
       const preview = window.WealthHomePreview?.read(previewKey, owner);
       if (preview?.response) {
-        window.WealthDashboardDisplayPreview?.clear('ledgerSectionPanel');
         renderLedger(preview.response);
       }
       entry.promise = (async () => {
@@ -54,7 +62,6 @@
           }
           if (!data) return;
           window.WealthHomePreview?.write(previewKey, owner, {at:Date.now(), response:data});
-          window.WealthDashboardDisplayPreview?.clear('ledgerSectionPanel');
           renderLedger(data);
           return data;
         } catch (err) {

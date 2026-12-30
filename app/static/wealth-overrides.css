@@ -13,5 +13,3 @@
 @import url("wealth-overrides-tax-stock-property.css?v=tax-scroll1");
 @import url("wealth-overrides-dialogs-settings.css?v=display-detail5");
 @import url("wealth-overrides-inputs.css?v=month-daily2");
-.wealth-display-preview > :not(.wealth-cached-panel) { display: none !important; }
-.wealth-cached-panel { padding: 12px; border: 1px solid var(--border, #334155); border-radius: 12px; }

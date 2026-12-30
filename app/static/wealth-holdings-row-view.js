@@ -43,7 +43,7 @@
       return `
       <span class="holding-account-detail">
         ${html(detail.broker)} ${html(detail.accountName)}${html(detail.ownerLabel || '')} ${number(detail.quantity, quantityDigits)}주
-        ${variant === 'preview' ? '' : `<button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" aria-label="계좌 보유종목 수정" type="button"><span class="wealth-ui-icon" data-icon="edit" aria-hidden="true"></span></button>
+        ${`<button class="mini-edit-button edit-button" data-id="${detail.id}" title="수정" aria-label="계좌 보유종목 수정" type="button"><span class="wealth-ui-icon" data-icon="edit" aria-hidden="true"></span></button>
         <button class="mini-edit-button delete-button" data-id="${detail.id}" title="삭제" aria-label="계좌 보유종목 삭제" type="button"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span></button>`}
       </span>
     `;
@@ -73,8 +73,8 @@
         <td class="${signClass(item.return_rate)}">${item.return_rate >= 0 ? "+" : ""}${number(item.return_rate, 2)}%</td>
         <td class="${signClass(dayRate)}">${dayRate >= 0 ? "+" : ""}${number(dayRate, 2)}%</td>
         <td style="text-align:center;">
-          ${variant === 'preview' ? '—' : chartButton(item, html)}
-          ${isTax || variant === 'preview' ? '' : '<button type="button" class="button text compact" data-holding-plans>투자계획</button>'}
+          ${chartButton(item, html)}
+          ${isTax ? '' : '<button type="button" class="button text compact" data-holding-plans>투자계획</button>'}
         </td>
       </tr>
     `;
@@ -100,9 +100,10 @@
       const tbody = $("#holdingsBody");
       if (!tbody) return;
 
+      tbody.inert = preview;
       tbody.innerHTML = items.map((item) => {
-        const accounts = getAccountDetails(item).map(detail => renderAccountDetail(detail, preview ? 'preview' : 'general')).join("");
-        return renderRow(item, { accounts, variant: preview ? 'preview' : 'general' });
+        const accounts = getAccountDetails(item).map(detail => renderAccountDetail(detail)).join("");
+        return renderRow(item, { accounts });
       }).join("");
 
       tbody.querySelectorAll('[data-holding-plans]').forEach((button,i) => groups.set(button,items[i].items));

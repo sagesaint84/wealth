@@ -137,9 +137,6 @@
     if (!session.isCurrent(owner)) return false;
     loadGeneration++;
     data.state = result;
-    window.WealthHomePreview?.write('bucket-list', '모두', {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(
-      (result.buckets || []).map(bucket => ({name:bucket.name, amount:bucket.target, currency:'%'})))});
-    window.WealthDashboardDisplayPreview?.clear('bucketPanel');
     data.preview = null;
     cacheHistory(data.summary?.owner || previewOwner);
     return true;
@@ -233,6 +230,7 @@
     data.syncBlocked = detail.state !== 'success';
     history.render();
   });
+  window.addEventListener('wealth:workspace-visible',()=>requestAnimationFrame(history.render));
   window.addEventListener('wealth:view',({detail})=>{if(detail==='home')requestAnimationFrame(history.render);});
   window.addEventListener('resize',()=>{if(!home.hidden)requestAnimationFrame(history.render);});
 })();

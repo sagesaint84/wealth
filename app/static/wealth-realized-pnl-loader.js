@@ -1,6 +1,14 @@
 (() => {
   'use strict';
   function create({app, state, beginIncomeRead, isCurrentIncomeRead, render, updatePnlYearOptions}) {
+    function restore(owner = app.currentOwner, year = state.year, tradeType = state.tradeType) {
+      const preview = window.WealthHomePreview?.read(`pnl:${year || ''}:${tradeType || 'all'}`, owner);
+      if (!preview?.response) return;
+      state.data = preview.response;
+      render(preview.response);
+    }
+    window.WealthSavedViews?.register('realizedPnlPanel', () => restore());
+
     async function loadRealizedPnl(owner = app.currentOwner, year = state.year, tradeType = state.tradeType) {
       const generation = beginIncomeRead(loadRealizedPnl, 'realizedPnlPanel');
       if (generation === null) return;
@@ -9,7 +17,6 @@
       const preview = window.WealthHomePreview?.read(key, owner);
       if (preview?.response) {
         state.data = preview.response;
-        window.WealthDashboardDisplayPreview?.clear('realizedPnlPanel');
         render(preview.response);
       }
       try {
@@ -18,7 +25,6 @@
           () => year === state.year && tradeType === state.tradeType)) return;
         state.data = res;
         window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:res});
-        window.WealthDashboardDisplayPreview?.clear('realizedPnlPanel');
         render(res);
         updatePnlYearOptions(res?.available_years || []);
 

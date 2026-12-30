@@ -3,6 +3,15 @@
 
   function create({app, getYear, getMode, beginIncomeRead, isCurrentIncomeRead,
     preparedActualDividendResponse, setData, renderActualDividends, updateDividendYearOptions}) {
+    function restore(owner = app.currentOwner, year = getYear()) {
+      if (getMode() !== 'actual') return;
+      const preview = window.WealthHomePreview?.read(`actual-income:${year || ''}`, owner);
+      if (!preview?.response) return;
+      setData(preview.response);
+      renderActualDividends(preview.response);
+    }
+    window.WealthSavedViews?.register('dividendPanel', () => restore());
+
     async function loadActualDividends(owner = app.currentOwner, year = getYear(), preparedDividend = null) {
       if (getMode() !== 'actual') return;
       const generation = beginIncomeRead(loadActualDividends, 'dividendPanel');
@@ -12,7 +21,6 @@
       const preview = window.WealthHomePreview?.read(key, owner);
       if (preview?.response) {
         setData(preview.response);
-        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         renderActualDividends(preview.response);
       }
       try {
@@ -22,7 +30,6 @@
           () => year === getYear() && getMode() === 'actual')) return;
         setData(res);
         window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:res});
-        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         if (getMode() === 'actual') {
           renderActualDividends(res);
         }

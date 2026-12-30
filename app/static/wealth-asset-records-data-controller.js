@@ -27,6 +27,12 @@
   }
 
   function create({app, getAllRecords, setAllRecords, renderAssetRecords}) {
+    window.WealthSavedViews?.register('recordsPanel', () => {
+      const owner = app.currentOwner || '모두';
+      const saved = window.WealthHomePreview?.read('asset-records', owner);
+      if (Array.isArray(saved?.records)) renderAssetRecords(saved.records);
+    });
+
     async function loadAssetRecords(owner) {
       const session = window.WealthAuthSession;
       const requestOwner = session?.capture();
@@ -39,6 +45,9 @@
         const allRes = await app.api('/api/asset-records');
         if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
         setAllRecords(allRes.records || []);
+        window.WealthHomePreview?.write('asset-records', o, {
+          records: filterOwnerRecords(getAllRecords(), o)
+        });
         const rows = filterOwnerRecords(getAllRecords(), o).map(({date, total_value_krw, day_profit_krw}) =>
           ({date, total_value_krw, day_profit_krw}));
         window.WealthHomePreview?.write('stock-chart', o, rows);

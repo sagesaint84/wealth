@@ -76,5 +76,21 @@
       snapshot() { return {enabled, scope:'core-api-and-visible-render', counters:{...counters}, events:events.map(e => ({...e}))}; }};
   }
 
+  // Restore only authenticated, visible views using their ordinary renderers.
+  const savedViews = [];
+  function restoreVisible() {
+    if (!globalThis.WealthAuthSession?.capture()) return;
+    for (const {panel, restore} of savedViews) {
+      if (!document.getElementById(panel)?.getClientRects().length) continue;
+      try { restore(); } catch (error) { console.error('저장 화면 복원 실패:', panel, error); }
+    }
+  }
+  globalThis.WealthSavedViews = Object.freeze({
+    register(panel, restore) { savedViews.push({panel, restore}); }
+  });
+  for (const event of ['wealth:workspace-visible', 'wealth:view', 'wealth:income-view', 'wealth:owner-selected']) {
+    globalThis.addEventListener(event, restoreVisible);
+  }
+
   globalThis.WealthStartupReadController = { create };
 })();
