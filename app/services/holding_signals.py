@@ -251,7 +251,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
                 "below_sma50": closes[-1] < s50 if s50 is not None else None,
                 "available": {"SMA20_BREAKDOWN": n >= 21, "SMA50_BREAKDOWN": n >= 51,
                               "GOLDEN_CROSS": n >= 51, "DEAD_CROSS": n >= 51},
-                "events": events if not stale else [], "historical_events": events if stale else []}
+                "events": history[0]["events"] if history and not stale else [], "historical_events": events if stale else []}
     except (ImportError, KeyError):
         return {"status": "calendar_unavailable", "events": []}
     except Exception:

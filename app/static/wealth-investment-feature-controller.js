@@ -226,13 +226,6 @@
         sortField: holdingSortField,
         sortOrder: holdingSortOrder,
       });
-      const search = app.$('#searchInput')?.value.trim() || '';
-      const filtered = Boolean(account.value || market.value || search);
-      const filterStatus = app.$('#holdingsFilterStatus');
-      const total = new Set((data.holdings || []).map(h => JSON.stringify([h.code,h.currency,h.name]))).size;
-      if (filterStatus) filterStatus.textContent = filtered
-        ? `필터 결과 ${items.length}종목 · 현재 소유자 범위 전체 ${total}종목`
-        : `전체 ${items.length}종목`;
 
       holdingRows.renderTable({
         document, $: app.$, items, sortField: holdingSortField, sortOrder: holdingSortOrder, preview,
@@ -240,12 +233,6 @@
           broker: detail.broker, accountName: detail.account_name, quantity: detail.quantity, id: detail.id,
         })),
       });
-      const empty = app.$('#emptyHoldings');
-      if (empty) {
-        empty.querySelector('strong').textContent = filtered ? '조건에 맞는 보유종목이 없습니다.' : '아직 불러온 보유종목이 없습니다.';
-        empty.querySelector('p').textContent = filtered ? '계좌·시장·검색어를 확인하세요.' : '각 증권사 동기화 또는 파일 가져오기로 시작하세요.';
-        empty.querySelector('#demoButton').hidden = filtered;
-      }
     }
 
     const holdingSignals = window.WealthHoldingSignals.create({
@@ -505,12 +492,12 @@
         if (app.dashboard) renderHoldings(app.dashboard);
         else if (holdingsPreview) renderHoldings(holdingsPreview, true);
       });
-      const renderFilteredHoldings = () => {
-        if (app.dashboard) renderHoldings(app.dashboard);
-        else if (holdingsPreview) renderHoldings(holdingsPreview, true);
-      };
-      app.$('#holdingAccount')?.addEventListener('change', renderFilteredHoldings);
-      app.$('#holdingMarket')?.addEventListener('change', renderFilteredHoldings);
+      for (const id of ['#holdingAccount','#holdingMarket']) {
+        app.$(id)?.addEventListener('change', () => {
+          if (app.dashboard) renderHoldings(app.dashboard);
+          else if (holdingsPreview) renderHoldings(holdingsPreview, true);
+        });
+      }
     }
 
     function bindHoldingsList() {
