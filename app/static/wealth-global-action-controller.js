@@ -421,6 +421,7 @@
       if (session && !owner) return;
       const isCurrent = () => !session || session.isCurrent(owner);
       syncing = true;
+      const endActivity = window.WealthRefreshActivity?.begin();
       try {
         return await app.action(e.currentTarget, async () => {
           window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {state: 'running'}}));
@@ -474,7 +475,7 @@
             state:'error', message:'계좌 연결을 확인하세요. 설정의 API 연결에서 상태를 확인할 수 있습니다.'
           }}));
         }});
-      } finally { syncing = false; }
+      } finally { syncing = false; endActivity?.(); }
     };
     $("#syncAccountsButton")?.addEventListener("click", e => syncAccounts(e, false));
     $("#refreshAllButton")?.addEventListener("click", e => syncAccounts(e, true));

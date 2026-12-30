@@ -109,7 +109,8 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
             self.assertIn(f'data-period="{period}"', self.planning)
         self.assertIn("source.history.filter(r=>r.owner===owner)", self.planning)
         self.assertIn("const records=filterHistoryPeriod(allRecords,range)", self.planning)
-        self.assertIn("net_worth:assets-debt", self.planning)
+        self.assertIn("net_worth:net", self.planning)
+        self.assertIn("Number(net)+Number(debt)", self.planning)
 
 
 if __name__ == "__main__":

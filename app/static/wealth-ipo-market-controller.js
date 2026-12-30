@@ -13,7 +13,9 @@
       marketIpos = Array.isArray(items) ? items : [];
       if (!projection) {
         canonicalMarketIpos = marketIpos;
-        window.WealthHomePreview?.write('ipo-market', '모두', {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(marketIpos)});
+        window.WealthHomePreview?.write('ipo-market', '모두', {at:Date.now(), response:{
+          ipos:marketIpos, applications:source.userApplications, familyMembers:source.familyMembers
+        }});
         window.WealthDashboardDisplayPreview?.clear('ipoPanel');
         marketSnapshotRevision += 1;
         window.dispatchEvent(new CustomEvent('wealth:ipo-market-changed'));
@@ -29,7 +31,13 @@
       if (window.WealthAuthSession && !sessionOwner) return Promise.resolve();
       const currentSession = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(sessionOwner);
       const preview = window.WealthHomePreview?.read('ipo-market', '모두');
-      window.WealthDashboardDisplayPreview?.showRows('ipoPanel', preview);
+      if (preview?.response) {
+        source.userApplications = preview.response.applications || {};
+        if (preview.response.familyMembers?.length) source.familyMembers = preview.response.familyMembers;
+        setMarketIpos(preview.response.ipos, {projection:true});
+        window.WealthDashboardDisplayPreview?.clear('ipoPanel');
+        renderIpoList();
+      }
 
       ipoLoadPending = (async () => {
         try {
@@ -57,10 +65,7 @@
         } catch (err) {
           if (!currentSession()) return;
           if (revision !== marketSnapshotRevision) return;
-          if (preview) {
-            window.WealthDashboardDisplayPreview?.showRows('ipoPanel', preview, 'error');
-            return;
-          }
+          if (preview?.response) return;
           console.error('Failed to load IPO data:', err);
           const notice = document.createElement('p');
           notice.setAttribute('style', 'padding:24px;text-align:center;');

@@ -54,6 +54,7 @@
   const demo = fixture?.journal;
   let plans = [], records = [], accounts = [], owners = [];
   let revision, editorTicket, busy = false, scopeVersion = 0;
+  let showingSavedJournal = false;
   const reads = window.WealthTradeJournalReadState.create({
     family, isCurrent: session => window.WealthAuthSession.isCurrent(session)
   });
@@ -148,7 +149,7 @@
       scope: {account:$('tradeAccount').value, market:$('tradeMarket').value},
       side:$('tradeSide').value, search:$('tradeSearch').value, sort, direction
     });
-    const ready = !!revision;
+    const ready = !!revision || showingSavedJournal;
     visible = ready ? rows : [];
     picked.prune(visible);
     tradeBreakdown(ready ? rows : [], chartGroup);
@@ -198,12 +199,15 @@
     const snapshot = await window.WealthTradeJournalReadState.readSnapshot(op,{base,query,label});
     if (!op.current()) throw new Error(label('DENIED'));
     picked.clear();
+    showingSavedJournal = false;
     revision = snapshot.revision; editorTicket = snapshot.editor; refreshNeeded = false;
     plans = snapshot.plans; records = snapshot.records; accounts = snapshot.accounts; owners = snapshot.owners;
     const owner = family();
     const key = `journal:${from}:${to}`;
     const rows = records.filter(row => owner === '모두' || row.owner === owner);
-    window.WealthHomePreview?.write(key, owner, {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(rows)});
+    window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:{
+      records:rows, plans, accounts, owners
+    }});
     window.WealthDashboardDisplayPreview?.clear('tradeJournalPanel');
   }
 
@@ -286,7 +290,13 @@
     if (!op) return false;
     const [from,to] = bounds();
     const preview = window.WealthHomePreview?.read(`journal:${from}:${to}`, family());
-    window.WealthDashboardDisplayPreview?.showRows('tradeJournalPanel', preview);
+    if (preview?.response) {
+      showingSavedJournal = true;
+      revision = editorTicket = null;
+      ({records, plans, accounts, owners} = preview.response);
+      window.WealthDashboardDisplayPreview?.clear('tradeJournalPanel');
+      filters(); render();
+    }
     try {
       await refreshJournal(op);
       if (family() === '모두') await fetchSchedule(op);
@@ -295,7 +305,7 @@
       return true;
     } catch (e) {
       if (op.current()) {
-        window.WealthDashboardDisplayPreview?.showRows('tradeJournalPanel', preview, 'error');
+        if (showingSavedJournal) { notice(safeMessage(e)); return false; }
         revision = editorTicket = null;
         records = []; plans = []; accounts = []; owners = [];
         notice(safeMessage(e)); filters(); render();
@@ -498,6 +508,7 @@
     chartGroup = 'stock';
     pageIndex = 0;
     showSchedule(null);
+    showingSavedJournal = false;
     revision = null; editorTicket = null; owners = []; accounts = []; records = []; plans = [];
     $('tradeSearch').value = '';
     $('tradeAccount').value = '';

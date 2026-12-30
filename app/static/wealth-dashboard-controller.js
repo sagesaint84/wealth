@@ -3,6 +3,7 @@
 
   function create(app) {
     let dashboardOwner = null;
+    let showingSavedDashboard = false;
     const ownsDashboard = () => !window.WealthAuthSession || window.WealthAuthSession.isCurrent(dashboardOwner);
     const dataState = window.WealthDashboardDataState.create();
     window.WealthDashboardData = Object.freeze({read: () => ownsDashboard() ? dataState.read() : null});
@@ -15,6 +16,7 @@
       if (detail?.authenticated === false) {
         pendingPanels.clear(); dataState.clear();
         dashboardOwner = null;
+        showingSavedDashboard = false;
         app.rawDashboard = null;
         app.dashboard = null;
         clearInvestmentPreview();
@@ -42,10 +44,21 @@
       app.renderHoldingsPreview?.(saved, state);
       window.WealthDashboardDisplayPreview?.show(window.WealthHomePreview?.read('dashboard-panels', owner), state);
     }
+    function restoreDashboard() {
+      const session = window.WealthAuthSession?.capture();
+      const saved = window.WealthHomePreview?.read('dashboard-source');
+      if (!session || app.rawDashboard || !saved?.data?.summary || !Array.isArray(saved.data.accounts)) return false;
+      dashboardOwner = session;
+      showingSavedDashboard = true;
+      app.rawDashboard = saved.data;
+      app.dashboard = saved.data;
+      app.renderWithOwner(saved.data, app.currentOwner);
+      return true;
+    }
     window.addEventListener('wealth:auth-session', ({detail}) => {
       if (detail?.authenticated) {
         restoreInvestment(app.currentOwner || '모두');
-        if (!app.rawDashboard) restoreHoldings(app.currentOwner || '모두');
+        if (!app.rawDashboard && !restoreDashboard()) restoreHoldings(app.currentOwner || '모두');
         app.renderInvestmentView();
       }
     });
@@ -135,14 +148,17 @@
 
       const filteredData = app.dashboardOwnerModel.buildOwnerDashboard(src, effectiveOwner, app.dashboardInputs);
       app.render(filteredData);
-      app.loadAssetRecords(effectiveOwner);
-      if (app.isLedgerViewActive()) app.loadLedger();
+      if (!showingSavedDashboard) {
+        app.loadAssetRecords(effectiveOwner);
+        if (app.isLedgerViewActive()) app.loadLedger();
+      }
     }
 
     function renderSummary(data) {
       const owner = app.currentOwner || '모두';
       const { card, home } = app.dashboardOwnerModel.buildDashboardSummary(data, owner, app.dashboardInputs, app.getKstYearMonth, window.WealthDateHelper.getKstIsoDate);
       app.investmentSummaryView.renderSummary(card);
+      if (showingSavedDashboard) return;
       if (!ownsDashboard()) return;
       const {s, realizedView, ...values} = card;
       window.WealthHomePreview?.write('investment', owner, {...values,
@@ -161,7 +177,7 @@
       app.renderSummary(data);
       const owner = app.currentOwner;
       app.retainDashboardData(data);
-      if (ownsDashboard()) {
+      if (ownsDashboard() && !showingSavedDashboard) {
         const holdings = window.WealthHoldingsRowView?.project(data);
         const previous = window.WealthHomePreview?.read('heatmap', owner)?.holdings
           || window.WealthHomePreview?.read('tax-accounts', owner)?.data?.holdings || [];
@@ -188,7 +204,7 @@
       paintPanel('catPanelTax', () => app.renderAssetTaxInformation());
       window.WealthSectorView?.registerCategories(data.sector_classifications || []);
       app.renderInvestmentView(data);
-      if (!ownsDashboard()) return;
+      if (!ownsDashboard() || showingSavedDashboard) return;
       window.dispatchEvent(new CustomEvent('wealth:portfolio', { detail: {
         accounts: data.accounts || [], holdings: data.holdings || [],
         owner: app.currentOwner, fxRates: data.fx_rates || {},
@@ -213,6 +229,9 @@
         globalThis.WealthStartup?.count('stale_ignored'); return;
       }
       dashboardOwner = owner;
+      showingSavedDashboard = false;
+      // Owner and period summaries also use the records in this response.
+      window.WealthHomePreview?.write('dashboard-source', '모두', {at:Date.now(), data});
       app.rawDashboard = data;
       app.dashboard = data;
       app.renderWithOwner(data, app.currentOwner);

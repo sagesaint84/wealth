@@ -10,7 +10,10 @@
       loadDividends.generation = generation;
       const key = 'estimated-income';
       const preview = window.WealthHomePreview?.read(key, owner);
-      window.WealthDashboardDisplayPreview?.showRows('dividendPanel', preview);
+      if (preview?.response) {
+        window.WealthDashboardDisplayPreview?.clear('dividendPanel');
+        window.renderDividends(preview.response);
+      }
       if (forceRefresh || fullScan) state.lastWtsRefresh = null;
       await dividendReads.loadReceipts({force:true});
       if (!isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel',
@@ -29,9 +32,7 @@
         state.dividendData = res;
         state.dividendDataOwner = owner;
         state.dividendDataEpoch = readEpoch;
-        const forecastRows = (res.monthly_schedule || []).flatMap(bucket =>
-          (bucket.items || []).map(item => ({...item, date:item.payment_date || bucket.period})));
-        window.WealthHomePreview?.write(key, owner, {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(forecastRows)});
+        window.WealthHomePreview?.write(key, owner, {at:Date.now(), response:res});
         window.WealthDashboardDisplayPreview?.clear('dividendPanel');
         if (getMode() === 'estimated') {
           window.renderDividends(res);
@@ -46,8 +47,6 @@
         }
         return res;
       } catch (err) {
-        if (isCurrentIncomeRead(loadDividends, generation, owner, 'dividendPanel', () => readEpoch === app.startupReadEpoch && getMode() === 'estimated'))
-          window.WealthDashboardDisplayPreview?.showRows('dividendPanel', preview, 'error');
         console.error("배당 정보를 불러오지 못했습니다.", err);
         if (forceRefresh || fullScan) throw err;
       }

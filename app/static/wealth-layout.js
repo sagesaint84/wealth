@@ -300,11 +300,16 @@
   const previewKey = 'wealth.home.display.v1';
   const holdingsPreviewKey = 'wealth.holdings.display.v1';
   const displayPreviewKey = 'wealth.display.views.v1';
+  const dashboardPreviewKey = 'wealth.dashboard.source.v1';
   const previewStorage = {
     read(kind, owner = '모두') {
       const user = window.WealthAuthSession?.capture()?.username;
       if (!user || user === 'admin') return null;
       try {
+        if (kind === 'dashboard-source') {
+          const saved = JSON.parse(localStorage.getItem(dashboardPreviewKey));
+          return saved?.user === user ? saved.value : null;
+        }
         if (kind === 'holdings') {
           const saved = JSON.parse(localStorage.getItem(holdingsPreviewKey));
           return saved?.user === user ? saved.views?.[owner] || null : null;
@@ -322,6 +327,10 @@
       const user = window.WealthAuthSession?.capture()?.username;
       if (!user || user === 'admin') return;
       try {
+        if (kind === 'dashboard-source') {
+          localStorage.setItem(dashboardPreviewKey, JSON.stringify({user, value}));
+          return;
+        }
         if (kind === 'holdings') {
           let saved = null;
           try { saved = JSON.parse(localStorage.getItem(holdingsPreviewKey)); } catch {}
@@ -344,6 +353,7 @@
       try { sessionStorage.removeItem(previewKey); } catch {}
     },
     clearHoldings() {
+      try { localStorage.removeItem(dashboardPreviewKey); } catch {}
       try { localStorage.removeItem(holdingsPreviewKey); } catch {}
       try { localStorage.removeItem(displayPreviewKey); } catch {}
     },
@@ -483,6 +493,9 @@
       return;
     }
     const user = window.WealthAuthSession?.capture()?.username;
+    try {
+      if (JSON.parse(localStorage.getItem(dashboardPreviewKey))?.user !== user) localStorage.removeItem(dashboardPreviewKey);
+    } catch { try { localStorage.removeItem(dashboardPreviewKey); } catch {} }
     try {
       if (JSON.parse(localStorage.getItem(holdingsPreviewKey))?.user !== user) localStorage.removeItem(holdingsPreviewKey);
     } catch { try { localStorage.removeItem(holdingsPreviewKey); } catch {} }

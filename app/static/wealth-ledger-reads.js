@@ -41,7 +41,10 @@
       const { owner, year, month, annual } = scope;
       const previewKey = `ledger:${year}:${month}:${annual}:${JSON.stringify(scope.dateScope)}`;
       const preview = window.WealthHomePreview?.read(previewKey, owner);
-      window.WealthDashboardDisplayPreview?.showRows('ledgerSectionPanel', preview);
+      if (preview?.response) {
+        window.WealthDashboardDisplayPreview?.clear('ledgerSectionPanel');
+        renderLedger(preview.response);
+      }
       entry.promise = (async () => {
         try {
           const data = await window.WealthLedgerData.loadSelection({ api, scope, isCurrent, setScopedData, window });
@@ -50,12 +53,11 @@
             return;
           }
           if (!data) return;
-          window.WealthHomePreview?.write(previewKey, owner, {at:Date.now(), data:window.WealthDashboardDisplayPreview.projectRows(data.transactions)});
+          window.WealthHomePreview?.write(previewKey, owner, {at:Date.now(), response:data});
           window.WealthDashboardDisplayPreview?.clear('ledgerSectionPanel');
           renderLedger(data);
           return data;
         } catch (err) {
-          if (isCurrent()) window.WealthDashboardDisplayPreview?.showRows('ledgerSectionPanel', preview, 'error');
           console.error("가계부 로드 오류:", err);
         } finally {
           if (pendingRead === entry) pendingRead = null;

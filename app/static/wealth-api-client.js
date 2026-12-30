@@ -1,6 +1,36 @@
 (() => {
   "use strict";
 
+  let active = 0;
+  function beginActivity() {
+    const button = document.getElementById('refreshAllButton');
+    active++;
+    if (button) {
+      button.disabled = true;
+      button.textContent = '갱신 중…';
+      button.setAttribute('aria-busy', 'true');
+    }
+    let ended = false;
+    return () => {
+      if (ended) return;
+      ended = true;
+      if (--active) {
+        if (button) {
+          button.disabled = true;
+          button.textContent = '갱신 중…';
+          button.setAttribute('aria-busy', 'true');
+        }
+        return;
+      }
+      if (button) {
+        button.disabled = false;
+        button.textContent = '갱신';
+        button.removeAttribute('aria-busy');
+      }
+    };
+  }
+  globalThis.WealthRefreshActivity = Object.freeze({begin:beginActivity});
+
   function create({ getStartup, invalidateLedgerRead }) {
     const startupReadPending = new Map();
     const allTimeReadCache = new Map();
@@ -66,6 +96,7 @@
       getStartup()?.count('request');
       const session = window.WealthAuthSession;
       const requestOwner = session?.capture();
+      const endActivity = requestOwner ? beginActivity() : () => {};
       const address = new URL(url, location.origin);
       getStartup()?.request(address.pathname, address.searchParams.get('year') === 'all');
       const phase = ({'/api/auth/me':'auth', '/api/refresh-prices':'prices', '/api/planning/snapshot-all':'snapshot'})[address.pathname];
@@ -95,7 +126,10 @@
         }
         if (!response.ok) throw new Error(result.detail || result.message || "요청을 처리하지 못했습니다.");
         return result;
-      } finally { if (phase) getStartup()?.count(`${phase}:end`); }
+      } finally {
+        endActivity();
+        if (phase) getStartup()?.count(`${phase}:end`);
+      }
     }
 
     return {
