@@ -340,8 +340,8 @@
           </div>
           <div id="technicalPreferences"></div>
           <p>일봉 알림에 최근 확정된 주봉·월봉 추세를 함께 표시합니다.</p>
-          <div class="settings-task"><label><input type="checkbox" id="technicalWeeklyAlert"> 주봉 알림 · 20주선 돌파·이탈</label></div>
-          <div class="settings-task"><label><input type="checkbox" id="technicalMonthlyAlert"> 월봉 알림 · 12개월선 돌파·이탈</label></div>
+          <div class="settings-task"><label><input type="checkbox" id="technicalWeeklyAlert"> 주봉 알림 · 20주선 돌파·이탈 및 확정 패턴</label></div>
+          <div class="settings-task"><label><input type="checkbox" id="technicalMonthlyAlert"> 월봉 알림 · 12개월선 돌파·이탈 및 확정 패턴</label></div>
           <h4>예약 작업 및 알림</h4>
           <p>체크를 해제하고 저장하면 중지됩니다. 다시 체크하고 저장하면 재개합니다. IPO 오전·장후 갱신은 전역 실행 사용자 기준입니다.</p>
           <div class="settings-task"><label><input id="settingsMorningEnabled" type="checkbox"> IPO 오전 갱신</label><input id="settingsMorningTime" class="settings-time" type="text" inputmode="numeric" placeholder="07:30" aria-label="IPO 오전 갱신 시간"></div>

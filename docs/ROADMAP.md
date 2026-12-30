@@ -1,18 +1,20 @@
 # Wealth 목표와 향후 계획
 
+기존 M1~M346에 후속 70개 기록을 이어 M347~M416으로 통일했다. [단계별 대응표와 M417~M426 계획](MODULARIZATION_M347_426.md)
+
 ## 현재 진행 순서
 
-1. [61~70단계](MODULARIZATION_61_70.md)의 시스템 패널 분리와 관련 검사를 마쳤다. 이번 변경에 포함한다.
-2. 51~60단계는 PR #632로 병합하고 v2.2.8 이미지를 게시했다. Oracle 설치 상태를 확인한다. 실제 공급자 연결과 사용자 계좌는 운영 확인 대상으로 남긴다.
+1. [M417~M426 계획](MODULARIZATION_M347_426.md)에서 신호 계산과 운영 검증부터 진행한다. [M407~M416](MODULARIZATION_61_70.md)의 시스템 패널 분리는 PR #634로 병합했다.
+2. 기술적 신호 1~6단계는 로컬 구현 상태다. 실제 공급자 응답과 주봉·월봉 알림, 모바일 진단 화면을 확인한다. 설치 버전은 Oracle에서 확인한다.
 3. 과거 실패 28개 노드의 원본 목록을 확보하면 현재 결과와 대조한다.
 
-[51~60단계 실행 기록](MODULARIZATION_51_60_EXECUTION.md) · [모듈 책임](MODULARIZATION.md) · [현재 상태](PROJECT_STATE.md)
+[M397~M406 실행 기록](MODULARIZATION_51_60_EXECUTION.md) · [모듈 책임](MODULARIZATION.md) · [현재 상태](PROJECT_STATE.md)
 
 ## 이전 계획 및 우선순위 이력
 
 아래 단계의 '다음' 표현은 당시 계획을 보존한다. 현재 우선순위는 위 목록을 따른다.
 
-[41~50단계](MODULARIZATION_41_50.md)는 [실행 기록](MODULARIZATION_41_50_EXECUTION.md)과 PR #630에 정리했다. [31~40단계](MODULARIZATION_31_40.md)는 PR #629로 병합했다. 이전 계획은 [모듈화 다음 10단계](MODULARIZATION_NEXT_10.md)를 참조한다.
+[M387~M396](MODULARIZATION_41_50.md)는 [실행 기록](MODULARIZATION_41_50_EXECUTION.md)과 PR #630에 정리했다. [M377~M386](MODULARIZATION_31_40.md)는 PR #629로 병합했다. 이전 계획은 [모듈화 다음 10단계](MODULARIZATION_NEXT_10.md)를 참조한다.
 
 개인·가족의 자산과 금융 기록을 한곳에서 관리하고, 계좌별 계산과 출처를 이해하기 쉽게 제공한다. 현재 기능 우선순위는 배당 계획과 실제 입금 확인이다. 현재 상태는 [PROJECT_STATE](PROJECT_STATE.md)를 따른다.
 
@@ -390,4 +392,4 @@ M337~M346 로컬 구현·관련 검증 완료. 다음은 누적 변경의 통합
 
 후속 단계의 실행 결과와 남은 운영 확인은 [모듈화 실행 기록](MODULARIZATION_EXECUTION.md)을 따른다.
 
-31~40단계의 현재 결과는 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)를 따른다. 남은 작업은 과거 실패 재현과 Oracle 운영 확인이다. 후보는 PR #629로 병합했다.
+M377~M386의 현재 결과는 [실행 결과](MODULARIZATION_31_40_EXECUTION.md)를 따른다. 남은 작업은 과거 실패 재현과 Oracle 운영 확인이다. 후보는 PR #629로 병합했다.

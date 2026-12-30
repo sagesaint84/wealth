@@ -6,24 +6,28 @@
 
 | 확인할 내용 | 문서 |
 |---|---|
+| 단계 번호·중복 점검·후속 계획 | [M347~M426](MODULARIZATION_M347_426.md) |
 | 현재 구현·검증·운영 상태 | [PROJECT_STATE](PROJECT_STATE.md) |
 | 다음 작업과 보류 항목 | [ROADMAP](ROADMAP.md) |
 | 기능 사용 방법 | [루트 README](../README.md) |
 | 변경할 파일과 책임 | [MODULARIZATION](MODULARIZATION.md) |
-| 61~70단계 설정 패널 분리 | [실행 기록](MODULARIZATION_61_70.md) |
-| 51~60단계 실행 결과 | [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
-| 51~60단계 계획 | [계획](MODULARIZATION_51_60.md) |
-| 41~50단계 계획 | [계획](MODULARIZATION_41_50.md) |
-| 41~50단계 실행 결과 | [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
-| 31~40단계 실행 결과 | [실행 결과](MODULARIZATION_31_40_EXECUTION.md) |
+| M407~M416 설정 패널 분리 | [실행 기록](MODULARIZATION_61_70.md) |
+| M397~M406 실행 결과 | [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
+| M397~M406 계획 | [계획](MODULARIZATION_51_60.md) |
+| M387~M396 계획 | [계획](MODULARIZATION_41_50.md) |
+| M387~M396 실행 결과 | [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
+| M377~M386 실행 결과 | [실행 결과](MODULARIZATION_31_40_EXECUTION.md) |
 | 31단계 후보 목록 | [후보 목록](MODULARIZATION_31_CANDIDATES.md) |
-| 31~40단계 계획 | [MODULARIZATION_31_40](MODULARIZATION_31_40.md) |
+| M377~M386 계획 | [MODULARIZATION_31_40](MODULARIZATION_31_40.md) |
 | 단계별 실행·검증 결과 | [MODULARIZATION_EXECUTION](MODULARIZATION_EXECUTION.md) |
 | 후속 작업 순서와 완료 기준 | [MODULARIZATION_NEXT_10](MODULARIZATION_NEXT_10.md) |
 | 배당 계산·출처·중복 제외 | [DIVIDEND_FORECAST](DIVIDEND_FORECAST.md) |
 | WTS 중단 시 API 재개 | [TOSS_API_FALLBACK](TOSS_API_FALLBACK.md) |
 | 업데이트·롤백 | [OPERATIONS](OPERATIONS.md) |
 | 자동화·접속 갱신·알림 문구 | [AUTOMATION_PREFERENCES](AUTOMATION_PREFERENCES.md) |
+| 신호 백테스트 | [계산 기준](HOLDING_SIGNAL_BACKTEST.md) |
+| 주봉·월봉 패턴 | [집계 및 알림](HOLDING_PERIOD_PATTERNS.md) |
+| 신호 충돌·상대강도·변동성·이력 | [진단 기준](HOLDING_SIGNAL_DIAGNOSTICS.md) |
 | 보유종목 기술적 신호 점수 | [HOLDING_SIGNAL_SCORES](HOLDING_SIGNAL_SCORES.md) |
 | 차트 패턴과 추가 지표 | [HOLDING_CHART_PATTERNS](HOLDING_CHART_PATTERNS.md) |
 | 다이버전스와 거래량 비교 | [HOLDING_DIVERGENCES](HOLDING_DIVERGENCES.md) |

@@ -16,7 +16,7 @@ def exchange_calendar(name):
     return exchange_calendars.get_calendar(name)
 
 
-def technical_signals(days, closes, candles):
+def technical_signals(days, closes, candles, *, history_limit=10):
     """Recent completed sessions. The existing SMA events remain API compatible."""
     history = []
     gains = losses = 0.0
@@ -93,7 +93,7 @@ def technical_signals(days, closes, candles):
             if all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in [*volumes, volume]) and sum(volumes):
                 values["volume_ratio"] = round(volume * 20 / sum(volumes), 2)
         oscillators.append({"RSI": values.get("rsi"), "MACD": values.get("macd")})
-        if i >= len(days) - 10:
+        if i >= len(days) - history_limit:
             history.append({"date": days[i], "close": price, "events": events, **values})
     extra = extra_indicators([candles[d] for d in days])
     bars = [candles[d] for d in days]
@@ -115,7 +115,7 @@ def technical_signals(days, closes, candles):
     return history[::-1]
 
 
-def completed_trends(calendar, by_day, latest_session):
+def completed_trends(calendar, by_day, latest_session, bars=None):
     """Use only complete exchange weeks and months, including shortened holiday periods."""
     last = latest_session.date()
     next_day = calendar.next_session(latest_session).date()
@@ -153,6 +153,26 @@ def completed_trends(calendar, by_day, latest_session):
                 "slope": "up" if average > previous else "down" if average < previous else "flat",
                 "cross": "up" if prior <= 0 < current else "down" if prior >= 0 > current else None,
             }
+        if bars is not None:
+            # Aggregate only fully completed exchange periods, using the same
+            # adjusted OHLC basis as daily pattern detection.
+            period_bars = []
+            for dates in reversed(list(grouped.values())):
+                if any(day not in by_day or day not in bars for day in dates):
+                    break
+                daily = [bars[day] for day in dates]
+                if any(not isinstance(b.get(field), (int, float)) or isinstance(b.get(field), bool)
+                       or not math.isfinite(b[field]) or b[field] <= 0
+                       for b in daily for field in ("high", "low", "close")):
+                    break
+                period_bars.append({"date": dates[-1], "close": by_day[dates[-1]],
+                                    "high": max(b["high"] for b in daily),
+                                    "low": min(b["low"] for b in daily)})
+                if len(period_bars) >= 91:
+                    break
+            trend["pattern_status"] = "ok" if len(period_bars) >= 32 else "insufficient_data"
+            trend["patterns"] = (detect_chart_patterns(period_bars[::-1])
+                                 if len(period_bars) >= 32 else {})
         if trend["averages"]:
             result[period] = trend
     return result
@@ -171,7 +191,7 @@ def trend_text(trends):
     return " · ".join(parts)
 
 
-def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observed_at=None):
+def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observed_at=None, include_diagnostic_inputs=False):
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         raise ValueError("timezone-aware now required")
@@ -236,15 +256,17 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
                 break
             continuous.append(day)
         continuous.reverse()
-        history = technical_signals(continuous, [by_day[d] for d in continuous], bars)
+        continuous = continuous[-150:]
+        history = technical_signals(continuous, [by_day[d] for d in continuous], bars, history_limit=31)
         if history:
             history[0]["events"] = events + [e for e in history[0]["events"]
                                              if e not in {"GOLDEN_CROSS", "DEAD_CROSS", "SMA20_BREAKDOWN", "SMA50_BREAKDOWN"}]
         if history:
             history[0]["scores"] = signal_scores(history[0])
         return {"status": "stale" if stale else ("ok" if n >= 51 else "insufficient_data"),
-                "signal_history": history if not stale else [],
-                "trends": completed_trends(calendar, by_day, latest_session) if not stale else {},
+                "signal_history": history[:10] if not stale else [],
+                **({"_diagnostic_inputs": (history, continuous, bars)} if include_diagnostic_inputs and not stale else {}),
+                "trends": completed_trends(calendar, by_day, latest_session, bars) if not stale else {},
                 "count": n, "as_of": days[-1], "previous_session": days[-2] if n >= 2 else None,
                 "expected_session": expected, "close": closes[-1], "sma20": s20, "sma50": s50,
                 "below_sma20": closes[-1] < s20 if s20 is not None else None,
@@ -260,6 +282,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
 
 async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None, region=None):
     from app.services.web_finance import fetch_signal_daily_series
+    use_live_benchmark = loader is None
     loader = loader or fetch_signal_daily_series
     accounts = {a["id"]: a for a in snapshot.get("accounts", []) if a.get("id")}
     groups = {}
@@ -285,7 +308,14 @@ async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None, r
         row["markets"].add(market)
         row["accounts"].append({"account_id": account["id"], "owner": account.get("owner") or "모두",
                                 "broker": account.get("broker"), "account_name": account.get("name"), "quantity": quantity})
+    from app.services.holding_signal_benchmarks import fetch_benchmark
+    from app.services.holding_signal_diagnostics import diagnostics
+    benchmark_tasks = {}
     limit = asyncio.Semaphore(4)
+    async def benchmark_for(market):
+        if market not in benchmark_tasks:
+            benchmark_tasks[market] = asyncio.create_task(fetch_benchmark(market))
+        return await benchmark_tasks[market]
     async def analyze(key, row):
         async with limit:
             hints = row.pop("markets")
@@ -301,7 +331,12 @@ async def holdings_signals(snapshot, owner="모두", *, now=None, loader=None, r
                 if series.get("adjustment") != "adjusted_close":
                     return {**row, "status": "adjustment_unverified", "events": []}
                 seen_at = datetime.fromisoformat(fetched["retrieved_at"]) if fetched.get("retrieved_at") else None
-                result = analyze_sessions(series["candles"], series["calendar"], now=now, observed_at=seen_at)
+                result = analyze_sessions(series["candles"], series["calendar"], now=now, observed_at=seen_at, include_diagnostic_inputs=True)
+                inputs = result.pop("_diagnostic_inputs", None)
+                if inputs and not fetched.get("update_delayed"):
+                    benchmark_market = row["market"] if row["market"] in {"KOSPI", "KOSDAQ", "US"} else None
+                    benchmark = await benchmark_for(benchmark_market) if benchmark_market and use_live_benchmark and not region else None
+                    result["diagnostics"] = diagnostics(*inputs, benchmark=benchmark)
                 if fetched.get("update_delayed"):
                     result["historical_events"] = result.get("events", [])
                     result.update(status="update_delayed", events=[], signal_history=[], trends={})
@@ -380,6 +415,9 @@ async def send_holding_signal_alert(username, region, now):
             trend = trends.get(period, {})
             if not config[f"{period}_alert"] or trend.get("date") != session:
                 continue
+            for key in (trend.get("patterns") or {}):
+                if key in PATTERN_LABELS and config["notify"].get(key):
+                    labels.append(f"{'주봉' if period == 'weekly' else '월봉'} {PATTERN_LABELS[key]}")
             cross = trend.get("averages", {}).get(window, {}).get("cross")
             if cross:
                 labels.append(f"{window}{unit}선 " + ("상향 돌파" if cross == "up" else "하향 이탈"))

@@ -22,7 +22,7 @@ def test_breakdown_and_dead_cross_exact_values(calendar):
     candles, now = fixture([100] * 50 + [90], calendar)
     result = analyze_sessions(candles, calendar, now=now)
     assert result["status"] == "ok"
-    assert set(result["events"]) == {"SMA20_BREAKDOWN", "SMA50_BREAKDOWN", "DEAD_CROSS"}
+    assert set(result["events"]) == {"SMA20_BREAKDOWN", "SMA50_BREAKDOWN", "DEAD_CROSS", "MACD_DOWN"}
     assert result["sma20"] == pytest.approx(99.5)
     assert result["sma50"] == pytest.approx(99.8)
     assert result["close"] == 90
@@ -31,7 +31,7 @@ def test_breakdown_and_dead_cross_exact_values(calendar):
 
 def test_golden_cross_and_equality_boundary():
     candles, now = fixture([100] * 50 + [110])
-    assert analyze_sessions(candles, "XNYS", now=now)["events"] == ["GOLDEN_CROSS"]
+    assert analyze_sessions(candles, "XNYS", now=now)["events"] == ["GOLDEN_CROSS", "MACD_UP", "SMA20_RECOVERY", "SMA50_RECOVERY"]
     candles[-1]["close"] = 100
     result = analyze_sessions(candles, "XNYS", now=now)
     assert result["events"] == []

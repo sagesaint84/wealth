@@ -57,7 +57,7 @@ async def fetch_signal_daily_series(code: str, currency: str, market: str) -> di
         async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
             for symbol in symbols:
                 response = await client.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
-                    params={"interval": "1d", "range": "2y", "includeAdjustedClose": "true", "events": "splits"}, headers=HEADERS)
+                    params={"interval": "1d", "range": "10y", "includeAdjustedClose": "true", "events": "splits"}, headers=HEADERS)
                 if response.status_code != 200:
                     continue
                 result = response.json().get("chart", {}).get("result") or []

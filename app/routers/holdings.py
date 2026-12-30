@@ -65,6 +65,44 @@ def create_holdings_routers(
         result["display"] = settings["automation"]["holding_signals"]["display"]
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
+    @holdings_collection_router.get("/api/holdings/signal-backtest")
+    async def holding_signal_backtest(request: Request, code: str, currency: str,
+                                      owner: str = "모두") -> JSONResponse:
+        import asyncio
+        import httpx
+        from datetime import datetime
+        from app.services.portfolio import read_portfolio_readonly
+        from app.services.web_finance import fetch_signal_daily_series
+        from app.services.holding_signal_backtest import backtest_series
+
+        snapshot = read_portfolio_readonly(username=get_current_username(request))
+        if owner not in set(get_family_members(snapshot)) | {"모두"}:
+            raise HTTPException(400, "등록된 가족 구성원을 선택해 주세요.")
+        accounts = {a["id"]: a for a in snapshot.get("accounts", []) if a.get("id")}
+        matches = [h for h in snapshot.get("holdings", [])
+                   if str(h.get("code") or "").upper() == code.upper()
+                   and h.get("currency") == currency and h.get("quantity", 0) > 0
+                   and h.get("account_id") in accounts
+                   and (owner == "모두" or (accounts[h["account_id"]].get("owner") or "모두") == owner)]
+        if not matches or currency not in {"KRW", "USD"}:
+            raise HTTPException(404, "선택한 보유종목을 찾을 수 없습니다.")
+        hints = {str(h.get("market") or "").upper() for h in matches}
+        kr_hints = {"KOSDAQ" if h in {"KOSDAQ", "KQ"} else "KOSPI"
+                    for h in hints if h in {"KOSDAQ", "KQ", "KOSPI", "KS"}}
+        if len(kr_hints) > 1:
+            raise HTTPException(409, "종목 시장 정보가 일치하지 않습니다.")
+        market = next(iter(kr_hints)) if kr_hints else "KRX" if currency == "KRW" else "US"
+        try:
+            fetched = await fetch_signal_daily_series(code.upper(), currency, market)
+            if not fetched.get("value") or fetched.get("update_delayed"):
+                result = {"status": "source_error", "rows": []}
+            else:
+                observed = datetime.fromisoformat(fetched["retrieved_at"]) if fetched.get("retrieved_at") else None
+                result = await asyncio.to_thread(backtest_series, fetched["value"], observed_at=observed)
+        except (ValueError, KeyError, TypeError, RuntimeError, OSError, httpx.HTTPError):
+            result = {"status": "source_error", "rows": []}
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
     @holdings_collection_router.post("/api/holdings", status_code=201)
     async def create_holding(payload: HoldingCreate, request: Request) -> dict:
         username = get_current_username(request)

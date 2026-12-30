@@ -314,6 +314,24 @@ def test_signal_summary_detail_and_existing_holdings_ui(chrome_preview, width):
     assert len(writes_since(evaluate, before)) == 0
 
 
+def test_signal_backtest_selection_and_result(chrome_preview):
+    _, evaluate = start(chrome_preview, 390)
+    evaluate("""__signalRows[0].currency='USD';
+      const previousFetch=window.fetch;
+      window.fetch=(url,options)=>String(url).includes('/api/holdings/signal-backtest?')
+        ? Promise.resolve({ok:true,json:async()=>({status:'ok',as_of:'2026-10-22',signal_sessions:120,cost_pct:.3,
+            rows:[{event:'DEAD_CROSS',sessions:20,count:3,mean_return_pct:-2,direction_hit_pct:66.7,buy_net_pct:null}]})})
+        : previousFetch(url,options);
+      document.querySelector('[data-invest=signals]').click();""")
+    wait_for(evaluate, "document.querySelector('#signalBacktestSymbol')?.options.length===2")
+    evaluate("""(()=>{const select=document.querySelector('#signalBacktestSymbol');
+      select.value='USD:TEST';select.dispatchEvent(new Event('change'));
+      document.querySelector('#signalBacktestRun').click();})()""")
+    wait_for(evaluate, "document.querySelector('#signalBacktestResult').textContent.includes('데드크로스')")
+    assert "66.7%" in evaluate("document.querySelector('#signalBacktestResult').textContent")
+    assert not evaluate("document.querySelector('#signalBacktestRun').disabled")
+
+
 def test_signals_owner_holdings_and_late_responses_are_never_mixed(chrome_preview):
     _, evaluate = start(chrome_preview, 390, route="home/markets")
     wait_for(evaluate, "__holdingSignals.state.phase==='ready'")

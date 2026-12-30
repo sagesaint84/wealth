@@ -75,8 +75,17 @@
       <p>RSI·MACD·OBV 다이버전스는 확인된 두 고저점을 비교합니다. 두 번째 지점은 이후 2거래일이 지나야 확인되며, 추세 반전 확정 신호는 아닙니다.</p>
       <p>다이버전스 거래량 점수는 확인일 거래량 최대 20점과 두 번째 지점의 상대 거래량이 20% 이상 감소한 경우 10점으로 계산합니다. 비교 자료가 없으면 기존 거래량 기준을 사용합니다.</p>
     </details>
-    <p id="technicalStatus" role="status"></p><div id="technicalRows"></div>`;
+    <details class="holding-score-guide"><summary>신호 백테스트</summary>
+      <p>보유종목의 과거 신호 이후 5·20·60거래일 등락을 비교합니다.</p>
+      <div class="settings-management-actions">
+        <select id="signalBacktestSymbol" aria-label="백테스트 종목"><option value="">종목 선택</option></select>
+        <button id="signalBacktestRun" class="button secondary compact" type="button" disabled>백테스트 조회</button>
+      </div>
+      <div id="signalBacktestResult" role="status" aria-live="polite"></div>
+    </details>
+    <p id="technicalStatus" role="status"></p><details class="holding-signals"><summary>신호 충돌 · 상대강도 · 변동성 · 이력</summary><div id="holdingSignalDiagnostics"></div></details><div id="technicalRows"></div>`;
   invest.prepend(nav, signals);
+  window.dispatchEvent(new Event('wealth:signal-backtest-ready'));
   function selectTab(tab) {
     tab = window.WealthInvestTabState.select(tab);
     ['summaryPanel','assetHeatmapPanel','holdingsPanel'].forEach(id => document.getElementById(id).classList.toggle('wealth-invest-hidden', !((tab === 'overview' && id === 'summaryPanel') || (tab === 'heatmap' && id === 'assetHeatmapPanel') || (tab === 'holdings' && id === 'holdingsPanel'))));

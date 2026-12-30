@@ -32,6 +32,8 @@ for (const indicator of ['RSI','MACD','OBV']) {
   function create({ $, api, html, number, document, window, globalThis,
                     getDashboard, getRawDashboard, getCurrentOwner, getCurrentUserProfile,
                     currentWealthView }) {
+let backtest;
+window.addEventListener('wealth:signal-backtest-ready', renderHoldingSignals);
 const holdingSignalState = {context: '', rows: [], generation: 0, pending: false, active: false, phase: 'idle', checkedAt: 0, cache: new Map(), requests: new Map()};
 const buy = new Set(['GOLDEN_CROSS','SMA20_RECOVERY','SMA50_RECOVERY','HIGH20','RSI_RECOVERY','MACD_UP']);
 const sell = new Set(['SMA20_BREAKDOWN','SMA50_BREAKDOWN','DEAD_CROSS','LOW20','RSI_COOLING','MACD_DOWN']);
@@ -116,10 +118,47 @@ function trendSummary(trends) {
     if (!trend) return label + ' 자료 부족';
     const values = Object.entries(trend.averages).map(([window,item]) =>
       `${window}${unit}선 ${position[item.position]}(${slope[item.slope]})`);
-    return [label, trend.date, ...values].join(' · ');
+    const patterns = visibleEvents(Object.keys(trend.patterns || {})).map(code => holdingSignalLabels[code]).filter(Boolean);
+    const patternText = !trend.pattern_status ? '패턴 확인 중' : trend.pattern_status === 'insufficient_data' ? '패턴 자료 부족' :
+      patterns.length ? '패턴 ' + patterns.join(', ') : '확정 패턴 없음';
+    return [label, trend.date, ...values, patternText].join(' · ');
   }).join(' / ');
 }
+function renderDiagnostics(rows) {
+  const host = $('#holdingSignalDiagnostics');
+  if (!host) return;
+  const states = {mixed:'매수·매도 충돌', buy:'매수 관심', sell:'매도 관심', neutral:'방향 신호 없음'};
+  const riskLevels = {high:'높음', medium:'보통', low:'낮음'};
+  const outcomes = {maintained:'방향 유지', failed:'방향 실패', flat:'보합'};
+  host.innerHTML = rows.filter(row => row.diagnostics && (!$('#technicalMarket').value || $('#technicalMarket').value === row.currency)).map(row => {
+    const d = row.diagnostics, r = d.risk || {}, rel = d.relative || {};
+    const buyCodes = visibleEvents(d.conflict?.buy || []), sellCodes = visibleEvents(d.conflict?.sell || []);
+    const state = buyCodes.length && sellCodes.length ? 'mixed' : buyCodes.length ? 'buy' : sellCodes.length ? 'sell' : 'neutral';
+    const relative = rel.status === 'ok' ? Object.entries(rel.values).map(([n,v]) =>
+      n + '거래일 ' + (v.difference_pp > 0 ? '+' : '') + v.difference_pp + '%p').join(' · ') : '자료 없음';
+    const history = (d.history || []).map(h => {
+      const shown = visibleEvents(h.events);
+      if (!shown.length) return '';
+      const results = Object.entries(h.outcomes || {}).map(([n,v]) => {
+        const opposite = v.opposite_signal_date && d.history.some(item =>
+          item.date === v.opposite_signal_date && item.side !== h.side && visibleEvents(item.events).length);
+        return
+        n + '일 ' + outcomes[v.state] + ' (' + v.change_pct + '%)' +
+        (opposite ? ' · 반대 신호 ' + v.opposite_signal_date : '');
+      }).join(' / ');
+      return '<li>' + html(h.date + ' · ' + sideLabel(h.side) + ' · ' +
+        shown.map(k => holdingSignalLabels[k] || k).join(', ') + ' · ' + (results || '후속 관찰 중')) + '</li>';
+    }).join('');
+    return '<details class="holding-signals"><summary>' + html(row.name + ' · ' + (states[state] || '자료 없음')) +
+      '</summary><p>' + html('매수 ' + buyCodes.map(k => holdingSignalLabels[k] || k).join(', ') +
+      ' / 매도 ' + sellCodes.map(k => holdingSignalLabels[k] || k).join(', ')) + '</p><p>' +
+      html(r.status === 'ok' ? 'ATR 14일 · 가격 대비 ' + r.atr_pct + '% · 변동성 ' + riskLevels[r.level] : 'ATR 자료 없음') +
+      '</p><p>' + html('시장 대비 ' + (rel.label || '') + ' · ' + relative + (rel.status === 'ok' ? ' · 조정종가/가격지수 기준' : '')) +
+      '</p><p>최근 31거래일 내 신호 이력 · 이후 종가 기준</p><ul>' + history + '</ul></details>';
+  }).join('');
+}
 function renderSignalDetails(rows, phase) {
+  renderDiagnostics(rows);
   const target = $('#technicalRows');
   if (!target) return;
   const market = $('#technicalMarket'), direction = $('#technicalDirection'), type = $('#technicalType'), period = $('#technicalPeriod');
@@ -215,6 +254,10 @@ function renderHoldingSignals() {
   const host = $('#holdingSignalsRows'), status = $('#holdingSignalsStatus');
   if (!host) return;
   const {rows, phase} = holdingSignalState;
+  if ($('#signalBacktestSymbol')) {
+    backtest ||= window.WealthHoldingBacktest.create({$, api, html, number, labels:holdingSignalLabels, getOwner:getCurrentOwner});
+    backtest.update(rows);
+  }
   renderSignalDetails(rows, phase);
   const matches = rows.filter(row => visibleEvents(row.signal_history?.[0]?.events || row.events || []).length);
   const missing = rows.filter(row => !['ok','insufficient_data'].includes(row.status)).length;
@@ -276,8 +319,8 @@ async function loadHoldingSignals() {
     }
     display = response.display || {};
     Object.assign(holdingSignalState, {rows: response.items || [], phase: 'ready'});
-    const items = holdingSignalState.rows.map(({code, name, currency, status, events, as_of, close, signal_history, trends, source}) =>
-      ({code, name, currency, status, events, as_of, close, signal_history, trends, source}));
+    const items = holdingSignalState.rows.map(({code, name, currency, status, events, as_of, close, signal_history, trends, source, diagnostics}) =>
+      ({code, name, currency, status, events, as_of, close, signal_history, trends, source, diagnostics}));
     if (!items.length || items.some(row => ['ok','insufficient_data'].includes(row.status))) {
       window.WealthHomePreview?.write('signals', owner, {items, display});
     }

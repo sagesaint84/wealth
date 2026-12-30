@@ -1,4 +1,6 @@
-# 모듈화 20단계 계획
+# M347~M366 · 모듈화 20단계 계획
+
+[번호 대응표와 다음 계획](MODULARIZATION_M347_426.md)
 
 ## 목표와 범위
 
@@ -10,26 +12,26 @@ Wealth 전체에서 같은 데이터와 동작을 여러 파일이 중복 구현
 
 | 단계 | 책임 및 현재 근거 | 상태 / 남은 일 |
 |---|---|---|
-| 1 | 주요 금융 호출 경로 조사 | 부분 적용. 전체 화면·API·저장 경로 목록 보완 |
-| 2 | domestic_instruments.py 식별자, 배당·세금 호출 | 부분 적용. 공급자별 코드 예외 대조 |
-| 3 | stock_master.py와 공시 출처 모듈 | 경계 확인. 출처별 실패·최신성 계약 대조 |
-| 4 | ipo/identity.py, display.py, store.py | 코드 없는 일정 제외 및 기록 보존. 운영 화면 확인 대기 |
-| 5 | stock_master_search_candidates.py, 공통 자동완성 | 동기·비동기 연결. 별칭·우선주 대조 남음 |
-| 6 | portfolio_holdings.py, portfolio_import_reader.py | 정규화·파일 읽기 분리. 이름만 입력한 경로 확인 |
-| 7 | trade_journal_import_policy.py, 거래 후보·저장 모듈 | 가져오기 정책 분리. 계좌별 거래 계약 대조 |
-| 8 | pnl_records.py, file_import_identity.py | 배당과 파일 종목 열 공통화. 매도 원가·환율 예외 대조 |
-| 9 | 배당 조회 상태·화면 모델 | 공시 문구 이동. 실제·예상 지급월 및 계좌 중복 대조 |
-| 10 | dividend_capital_evidence.py, tax/financial_income.py | 근거 판정 분리. 세금 적용·미확인 경계 대조 |
-| 11 | broker_account_resolution.py, holding_accounts.py | 기존 책임 확인. 계좌명 충돌과 소유자 전환 확인 |
-| 12 | file_import_excel_reader.py, file_import_identity.py | 기존 읽기·식별 경계 확인. 공급자별 부분 실패 대조 |
-| 13 | 배당·매매일지 read-state 모듈 | 조사. 늦은 응답·취소·가족 전환 호출자 점검 |
-| 14 | period-filter-core, period-selection, date-scope | 조사. 연간 차트 선택과 직접 기간 선택 상태 대조 |
-| 15 | timeseries-period-core, unified, chart-renderer | 조사. 집계·선택·색상·접근성 계약 점검 |
-| 16 | money-input, holding-account-model | 조사. 폼 이벤트 해제·중복 저장·검증 경로 점검 |
-| 17 | display_preferences.py, display-settings, color-preferences | 조사. 예외와 저장 후 적용 범위 대조 |
-| 18 | automation/inventory.py, automation_preferences.py | 조사. 중지·재개·문구 적용과 비밀값 보호 점검 |
-| 19 | 보유종목·배당 공시·매매일지 책임 분리 | 부분 적용. 대형 공급자 파일은 중복 확인 후 추가 분리 |
-| 20 | 관련 회귀·구문·통합 검사 기록 | 부분 검증. 브라우저·전체 재검사·운영 확인 대기 |
+| M347 | 주요 금융 호출 경로 조사 | 부분 적용. 전체 화면·API·저장 경로 목록 보완 |
+| M348 | domestic_instruments.py 식별자, 배당·세금 호출 | 부분 적용. 공급자별 코드 예외 대조 |
+| M349 | stock_master.py와 공시 출처 모듈 | 경계 확인. 출처별 실패·최신성 계약 대조 |
+| M350 | ipo/identity.py, display.py, store.py | 코드 없는 일정 제외 및 기록 보존. 운영 화면 확인 대기 |
+| M351 | stock_master_search_candidates.py, 공통 자동완성 | 동기·비동기 연결. 별칭·우선주 대조 남음 |
+| M352 | portfolio_holdings.py, portfolio_import_reader.py | 정규화·파일 읽기 분리. 이름만 입력한 경로 확인 |
+| M353 | trade_journal_import_policy.py, 거래 후보·저장 모듈 | 가져오기 정책 분리. 계좌별 거래 계약 대조 |
+| M354 | pnl_records.py, file_import_identity.py | 배당과 파일 종목 열 공통화. 매도 원가·환율 예외 대조 |
+| M355 | 배당 조회 상태·화면 모델 | 공시 문구 이동. 실제·예상 지급월 및 계좌 중복 대조 |
+| M356 | dividend_capital_evidence.py, tax/financial_income.py | 근거 판정 분리. 세금 적용·미확인 경계 대조 |
+| M357 | broker_account_resolution.py, holding_accounts.py | 기존 책임 확인. 계좌명 충돌과 소유자 전환 확인 |
+| M358 | file_import_excel_reader.py, file_import_identity.py | 기존 읽기·식별 경계 확인. 공급자별 부분 실패 대조 |
+| M359 | 배당·매매일지 read-state 모듈 | 조사. 늦은 응답·취소·가족 전환 호출자 점검 |
+| M360 | period-filter-core, period-selection, date-scope | 조사. 연간 차트 선택과 직접 기간 선택 상태 대조 |
+| M361 | timeseries-period-core, unified, chart-renderer | 조사. 집계·선택·색상·접근성 계약 점검 |
+| M362 | money-input, holding-account-model | 조사. 폼 이벤트 해제·중복 저장·검증 경로 점검 |
+| M363 | display_preferences.py, display-settings, color-preferences | 조사. 예외와 저장 후 적용 범위 대조 |
+| M364 | automation/inventory.py, automation_preferences.py | 조사. 중지·재개·문구 적용과 비밀값 보호 점검 |
+| M365 | 보유종목·배당 공시·매매일지 책임 분리 | 부분 적용. 대형 공급자 파일은 중복 확인 후 추가 분리 |
+| M366 | 관련 회귀·구문·통합 검사 기록 | 부분 검증. 브라우저·전체 재검사·운영 확인 대기 |
 
 ## 진행 원칙
 

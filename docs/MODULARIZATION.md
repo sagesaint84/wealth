@@ -1,5 +1,13 @@
 # 모듈화 구조와 변경 지침
 
+기존 M1~M346에 후속 70개 기록을 이어 M347~M416으로 통일했다. [단계별 대응표와 M417~M426 계획](MODULARIZATION_M347_426.md)
+
+확정 주봉·월봉은 holding_signals.py에서 거래소별 일봉을 집계하고 holding_chart_patterns.py의 판별 규칙을 재사용한다. [기간별 분석](HOLDING_PERIOD_PATTERNS.md)
+
+holding_signal_benchmarks.py는 시장별 가격지수 조회와 캐시, holding_signal_diagnostics.py는 상대강도·변동성·충돌·이력 계산을 담당한다. wealth-holding-signals.js는 표시 설정과 시장 필터를 적용한다. [진단 기준](HOLDING_SIGNAL_DIAGNOSTICS.md)
+
+신호 백테스트는 holding_signal_backtest.py가 기존 신호 계산을 재사용해 기간별 결과를 집계하고, wealth-holding-backtest.js가 선택과 결과 표시를 담당한다. [계산 계약](HOLDING_SIGNAL_BACKTEST.md)을 참조한다.
+
 `holding_divergences.py`는 가격 고저점과 지표·거래량 비교를 담당한다. 기존 신호 조회, 점수, 설정과 알림 경로에서 재사용한다. [기준](HOLDING_DIVERGENCES.md)
 
 `holding_chart_patterns.py`는 가격 형태와 기준선, `holding_extra_indicators.py`는 추가 지표 계산을 담당한다. 기존 보유종목 조회와 점수 모듈이 결과를 재사용한다. [계산 계약](HOLDING_CHART_PATTERNS.md)
@@ -13,10 +21,10 @@
 
 | 범위 | 적용 책임 | 상태와 근거 |
 |---|---|---|
-| 31~40 | 금융 화면 조회와 공통 디자인 후속 분리 | PR #629 병합, [실행 기록](MODULARIZATION_31_40_EXECUTION.md) |
-| 41~50 | 조회 신호 격리와 세금계좌 설명 분리 | PR #630 병합, [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
-| 61~70 | 설정 시스템 업데이트 패널 마크업 분리 | 관련 검사 완료. [실행 기록](MODULARIZATION_61_70.md) |
-| 51~60 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | PR #632 병합, 로컬 검사 완료. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
+| M377~M386 | 금융 화면 조회와 공통 디자인 후속 분리 | PR #629 병합, [실행 기록](MODULARIZATION_31_40_EXECUTION.md) |
+| M387~M396 | 조회 신호 격리와 세금계좌 설명 분리 | PR #630 병합, [실행 기록](MODULARIZATION_41_50_EXECUTION.md) |
+| M407~M416 | 설정 시스템 업데이트 패널 마크업 분리 | PR #634 병합. [실행 기록](MODULARIZATION_61_70.md) |
+| M397~M406 | 예상 배당 조회 세대 선점과 조회·계좌·설정 계약 점검 | PR #632 병합, 로컬 검사 완료. [계획](MODULARIZATION_51_60.md) · [실행 기록](MODULARIZATION_51_60_EXECUTION.md) |
 
 ### 최근 책임과 호출 경계
 
@@ -29,7 +37,7 @@
 | `app/static/wealth-settings-system-panel.js` | 시스템 업데이트 패널 마크업. 기존 `WealthSettingsPanels.system()`이 위임한다. |
 | `scripts/measure_api_reads.cjs` | 로컬 합성 요청 수·시간 측정용이다. 앱 실행 경로에는 연결하지 않는다. |
 
-51~60단계는 대부분 기존 경계를 확인한 작업이다. 신규 모듈 분리와 계약 점검을 구분한다. 회귀 검사와 측정 조건은 실행 기록에 있으며 실제 공급자·Oracle 검증은 [현재 상태](PROJECT_STATE.md)를 따른다.
+M397~M406는 대부분 기존 경계를 확인한 작업이다. 신규 모듈 분리와 계약 점검을 구분한다. 회귀 검사와 측정 조건은 실행 기록에 있으며 실제 공급자·Oracle 검증은 [현재 상태](PROJECT_STATE.md)를 따른다.
 
 향후 작업 순서는 [ROADMAP](ROADMAP.md#모듈화-후속-우선순위), 단계별 상태는 [모듈화 20단계 현황](MODULARIZATION_PLAN_20.md)을 참고한다. 이 문서는 실제 책임 이동과 검증 이력을 유지한다.
 
@@ -85,6 +93,7 @@ SVG 차트의 글자 크기 속성도 공통 스타일에서 배율에 연결한
 |---|---|
 | M1~M129 | 공통 UI, 조회 상태, 계좌·매매일지·초기 금융 책임 분리 |
 | M130~M144 | 데이터·계산·출력 분리와 재검증 |
+| M145 | 사용자 빌드·설치 SHA·실계좌 인수 계획. 완료 증거 미확인 |
 | M146~M195 | 후속 공통화와 보험·연금 화면 정리 |
 | M196~M219 | 배당·주식기록·보유종목·히트맵 |
 | M220~M239 | 실현손익 화면 |
@@ -313,9 +322,9 @@ wealth-stock-identity.js가 종목 검색 요청, 정확 일치 판정, 혼합 �
 
 `wealth-holding-record-actions.js`가 보유종목 저장·파일 가져오기 이벤트와 중복 제출 보호를 담당한다. `wealth-holding-form-controller.js`는 계좌 필드와 연결을 유지한다. `wealth-form-read-scope.js`는 보유·수입 폼에서 입력 변경과 대화상자 닫기 이후 종목 조회 결과를 폐기한다. API와 금융 계산 계약은 유지한다.
 
-상세 검증은 [실행 기록](MODULARIZATION_EXECUTION.md), 이후 우선순위는 [31~40단계](MODULARIZATION_31_40.md)를 참고한다.
+상세 검증은 [실행 기록](MODULARIZATION_EXECUTION.md), 이후 우선순위는 [M377~M386](MODULARIZATION_31_40.md)를 참고한다.
 
-## 41~50단계 책임 이동
+## M387~M396 책임 이동
 
 세금계좌 필터 및 계좌 설명은 `wealth-tax-account-descriptions.js`가 생성하고 기존 뷰가 재사용한다. `wealth-api-client.js`는 호출자별 취소 신호가 있는 요청을 독립 처리한다. 신호가 없는 요청의 공유·캐시는 기존 정책을 유지한다. [실행 기록](MODULARIZATION_41_50_EXECUTION.md)을 참고한다.
 ## 보유종목 신호 점수
