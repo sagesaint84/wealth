@@ -13,9 +13,37 @@
       nh: ['Nh', '나무 App Secret 입력'], kis: ['Kis', '한투 App Secret 입력'],
       kiwoom: ['Kiwoom', '키움 App Secret 입력'],
     };
+    const connectionIssues = new Map();
+    const brokerNames = {toss:'토스증권',kb:'KB증권',nh:'나무증권',kis:'한국투자증권',kiwoom:'키움증권'};
+    function renderConnectionIssues() {
+      for (const [broker,[prefix]] of Object.entries(openApiFields)) {
+        const badge=document.getElementById('openapi'+prefix+'Badge');
+        if (!badge) continue;
+        const id='openapi'+prefix+'ConnectionIssue';
+        let notice=document.getElementById(id);
+        if (!connectionIssues.has(broker)) { notice?.remove(); continue; }
+        if (!notice) {
+          notice=document.createElement('p');notice.id=id;notice.className='settings-error';
+          notice.setAttribute('role','status');badge.closest('.openapi-broker-card')?.append(notice);
+        }
+        notice.textContent=connectionIssues.get(broker);
+      }
+    }
+    window.addEventListener('wealth:sync', ({detail}) => {
+      if (!window.WealthAuthSession.capture()) return;
+      for (const item of detail.brokers || []) {
+        const name=String(item.broker || '');
+        const broker=Object.keys(brokerNames).find(key=>name.includes(brokerNames[key]) || (key==='nh' && name.includes('NH투자증권')));
+        if (!broker) continue;
+        if (['SUCCESS','CONFIRMED_EMPTY'].includes(item.status)) connectionIssues.delete(broker);
+        else if (['PARTIAL_SUCCESS','API_ERROR','PARSE_ERROR','INTERNAL_ERROR','SCOPE_UNVERIFIED','CONFIG_REQUIRED'].includes(item.status))
+          connectionIssues.set(broker,'최근 계좌 동기화에 문제가 있습니다. 인증정보와 계좌 설정을 확인하고 다시 갱신하세요.');
+      }
+      renderConnectionIssues();
+    });
     let userOpenApiSnapshot = {};
     window.addEventListener('wealth:auth-session', ({ detail }) => {
-      if (!detail.authenticated) userOpenApiSnapshot = {};
+      if (!detail.authenticated) { userOpenApiSnapshot = {}; connectionIssues.clear(); renderConnectionIssues(); }
     });
 
     async function loadUserOpenApiSettings(brokers = null) {
@@ -24,6 +52,7 @@
       if (!session.isCurrent(owner)) return;
       const config = await api('/api/user/openapi-config');
         if (!session.isCurrent(owner)) return;
+      renderConnectionIssues();
       const selected = brokers || Object.keys(openApiFields);
       for (const broker of selected) {
         const [prefix, secretPlaceholder] = openApiFields[broker];

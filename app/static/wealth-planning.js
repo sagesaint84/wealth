@@ -11,10 +11,7 @@
   const data = { state: null, summary: null, portfolioView: null, syncBlocked: false };
 
   const history = window.WealthPlanningHistory.create({ home, data, request, publish, session, esc, won });
-  const syncStatus = document.createElement('p');
-  syncStatus.className = 'wealth-help wealth-sync-status'; syncStatus.setAttribute('role', 'status');
-  document.querySelector('.wealth-owner-bar').after(syncStatus);
-  const buckets = window.WealthPlanningBuckets.create({ invest, syncStatus, data, request, publish, session, load, esc, won });
+  const buckets = window.WealthPlanningBuckets.create({ invest, data, request, publish, session, load, esc, won });
   // Display settings use the existing planning bucket storage contract.
   window.WealthBucketColors = Object.freeze({
     async list() {
@@ -188,7 +185,6 @@
     previewOwner = "모두";
     data.state = data.summary = data.portfolioView = null;
     data.syncBlocked = false;
-    syncStatus.textContent = '';
     history.reset();
     buckets.reset();
     costs.reset();
@@ -237,8 +233,6 @@
   window.addEventListener('wealth:sync', ({detail}) => {
     if (!session.capture()) return;
     data.syncBlocked = detail.state !== 'success';
-    const labels = {running:'증권사 잔고·보유종목 동기화 중…',partial:'일부 증권사 동기화 실패 — 결과를 확인한 뒤 다시 동기화하세요.',error:'계좌 동기화 실패 — 다시 시도하세요.',empty:'동기화된 증권사가 없습니다. 설정의 OpenAPI를 확인하세요.',success:`전체 설정 증권사 동기화 성공 · ${new Date().toLocaleString('ko-KR')}`};
-    syncStatus.textContent = detail.message || labels[detail.state] || '';
     history.render();
   });
   window.addEventListener('wealth:view',({detail})=>{if(detail==='home')requestAnimationFrame(history.render);});

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  function create({ invest, syncStatus, data, request, publish, session, load, esc, won }) {
+  function create({ invest, data, request, publish, session, load, esc, won }) {
     const { renderMessage } = window.WealthOperationFeedback;
     const editorModel=window.WealthBucketEditorModel;
     const BUCKET_PRESETS = [
@@ -31,7 +31,7 @@
     let selectedBucket = null;
     let inlineBucketColor = null, inlineBucketSaving = false;
     let editorView = null, editorRevision = null, dirty = false;
-    const draftNotice=document.createElement('p');draftNotice.className='wealth-help';draftNotice.setAttribute('role','status');syncStatus.after(draftNotice);
+    const draftNotice=document.createElement('p');draftNotice.className='wealth-help';draftNotice.setAttribute('role','status');document.querySelector('.wealth-owner-bar').after(draftNotice);
     function markDirty() { dirty=true;renderMessage(draftNotice, `전략 버킷에 미저장 변경이 있습니다 · 편집 범위: ${editorView?.owner || '모두'}. 투자 → 전략 버킷에서 저장하거나 다시 불러오세요.`); }
     const bucketPanel = document.createElement('article');
     bucketPanel.id = 'bucketPanel';
