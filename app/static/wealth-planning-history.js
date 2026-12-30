@@ -38,18 +38,30 @@
       finally{historyBusy=false;restoreButton.disabled=false;}
     });
 
-    const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','구성 미기록']];
+    const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','미기록']];
     const breakdown=document.createElement('fieldset');
     breakdown.className='wealth-history-breakdown';
-    breakdown.innerHTML='<legend>자산 구성</legend><label><input type="checkbox" name="use_components"> 항목별 금액 입력</label><div class="form-grid" hidden>'+componentFields.map(([key,label])=>'<label>'+label+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
+    breakdown.innerHTML='<legend>자산 구성</legend><div class="form-grid">'+componentFields.map(([key,label])=>'<label>'+label+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
     editForm.querySelector('.form-grid').after(breakdown);
+    const roundMoney=value=>Math.round(value*100)/100;
+    editForm.elements.assets.readOnly=true;
+    editForm.elements.net_worth.readOnly=false;
+    editForm.elements.net_worth.removeAttribute('aria-readonly');
+    editForm.elements.net_worth.required=true;
+    ['domestic_stock','overseas_stock','unknown'].forEach(key=>{
+      editForm.elements['component_'+key].readOnly=true;
+    });
     function updateBreakdown(){
-      const enabled=editForm.elements.use_components.checked;
-      breakdown.querySelector('.form-grid').hidden=!enabled;
-      editForm.elements.assets.readOnly=enabled;
-      if(enabled) editForm.elements.assets.value=componentFields.reduce((sum,[key])=>sum+Number(editForm.elements['component_'+key].value||0),0);
-      const a=editForm.elements.assets.value,d=editForm.elements.debt.value;
-      editForm.elements.net_worth.value=a!==''&&d!==''?Number(a)-Number(d):'';
+      const net=editForm.elements.net_worth.value,debt=editForm.elements.debt.value;
+      const assets=net!=='' && debt!=='' ? roundMoney(Number(net)+Number(debt)) : null;
+      editForm.elements.assets.value=assets ?? '';
+      const known=componentFields.filter(([key])=>key!=='unknown')
+        .reduce((sum,[key])=>sum+Number(editForm.elements['component_'+key].value||0),0);
+      const remaining=assets==null ? null : roundMoney(assets-known);
+      editForm.elements.component_unknown.value=remaining ?? '';
+      breakdown.querySelector('.wealth-help').textContent=remaining!=null && remaining<0
+        ? '입력한 자산 합계가 총자산을 초과합니다. 항목별 금액을 확인하세요.'
+        : '총자산은 순자산과 부채의 합계입니다. 주식기록과 입력한 금액을 제외한 나머지는 미기록에 반영됩니다.';
     }
     breakdown.addEventListener('input',updateBreakdown);
 
@@ -63,17 +75,21 @@
       editForm.reset();
       fillOption.hidden=!!record;
       document.getElementById('wealthHistoryDialogTitle').textContent=record?'기록 수정':'기록 추가';
-      document.getElementById('wealthHistoryScope').textContent=editingRecord.owner+' · 총자산과 총부채를 입력하면 순자산이 자동 계산됩니다. 실제 계좌 잔고는 바뀌지 않습니다.';
+      document.getElementById('wealthHistoryScope').textContent=editingRecord.owner+' · 자산 구성과 총부채를 입력하면 총자산과 순자산이 자동 계산됩니다. 실제 계좌 잔고는 바뀌지 않습니다.';
       editForm.elements.date.max=window.WealthDateHelper.getKstIsoDate();editForm.elements.date.value=record?.date || window.WealthDateHelper.getKstIsoDate();
       editForm.elements.assets.value=record?.assets ?? '';
       editForm.elements.debt.value=record?.debt ?? '';
-      editForm.elements.net_worth.value=(record?.assets != null && record?.debt != null) ? Number(record.assets)-Number(record.debt) : '';
+      editForm.elements.net_worth.value=record?.net_worth == null ? '' : roundMoney(Number(record.net_worth));
       editForm.elements.memo.value=record?.memo || '';
-      editForm.elements.use_components.checked=!!Object.keys(record?.components || {}).length;
-      componentFields.forEach(([key])=>{editForm.elements['component_'+key].value=record?.components?.[key] ?? '';});
+      componentFields.forEach(([key])=>{
+        const hasComponents=Object.keys(record?.components || {}).length>0;
+        const value=hasComponents ? record.components[key] : null;
+        editForm.elements['component_'+key].value=value==null ? '' : Math.round(Number(value)*100)/100;
+      });
       updateBreakdown();
       const updateNetWorth=updateBreakdown;
-      editForm.elements.assets.oninput=updateNetWorth; editForm.elements.debt.oninput=updateNetWorth;
+      editForm.elements.debt.oninput=updateNetWorth;
+      editForm.elements.net_worth.oninput=updateNetWorth;
       window.WealthOperationFeedback.renderMessage(formStatus, '');document.getElementById('wealthOpenExistingHistory').hidden=true;
       if(!historyDialog.open)historyDialog.showModal();
     }
@@ -94,10 +110,11 @@
       const duplicate=state.history.find(r=>r.owner===record.owner && r.date===date && (record.adding || r.date!==record.date));
       if(duplicate){window.WealthOperationFeedback.renderMessage(formStatus, '해당 날짜의 기록이 이미 있습니다. 기존 기록을 수정하시겠습니까?');document.getElementById('wealthOpenExistingHistory').hidden=false;return;}
       const assets=Number(editForm.elements.assets.value),debt=Number(editForm.elements.debt.value);
-      if(!Number.isFinite(assets)||assets<0||!Number.isFinite(debt)||debt<0){window.WealthOperationFeedback.renderMessage(formStatus, '총자산과 총부채를 입력하세요.');return;}
-      const payload={revision:record.revision,owner:record.owner,date:record.adding?date:record.date,new_date:date,memo:editForm.elements.memo.value,confirm:true,net_worth:assets-debt,assets,debt,total_assets_krw:assets,total_debt_krw:debt,net_worth_krw:assets-debt};
+      if(editForm.elements.net_worth.value===''||editForm.elements.assets.value===''||editForm.elements.debt.value===''||!Number.isFinite(assets)||assets<0||!Number.isFinite(debt)||debt<0||Number(editForm.elements.component_unknown.value)<0){window.WealthOperationFeedback.renderMessage(formStatus, '순자산·부채와 자산 구성 금액을 확인하세요.');return;}
+      const net=Number(editForm.elements.net_worth.value);
+      const payload={revision:record.revision,owner:record.owner,date:record.adding?date:record.date,new_date:date,memo:editForm.elements.memo.value,confirm:true,net_worth:net,assets,debt,total_assets_krw:assets,total_debt_krw:debt,net_worth_krw:net};
       if(record.adding) payload.fill_until_next=editForm.elements.fill_until_next.checked;
-      if(editForm.elements.use_components.checked) payload.components=Object.fromEntries(componentFields.map(([key])=>[key,Number(editForm.elements['component_'+key].value||0)]));
+      payload.components=Object.fromEntries(componentFields.map(([key])=>[key,Number(editForm.elements['component_'+key].value||0)]));
       historyBusy=true;editForm.inert=true;
       try {
         const next = await request(record.adding?'/snapshot-manual':'/snapshot-edit', payload, owner);

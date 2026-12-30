@@ -1,5 +1,7 @@
 # Wealth 목표와 향후 계획
 
+[다음 M437~M456 계획](MODULARIZATION_M437_456.md)을 참조한다.
+
 [M427~M436 실행 기록](MODULARIZATION_M427_436_EXECUTION.md)에 검증 결과와 운영 확인 대기를 정리했다.
 
 [다음 M427~M436 계획](MODULARIZATION_M427_436.md)을 참조한다.

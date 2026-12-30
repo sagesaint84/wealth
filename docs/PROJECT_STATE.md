@@ -1,5 +1,9 @@
 # Wealth 현재 프로젝트 상태
 
+[순자산 구성 및 과거 기록](NET_WORTH_COMPOSITION.md)을 v2.2.12에 포함했다. 운영 배포 확인은 별도다.
+
+[다음 M437~M456 계획](MODULARIZATION_M437_456.md)을 참조한다.
+
 [M427~M436 실행 기록](MODULARIZATION_M427_436_EXECUTION.md)에 검증 결과와 운영 확인 대기를 정리했다.
 
 [다음 M427~M436 계획](MODULARIZATION_M427_436.md)을 참조한다.
@@ -10,7 +14,7 @@ M420은 PC에서 3개 시장 지수 조회를 확인했다. M421은 390px 합성
 
 ## 기술적 신호 1~6단계와 최근 통합 이력
 
-앱 버전은 v2.2.11이다. 로컬 작업에는 백테스트, [주봉·월봉 패턴](HOLDING_PERIOD_PATTERNS.md), [신호 진단](HOLDING_SIGNAL_DIAGNOSTICS.md)이 포함된다. 운영 확인은 별도다.
+앱 버전은 v2.2.12이다. 로컬 작업에는 백테스트, [주봉·월봉 패턴](HOLDING_PERIOD_PATTERNS.md), [신호 진단](HOLDING_SIGNAL_DIAGNOSTICS.md)이 포함된다. 운영 확인은 별도다.
 
 | Git 이력 | 적용 범위 |
 |---|---|
