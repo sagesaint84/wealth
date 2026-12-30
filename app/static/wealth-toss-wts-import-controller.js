@@ -160,7 +160,6 @@
       setTossWtsStatusCheckLoading(true);
       try {
         brokerUI.renderBrokerState('toss', 'checking', '상태 확인 중');
-        showTossWtsCheckMessage('토스 WTS 연결과 런타임 상태를 확인하는 중입니다.', 'info');
         if (await checkTossWtsAdapter()) await confirmTossWtsRuntime();
       } finally {
         setTossWtsStatusCheckLoading(false);
@@ -218,7 +217,6 @@
         if (data?.confirmed === true) {
           tossWtsState.confirmed = true;
           updateTossWtsStatusUI('런타임 확인 완료', 'confirmed');
-          showTossWtsCheckMessage('WTS 로컬 런타임이 확인되었습니다. 실현손익 및 배당·이자 조회가 가능합니다.', 'success');
         } else {
           updateTossWtsStatusUI('런타임 확인 필요', 'action_required');
           showTossWtsCheckMessage('WTS 런타임 확인에 실패했습니다.', 'error');

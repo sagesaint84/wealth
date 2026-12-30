@@ -12,8 +12,8 @@ from app.services.automation import mapped_realized
     ("/api/sync/namoo", "nh"),
     ("/api/sync/kis", "kis"),
     ("/api/sync/toss", "toss"),
-    ("/api/sync/kb", None),
-    ("/api/sync/kiwoom", None),
+    ("/api/sync/kb", "kb"),
+    ("/api/sync/kiwoom", "kiwoom"),
     ("/api/sync/all", "all"),
 ])
 def test_sync_dispatches_only_requested_collection(monkeypatch, path, provider):

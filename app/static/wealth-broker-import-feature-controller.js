@@ -320,6 +320,37 @@
       const shadowCard = document.getElementById('tossApiShadowCard');
       if (shadowCard) shadowCard.style.display = 'none';
       brokerUI.showBrokerScreen(realizedBrokerScreens, broker);
+      void checkRealizedScreen(broker).catch(() => {});
+    }
+
+    const checkingRealized = new Map();
+    function checkRealizedScreen(key) {
+      const screen = realizedBrokerScreens.find(item => item.key === key);
+      if (!screen) return Promise.resolve();
+      if (!checkingRealized.has(key)) {
+        const pending = Promise.resolve().then(() => screen.onCheck())
+          .finally(() => checkingRealized.delete(key));
+        checkingRealized.set(key, pending);
+      }
+      return checkingRealized.get(key);
+    }
+
+    let autoRealizedPending = null;
+    function activateRealizedAuto() {
+      if (!window.WealthAuthSession?.capture()) return;
+      const active = realizedBrokerScreens.find(item =>
+        document.getElementById(item.tabId)?.classList.contains('active'));
+      void checkRealizedScreen(active?.key || 'toss').catch(() => {});
+      if (autoRealizedPending) return;
+      const status = document.getElementById('realizedAutoStatus');
+      if (status) status.textContent = '자동 조회 중';
+      autoRealizedPending = app.api('/api/realized-auto-collect', {method:'POST'})
+        .then(result => {
+          if (status) status.textContent = result.status === 'partial' ? '일부 내역 확인 필요' : '';
+          if (result.pnl) void window.loadRealizedPnl?.();
+        })
+        .catch(() => { if (status) status.textContent = '자동 조회 실패'; })
+        .finally(() => { autoRealizedPending = null; });
     }
 
     async function tossJsonResponse(response) {
@@ -505,6 +536,7 @@
       realizedDestinationAccounts,
       setRealizedDestinationEmptyMessage: brokerUI.setRealizedDestinationEmptyMessage,
       switchRealizedBroker,
+      activateRealizedAuto,
     });
 
     return Object.freeze({ actions, initializeScreens, bindEvents });

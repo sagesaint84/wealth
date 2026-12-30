@@ -47,7 +47,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
 
     @broker_router.post("/api/sync/kb")
     async def sync_kb(request: Request = None) -> dict:
-        return await sync_broker(request, runtime.sync_kb_for_user)
+        return await sync_broker(request, runtime.sync_kb_for_user, "kb")
 
     @broker_router.post("/api/toss/order-history")
     async def toss_order_history(request: Request):
@@ -97,7 +97,24 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
 
     @broker_router.post("/api/sync/kiwoom")
     async def sync_kiwoom(request: Request = None) -> dict:
-        return await sync_broker(request, runtime.sync_kiwoom_for_user)
+        return await sync_broker(request, runtime.sync_kiwoom_for_user, "kiwoom")
+
+    @broker_router.post("/api/realized-auto-collect")
+    async def collect_realized_on_view(request: Request) -> dict:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from app.routers.trade_journal import journal_origin
+        from app.services.automation.mapped_realized import refresh_mapped_realized
+        from app.services.automation.financial_collection import summarize_collection
+        from app.services.update_permissions import active_account
+
+        username = runtime.get_current_username(request)
+        user = runtime._get_authenticated_user(request)
+        if not active_account(user) or not user.get("id") or not journal_origin(runtime, request):
+            raise runtime.HTTPException(403, "로그인 상태와 요청 출처를 확인하세요.")
+        result = await refresh_mapped_realized(
+            username, datetime.now(ZoneInfo("Asia/Seoul")).date(), pnl=True, income=False)
+        return summarize_collection(result.get("providers", {}))
 
     @all_accounts_router.post("/api/sync/startup")
     async def sync_startup(request: Request) -> dict:

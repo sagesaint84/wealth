@@ -126,11 +126,12 @@
         element.dataset.state = state;
         element.setAttribute('role', 'status');
         element.setAttribute('aria-live', 'polite');
-        renderStatus(id, semanticLabels[state] + (detail ? ` · ${detail}` : ''),
-          state === 'ready' ? 'ready' : state === 'error' ? 'error' : '');
+        const quiet = state === 'ready' || state === 'unchecked';
+        element.hidden = quiet;
+        element.style.display = quiet ? 'none' : '';
+        const label = state === 'checking' ? '갱신 중' : '연결 확인 필요';
+        renderStatus(id, quiet ? '' : label, state === 'error' ? 'error' : '');
       });
-      const banner = document.getElementById(screen.bannerId);
-      if (banner) banner.textContent = `${screen.name}에서 제공한 실현손익 조회 자료입니다. 조회 결과는 자동 저장되지 않습니다. 선택한 항목은 미리보기와 명시적인 가져오기 승인으로 반영합니다. 지원 시장: ${screen.markets}. ${screen.notice}` + (detail ? ` 현재 상태: ${detail}` : '');
     }
 
     const realizedColumns = ['선택', '거래일자', '종목명(코드)', '시장/통화', '거래/가져오기 유형', '매도수량', '매수금액', '매도금액', '실현손익', '수익률', '수수료/제세금'];
@@ -234,7 +235,7 @@
         const card = document.getElementById(screen.cardId);
         card?.classList.add('broker-realized-screen');
         const badge = card?.querySelector('.toss-wts-badge');
-        if (badge) badge.textContent = `${screen.connection} · 읽기 전용`;
+        if (badge) badge.textContent = screen.connection;
         renderBrokerState(screen.key, 'unchecked');
         const body = document.getElementById(screen.cardId)?.querySelector('.toss-wts-table tbody');
         if (body) renderRealizedTable({ body, rows: [], emptyMessage: body.textContent.trim() });

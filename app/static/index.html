@@ -908,6 +908,7 @@
           <div id="pnlMonthlyDetail" class="dividend-detail-wrap"></div>
 
                     <!-- 증권사 실현손익 연동 탭 스위처 -->
+          <small id="realizedAutoStatus" role="status" aria-live="polite"></small>
           <div class="broker-feed-switcher" style="display: flex; gap: 8px; margin-top: 24px; margin-bottom: -12px;">
             <button type="button" id="btnTabBrokerToss" class="button secondary compact active" style="font-weight:var(--wealth-body-weight,600);">토스증권 (WTS)</button>
             <!-- Restore the comparison tab when WTS is unavailable. -->
@@ -926,16 +927,11 @@
                 <span class="toss-wts-badge">WTS · 읽기 전용</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="tossWtsStatusText" class="toss-wts-status-text">상태 미확인</span>
-                <button type="button" id="btnCheckTossWtsStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
+                <span id="tossWtsStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
               </div>
             </div>
 
             <!-- 경고 배너 -->
-            <div class="toss-wts-banner" role="note" aria-label="WTS 읽기 전용 주의사항">
-              <span class="toss-wts-banner-icon">⚠️</span>
-              <span id="tossWtsBannerText" class="toss-wts-banner-text">토스 WTS 조회 자료 · 읽기 전용 · 계좌 범위 미확인 · Wealth 자산 및 실현손익 합계에 반영되지 않습니다.</span>
-            </div>
 
             <!-- 조회 컨트롤 바 -->
             <div class="toss-wts-controls">
@@ -1067,16 +1063,11 @@
                 <span class="toss-wts-badge">OpenAPI · 읽기 전용</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="kisStatusText" class="toss-wts-status-text">상태 미확인</span>
-                <button type="button" id="btnCheckKisStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
+                <span id="kisStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
               </div>
             </div>
 
             <!-- 안내 배너 -->
-            <div class="toss-wts-banner" role="note" aria-label="한투 OpenAPI 안내">
-              <span class="toss-wts-banner-icon">ℹ️</span>
-              <span id="kisBannerText" class="toss-wts-banner-text">한국투자증권 공식 OpenAPI 조회 자료 · 읽기 전용 · 계좌 범위 미확인 · 선택한 항목만 안전하게 Wealth 계좌로 가져올 수 있습니다.</span>
-            </div>
 
             <!-- 조회 컨트롤 바 -->
             <div class="toss-wts-controls">
@@ -1220,13 +1211,8 @@
                 <span class="toss-wts-badge">OpenAPI · 읽기 전용</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="nhStatusText" class="toss-wts-status-text">상태 미확인</span>
-                <button type="button" id="btnCheckNhStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
+                <span id="nhStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
               </div>
-            </div>
-            <div class="toss-wts-banner" role="note">
-              <span class="toss-wts-banner-icon">ℹ️</span>
-              <span id="nhBannerText" class="toss-wts-banner-text">NH투자증권 공식 OpenAPI 조회 자료입니다. 조회 및 가져오기는 각각 사용자가 명시적으로 실행합니다.</span>
             </div>
             <div class="toss-wts-controls">
               <div class="toss-wts-control-item">
@@ -1260,13 +1246,8 @@
                 <span class="toss-wts-badge">OpenAPI · 읽기 전용</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="kiwoomStatusText" class="toss-wts-status-text">상태 미확인</span>
-                <button type="button" id="btnCheckKiwoomStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
+                <span id="kiwoomStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
               </div>
-            </div>
-            <div class="toss-wts-banner" role="note">
-              <span class="toss-wts-banner-icon">ℹ️</span>
-              <span id="kiwoomBannerText" class="toss-wts-banner-text">키움증권 공식 OpenAPI 조회 자료입니다. 조회 및 가져오기는 각각 사용자가 명시적으로 실행합니다.</span>
             </div>
             <div class="toss-wts-controls">
               <div class="toss-wts-control-item">
@@ -1300,13 +1281,8 @@
                 <span class="toss-wts-badge">OpenAPI · 읽기 전용</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="kbStatusText" class="toss-wts-status-text">상태 미확인</span>
-                <button type="button" id="btnCheckKbStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
+                <span id="kbStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
               </div>
-            </div>
-            <div class="toss-wts-banner" role="note">
-              <span class="toss-wts-banner-icon">ℹ️</span>
-              <span id="kbBannerText" class="toss-wts-banner-text">KB증권 공식 OpenAPI 조회 자료입니다. 국내주식 실현손익만 지원되며, 조회 및 가져오기는 각각 사용자가 명시적으로 실행합니다.</span>
             </div>
             <div class="toss-wts-controls">
               <div class="toss-wts-control-item">
@@ -1472,7 +1448,7 @@
                 <span class="toss-wts-badge">배당 · 분배금 · 예탁금 이자</span>
               </div>
               <div class="toss-wts-status-group">
-                <span id="tossWtsIncomeStatusText" class="toss-wts-status-text">상태 미확인</span>
+                <span id="tossWtsIncomeStatusText" class="toss-wts-status-text" hidden style="display:none"></span>
                 <button type="button" id="btnCheckTossWtsIncomeStatus" class="button secondary compact toss-wts-btn">상태 확인</button>
               </div>
             </div>
@@ -3659,7 +3635,7 @@
     <script src="/static/wealth-broker-realized-feed-controller.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-broker-import-preview-model.js?v=2.1.9-final-integration1"></script>
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
-    <script src="/static/wealth-broker-ui.js?v=display-detail5"></script>
+    <script src="/static/wealth-broker-ui.js?v=realized-auto1"></script>
     <script src="/static/wealth-holding-backtest.js?v=backtest1"></script>
     <script src="/static/wealth-holding-signals.js?v=diagnostics3"></script>
     <script src="/static/wealth-income-month-navigation.js?v=2.1.9-date-owner2"></script>
@@ -3738,10 +3714,10 @@
     <script src="/static/wealth-ledger-feature-controller.js?v=2.2.5-m326"></script>
     <script src="/static/wealth-toss-wts-auto-link.js?v=integration-history1"></script>
     <script src="/static/wealth-toss-wts-income-controller.js?v=display-detail5"></script>
-    <script src="/static/wealth-toss-wts-import-controller.js?v=2.2.5-refresh276"></script>
+    <script src="/static/wealth-toss-wts-import-controller.js?v=realized-auto1"></script>
     <script src="/static/wealth-kis-import-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.5-refresh276"></script>
-    <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.5-refresh276"></script>
+    <script src="/static/wealth-broker-import-feature-controller.js?v=realized-auto1"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
     <script src="/static/wealth-securities-account-dialog-controller.js?v=account-holdings2"></script>
     <script src="/static/wealth-securities-account-list-controller.js?v=2.1.23-securities-feature1"></script>
@@ -3822,7 +3798,7 @@
     <script src="/static/wealth-startup-read-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=stable-view2"></script>
     <script src="/static/wealth-market-controller.js?v=display-preview1"></script>
-    <script src="/static/wealth.js?v=income-stable1"></script>
+    <script src="/static/wealth.js?v=realized-auto1"></script>
     <script src="/static/wealth-period-selection.js?v=2.2.3-1"></script>
     <script src="/static/wealth-period-header.js?v=2.2.5-header4"></script>
     <script src="/static/wealth-ledger-ocr.js?v=2.2.1-broker-state3"></script>

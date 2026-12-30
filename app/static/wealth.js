@@ -334,6 +334,7 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
     globalThis.dispatchEvent?.(new CustomEvent('wealth:income-view'));
     void globalThis.WealthStartup?.loadVisible();
     if (currentIncomeTab === 'calendar') window.loadCalendar?.();
+    if (currentIncomeTab === 'pnl') window.activateRealizedAuto?.();
     if (currentIncomeTab === 'ledger' && currentUserProfile && currentUserProfile.username !== 'admin') loadLedger();
     if (currentIncomeTab === 'ipo') window.loadIpoSchedule?.();
   }
@@ -603,7 +604,7 @@ Object.defineProperties(window, {
 const { loadLedger } = ledgerFeature;
 
 const brokerImports = window.WealthBrokerImportFeatureController.create({
-  window, document, brokerUI, html, number, money,
+  window, document, brokerUI, html, number, money, api,
   getDashboard: () => dashboard,
   loadDashboard, updateOverviewCardsAllTime, invalidateStartupReads,
   loadRealizedPnl: incomeFeature.publicActions.loadRealizedPnl,
@@ -613,6 +614,12 @@ const brokerImports = window.WealthBrokerImportFeatureController.create({
   getDividendMode: () => incomeFeature.legacyState.currentDividendMode,
 });
 Object.assign(window, brokerImports.actions);
+window.addEventListener('wealth:view', ({detail}) => {
+  if (detail === 'income' && currentIncomeTab === 'pnl') brokerImports.actions.activateRealizedAuto();
+});
+window.addEventListener('wealth:auth-session', ({detail}) => {
+  if (detail?.authenticated && location.hash === '#pnl') brokerImports.actions.activateRealizedAuto();
+});
 
 async function bootstrap() {
   return appShell.bootstrap({
