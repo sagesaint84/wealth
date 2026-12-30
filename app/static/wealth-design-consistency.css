@@ -91,7 +91,7 @@
   .tax-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .tax-stats > :first-child { grid-column:1/-1; }
   .tax-stats > div { padding:12px; min-width:0; overflow-wrap:anywhere; }
-  .table-wrap:has(#holdingsBody) { overflow:visible; }
+  .holdings-panel .table-wrap:has(#holdingsBody) { max-height:none; overflow:visible; }
   .table-wrap:has(#holdingsBody) table, #holdingsBody { display:block; width:100%; min-width:0!important; max-width:100%; box-sizing:border-box; }
   .table-wrap:has(#holdingsBody) thead { display:none; }
   #holdingsBody tr { display:grid; width:100%; box-sizing:border-box; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 10px; border:1px solid var(--line); border-radius:12px; padding:12px; margin:8px 0; background:var(--surface-1); }

@@ -42,6 +42,28 @@ window.fetch=async function(url,options={}){
 '''
 
 
+@pytest.mark.parametrize('width',[412,750])
+def test_mobile_holdings_do_not_cover_rebalancing(chrome_preview,width):
+    call,evaluate,port=chrome_preview
+    call('Page.addScriptToEvaluateOnNewDocument',{'source':BOOT+REBALANCE_BOOT})
+    call('Emulation.setDeviceMetricsOverride',{'width':width,'height':900,'deviceScaleFactor':1,'mobile':True})
+    call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#invest'})
+    wait_for(evaluate,'!!document.querySelector("[data-invest=holdings]") && !!window.__planning && !!window.WealthStartup?.canRead() && typeof dashboard!=="undefined" && !!dashboard')
+    evaluate("""(()=>{const rows=Array.from({length:8},(_,i)=>({...__rbRows[i%2],id:'row-'+i,name:'종목 '+i,
+      code:String(100000+i),market:'KRX',owner:'아빠',account_name:'예시 연금계좌'}));
+      window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:{accounts:[__rbAccount],holdings:rows,owner:'아빠',fxRates:{USD:1400}}}));
+      document.querySelector('[data-invest=holdings]').click();
+      dashboard.accounts=[__rbAccount];const select=document.querySelector('#holdingAccount');
+      select.add(new Option('예시 연금계좌','rb-a'));select.value='rb-a';select.dispatchEvent(new Event('change',{bubbles:true}));
+      renderHoldings({accounts:[__rbAccount],holdings:rows},true);})()""")
+    wait_for(evaluate,'document.querySelectorAll("#holdingsBody tr").length===8 && !document.querySelector("#rebalancingPanel fieldset").disabled')
+    assert evaluate("""(()=>{const cards=[...document.querySelectorAll('#holdingsBody tr')],panel=document.querySelector('#rebalancingPanel');
+      return cards.at(-1).getBoundingClientRect().bottom <= panel.getBoundingClientRect().top;})()""")
+    evaluate("document.querySelector('#rebalancingPanel .wealth-money-editor').scrollIntoView({block:'center'})")
+    assert evaluate("""(()=>{const e=document.querySelector('#rebalancingPanel .wealth-money-editor'),r=e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()""")
+
+
 @pytest.mark.parametrize('width',[412,750,1280])
 @pytest.mark.parametrize('deposit,quantities',[(0,[10,10]),(100000,[4,14]),(200000,[2,18])])
 def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposit,quantities):
