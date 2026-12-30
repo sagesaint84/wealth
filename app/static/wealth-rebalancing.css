@@ -45,6 +45,15 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="holdings"]) #rebalanci
 .wealth-rb-summary { margin:16px 0; align-items:stretch; }
 .wealth-rb-summary label { display:block; color:var(--muted); font-size:var(--ui-text-body); margin-bottom:5px; }
 .wealth-rb-summary input { max-width:100%; }
+@media(max-width:520px) {
+  .wealth-rebalancing .wealth-rb-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wealth-rebalancing .wealth-rb-summary .wealth-rb-deposit { grid-column:1/-1; grid-row:1; }
+  .wealth-rb-deposit .wealth-money-inline { display:flex; width:100%; min-width:0; }
+  .wealth-layout .wealth-rb-deposit input.wealth-ui-input[data-ui="input"]:not(.wealth-money-source) {
+    width:100%; min-width:0; min-height:44px;
+    scroll-margin-block:80px 110px;
+  }
+}
 
 .wealth-rb-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; min-width:0; }
 .wealth-rb-account-label { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid var(--workspace-accent,#9075f5); border-radius:8px; color:var(--text,#e4dcff); background:color-mix(in srgb, var(--workspace-accent,#9075f5) 14%, var(--panel,#17243a)); font-size:var(--ui-text-body,.875rem); font-weight:var(--wealth-body-weight,600); overflow-wrap:anywhere; }

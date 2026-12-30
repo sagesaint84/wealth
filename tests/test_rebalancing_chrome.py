@@ -56,6 +56,20 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
       select.add(new Option('예시 연금계좌','rb-a'));select.value='rb-a';
       select.dispatchEvent(new Event('change',{bubbles:true}));})()""")
     wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
+    wait_for(evaluate, "!!document.querySelector('#rebalancingPanel .wealth-money-editor')")
+    evaluate("document.querySelector('#rebalancingPanel .wealth-money-editor').scrollIntoView({block:'center'})")
+    assert evaluate("""(()=>{const e=document.querySelector('#rebalancingPanel .wealth-money-editor'),r=e.getBoundingClientRect();
+      return r.width>0 && r.height>0 && e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()""")
+    if width <= 520:
+        assert evaluate("""(()=>{const deposit=document.querySelector('.wealth-rb-deposit'),
+          summary=deposit.parentElement,editor=deposit.querySelector('.wealth-money-editor');
+          return deposit.getBoundingClientRect().top < summary.firstElementChild.getBoundingClientRect().top
+            && editor.getBoundingClientRect().height >= 44
+            && editor.getBoundingClientRect().bottom < document.querySelector('.wealth-nav').getBoundingClientRect().top;
+        })()"""), evaluate("""JSON.stringify({deposit:document.querySelector('.wealth-rb-deposit').getBoundingClientRect().toJSON(),
+          first:document.querySelector('.wealth-rb-summary > div').getBoundingClientRect().toJSON(),
+          editor:document.querySelector('.wealth-rb-deposit .wealth-money-editor').getBoundingClientRect().toJSON(),
+          nav:document.querySelector('.wealth-nav').getBoundingClientRect().toJSON(),width:innerWidth})""")
     assert evaluate("document.querySelector('#rebalancingPanel [data-rb=account-label]').textContent === document.querySelector('#holdingAccount').selectedOptions[0].textContent.trim()")
     assert not evaluate("document.querySelector('#rebalancingPanel [data-rb=account-label]').hidden")
     evaluate(f"""(()=>{{const form=document.querySelector('#rebalancingPanel form');
