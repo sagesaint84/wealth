@@ -67,6 +67,10 @@
       <select id="technicalType" aria-label="신호 종류"><option value="">모든 지표</option></select>
       <select id="technicalPeriod" aria-label="조회 기간"><option value="1">최근 마감</option><option value="10">최근 10거래일</option></select>
     </div>
+    <details class="holding-score-guide"><summary>신호 점수 계산 기준</summary>
+      <p>매수·매도 방향별 신호 40점, 20일·50일 이동평균과 같은 방향이면 각각 15점, 거래량 최대 30점을 합산합니다.</p>
+      <p>직전 20거래일 평균 대비 거래량이 0.8배 미만 0점, 0.8배 이상 10점, 1.2배 이상 20점, 1.5배 이상 30점입니다. 자료가 부족하면 점수를 표시하지 않습니다. 점수는 수익 확률이 아닙니다.</p>
+    </details>
     <p id="technicalStatus" role="status"></p><div id="technicalRows"></div>`;
   invest.prepend(nav, signals);
   function selectTab(tab) {

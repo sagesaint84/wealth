@@ -13,6 +13,18 @@
                     currentWealthView }) {
 const holdingSignalState = {context: '', rows: [], generation: 0, pending: false, active: false, phase: 'idle', checkedAt: 0, cache: new Map(), requests: new Map()};
 const buy = new Set(['GOLDEN_CROSS','SMA20_RECOVERY','SMA50_RECOVERY','HIGH20','RSI_RECOVERY','MACD_UP']);
+const sell = new Set(['SMA20_BREAKDOWN','SMA50_BREAKDOWN','DEAD_CROSS','LOW20','RSI_COOLING','MACD_DOWN']);
+const signalSide = key => buy.has(key) ? 'buy' : sell.has(key) ? 'sell' : '';
+const sideLabel = side => side === 'buy' ? '매수 관심' : '매도 관심';
+const sideBadge = side => `<span class="holding-signal-badge signal-${side}">${sideLabel(side)}</span>`;
+const sideBadges = events => ['buy','sell'].filter(side => events.some(key => signalSide(key) === side)).map(sideBadge).join(' ');
+function scoreText(scores, side, detailed = false) {
+  const score = scores?.[side];
+  if (!score || !Number.isFinite(score.total)) return detailed ? '점수 자료 부족' : '';
+  return detailed
+    ? `${score.total}/100점 · 신호 ${score.trigger} + 추세 ${score.trend} + 거래량 ${score.volume} (직전 20일 평균 대비 ${score.volume_ratio}배)`
+    : `${score.total}점`;
+}
 
 let display = {};
 window.addEventListener('wealth:signal-preferences', event => {
@@ -75,21 +87,33 @@ function renderSignalDetails(rows, phase) {
   for (const row of rows) {
     if (market.value && row.currency !== market.value) continue;
     const history = row.signal_history || [{date:row.as_of, close:row.close, events:row.events || []}];
+    const matchedEvents = [];
+    const latestScores = {};
     const entries = history.slice(0, Number(period.value)).map(day => {
       const events = visibleEvents(day.events).filter(key => holdingSignalLabels[key] &&
-        (!type.value || type.value === key) && (!direction.value || direction.value === (buy.has(key) ? 'buy' : 'sell')));
+        (!type.value || type.value === key) && (!direction.value || direction.value === signalSide(key)));
       if (!events.length) return '';
+      matchedEvents.push(...events);
+      for (const side of ['buy','sell']) {
+        if (!latestScores[side] && events.some(key => signalSide(key) === side)) {
+          latestScores[side] = {score:day.scores?.[side], date:day.date};
+        }
+      }
       const evidence = [['종가',day.close],['20일선',day.sma20],['50일선',day.sma50],['20일 고점',day.high20],
         ['20일 저점',day.low20],['직전 RSI',day.previous_rsi],['RSI',day.rsi],['MACD',day.macd],['신호선',day.signal],
         ['거래량 배수',day.volume_ratio]].filter(([,n]) => Number.isFinite(n)).map(([label,n]) => label + ' ' + number(n,4));
       return `<div class="holding-signal-row"><strong>${html(day.date || '')}</strong>
         ${['buy','sell'].map(side => {
-          const labels = events.filter(key => buy.has(key) === (side === 'buy')).map(key => holdingSignalLabels[key]);
-          return labels.length ? `<span>${side === 'buy' ? '매수 관심' : '매도 관심'} · ${labels.join(' · ')}</span>` : '';
+          const labels = events.filter(key => signalSide(key) === side).map(key => holdingSignalLabels[key]);
+          return labels.length ? `<span>${sideBadge(side)} · ${labels.join(' · ')}</span><small>${html(scoreText(day.scores, side, true))}</small>` : '';
         }).join('')}<small>${html(evidence.join(' · '))}</small></div>`;
     }).filter(Boolean);
     if (entries.length) cards.push(`<details class="holding-signals" data-code="${html(row.code)}">
-      <summary>${html(row.name)} · ${html(row.code)} · ${html(row.currency || '')} · ${entries.length}일</summary>
+      <summary>${html(row.name)} · ${html(row.code)} · ${html(row.currency || '')} · ${entries.length}일 ${['buy','sell'].filter(side => latestScores[side]).map(side => {
+        const item = latestScores[side];
+        const label = scoreText({[side]:item.score}, side);
+        return `<span class="holding-signal-badge signal-${side}">${sideLabel(side)}${label ? ' · ' + html(label) : ''}${Number(period.value) > 1 ? ' · ' + html(item.date || '') : ''}</span>`;
+      }).join(' ')}</summary>
       <p class="holding-signal-row">${html(trendSummary(row.trends))}</p>
       ${entries.join('')}<small>${html(row.source || '')}</small></details>`);
   }
@@ -145,7 +169,10 @@ function renderHoldingSignals() {
     button.type = 'button';
     button.className = 'button secondary holding-signal-row';
     const events = visibleEvents(row.signal_history?.[0]?.events || row.events || []);
-    button.textContent = [row.name, row.as_of, ...events.map(key => holdingSignalLabels[key])].filter(Boolean).join(' · ');
+    const scores = row.signal_history?.[0]?.scores;
+    button.textContent = [row.name, row.as_of, ...['buy','sell'].filter(side => events.some(key => signalSide(key) === side))
+      .map(side => [sideLabel(side), scoreText(scores, side)].filter(Boolean).join(' ')),
+      ...events.map(key => holdingSignalLabels[key])].filter(Boolean).join(' · ');
     button.addEventListener('click', () => openSignals(row.code));
     host.append(button);
   }

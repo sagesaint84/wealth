@@ -4,6 +4,8 @@ import math
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
+from app.services.holding_signal_scores import signal_scores
+
 
 @lru_cache(maxsize=4)
 def exchange_calendar(name):
@@ -88,6 +90,8 @@ def technical_signals(days, closes, candles):
                 values["volume_ratio"] = round(volume * 20 / sum(volumes), 2)
         if i >= len(days) - 10:
             history.append({"date": days[i], "close": price, "events": events, **values})
+    for day in history:
+        day["scores"] = signal_scores(day)
     return history[::-1]
 
 
@@ -216,6 +220,8 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
         if history:
             history[0]["events"] = events + [e for e in history[0]["events"]
                                              if e not in {"GOLDEN_CROSS", "DEAD_CROSS", "SMA20_BREAKDOWN", "SMA50_BREAKDOWN"}]
+        if history:
+            history[0]["scores"] = signal_scores(history[0])
         return {"status": "stale" if stale else ("ok" if n >= 51 else "insufficient_data"),
                 "signal_history": history if not stale else [],
                 "trends": completed_trends(calendar, by_day, latest_session) if not stale else {},

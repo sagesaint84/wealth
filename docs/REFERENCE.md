@@ -24,6 +24,7 @@
 | WTS 중단 시 API 재개 | [TOSS_API_FALLBACK](TOSS_API_FALLBACK.md) |
 | 업데이트·롤백 | [OPERATIONS](OPERATIONS.md) |
 | 자동화·접속 갱신·알림 문구 | [AUTOMATION_PREFERENCES](AUTOMATION_PREFERENCES.md) |
+| 보유종목 기술적 신호 점수 | [HOLDING_SIGNAL_SCORES](HOLDING_SIGNAL_SCORES.md) |
 
 ## 필요할 때 참조하는 계약
 

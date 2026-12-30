@@ -314,3 +314,6 @@ wealth-stock-identity.js가 종목 검색 요청, 정확 일치 판정, 혼합 �
 ## 41~50단계 책임 이동
 
 세금계좌 필터 및 계좌 설명은 `wealth-tax-account-descriptions.js`가 생성하고 기존 뷰가 재사용한다. `wealth-api-client.js`는 호출자별 취소 신호가 있는 요청을 독립 처리한다. 신호가 없는 요청의 공유·캐시는 기존 정책을 유지한다. [실행 기록](MODULARIZATION_41_50_EXECUTION.md)을 참고한다.
+## 보유종목 신호 점수
+
+`holding_signal_scores.py`가 방향별 점수 계산을 담당한다. `holding_signals.py`는 완료된 거래일 자료를 전달하고 화면은 반환된 점수와 근거를 표시한다. [계산 기준](HOLDING_SIGNAL_SCORES.md)

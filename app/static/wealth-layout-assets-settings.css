@@ -229,3 +229,9 @@ body.wealth-layout {
 #holdingAccountSelect { width:100%; min-width:0; max-width:100%; }
 .holding-signal-row { display:grid; gap:4px; padding-block:8px; border-top:1px solid var(--line); overflow-wrap:anywhere; font-size:calc(12px * var(--wealth-font-scale,1)); }
 .holding-signal-row small { color:var(--muted); }
+
+.holding-signal-badge { display:inline-block; padding:2px 8px; border:1px solid currentColor; border-radius:999px; font-size:calc(12px * var(--wealth-font-scale,1)); font-weight:700; white-space:nowrap; vertical-align:middle; }
+.holding-signal-badge.signal-buy { color:#fb7185; background:rgba(244,63,94,.12); }
+.holding-signal-badge.signal-sell { color:#38bdf8; background:rgba(14,165,233,.12); }
+[data-theme="white"] .holding-signal-badge.signal-buy { color:#be123c; }
+[data-theme="white"] .holding-signal-badge.signal-sell { color:#0369a1; }
