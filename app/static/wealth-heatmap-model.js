@@ -12,10 +12,12 @@ const PERIOD_CAPS = {
 };
 
 function selectedRate(item, period) {
+  if (item.heatmap_area_only || item.heatmap_rate_available?.['1D'] === false || item.heatmap_rate_available?.[period] === false) return null;
   if (item.selected_rate != null) return Number(item.selected_rate);
-  if (period === "TOTAL") return Number(item.rate ?? item.return_rate ?? 0);
+  if (period === "TOTAL") return item.rate == null && item.return_rate == null ? null : Number(item.rate ?? item.return_rate);
   const value = item.period_changes?.[period];
-  return Number(value != null ? value : (item.day_change_rate || 0));
+  if (value != null) return Number(value);
+  return period === '1D' && item.day_change_rate != null ? Number(item.day_change_rate) : null;
 }
 
 function getEffectiveCap(period, capSetting, items = []) {
@@ -44,6 +46,7 @@ function getEffectiveCap(period, capSetting, items = []) {
 }
 
 function getHeatmapColor(rate, maxRate = 15, theme = "kr") {
+  if (rate == null || !Number.isFinite(Number(rate))) return '#263449';
   const clamped = Math.max(-maxRate, Math.min(maxRate, rate));
   const t = Math.pow(Math.abs(clamped) / maxRate, 0.72);
 
@@ -169,6 +172,18 @@ function squarify(items, x, y, width, height) {
   return rects;
 }
 
+  function withPreviousAreas(holdings, previous = []) {
+    const key = row => JSON.stringify([String(row.market || '').toUpperCase(),
+      String(row.currency || '').toUpperCase(), String(row.code || row.name || '').toUpperCase(), row.account_id || '']);
+    const saved = new Map(previous.filter(row => Number(row.market_value_krw) > 0).map(row => [key(row), row]));
+    return holdings.map(row => {
+      if (Number(row.market_value_krw) > 0 || !(Number(row.quantity) > 0)) return row;
+      const old = saved.get(key(row));
+      if (!old) return row;
+      return {...row, market_value_krw:old.market_value_krw, heatmap_area_only:true};
+    });
+  }
+
   function groupHoldings(holdings) {
     const groups = new Map();
     holdings.forEach((item) => {
@@ -188,20 +203,16 @@ function squarify(items, x, y, width, height) {
         market_value_krw: 0,
         cost_value_krw: 0,
         profit_krw: 0,
-        day_change_rate: Number(item.day_change_rate || 0),
-        period_changes: item.period_changes || {
-          "1D": Number(item.day_change_rate || 0),
-          "1W": Number(item.day_change_rate || 0),
-          "1M": Number(item.day_change_rate || 0),
-          "YTD": Number(item.day_change_rate || 0),
-          "1Y": Number(item.day_change_rate || 0),
-          "TOTAL": Number(item.return_rate || 0),
-        },
+        heatmap_area_only: !!item.heatmap_area_only,
+        heatmap_rate_available: item.heatmap_rate_available,
+        day_change_rate: item.day_change_rate == null ? null : Number(item.day_change_rate),
+        period_changes: item.period_changes || {},
       };
       group.quantity += Number(item.quantity || 0);
       group.market_value_krw += Number(item.market_value_krw || 0);
       group.cost_value_krw += Number(item.cost_value_krw || 0);
       group.profit_krw += Number(item.profit_krw || 0);
+      group.heatmap_area_only ||= !!item.heatmap_area_only;
       if (group.sector === '기타' && item.sector) group.sector = item.sector;
       if (item.day_change_rate != null && Number(item.day_change_rate) !== 0) {
         group.day_change_rate = Number(item.day_change_rate);
@@ -212,7 +223,7 @@ function squarify(items, x, y, width, height) {
       groups.set(key, group);
     });
 
-    const totalVal = [...groups.values()].reduce((s, it) => s + it.market_value_krw, 0);
+    const totalVal = [...groups.values()].reduce((s, it) => s + Math.max(0, it.market_value_krw), 0);
     const items = [...groups.values()]
       .filter((it) => it.market_value_krw > 0)
       .map((it) => {
@@ -228,5 +239,5 @@ function squarify(items, x, y, width, height) {
     return items;
   }
 
-  window.WealthHeatmapModel = Object.freeze({ groupHoldings, selectedRate, PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
+  window.WealthHeatmapModel = Object.freeze({ withPreviousAreas, groupHoldings, selectedRate, PERIOD_CAPS, getEffectiveCap, getHeatmapColor, squarify });
 })();

@@ -60,6 +60,13 @@ def build_dashboard_holdings(
             "1Y": to_number(p_info.get("1Y"), final_day_rate),
             "TOTAL": item["return_rate"],
         }
+        # The heatmap may still show valuation area when a rate was never observed.
+        # Keep the existing dashboard numeric contract for other consumers.
+        item["heatmap_rate_available"] = {
+            "1D": day_rate is not None,
+            **{period: p_info.get(period) is not None for period in ("1W", "1M", "YTD", "1Y")},
+            "TOTAL": bool(item["cost_value_krw"]),
+        }
         enriched.append(item)
         total_stock_value += item["market_value_krw"]
         total_stock_cost += item["cost_value_krw"]

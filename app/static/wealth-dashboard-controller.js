@@ -163,6 +163,12 @@
       app.retainDashboardData(data);
       if (ownsDashboard()) {
         const holdings = window.WealthHoldingsRowView?.project(data);
+        const previous = window.WealthHomePreview?.read('heatmap', owner)?.holdings
+          || window.WealthHomePreview?.read('tax-accounts', owner)?.data?.holdings || [];
+        if (holdings && window.WealthHeatmapModel) {
+          const areas = window.WealthHeatmapModel.withPreviousAreas(holdings.holdings, previous);
+          window.WealthHomePreview?.write('heatmap', owner, {holdings:areas, at:Date.now()});
+        }
         if (holdings) window.WealthHomePreview?.write('holdings', owner, {data: holdings, at: Date.now()});
         const tax = window.WealthHoldingsRowView?.projectTaxAccounts(data);
         if (tax) window.WealthHomePreview?.write('tax-accounts', owner, {data: tax, at: Date.now()});

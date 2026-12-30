@@ -15,7 +15,7 @@
         weight: Number.isFinite(weight) ? Math.max(0, Math.min(100, weight)) : 0,
         weightText: `${number(weight, 1)}%`,
         valueText: money(value),
-        rateText: `${selectedRate >= 0 ? '+' : ''}${number(selectedRate, 2)}%`,
+        rateText: selectedRate == null ? '' : `${selectedRate >= 0 ? '+' : ''}${number(selectedRate, 2)}%`,
         backgroundColor,
       })), onCardSelect);
     }
@@ -23,7 +23,7 @@
     function renderHoldingTreemap(container, tiles, height, period) {
       const displayTiles = tiles.map(({ tile, selectedRate, color }) => {
         const sign = selectedRate >= 0 ? "+" : "";
-        const rateText = `${sign}${number(selectedRate, 1)}%`;
+        const rateText = selectedRate == null ? '' : `${sign}${number(selectedRate, 1)}%`;
 
         const isTiny = tile.w < 38 || tile.h < 26;
         const isSmall = !isTiny && (tile.w < 62 || tile.h < 42);
@@ -39,7 +39,8 @@
           profit: tile.profit_krw,
           rate: tile.rate,
           selected_rate: selectedRate,
-          day_change_rate: tile.day_change_rate || 0,
+          day_change_rate: tile.day_change_rate,
+          area_only: !!tile.heatmap_area_only,
           period_changes: tile.period_changes,
           weight: tile.weight,
         }));
@@ -184,14 +185,14 @@ function renderTooltip(tooltipEl, display, position) {
           <span class="label">포지션 규모:</span>
           <span class="val">${html(display.valueText)} (${html(display.weightText)}%)</span>
         </div>
-        <div class="heatmap-tooltip-row">
+        ${display.selectedRateText == null ? '' : `<div class="heatmap-tooltip-row">
           <span class="label">${html(display.periodLabel)}:</span>
           <span class="val" style="color:${display.rateColor};font-weight:var(--wealth-body-weight,700);">${display.sign}${html(display.selectedRateText)}%</span>
-        </div>
-        <div class="heatmap-tooltip-row">
+        </div>`}
+        ${display.totalRateText == null ? '' : `<div class="heatmap-tooltip-row">
           <span class="label">누적 수익률:</span>
           <span class="val" style="color:${display.totalRateColor};font-weight:var(--wealth-body-weight,700);">${display.totalSign}${html(display.totalRateText)}% (${display.profitSign}${html(display.profitText)})</span>
-        </div>
+        </div>`}
       `;
   tooltipEl.style.display = "block";
   tooltipEl.style.left = position.left;
@@ -216,7 +217,7 @@ function renderTooltip(tooltipEl, display, position) {
           const rawInfo = tile.dataset.info.startsWith("%") ? decodeURIComponent(tile.dataset.info) : tile.dataset.info;
           const info = JSON.parse(rawInfo);
           const period = info.period || getPeriod() || "1D";
-          const selRate = getSelectedRate(info, period);
+          const selRate = info.selected_rate == null ? null : getSelectedRate(info, period);
           const sign = selRate >= 0 ? "+" : "";
           const rateColor = selRate >= 0 ? "#f43f5e" : "#38bdf8";
           const totalRateColor = (info.rate || 0) >= 0 ? "#f43f5e" : "#38bdf8";
@@ -227,9 +228,9 @@ function renderTooltip(tooltipEl, display, position) {
           renderTooltip(tooltipEl, {
             name: info.name, code: info.code, market: info.market || 'KRX',
             valueText: money(info.value), weightText: number(info.weight, 1),
-            periodLabel, rateColor, sign, selectedRateText: number(selRate, 2),
+            periodLabel, rateColor, sign, selectedRateText: selRate == null ? null : number(selRate, 2),
             totalRateColor, totalSign: (info.rate || 0) >= 0 ? "+" : "",
-            totalRateText: number(info.rate, 2),
+            totalRateText: info.area_only || selRate == null ? null : number(info.rate, 2),
             profitSign: (info.profit || 0) >= 0 ? "+" : "", profitText: money(info.profit),
           }, { left: x + "px", top: y + "px" });
         } catch (err) {

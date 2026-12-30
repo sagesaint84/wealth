@@ -8,7 +8,7 @@
     if (!Array.isArray(data?.holdings) || !Array.isArray(data.accounts)) return null;
     const fields = ['code','name','currency','market','asset_classification','sector','account_id',
       'account_name','broker','quantity','market_value_krw','cost_value_krw','profit_krw',
-      'day_change_rate','current_price'];
+      'day_change_rate','current_price','heatmap_rate_available','period_changes'];
     return {
       holdings: data.holdings.map(row => Object.fromEntries(fields.map(key => [key, row[key]]))),
       accounts: data.accounts.map(({id,broker,name,owner}) => ({id,broker,name,owner})),

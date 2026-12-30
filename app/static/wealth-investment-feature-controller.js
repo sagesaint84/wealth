@@ -62,7 +62,7 @@
           localStorage.setItem('heatmap_period', heatmapPeriod);
         },
         render() {
-          if (app.dashboard) renderHeatmaps(app.dashboard);
+          renderCurrentHeatmaps();
         },
       },
     });
@@ -106,11 +106,21 @@
       getEffectiveCap, getHeatmapColor, squarify, selectedRate, updateHeatmapLegendUI, bindHeatmapInteractions
     });
 
-    function renderHeatmaps(data) {
-      const holdings = data?.holdings || [];
+    function renderHeatmaps(data, areaOnly = false) {
+      const previous = window.WealthHomePreview?.read('heatmap', app.currentOwner)?.holdings || [];
+      const holdings = window.WealthHeatmapModel.withPreviousAreas(data?.holdings || [], previous)
+        .map(row => areaOnly ? {...row, heatmap_area_only:true} : row);
       const container = app.$("#assetHeatmapContainer");
       if (!container) return;
       if (container.closest('[data-wealth-page="invest"]')?.hidden) return;
+
+      let notice = document.getElementById('heatmapAreaNotice');
+      if (!notice) {
+        notice = document.createElement('p');
+        notice.id = 'heatmapAreaNotice'; notice.className = 'wealth-help';
+        notice.setAttribute('role', 'status'); container.after(notice);
+      }
+      notice.hidden = true;
 
       if (!holdings.length) {
         heatmapView.renderNoHoldings(container);
@@ -118,6 +128,10 @@
       }
 
       const items = window.WealthHeatmapModel.groupHoldings(holdings);
+      if (items.some(item => selectedRate(item, heatmapPeriod) == null)) {
+        notice.textContent = '등락률 미확인 종목은 중립색으로 표시합니다. 면적은 마지막 확인된 평가금액 기준입니다.';
+        notice.hidden = false;
+      }
 
       if (heatmapViewMode === 'cards') {
         const maxCap = getEffectiveCap(heatmapPeriod, heatmapMaxCap, items);
@@ -139,6 +153,13 @@
       } else {
         renderTreemapContainer(container, items, heatmapPeriod, heatmapTheme, heatmapMaxCap);
       }
+    }
+    function renderCurrentHeatmaps() {
+      if (app.dashboard) return renderHeatmaps(app.dashboard);
+      const areas = window.WealthHomePreview?.read('heatmap', app.currentOwner);
+      if (areas?.holdings) return renderHeatmaps(areas, true);
+      const saved = window.WealthHomePreview?.read('tax-accounts', app.currentOwner);
+      if (saved?.data) renderHeatmaps(saved.data, true);
     }
 
     function openHeatmapHolding(symbol) {
@@ -294,7 +315,7 @@
       if (!data) {
         const saved = window.WealthHomePreview?.read('tax-accounts', app.currentOwner);
         if (saved?.data) {
-          renderHeatmaps(saved.data);
+          renderHeatmaps(saved.data, true);
           sectorView.renderClassifications(saved.data.sector_classifications || []);
         }
         return;
@@ -444,7 +465,7 @@
         key:'view', onSelect(value) {
           heatmapViewMode = value || 'treemap';
           localStorage.setItem("heatmap_view_mode", heatmapViewMode);
-          if (app.dashboard) renderHeatmaps(app.dashboard);
+          renderCurrentHeatmaps();
         }
       });
 
@@ -454,13 +475,13 @@
       document.getElementById('heatmapCapSelect')?.addEventListener('change', (e) => {
         heatmapMaxCap = e.target.value;
         localStorage.setItem("heatmap_max_cap", heatmapMaxCap);
-        if (app.dashboard) renderHeatmaps(app.dashboard);
+        renderCurrentHeatmaps();
       });
 
       document.getElementById('heatmapThemeSelect')?.addEventListener('change', (e) => {
         heatmapTheme = e.target.value;
         localStorage.setItem("heatmap_theme", heatmapTheme);
-        if (app.dashboard) renderHeatmaps(app.dashboard);
+        renderCurrentHeatmaps();
       });
 
       // 히트맵 인터랙션 바인딩
@@ -529,14 +550,14 @@
     function bindAssetRecordForm() { assetRecordsDataController.bindAssetRecordForm(); }
 
     function bindHeatmapResize() {
-      const visible = () => app.dashboard && app.currentWealthView() === 'invest' &&
+      const visible = () => app.currentWealthView() === 'invest' &&
         window.WealthInvestTabState?.current() === 'heatmap';
       let frame = 0;
       const renderVisible = () => {
         if (!visible() || frame) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
-          if (visible()) renderHeatmaps(app.dashboard);
+          if (visible()) renderCurrentHeatmaps();
         });
       };
       window.addEventListener('wealth:view', ({detail}) => {
@@ -549,6 +570,17 @@
           renderVisible();
         }, 200);
       });
+      const container = app.$('#assetHeatmapContainer');
+      if (container && typeof ResizeObserver !== 'undefined') {
+        let previousWidth = 0;
+        new ResizeObserver(() => {
+          const width = container.clientWidth;
+          if (width !== previousWidth) {
+            previousWidth = width;
+            if (width > 0) renderVisible();
+          }
+        }).observe(container);
+      }
       renderVisible();
     }
 
