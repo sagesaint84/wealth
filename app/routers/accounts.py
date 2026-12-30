@@ -210,7 +210,18 @@ def create_accounts_routers(
                     raise HTTPException(400, "보유수량은 0보다 큰 숫자여야 합니다.")
                 if float(account_holdings[holding_id].get("quantity") or 0) != original:
                     raise HTTPException(409, "보유수량이 다른 곳에서 변경되었습니다. 다시 열어 주세요.")
-                validated_quantities.append((account_holdings[holding_id], quantity))
+                avg_price = None
+                if "avg_price" in change:
+                    try:
+                        avg_price = float(change["avg_price"])
+                        original_price = float(change["original_avg_price"])
+                    except (KeyError, TypeError, ValueError, OverflowError):
+                        raise HTTPException(400, "평균 매입가를 확인해 주세요.")
+                    if not math.isfinite(avg_price) or avg_price < 0 or not math.isfinite(original_price):
+                        raise HTTPException(400, "평균 매입가는 0 이상이어야 합니다.")
+                    if float(account_holdings[holding_id].get("avg_price") or 0) != original_price:
+                        raise HTTPException(409, "평균 매입가가 다른 곳에서 변경되었습니다. 다시 열어 주세요.")
+                validated_quantities.append((account_holdings[holding_id], quantity, avg_price))
             owner_val = str(payload.get("owner") or "").strip()
             effective_broker = broker or str(account.get("broker") or "")
             effective_owner = owner_val or str(account.get("owner") or "모두")
@@ -277,8 +288,10 @@ def create_accounts_routers(
                     holding["account_name"] = name
                     if broker:
                         holding["broker"] = broker
-            for holding, quantity in validated_quantities:
+            for holding, quantity, avg_price in validated_quantities:
                 holding["quantity"] = quantity
+                if avg_price is not None:
+                    holding["avg_price"] = avg_price
             write_portfolio(data, username=username)
             return {"message": "증권사 및 계좌 정보를 수정했습니다.", "dashboard": get_dashboard(username=username)}
 

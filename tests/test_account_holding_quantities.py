@@ -41,6 +41,23 @@ def test_account_quantity_changes_are_scoped_and_preserve_other_fields(account_u
     assert writes[0]["holdings"][1]["quantity"] == 4
 
 
+def test_average_price_is_saved_to_the_same_holding(account_update):
+    update, writes = account_update
+    update([{"id": "h", "quantity": 12, "original_quantity": 12,
+             "avg_price": 51.25, "original_avg_price": 50}])
+    assert writes[0]["holdings"][0]["avg_price"] == 51.25
+    assert writes[0]["holdings"][0]["quantity"] == 12
+
+
+@pytest.mark.parametrize("price,original", [(-1, 50), (float("inf"), 50), (55, 49)])
+def test_invalid_or_stale_average_price_is_rejected(account_update, price, original):
+    update, writes = account_update
+    with pytest.raises(HTTPException):
+        update([{"id": "h", "quantity": 12, "original_quantity": 12,
+                 "avg_price": price, "original_avg_price": original}])
+    assert not writes
+
+
 @pytest.mark.parametrize("changes", [
     [{"id": "other", "quantity": 8, "original_quantity": 4}],
     [{"id": "h", "quantity": 0, "original_quantity": 12}],

@@ -86,35 +86,50 @@
         return;
       }
       for (const holding of rows) {
-        const label = document.createElement('label');
-        label.className = 'account-holding-quantity';
+        const row = document.createElement('div');
+        row.className = 'account-holding-quantity';
         const title = document.createElement('span');
         title.textContent = holding.name + (holding.code ? ' · ' + holding.code : '');
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = '0.00000001';
-        input.step = 'any';
-        input.required = true;
-        input.value = String(holding.quantity);
-        input.dataset.holdingId = holding.id;
-        input.dataset.originalQuantity = String(holding.quantity);
-        input.setAttribute('aria-label', title.textContent + ' 보유수량');
-        label.append(title, input);
-        list.append(label);
+        row.dataset.holdingId = holding.id;
+        for (const [key, caption, minimum] of [
+          ['quantity', '보유수량', '0.00000001'],
+          ['avg_price', '평균 매입가 (' + (holding.currency || 'KRW') + ')', '0'],
+        ]) {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = minimum;
+          input.step = 'any';
+          input.required = true;
+          input.value = String(holding[key] ?? 0);
+          input.dataset.holdingField = key;
+          input.dataset.original = input.value;
+          label.append(document.createTextNode(caption), input);
+          row.append(label);
+        }
+        row.prepend(title);
+        list.append(row);
       }
     }
 
     function readHoldingQuantities() {
       const changes = [];
-      for (const input of document.querySelectorAll('#accountEditHoldings [data-holding-id]')) {
-        const quantity = Number(input.value);
-        if (!input.value || !Number.isFinite(quantity) || quantity <= 0) {
-          input.focus();
-          throw new Error('보유수량은 0보다 큰 숫자로 입력해 주세요.');
+      for (const row of document.querySelectorAll('#accountEditHoldings [data-holding-id]')) {
+        const values = {};
+        let changed = false;
+        for (const input of row.querySelectorAll('[data-holding-field]')) {
+          const key = input.dataset.holdingField;
+          const value = Number(input.value);
+          const original = Number(input.dataset.original);
+          if (!input.value || !Number.isFinite(value) || (key === 'quantity' ? value <= 0 : value < 0)) {
+            input.focus();
+            throw new Error('보유수량은 0보다 크게, 평균 매입가는 0 이상으로 입력해 주세요.');
+          }
+          values[key] = value;
+          values['original_' + key] = original;
+          if (value !== original) changed = true;
         }
-        if (quantity !== Number(input.dataset.originalQuantity)) {
-          changes.push({id: input.dataset.holdingId, quantity, original_quantity: Number(input.dataset.originalQuantity)});
-        }
+        if (changed) changes.push({id: row.dataset.holdingId, ...values});
       }
       return changes;
     }
