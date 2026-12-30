@@ -165,7 +165,6 @@ globalThis.WealthStartup = globalThis.WealthStartupReadController.create({
   get currentPnlTradeType() { return currentPnlTradeType; },
   get currentDividendMode() { return currentDividendMode; },
   get ledgerFeature() { return ledgerFeature; },
-  isDividendEntryPending: () => typeof setIncomeTab === 'function' && setIncomeTab.pendingTarget === 'dividend',
   loadMarkets: () => loadMarkets(),
   loadAssetRecords: owner => loadAssetRecords(owner),
   loadLedger: () => loadLedger(),
@@ -317,69 +316,11 @@ let currentAccountCategory = window.WealthAssetCategoryState?.current() || 'secu
 // 머니 로그는 캘린더, 실현손익, 배당·이자, 가계부, 공모주 패널을 공유하며 화면만 전환합니다.
 let currentIncomeTab = 'calendar';
 function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
-  const preparedDividend = arguments[1]?.preparedDividend || null;
-  const selection = setIncomeTab.pendingIncomeTabSelection = (setIncomeTab.pendingIncomeTabSelection || 0) + 1;
-  setIncomeTab.cancelPending?.();
-  setIncomeTab.cancelPending = null;
-  const tabs = document.getElementById('incomeTabs');
+  // Keep the same panel mounted while saved data is displayed and refreshed.
   const ui = window.WealthIncomeTabsController;
-  const clearPending = () => ui.clearPending(document, tabs);
-  clearPending();
-  setIncomeTab.pendingTarget = null;
-  // Hash restoration runs before the later currentDividendMode declaration.
-  if (tab === 'dividend' && (document.querySelector?.('#dividendModeTabs .heatmap-tab.active')?.dataset?.divMode || 'actual') === 'actual' && !preparedDividend) {
-    // Route selection is synchronous; only the first chart frame is deferred.
-    // layout.navigate() may have run before this function was registered.
-    currentIncomeTab = 'dividend';
-    ui.applySelection(document, currentIncomeTab, false);
-    if (updateHash) history.replaceState(null, '', '#dividend');
-    setIncomeTab.pendingTarget = 'dividend';
-    let cancelled = false, releaseWait = null;
-    setIncomeTab.cancelPending = () => { cancelled = true; releaseWait?.(); clearPending(); };
-    const authSession = window.WealthAuthSession;
-    const navigationOwner = authSession?.capture();
-    const current = () => !cancelled && selection === setIncomeTab.pendingIncomeTabSelection
-      && (!navigationOwner || authSession.isCurrent(navigationOwner))
-      && (!document.querySelector('.wealth-workspace') || document.querySelector('.wealth-workspace').dataset.activeView === 'income');
-    const waitReady = (event, ready) => ready() ? Promise.resolve() : new Promise(resolve => {
-      const finish = () => { window.removeEventListener(event, finish); releaseWait = null; resolve(); };
-      releaseWait = finish;
-      window.addEventListener(event, finish, {once:true});
-    });
-    ui.showPendingStatus(document, tabs);
-    // Keep the existing controls usable while the first chart frame is prepared.
-    if (currentIncomeTab !== 'dividend' || !document.querySelector('#dividendBarChartWrap .wealth-unified-chart-shell')) {
-      ui.showPendingControls(document);
-    }
-    return (async () => {
-      try {
-        await waitReady('wealth:assets-ready', () => !globalThis.WealthStartup || globalThis.WealthStartup.canRead());
-        if (!current()) return false;
-        await waitReady('wealth:unified-ready', () => !!window.WealthUnifiedTimeseries?.prepareDividend);
-        if (!current()) return false;
-        const scope = window.WealthUnifiedTimeseries.dividendScopeKey();
-        const prepared = await window.WealthUnifiedTimeseries.prepareDividend({refresh:true});
-        if (!current() || !prepared) return false;
-        if (scope !== window.WealthUnifiedTimeseries.dividendScopeKey()) return setIncomeTab(tab, {updateHash, loadContent});
-        if (prepared.readEpoch !== apiClient.getReadEpoch())
-          return setIncomeTab(tab, {updateHash, loadContent});
-        setIncomeTab.cancelPending = null;
-        return setIncomeTab(tab, {updateHash, loadContent, preparedDividend:prepared});
-      } finally {
-        if (selection === setIncomeTab.pendingIncomeTabSelection) {
-          clearPending(); setIncomeTab.pendingTarget = null; setIncomeTab.cancelPending = null;
-        }
-      }
-    })();
-  }
-
   const isKnownTab = ['calendar', 'pnl', 'dividend', 'ledger', 'ipo', 'trades'].includes(tab);
   currentIncomeTab = isKnownTab ? tab : 'calendar';
   ui.applySelection(document, currentIncomeTab, true);
-  if (preparedDividend && !window.WealthUnifiedTimeseries.commitDividend(preparedDividend)) {
-    document.getElementById('dividendPanel')?.classList.add('wealth-income-hidden');
-    return false;
-  }
   if (currentIncomeTab === 'pnl' || currentIncomeTab === 'dividend') {
     window.WealthUnifiedTimeseries?.refreshVisiblePanZoom?.(
       currentIncomeTab === 'pnl' ? 'pnlBarChartWrap' : 'dividendBarChartWrap'
@@ -389,9 +330,9 @@ function setIncomeTab(tab, { updateHash = true, loadContent = true } = {}) {
     const hash = currentIncomeTab === 'calendar' ? '#income' : `#${currentIncomeTab}`;
     history.replaceState(null, '', hash);
   }
-  if ((loadContent || preparedDividend) && !currentUserProfile?.must_change_password) {
+  if (loadContent && !currentUserProfile?.must_change_password) {
     globalThis.dispatchEvent?.(new CustomEvent('wealth:income-view'));
-    void globalThis.WealthStartup?.loadVisible(preparedDividend);
+    void globalThis.WealthStartup?.loadVisible();
     if (currentIncomeTab === 'calendar') window.loadCalendar?.();
     if (currentIncomeTab === 'ledger' && currentUserProfile && currentUserProfile.username !== 'admin') loadLedger();
     if (currentIncomeTab === 'ipo') window.loadIpoSchedule?.();
@@ -695,6 +636,5 @@ appShell.bindLifecycle({
   getDashboard: () => rawDashboard,
   getUserProfile: () => currentUserProfile,
   getIncomeTab: () => currentIncomeTab,
-  cancelPendingIncome: () => setIncomeTab.cancelPending?.(),
   renderInvestmentView,
 });

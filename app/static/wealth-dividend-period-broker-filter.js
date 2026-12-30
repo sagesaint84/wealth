@@ -11,6 +11,15 @@
     let latestRawDividendData = null;
     let dividendRequestSequence = 0;
 
+    function restoreSavedDividend() {
+      if (!isActualDividendActive()) return;
+      const owner = typeof currentOwner !== 'undefined' ? currentOwner : '모두';
+      const preview = window.WealthHomePreview?.read('actual-income-raw', owner);
+      if (!Array.isArray(preview?.response?.records)) return;
+      latestRawDividendData = preview.response;
+      renderDividendView();
+    }
+
     function syncDividendAnnualLabel() {
       const label = document.getElementById('dividendCurrentMonthText');
       const picker = document.getElementById('dividendMonthPicker');
@@ -163,6 +172,7 @@
       const requestSequence = ++dividendRequestSequence;
       const activeOwner = owner ?? (typeof currentOwner !== 'undefined' ? currentOwner : '모두');
       const activeYear = year ?? (typeof selectedDividendYear !== 'undefined' ? selectedDividendYear : 'all');
+      restoreSavedDividend();
       try {
         const preparedResponse = typeof preparedActualDividendResponse === 'function'
           ? preparedActualDividendResponse(preparedDividend, activeOwner, activeYear) : null;
@@ -172,6 +182,7 @@
             || (typeof currentOwner !== 'undefined' && activeOwner !== currentOwner)
             || (typeof selectedDividendYear !== 'undefined' && activeYear !== selectedDividendYear)) return;
         latestRawDividendData = rawData;
+        window.WealthHomePreview?.write('actual-income-raw', activeOwner, {at:Date.now(), response:rawData});
         ensureDividendBrokerFilter(rawData);
         const view = buildDividendFilteredData(rawData, activeYear, selectedDividendBroker);
         if (typeof actualDividendData !== 'undefined') actualDividendData = view;
@@ -189,6 +200,7 @@
 
     function replaceLoader() {
       if (typeof loadActualDividends === 'function') window.loadActualDividends = loadActualDividendScope;
+      window.WealthSavedViews?.register('dividendPanel', restoreSavedDividend);
     }
 
     function bindYearSelection() {

@@ -260,7 +260,7 @@
       await initializeSession();
     }
 
-    function bindLifecycle({ bootstrap, getDashboard, getUserProfile, getIncomeTab, cancelPendingIncome, renderInvestmentView }) {
+    function bindLifecycle({ bootstrap, getDashboard, getUserProfile, getIncomeTab, renderInvestmentView }) {
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', bootstrap);
       } else {
@@ -268,9 +268,6 @@
       }
 
       window.addEventListener('wealth:view', ({ detail }) => {
-        // Hidden subview notifications must not cancel a direct dividend entry.
-        const activeView = document.querySelector('.wealth-workspace')?.dataset.activeView;
-        if (activeView ? activeView !== 'income' : detail !== 'income' && detail !== 'ledger') cancelPendingIncome();
         window.WealthStartup?.dashboardRendered(getDashboard());
         void window.WealthStartup?.loadVisible();
         if (detail === 'invest') renderInvestmentView();

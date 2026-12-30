@@ -875,22 +875,22 @@
           <div class="dividend-summary-cards">
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
               <span class="div-card-label">총 실현손익</span>
-              <strong id="pnlTotal" class="div-card-val">₩0</strong>
-              <small id="pnlTotalCount" class="muted">총 0건 매도</small>
+              <strong id="pnlTotal" class="div-card-val">—</strong>
+              <small id="pnlTotalCount" class="muted">총 매도 건수</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
               <span class="div-card-label">수익 실현 합계</span>
-              <strong id="pnlTotalWin" class="div-card-val gain">+₩0</strong>
-              <small id="pnlWinCount" class="muted">0건 실현</small>
+              <strong id="pnlTotalWin" class="div-card-val gain">—</strong>
+              <small id="pnlWinCount" class="muted">수익 실현 건수</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
               <span class="div-card-label">손실 실현 합계</span>
-              <strong id="pnlTotalLoss" class="div-card-val loss">-₩0</strong>
-              <small id="pnlLossCount" class="muted">0건 실현</small>
+              <strong id="pnlTotalLoss" class="div-card-val loss">—</strong>
+              <small id="pnlLossCount" class="muted">손실 실현 건수</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
               <span class="div-card-label">매도 승률 (Win Rate)</span>
-              <strong id="pnlWinRate" class="div-card-val">0.0%</strong>
+              <strong id="pnlWinRate" class="div-card-val">—</strong>
               <small class="muted">수익 건수 비율</small>
             </div>
           </div>
@@ -1412,31 +1412,31 @@
           <!-- 상단 배당 4대 요약 카드 -->
           <div class="dividend-summary-cards">
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divCardLabel1">연간 예상 배당금</span>
-              <strong id="divTotalAnnual" class="div-card-val wealth-dividend-tone">₩0</strong>
-              <small id="divTotalAnnualUsd" class="muted">$0.00 환산 포함</small>
+              <span class="div-card-label" id="divCardLabel1">누적 배당금</span>
+              <strong id="divTotalAnnual" class="div-card-val wealth-dividend-tone">—</strong>
+              <small id="divTotalAnnualUsd" class="muted">연도 내 실제 입금 기준</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divCardLabel2">포트폴리오 배당수익률</span>
-              <strong id="divYield" class="div-card-val wealth-dividend-tone">0.00%</strong>
-              <small id="divYieldSub" class="muted">총 평가금액 대비</small>
+              <span class="div-card-label" id="divCardLabel2">실제 배당금</span>
+              <strong id="divYield" class="div-card-val wealth-dividend-tone">—</strong>
+              <small id="divYieldSub" class="muted">선택 기간 입금액</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divCardLabel3">월평균 예상 배당금</span>
-              <strong id="divMonthlyAvg" class="div-card-val wealth-dividend-tone">₩0</strong>
-              <small id="divMonthlyAvgSub" class="muted">연간 배당금 ÷ 12개월</small>
+              <span class="div-card-label" id="divCardLabel3">분리과세 대상 배당금</span>
+              <strong id="divMonthlyAvg" class="div-card-val wealth-dividend-tone">—</strong>
+              <small id="divMonthlyAvgSub" class="muted">분리과세 신청 가정</small>
             </div>
             <div class="div-summary-card wealth-ui-card" data-ui="card" data-card-variant="metric">
-              <span class="div-card-label" id="divCardLabel4">배당 지급 종목 수</span>
-              <strong id="divPayingCount" class="div-card-val wealth-dividend-tone">0개</strong>
-              <small id="divTotalHoldings" class="muted">전체 0개 종목 중</small>
+              <span class="div-card-label" id="divCardLabel4">일반 배당금</span>
+              <strong id="divPayingCount" class="div-card-val wealth-dividend-tone">—</strong>
+              <small id="divTotalHoldings" class="muted"></small>
             </div>
           </div>
 
           <!-- 1월~12월 월별 예상/실제 배당금 막대그래프 -->
           <div class="dividend-chart-section">
             <div class="dividend-chart-header">
-              <span id="dividendChartTitle">📊 1월 ~ 12월 월별 예상 배당금 추이</span>
+              <span id="dividendChartTitle">📊 실제 배당금 입금 추이</span>
               <small class="muted">막대를 클릭하면 해당 기간의 배당·이자 내역을 확인할 수 있습니다.</small>
             </div>
             <div id="dividendBarChartWrap" class="dividend-chart-wrap"></div>
@@ -3628,7 +3628,7 @@
     <script src="/static/wealth-settings-surface.js?v=typography-preview1"></script>
     <script src="/static/wealth-donut-chart.js?v=design-all1"></script>
     <script src="/static/wealth-format.js?v=design-currency2"></script>
-    <script src="/static/wealth-income-tabs-controller.js?v=2.2.5-m282"></script>
+    <script src="/static/wealth-income-tabs-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-date-helper.js?v=2.2.1-modules10"></script>
     <script id="wealthPeriodFilterCoreScript" data-loaded="true" src="/static/wealth-period-filter-core.js?v=2.2.5-bucket1"></script>
     <script src="/static/wealth-date-scope.js?v=2.2.16-chart-scope"></script>
@@ -3809,14 +3809,14 @@
     <script src="/static/wealth-financial-refresh.js?v=integration-history1"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=stable-view2"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=sync-settings1"></script>
-    <script src="/static/wealth-app-shell-controller.js?v=2.1.21-ui1"></script>
+    <script src="/static/wealth-app-shell-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-global-action-controller.js?v=refresh-activity1"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
     <script src="/static/wealth-api-client.js?v=refresh-activity1"></script>
-    <script src="/static/wealth-startup-read-controller.js?v=stable-view2"></script>
+    <script src="/static/wealth-startup-read-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=stable-view2"></script>
     <script src="/static/wealth-market-controller.js?v=display-preview1"></script>
-    <script src="/static/wealth.js?v=sync-inline1"></script>
+    <script src="/static/wealth.js?v=income-stable1"></script>
     <script src="/static/wealth-period-selection.js?v=2.2.3-1"></script>
     <script src="/static/wealth-period-header.js?v=2.2.5-header4"></script>
     <script src="/static/wealth-ledger-ocr.js?v=2.2.1-broker-state3"></script>
@@ -3843,7 +3843,7 @@
     <script src="/static/wealth-family-financial-income-risk.js?v=display-detail5"></script>
     <!-- The extension loader reuses these parser-ordered scripts by ID. -->
     <script id="wealthLedgerPeriodFilterScript" data-loaded="true" src="/static/wealth-ledger-period-filter.js?v=display-detail5"></script>
-    <script src="/static/wealth-family-financial-income-allocation.js?v=display-detail5"></script>
+    <script src="/static/wealth-family-financial-income-allocation.js?v=income-stable1"></script>
     <script src="/static/wealth-settings-notification-history.js?v=2.2.5-m336"></script>
     <script src="/static/wealth-notification-templates.js?v=templates1"></script>
     <script src="/static/wealth-settings-automation.js?v=divergences1"></script>
@@ -3870,7 +3870,7 @@
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=stable-view2"></script>
     <script src="/static/wealth-timeseries-tooltip.js?v=2.2.5-m281"></script>
-    <script src="/static/wealth-planning-model.js?v=networth-scale-fix2"></script>
+    <script src="/static/wealth-planning-model.js?v=income-stable1"></script>
     <script src="/static/wealth-planning-history.js?v=history-switch-fix1"></script>
     <script src="/static/wealth-bucket-editor-model.js?v=2.2.3-unclassified1"></script>
     <script src="/static/wealth-bucket-legend-view.js?v=design-all1"></script>

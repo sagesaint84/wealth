@@ -62,9 +62,7 @@
         '/api/realized-pnl':allTime ? ['realizedPnlPanel','summaryRealizedPnl'] : ['realizedPnlPanel'],
         '/api/actual-dividends':allTime ? ['dividendPanel','summaryRealizedPnl'] : ['dividendPanel'],
       }[path];
-      const explicitDividendEntry = path === '/api/actual-dividends' && allTime
-        && app.isDividendEntryPending();
-      if (panels && !panels.some(visible) && !explicitDividendEntry) count('inactive_request');
+      if (panels && !panels.some(visible)) count('inactive_request');
     }
     function dashboardRendered(data) {
       if (!enabled) return;

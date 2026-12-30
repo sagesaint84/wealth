@@ -427,10 +427,18 @@
     }
     if (!window.WealthHomePreview) return false;
     const key = flowPreviewKey(kind);
+    if ((host.dataset.previewScope && host.dataset.previewScope !== key)
+        || (host.dataset.liveScope && host.dataset.liveScope !== key)) {
+      host.replaceChildren();
+      delete host.dataset.previewScope;
+      delete host.dataset.liveScope;
+      delete host.dataset.unifiedState;
+    }
     const cached = window.WealthHomePreview?.read(key, currentOwnerValue());
-    if (!host || !cached?.buckets?.length || !Array.isArray(cached.buckets)) return false;
-    if (host.dataset.previewScope === key && host.firstElementChild) return true;
-    if (host.dataset.liveScope === key && host.firstElementChild) return true;
+    if (!host || !Array.isArray(cached?.buckets)) return false;
+    const chartPresent = !!host.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty');
+    if (host.dataset.previewScope === key && chartPresent) return true;
+    if (host.dataset.liveScope === key && chartPresent) return true;
     flow.draw(kind, host, cached, series, {ariaLabel, stacked:kind === 'dividend'});
     host.dataset.displayOwner = owner;
     host.dataset.previewScope = key;
@@ -438,6 +446,22 @@
     host.setAttribute('aria-label', '이전 자료 · 최신 정보 확인 중');
     return true;
   }
+  function restoreVisibleIncomeCharts() {
+    if (!window.WealthAuthSession?.capture()) return;
+    for (const kind of ['pnl', 'dividend']) {
+      if (kind === 'dividend' && dividendMode() !== 'actual') continue;
+      const frame = flow.findFrame(kind);
+      if (!frame?.host.getClientRects().length) continue;
+      ensureInjectedControls(kind, frame.anchor);
+      if (showFlowPreview(kind, frame.host, kind === 'pnl' ? pnlSeries : dividendSeries(), '기간별 기록')) {
+        flow.setTitle(kind, modes[kind], frame.anchor);
+      } else if (!frame.host.firstElementChild) {
+        // Reserve the chart area in the normal panel until the first response.
+        frame.host.innerHTML = '<div class="wealth-unified-empty" role="status">자료를 불러오는 중입니다.</div>';
+      }
+    }
+  }
+
   function finishFlow(kind, host, aggregated) {
     if (!window.WealthHomePreview) return;
     rememberFlow(kind, aggregated);
@@ -665,8 +689,11 @@
     committedDividend = null;
     const host = document.getElementById('dividendBarChartWrap');
     if (host && globalThis.WealthStartup?.visible('dividendBarChartWrap') !== false && dividendMode() === 'actual') {
-      host.textContent = '선택한 소유자의 배당 차트를 준비 중입니다…';
-      host.dataset.unifiedState = 'loading';
+      host.replaceChildren();
+      delete host.dataset.previewScope;
+      delete host.dataset.liveScope;
+      delete host.dataset.displayOwner;
+      restoreVisibleIncomeCharts();
     }
     flow.nextRender('ledger');
   }
@@ -764,6 +791,10 @@
     void (kind === 'pnl' ? renderPnl() : renderDividend());
   }
 
+  for (const event of ['wealth:assets-ready', 'wealth:workspace-visible', 'wealth:income-view', 'wealth:view', 'wealth:owner-selected']) {
+    window.addEventListener(event, restoreVisibleIncomeCharts);
+  }
+
   window.WealthUnifiedTimeseries = {
     modes, setNavigationMode,
     installAmountTooltip,
@@ -790,5 +821,6 @@
     renderLedger,
     extendLedgerHistory,
   };
+  restoreVisibleIncomeCharts();
   window.dispatchEvent(new Event('wealth:unified-ready'));
 })();
