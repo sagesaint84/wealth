@@ -469,7 +469,11 @@
         }, async () => {
           await window.WealthFinancialRefresh.refreshViews(app, {isCurrent});
           if (isCurrent()) await app.loadMarkets();
-        }, owner);
+        }, owner, {inlineFeedback:true, onError:() => {
+          window.dispatchEvent(new CustomEvent('wealth:sync', {detail: {
+            state:'error', message:'계좌 연결을 확인하세요. 설정의 API 연결에서 상태를 확인할 수 있습니다.'
+          }}));
+        }});
       } finally { syncing = false; }
     };
     $("#syncAccountsButton")?.addEventListener("click", e => syncAccounts(e, false));

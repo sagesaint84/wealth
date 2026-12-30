@@ -181,8 +181,8 @@ window.fetchJson = api;
 const operationFeedback = window.WealthOperationFeedback.create({ $ });
 function toast(message, isError = false) { return operationFeedback.toast(message, isError); }
 function busy(button, enabled) { return operationFeedback.busy(button, enabled); }
-async function action(button, request, after = loadDashboard, owner) {
-  return operationFeedback.action(button, request, after, owner);
+async function action(button, request, after = loadDashboard, owner, options) {
+  return operationFeedback.action(button, request, after, owner, options);
 }
 
 // ── 기간별 자산기록 필터링 ──────────────────────────────────────────────────
