@@ -18,6 +18,8 @@
     const historyDialog=window.WealthDialogShell.create({className:'dialog wealth-history-dialog',labelledBy:'wealthHistoryDialogTitle'});
     historyDialog.innerHTML='<form id="wealthHistoryEditForm"><div class="dialog-head"><h2 id="wealthHistoryDialogTitle">과거 기록 추가</h2><button type="button" class="close" id="wealthCloseHistory" aria-label="기록 입력 닫기">×</button></div><p class="dialog-description" id="wealthHistoryScope"></p><div class="form-grid"><label>날짜<input name="date" type="date" required></label><label>총자산 (원)<input name="assets" type="number" min="0" step="0.01" required></label><label>총부채 (원)<input name="debt" type="number" min="0" step="0.01" required></label><label>순자산 (원)<input name="net_worth" type="number" step="0.01" readonly aria-readonly="true"></label><label class="wealth-history-memo">메모 (선택)<textarea name="memo" maxlength="1000" rows="3"></textarea></label></div><p id="wealthHistoryFormStatus" class="wealth-help" role="status"></p><button type="button" class="button secondary" id="wealthOpenExistingHistory" hidden>기존 기록 수정</button><div class="dialog-actions"><button type="button" id="wealthCancelHistory" class="button secondary">취소</button><button type="submit" class="button primary">저장</button></div></form>';
     document.body.append(historyDialog);
+    let editingRecord=null, historyBusy=false;
+    const editForm=document.getElementById('wealthHistoryEditForm');
     const fillOption=document.createElement('label');
     fillOption.innerHTML='<input type="checkbox" name="fill_until_next"> 다음 기록 전날까지 매일 같은 금액으로 채우기';
     editForm.querySelector('.dialog-actions').before(fillOption);
@@ -35,8 +37,7 @@
       }catch(error){if(session.isCurrent(owner))window.WealthOperationFeedback.renderMessage(editStatus,error.message);}
       finally{historyBusy=false;restoreButton.disabled=false;}
     });
-    let editingRecord=null, historyBusy=false;
-    const editForm=document.getElementById('wealthHistoryEditForm');
+
     const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','구성 미기록']];
     const breakdown=document.createElement('fieldset');
     breakdown.className='wealth-history-breakdown';
