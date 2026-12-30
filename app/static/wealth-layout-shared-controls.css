@@ -386,3 +386,7 @@ dialog.dialog.wealth-history-dialog { padding: 0 !important; max-height: calc(10
 .wealth-layout .button.wealth-ui-button[aria-pressed="true"][data-ui="button"] {
   --button-background: var(--violet); --button-foreground: #fff; --button-border: var(--purple);
 }
+
+.wealth-history-breakdown { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.wealth-history-breakdown [hidden] { display: none !important; }
+.wealth-history-breakdown .form-grid { margin-top: 10px; }

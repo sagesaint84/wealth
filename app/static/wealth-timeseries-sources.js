@@ -29,7 +29,7 @@
     function clearNetWorth() { cache.networth = []; }
     function setNetWorthRecords(records) {
       if (!isCurrent(capture())) return false;
-      cache.networth = records.map(({date, net_worth}) => ({date, net_worth}));
+      cache.networth = records.map(({date, net_worth, assets, debt, components}) => ({date, net_worth, assets, debt, components}));
       return true;
     }
     function captureNetWorthFromLegacy(records, ticket) {

@@ -121,7 +121,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=bucket-scope1';
+      script.src = '/static/wealth-timeseries-unified.js?v=networth-stack1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -175,7 +175,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-sources.js?v=display-preview1';
+      script.src = '/static/wealth-timeseries-sources.js?v=networth-stack1';
       script.async = false;
       script.dataset.wealthTimeseriesSources = '1';
       script.addEventListener('load', loadInteraction, { once: true });
@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=design-empty2';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=networth-stack1';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });

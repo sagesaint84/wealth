@@ -362,10 +362,35 @@
     const aggregated = aggregateState(source.filter(row => inChartRange(row,'networth') && row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
       valueField: 'net_worth',
     });
-    renderStateChart(host, aggregated, {
-      kind: 'networth',
-      ariaLabel: '순자산 및 기간별 변화량',
-      changeLabel: `${MODE_LABEL[aggregated.mode]} 순자산 변화`,
+    const series = [
+      {key:'real_estate',label:'부동산',color:'#14b8a6'},
+      {key:'tenant_deposit',label:'임차보증금',color:'#38bdf8'},
+      {key:'domestic_stock',label:'국내주식',color:'#f87171'},
+      {key:'overseas_stock',label:'해외주식',color:'#a78bfa'},
+      {key:'cash',label:'현금·예수금',color:'#60a5fa'},
+      {key:'savings',label:'예·적금',color:'#fbbf24'},
+      {key:'insurance',label:'보험',color:'#4ade80'},
+      {key:'unknown',label:'구성 미기록',color:'#94a3b8'},
+      {key:'debt',label:'부채',color:'#c084fc'},
+    ];
+    series.forEach(item => {
+      const color = window.WealthColorPreferences?.register('asset_category_colors', item.label, item.color) || item.color;
+      item.color = color;
+      item.negativeColor = color;
+    });
+    const componentKeys = new Set(series.filter(item=>item.key!=='debt').map(item => item.key));
+    const buckets = aggregated.buckets.map(bucket => {
+      const row = bucket.last;
+      const components = row.components || {};
+      const total = Object.values(components).reduce((sum,v)=>sum+Number(v),0);
+      const known = Object.keys(components).length && Object.keys(components).every(key => componentKeys.has(key)) && Number.isFinite(total) &&
+        Number.isFinite(Number(row.assets)) && Math.abs(total-Number(row.assets))<.02;
+      const debt = Number(row.debt) || 0;
+      return {...bucket, values: known ? {...components, debt:-debt} :
+        {unknown:Number(row.net_worth)+debt, debt:-debt}};
+    });
+    renderFlowChart(host, {...aggregated,buckets}, series, {
+      kind:'networth', stacked:true, showLatest:true, ariaLabel:'자산 구성과 부채의 기간별 누적 막대그래프',
     });
     previousNetWorthChart = {key, node: host?.firstElementChild};
   }
@@ -722,6 +747,8 @@
   else install();
 
   window.addEventListener('wealth:colors', () => {
+    previousNetWorthChart = null;
+    renderNetWorthChart();
     if (dividendMode() === 'actual') {
       committedDividend = null;
       void renderDividend();

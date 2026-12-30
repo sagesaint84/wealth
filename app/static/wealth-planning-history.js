@@ -18,8 +18,40 @@
     const historyDialog=window.WealthDialogShell.create({className:'dialog wealth-history-dialog',labelledBy:'wealthHistoryDialogTitle'});
     historyDialog.innerHTML='<form id="wealthHistoryEditForm"><div class="dialog-head"><h2 id="wealthHistoryDialogTitle">과거 기록 추가</h2><button type="button" class="close" id="wealthCloseHistory" aria-label="기록 입력 닫기">×</button></div><p class="dialog-description" id="wealthHistoryScope"></p><div class="form-grid"><label>날짜<input name="date" type="date" required></label><label>총자산 (원)<input name="assets" type="number" min="0" step="0.01" required></label><label>총부채 (원)<input name="debt" type="number" min="0" step="0.01" required></label><label>순자산 (원)<input name="net_worth" type="number" step="0.01" readonly aria-readonly="true"></label><label class="wealth-history-memo">메모 (선택)<textarea name="memo" maxlength="1000" rows="3"></textarea></label></div><p id="wealthHistoryFormStatus" class="wealth-help" role="status"></p><button type="button" class="button secondary" id="wealthOpenExistingHistory" hidden>기존 기록 수정</button><div class="dialog-actions"><button type="button" id="wealthCancelHistory" class="button secondary">취소</button><button type="submit" class="button primary">저장</button></div></form>';
     document.body.append(historyDialog);
+    const fillOption=document.createElement('label');
+    fillOption.innerHTML='<input type="checkbox" name="fill_until_next"> 다음 기록 전날까지 매일 같은 금액으로 채우기';
+    editForm.querySelector('.dialog-actions').before(fillOption);
+    const restoreButton=document.createElement('button');
+    restoreButton.type='button';restoreButton.className='button secondary';
+    restoreButton.textContent='주식기록에서 구성 복원';
+    historyManager.after(restoreButton);
+    restoreButton.addEventListener('click',async()=>{
+      const owner=session.capture(),state=data.state;
+      if(!owner||!state||historyBusy||!window.confirm('같은 날짜와 소유자의 주식기록으로 미기록 구성을 복원할까요? 나머지 자산은 구성 미기록으로 남습니다.'))return;
+      historyBusy=true;restoreButton.disabled=true;
+      try{
+        const next=await request('/snapshot-restore-stocks',{revision:state.revision,confirm:true},owner);
+        if(publish(next,owner))window.WealthOperationFeedback.renderMessage(editStatus, '구성 '+(next.restored_count||0)+'건을 복원했습니다.');
+      }catch(error){if(session.isCurrent(owner))window.WealthOperationFeedback.renderMessage(editStatus,error.message);}
+      finally{historyBusy=false;restoreButton.disabled=false;}
+    });
     let editingRecord=null, historyBusy=false;
     const editForm=document.getElementById('wealthHistoryEditForm');
+    const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','구성 미기록']];
+    const breakdown=document.createElement('fieldset');
+    breakdown.className='wealth-history-breakdown';
+    breakdown.innerHTML='<legend>자산 구성</legend><label><input type="checkbox" name="use_components"> 항목별 금액 입력</label><div class="form-grid" hidden>'+componentFields.map(([key,label])=>'<label>'+label+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
+    editForm.querySelector('.form-grid').after(breakdown);
+    function updateBreakdown(){
+      const enabled=editForm.elements.use_components.checked;
+      breakdown.querySelector('.form-grid').hidden=!enabled;
+      editForm.elements.assets.readOnly=enabled;
+      if(enabled) editForm.elements.assets.value=componentFields.reduce((sum,[key])=>sum+Number(editForm.elements['component_'+key].value||0),0);
+      const a=editForm.elements.assets.value,d=editForm.elements.debt.value;
+      editForm.elements.net_worth.value=a!==''&&d!==''?Number(a)-Number(d):'';
+    }
+    breakdown.addEventListener('input',updateBreakdown);
+
     const editStatus=document.getElementById('wealthHistoryEditStatus');
     const formStatus=document.getElementById('wealthHistoryFormStatus');
 
@@ -28,6 +60,7 @@
       if(!state || !summary || historyBusy || !session.capture())return;
       editingRecord=record?{...record,revision:state.revision}:{adding:true,source:'manual',owner:summary.owner,revision:state.revision};
       editForm.reset();
+      fillOption.hidden=!!record;
       document.getElementById('wealthHistoryDialogTitle').textContent=record?'기록 수정':'기록 추가';
       document.getElementById('wealthHistoryScope').textContent=editingRecord.owner+' · 총자산과 총부채를 입력하면 순자산이 자동 계산됩니다. 실제 계좌 잔고는 바뀌지 않습니다.';
       editForm.elements.date.max=window.WealthDateHelper.getKstIsoDate();editForm.elements.date.value=record?.date || window.WealthDateHelper.getKstIsoDate();
@@ -35,7 +68,10 @@
       editForm.elements.debt.value=record?.debt ?? '';
       editForm.elements.net_worth.value=(record?.assets != null && record?.debt != null) ? Number(record.assets)-Number(record.debt) : '';
       editForm.elements.memo.value=record?.memo || '';
-      const updateNetWorth=()=>{const a=editForm.elements.assets.value, d=editForm.elements.debt.value; editForm.elements.net_worth.value=(a!=='' && d!=='') ? Number(a)-Number(d) : '';};
+      editForm.elements.use_components.checked=!!Object.keys(record?.components || {}).length;
+      componentFields.forEach(([key])=>{editForm.elements['component_'+key].value=record?.components?.[key] ?? '';});
+      updateBreakdown();
+      const updateNetWorth=updateBreakdown;
       editForm.elements.assets.oninput=updateNetWorth; editForm.elements.debt.oninput=updateNetWorth;
       window.WealthOperationFeedback.renderMessage(formStatus, '');document.getElementById('wealthOpenExistingHistory').hidden=true;
       if(!historyDialog.open)historyDialog.showModal();
@@ -59,6 +95,8 @@
       const assets=Number(editForm.elements.assets.value),debt=Number(editForm.elements.debt.value);
       if(!Number.isFinite(assets)||assets<0||!Number.isFinite(debt)||debt<0){window.WealthOperationFeedback.renderMessage(formStatus, '총자산과 총부채를 입력하세요.');return;}
       const payload={revision:record.revision,owner:record.owner,date:record.adding?date:record.date,new_date:date,memo:editForm.elements.memo.value,confirm:true,net_worth:assets-debt,assets,debt,total_assets_krw:assets,total_debt_krw:debt,net_worth_krw:assets-debt};
+      if(record.adding) payload.fill_until_next=editForm.elements.fill_until_next.checked;
+      if(editForm.elements.use_components.checked) payload.components=Object.fromEntries(componentFields.map(([key])=>[key,Number(editForm.elements['component_'+key].value||0)]));
       historyBusy=true;editForm.inert=true;
       try {
         const next = await request(record.adding?'/snapshot-manual':'/snapshot-edit', payload, owner);
@@ -143,7 +181,7 @@
       }
       const unified = window.WealthUnifiedTimeseries?.showNetWorthRecords;
       const plotKey = JSON.stringify([owner, range, plot.clientWidth, Boolean(unified),
-        (unified ? allRecords : records).map(r=>[r.date,r.net_worth])]);
+        (unified ? allRecords : records).map(r=>[r.date,r.net_worth,r.assets,r.debt,r.components])]);
       if (plotKey === lastPlotKey) return;
       if (unified && unified(allRecords, owner)) {
         lastPlotKey = plotKey;
@@ -259,6 +297,7 @@
       editForm.inert = false;
       closeHistory();
       editForm.reset();
+      fillOption.hidden=!!record;
       window.WealthOperationFeedback.renderMessage(formStatus, '');
       window.WealthOperationFeedback.renderMessage(editStatus, '');
       document.getElementById('wealthHistoryScope').textContent = '';

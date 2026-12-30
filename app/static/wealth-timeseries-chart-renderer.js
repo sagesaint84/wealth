@@ -299,15 +299,8 @@
         { range: changeRange, top: barTop, height: barBottom - barTop, count: 3, caption: options.changeLabel || '변화', captionTop: barTop - 13 },
       ])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${html(options.ariaLabel || '금액 추이 차트')}"><line x1="${left}" y1="${lineBottom}" x2="${right}" y2="${lineBottom}" stroke="#293858" opacity=".6"/><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".85"/><polygon points="${area}" fill="#8e70fa" opacity=".10"/><polyline points="${points}" fill="none" stroke="#8e70fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${bars}${labels}</svg></div></div></div>`;
 
-      const latest = buckets.at(-1);
       const label = options.kind === 'stock' ? '주식자산' : '순자산';
-      const latestNode = document.createElement('div');
-      latestNode.className = 'wealth-unified-latest';
-      const change = window.WealthTimeseriesPeriodCore.latestRecordChange(buckets, options.kind === 'stock' ? 'total_value_krw' : 'net_worth');
-      const changeClass = change > 0 ? 'is-positive' : change < 0 ? 'is-negative' : 'is-neutral';
-      const changeText = change == null ? '' : (change > 0 ? '+' : '') + formatDecimalKoKr(Number(change)) + '원';
-      latestNode.innerHTML = `<span class="wealth-latest-date">${html(latest.last?.date || latest.key)}</span><div class="wealth-design-number wealth-latest-value"><strong class="wealth-design-number wealth-latest-amount">${html(formatDecimalKoKr(Number(latest.close)))}원</strong>${changeText ? `<span class="wealth-latest-change ${changeClass}" title="직전 기록 대비">${html(changeText)}</span>` : ''}</div>`;
-      host.firstElementChild.prepend(latestNode);
+      prependLatest(host, buckets, options);
       installAmountTooltip(host, buckets, bucket => [[label, bucket.close], [options.changeLabel || '변화', bucket.change]], {state:true});
       bindShell(host.firstElementChild, aggregated);
       const viewport = host.querySelector('.wealth-unified-viewport');
@@ -318,6 +311,17 @@
         scale: initialScale(buckets.length, aggregated.mode),
         maxScale: maxScale(buckets.length, aggregated.mode),
       }, options.onNeedOlder || null);
+    }
+
+    function prependLatest(host, buckets, options) {
+      const latest = buckets.at(-1);
+      const latestNode = document.createElement('div');
+      latestNode.className = 'wealth-unified-latest';
+      const change = window.WealthTimeseriesPeriodCore.latestRecordChange(buckets, options.kind === 'stock' ? 'total_value_krw' : 'net_worth');
+      const changeClass = change > 0 ? 'is-positive' : change < 0 ? 'is-negative' : 'is-neutral';
+      const changeText = change == null ? '' : (change > 0 ? '+' : '') + formatDecimalKoKr(Number(change)) + '원';
+      latestNode.innerHTML = `<span class="wealth-latest-date">${html(latest.last?.date || latest.key)}</span><div class="wealth-design-number wealth-latest-value"><strong class="wealth-design-number wealth-latest-amount">${html(formatDecimalKoKr(Number(latest.close)))}원</strong>${changeText ? `<span class="wealth-latest-change ${changeClass}" title="직전 기록 대비">${html(changeText)}</span>` : ''}</div>`;
+      host.firstElementChild.prepend(latestNode);
     }
 
     function renderFlowChart(host, aggregated, series, options = {}) {
@@ -387,9 +391,10 @@
         return `<text x="${cx}" y="${allZero ? 150 : 262}" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${cx}" y="${allZero ? 168 : 280}" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
       }).join('');
 
-      const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
+      const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
       host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${allZero ? '<div class="wealth-zero-axis">0원</div>' : axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
 
+      if (options.showLatest) prependLatest(host, buckets, options);
       bindShell(host.firstElementChild, aggregated);
       const viewport = host.querySelector('.wealth-unified-viewport');
       if (clickable) {

@@ -102,6 +102,7 @@ def build_net_worth_snapshot(data, owner="모두"):
         ]
 
     stock_value = 0.0
+    domestic_stock = overseas_stock = 0.0
     for item in holdings:
         market_value = item.get("market_value_krw")
         if market_value is None:
@@ -109,6 +110,10 @@ def build_net_worth_snapshot(data, owner="모두"):
             rate = _number(item.get("fx_rate")) or (_number(fx_rates.get(currency)) or (1.0 if currency == "KRW" else usd_krw))
             market_value = _number(item.get("quantity")) * _number(item.get("current_price")) * rate
         stock_value += _number(market_value)
+        if str(item.get("currency") or "KRW").upper() == "KRW":
+            domestic_stock += _number(market_value)
+        else:
+            overseas_stock += _number(market_value)
 
     stock_cash = sum(
         _number(item.get("cash_krw")) + (_number(item.get("cash_usd")) * usd_krw)
@@ -175,6 +180,10 @@ def build_net_worth_snapshot(data, owner="모두"):
         "assets": assets,
         "debt": debt,
         "net_worth": net_worth,
+        "components": {"real_estate": real_estate_value, "tenant_deposit": tenant_deposit,
+                       "domestic_stock": domestic_stock, "overseas_stock": overseas_stock,
+                       "cash": stock_cash + positive_bank, "savings": savings_total,
+                       "insurance": insurance_total},
         "fx_rates": fx_rates,
         "valuation_at": str(data.get("updated_at") or "")[:100],
     }
@@ -210,6 +219,9 @@ def upsert_current_snapshots(username, snapshots, source="auto", as_of=None):
             fx = {str(k): finite(v, 0) for k, v in (raw.get("fx_rates") or {}).items()}
             if any(len(k) != 3 or not k.isascii() or not k.isalpha() or k != k.upper() or v <= 0 for k, v in fx.items()):
                 raise ValueError("환율은 대문자 통화 코드와 양수 값으로 기록하세요.")
+            components = {str(k): finite(v, 0) for k, v in (raw.get("components") or {}).items()}
+            if components and not math.isclose(sum(components.values()), assets, rel_tol=0, abs_tol=0.01):
+                raise ValueError("자산 구성과 총자산이 일치하지 않습니다.")
             replacements[owner] = {
                 "date": today,
                 "owner": owner,
@@ -221,6 +233,7 @@ def upsert_current_snapshots(username, snapshots, source="auto", as_of=None):
                 "valuation_at": str(raw.get("valuation_at") or "")[:100],
                 "source": source,
                 "calculation_version": 1,
+                "components": components,
             }
 
         owners = set(replacements)
@@ -243,7 +256,32 @@ def mutate(username, operation, payload):
         state = deepcopy(pf.get("settings", {}).get("wealth_planning", empty()))
         if payload.get("revision") != state["revision"]:
             raise PlanningConflict("다른 화면에서 기록이 변경되었습니다. 다시 불러온 뒤 저장하세요.")
-        if operation == "snapshot-delete":
+        if operation == "snapshot-restore-stocks":
+            if payload.get("confirm") is not True:
+                raise ValueError("복원 확인이 필요합니다.")
+            from app.services.asset_records import list_asset_records
+            stock_rows = {}
+            for stock in list_asset_records(username):
+                key = (stock.get("date"), stock.get("owner") or "모두")
+                stock_rows.setdefault(key, []).append(stock)
+            restored = 0
+            for row in state["history"]:
+                matches = stock_rows.get((row.get("date"), row.get("owner")), [])
+                if row.get("components") or row.get("assets") is None or len(matches) != 1:
+                    continue
+                stock = matches[0]
+                domestic = finite(stock.get("krw_value_krw", 0), 0)
+                overseas = finite(stock.get("usd_value_krw", 0), 0)
+                if domestic + overseas <= 0 or not math.isclose(domestic + overseas, _number(stock.get("total_value_krw")), rel_tol=0, abs_tol=1):
+                    continue
+                remainder = float(row["assets"]) - domestic - overseas
+                if remainder < -0.01:
+                    continue
+                row["components"] = {"domestic_stock": domestic, "overseas_stock": overseas, "unknown": max(0, remainder)}
+                row["components_source"] = "same_date_stock_record"
+                restored += 1
+            state["restored_count"] = restored
+        elif operation == "snapshot-delete":
             if payload.get("confirm") is not True:
                 raise ValueError("기록 삭제를 확인하세요.")
             matches = [r for r in state['history'] if r['date'] == payload.get('date') and r['owner'] == payload.get('owner')]
@@ -272,6 +310,15 @@ def mutate(username, operation, payload):
             fx = {str(k): finite(v, 0) for k, v in payload.get("fx_rates", {}).items()}
             if any(len(k) != 3 or not k.isascii() or not k.isalpha() or k != k.upper() or v <= 0 for k, v in fx.items()):
                 raise ValueError("환율은 대문자 통화 코드와 양수 값으로 기록하세요.")
+            components = None
+            if "components" in payload:
+                raw_components = payload["components"]
+                allowed = {"real_estate", "tenant_deposit", "domestic_stock", "overseas_stock", "cash", "savings", "insurance", "unknown"}
+                if not isinstance(raw_components, dict) or not set(raw_components) <= allowed:
+                    raise ValueError("자산 구성 항목을 확인하세요.")
+                components = {k: finite(v, 0) for k, v in raw_components.items()}
+                if not has_breakdown or not math.isclose(sum(components.values()), assets, rel_tol=0, abs_tol=0.01):
+                    raise ValueError("자산 구성과 총자산이 일치하지 않습니다.")
             now = datetime.now(timezone(timedelta(hours=9)))
             record = {"date": now.date().isoformat(), "owner": owner,
                       "assets": assets, "debt": debt, "net_worth": net,
@@ -285,8 +332,12 @@ def mutate(username, operation, payload):
                 record = {**original, 'assets': assets, 'debt': debt, 'net_worth': net,
                           'date': history_date(payload.get('new_date', original['date'])),
                           'edited_at': now.isoformat(), 'source': 'manual' if manual else 'user_corrected'}
+                if assets != original.get('assets') or 'components' not in payload:
+                    record.pop('components', None)
                 if 'memo' in payload:
                     record['memo'] = history_memo(payload['memo'])
+            if components is not None:
+                record["components"] = components
             others = [r for r in state['history'] if r is not original]
             if operation != 'snapshot' and any(r['date'] == record['date'] and r['owner'] == owner for r in others):
                 raise PlanningConflict("해당 날짜의 기록이 이미 있습니다. 기존 기록을 선택하여 수정하세요.")
@@ -294,6 +345,18 @@ def mutate(username, operation, payload):
             if exists and operation == 'snapshot' and payload.get("replace") is not True:
                 raise PlanningConflict("오늘 같은 조회 범위의 기록이 있습니다. 교체 여부를 확인하세요.")
             state["history"] = [r for r in others if not (r["date"] == record["date"] and r["owner"] == owner)] + [record]
+            if operation == "snapshot-manual" and payload.get("fill_until_next") is True:
+                start = date.fromisoformat(record["date"])
+                today = datetime.now(timezone(timedelta(hours=9))).date()
+                later = [date.fromisoformat(r["date"]) for r in state["history"]
+                         if r["owner"] == owner and r["date"] > record["date"]]
+                stop = min(later) if later else today + timedelta(days=1)
+                stop = min(stop, today + timedelta(days=1))
+                day = start + timedelta(days=1)
+                while day < stop:
+                    state["history"].append({**deepcopy(record), "date": day.isoformat(),
+                                             "source": "carried_forward", "carried_from": record["date"]})
+                    day += timedelta(days=1)
             state["history"].sort(key=lambda r: (r["date"], r["owner"]))
         elif operation == "bucket-assignment":
             field = {"holding": "holdings", "account": "accounts"}.get(payload.get("assignment_type"))
