@@ -1,5 +1,9 @@
 # 모듈화 구조와 변경 지침
 
+`holding_divergences.py`는 가격 고저점과 지표·거래량 비교를 담당한다. 기존 신호 조회, 점수, 설정과 알림 경로에서 재사용한다. [기준](HOLDING_DIVERGENCES.md)
+
+`holding_chart_patterns.py`는 가격 형태와 기준선, `holding_extra_indicators.py`는 추가 지표 계산을 담당한다. 기존 보유종목 조회와 점수 모듈이 결과를 재사용한다. [계산 계약](HOLDING_CHART_PATTERNS.md)
+
 `wealth-dashboard-display-preview.js`는 화면에만 쓰는 계좌·기록 목록을 구성한다. `wealth-layout.js`는 인증 사용자와 조회 범위별 표시 사본을 보관하고 로그아웃 시 삭제한다. 각 조회 모듈은 성공한 응답만 저장하며 사본을 편집·저장 요청에 전달하지 않는다. 절세계좌는 보유종목 표시 모듈의 별도 계좌 투영과 기존 절세계좌 계산·화면을 재사용한다.
 
 국민연금 개인·연도별 추정 저장과 계산 책임은

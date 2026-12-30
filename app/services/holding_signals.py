@@ -5,6 +5,9 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 from app.services.holding_signal_scores import signal_scores
+from app.services.holding_chart_patterns import PATTERN_LABELS, detect_chart_patterns
+from app.services.holding_extra_indicators import INDICATOR_LABELS, extra_indicators
+from app.services.holding_divergences import DIVERGENCE_LABELS, detect_divergences
 
 
 @lru_cache(maxsize=4)
@@ -20,6 +23,7 @@ def technical_signals(days, closes, candles):
     fast = slow = closes[0]
     signal = None
     previous = {}
+    oscillators = []
     for i, price in enumerate(closes):
         events = []
         values = {}
@@ -88,9 +92,25 @@ def technical_signals(days, closes, candles):
             volume = candles[days[i]].get("volume")
             if all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in [*volumes, volume]) and sum(volumes):
                 values["volume_ratio"] = round(volume * 20 / sum(volumes), 2)
+        oscillators.append({"RSI": values.get("rsi"), "MACD": values.get("macd")})
         if i >= len(days) - 10:
             history.append({"date": days[i], "close": price, "events": events, **values})
+    extra = extra_indicators([candles[d] for d in days])
+    bars = [candles[d] for d in days]
+    for osc, indicator in zip(oscillators, extra):
+        osc["OBV"] = indicator.get("obv")
     for day in history:
+        index = days.index(day["date"])
+        indicators = extra[index]
+        day["events"].extend(indicators["events"])
+        day["indicators"] = {key: value for key, value in indicators.items() if key != "events"}
+        if index >= 31:
+            patterns = detect_chart_patterns([candles[d] for d in days[max(0, index-90):index+1]])
+            day["patterns"] = patterns
+            day["events"].extend(patterns)
+            divergences = detect_divergences(bars[:index+1], oscillators[:index+1])
+            day["divergences"] = divergences
+            day["events"].extend(divergences)
         day["scores"] = signal_scores(day)
     return history[::-1]
 
@@ -231,7 +251,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
                 "below_sma50": closes[-1] < s50 if s50 is not None else None,
                 "available": {"SMA20_BREAKDOWN": n >= 21, "SMA50_BREAKDOWN": n >= 51,
                               "GOLDEN_CROSS": n >= 51, "DEAD_CROSS": n >= 51},
-                "events": events if not stale else [], "historical_events": events if stale else []}
+                "events": history[0]["events"] if history and not stale else [], "historical_events": events if stale else []}
     except (ImportError, KeyError):
         return {"status": "calendar_unavailable", "events": []}
     except Exception:
@@ -301,6 +321,9 @@ SIGNAL_LABELS = {
     "RSI_RECOVERY": "RSI 30 회복", "RSI_COOLING": "RSI 70 하향",
     "MACD_UP": "MACD 상향 교차", "MACD_DOWN": "MACD 하향 교차",
 }
+SIGNAL_LABELS.update(PATTERN_LABELS)
+SIGNAL_LABELS.update(INDICATOR_LABELS)
+SIGNAL_LABELS.update(DIVERGENCE_LABELS)
 
 
 def signal_defaults():
@@ -346,6 +369,12 @@ async def send_holding_signal_alert(username, region, now):
         day = history[0]
         session = day["date"]
         labels = [SIGNAL_LABELS[key] for key in day["events"] if config["notify"].get(key)]
+        divergence_notes = []
+        for key, item in (day.get("divergences") or {}).items():
+            if config["notify"].get(key):
+                volumes = " → ".join(f"{item[k]}배" if item.get(k) is not None else "자료 부족"
+                                     for k in ("volume1", "volume2"))
+                divergence_notes.append(f"{item['first_date']} → {item['second_date']} · 거래량 비율 {volumes}")
         trends = row.get("trends", {})
         for period, window, unit in (("weekly", "20", "주"), ("monthly", "12", "개월")):
             trend = trends.get(period, {})
@@ -356,6 +385,7 @@ async def send_holding_signal_alert(username, region, now):
                 labels.append(f"{window}{unit}선 " + ("상향 돌파" if cross == "up" else "하향 이탈"))
         if labels:
             lines.append(f"{row['name']} ({row['code']}) · " + " · ".join(labels)
+                         + ("\n" + "\n".join(divergence_notes) if divergence_notes else "")
                          + "\n" + trend_text(trends))
     if not lines:
         return 0

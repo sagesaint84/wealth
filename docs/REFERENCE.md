@@ -25,6 +25,8 @@
 | 업데이트·롤백 | [OPERATIONS](OPERATIONS.md) |
 | 자동화·접속 갱신·알림 문구 | [AUTOMATION_PREFERENCES](AUTOMATION_PREFERENCES.md) |
 | 보유종목 기술적 신호 점수 | [HOLDING_SIGNAL_SCORES](HOLDING_SIGNAL_SCORES.md) |
+| 차트 패턴과 추가 지표 | [HOLDING_CHART_PATTERNS](HOLDING_CHART_PATTERNS.md) |
+| 다이버전스와 거래량 비교 | [HOLDING_DIVERGENCES](HOLDING_DIVERGENCES.md) |
 
 ## 필요할 때 참조하는 계약
 

@@ -67,11 +67,18 @@
       byId('technicalMonthlyAlert').checked = signals.monthly_alert === true;
       byId('technicalKrTime').value = signals.kr_time || '16:30';
       byId('technicalUsTime').value = signals.us_time || '07:00';
-      byId('technicalPreferences').innerHTML = Object.entries(window.WealthHoldingSignals.labels).map(([key,label]) =>
-        `<div class="settings-task"><span>${label}</span><div class="settings-management-actions">
+      const {labels, groups} = window.WealthHoldingSignals;
+      const groupedKeys = new Set([...groups.indicators, ...groups.patterns, ...groups.divergences]);
+      const renderSignal = key =>
+        `<div class="settings-task"><span>${labels[key]}</span><div class="settings-management-actions">
           <label><input type="checkbox" id="display-${key}" ${signals.display?.[key] !== false ? 'checked' : ''}> 화면 표시</label>
           <label><input type="checkbox" id="notify-${key}" ${signals.notify?.[key] ? 'checked' : ''}> 알림</label>
-        </div></div>`).join('');
+        </div></div>`;
+      byId('technicalPreferences').innerHTML = [
+        ['기본 지표', Object.keys(labels).filter(key => !groupedKeys.has(key))],
+        ['추가 지표', groups.indicators], ['차트 패턴', groups.patterns], ['다이버전스', groups.divergences]
+      ].map(([title, keys]) => `<details class="settings-management"><summary>${title}</summary>
+        ${keys.map(renderSignal).join('')}</details>`).join('');
       const startup=automation.startup_refresh || startupDefaults;
       byId('settingsStartupHoldings').checked = startup.holdings !== false;
       byId('settingsStartupTrades').checked = startup.trades !== false;
