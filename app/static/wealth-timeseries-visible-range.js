@@ -217,7 +217,9 @@
       const bounds = visibleBounds(viewport, buckets.length, dailyFlow);
       const visible = buckets.slice(bounds.start, bounds.end + 1);
       const visibleValues = [];
-      visible.forEach(bucket => {
+      // Keep net-worth stacks on one scale across zoom and viewport changes.
+      const rangeBuckets = stacked && shell.dataset.unifiedKind === 'networth' ? buckets : visible;
+      rangeBuckets.forEach(bucket => {
         const values = valueKeys.map(key => finite(bucket.values?.[key]));
         if (stacked) visibleValues.push(values.reduce((sum, value) => sum + Math.max(0, value), 0), values.reduce((sum, value) => sum + Math.min(0, value), 0));
         else valueKeys.forEach(key => visibleValues.push(finite(bucket.values?.[key])));
