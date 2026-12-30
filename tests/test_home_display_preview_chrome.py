@@ -14,7 +14,7 @@ def test_reload(chrome_preview):
     }
     """})
     start(chrome_preview,1280,route="home")
-    wait_for(ev,"document.querySelector('#wealthAssetNetWorth').textContent!=='—' && sessionStorage.getItem('wealth.home.display.v1')?.includes('history')")
+    wait_for(ev,"document.querySelector('#wealthAssetNetWorth').textContent!=='—' && localStorage.getItem('wealth.display.views.v1')?.includes('history')")
     amount=ev("document.querySelector('#wealthAssetNetWorth').textContent")
     ev("sessionStorage.setItem('hold','1')")
     call("Page.addScriptToEvaluateOnNewDocument", {"source": """

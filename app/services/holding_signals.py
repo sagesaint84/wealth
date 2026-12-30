@@ -205,6 +205,18 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
         while calendar.session_close(latest_session).to_pydatetime() + timedelta(minutes=30) > now:
             latest_session = calendar.previous_session(latest_session)
         expected = latest_session.date().isoformat()
+        # Resolve the observation cutoff once for the whole series.
+        observed_day = observed_at.astimezone(calendar.tz).date().isoformat()
+        observed_session = calendar.date_to_session(observed_day, direction="previous")
+        while calendar.session_close(observed_session).to_pydatetime() + timedelta(minutes=30) > observed_at:
+            observed_session = calendar.previous_session(observed_session)
+        observed_cutoff = observed_session.date().isoformat()
+        session_days = set()
+        if candles:
+            dates = [date.fromisoformat(str(row.get("date") or "")).isoformat() for row in candles]
+            start = min(dates)
+            if start <= expected:
+                session_days = {session.date().isoformat() for session in calendar.sessions_in_range(start, expected)}
         by_day = {}
         bars = {}
         for row in candles:
@@ -214,9 +226,9 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
             close = row.get("close")
             if isinstance(close, bool) or not isinstance(close, (int, float)) or not math.isfinite(close) or close <= 0:
                 raise ValueError("invalid adjusted close")
-            if not calendar.is_session(day) or day > expected:
+            if day not in session_days or day > expected:
                 continue
-            if calendar.session_close(day).to_pydatetime() + timedelta(minutes=30) > observed_at:
+            if day > observed_cutoff:
                 continue
             if day in by_day and by_day[day] != close:
                 raise ValueError("conflicting session closes")
@@ -256,7 +268,7 @@ def analyze_sessions(candles, calendar_name, *, now=None, calendar=None, observe
                 break
             continuous.append(day)
         continuous.reverse()
-        continuous = continuous[-150:]
+        continuous = continuous[-402:]
         history = technical_signals(continuous, [by_day[d] for d in continuous], bars, history_limit=31)
         if history:
             history[0]["events"] = events + [e for e in history[0]["events"]

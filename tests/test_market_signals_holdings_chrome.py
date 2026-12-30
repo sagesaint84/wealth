@@ -444,3 +444,19 @@ def test_existing_market_cards_daily_units_dates_and_official_links(chrome_previ
     assert evaluate("document.querySelectorAll('[data-market-symbol=\"^TNX\"] svg.sparkline').length") == 0
     assert evaluate("document.querySelectorAll('[data-market-symbol=\"^TNX\"] a,[data-market-symbol=\"^TNX\"] details').length") == 0
     assert len(writes_since(evaluate, before)) == 0
+
+
+def test_mobile_signal_diagnostics(chrome_preview):
+    _, evaluate = start(chrome_preview, 390)
+    evaluate('''__signalRows[0].diagnostics = {
+      conflict:{state:'mixed',buy:['GOLDEN_CROSS'],sell:['DEAD_CROSS']},
+      risk:{status:'ok',atr_pct:4.5,level:'high'},
+      relative:{status:'ok',label:'S&P 500',values:{20:{difference_pp:2.1}}},
+      history:[{date:'2026-10-22',side:'buy',events:['GOLDEN_CROSS'],outcomes:{}}]
+    }; document.querySelector('[data-invest=signals]').click();
+    __holdingSignals.state.cache.clear(); void __holdingSignals.loadHoldingSignals();''')
+    wait_for(evaluate, "document.querySelector('#holdingSignalDiagnostics details') !== null")
+    evaluate("document.querySelector('#holdingSignalDiagnostics').closest('details').open=true; document.querySelector('#holdingSignalDiagnostics details').open=true")
+    content = evaluate("document.querySelector('#holdingSignalDiagnostics').textContent")
+    assert '매수·매도 충돌' in content and '4.5%' in content and 'S&P 500' in content
+    assert evaluate("document.documentElement.scrollWidth <= innerWidth")

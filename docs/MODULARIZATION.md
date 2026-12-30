@@ -1,5 +1,11 @@
 # 모듈화 구조와 변경 지침
 
+[M427~M436 실행 기록](MODULARIZATION_M427_436_EXECUTION.md)에 검증 결과와 운영 확인 대기를 정리했다.
+
+[다음 M427~M436 계획](MODULARIZATION_M427_436.md)을 참조한다.
+
+[M417~M426 실행 결과](MODULARIZATION_M417_426_EXECUTION.md)에 로컬 검증과 운영 확인 대기를 구분했다.
+
 기존 M1~M346에 후속 70개 기록을 이어 M347~M416으로 통일했다. [단계별 대응표와 M417~M426 계획](MODULARIZATION_M347_426.md)
 
 확정 주봉·월봉은 holding_signals.py에서 거래소별 일봉을 집계하고 holding_chart_patterns.py의 판별 규칙을 재사용한다. [기간별 분석](HOLDING_PERIOD_PATTERNS.md)

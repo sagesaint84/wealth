@@ -1,5 +1,7 @@
 # 필요한 자료를 찾는 방법
 
+[다음 M427~M436 계획](MODULARIZATION_M427_436.md)을 참조한다.
+
 국민연금 절세 추정 설정과 계산 범위는 [국민연금 절세 추정](NATIONAL_PENSION_TAX_ESTIMATES.md)을 참조한다.
 
 작업은 [AGENTS](../AGENTS.md) → [PROJECT_STATE](PROJECT_STATE.md) → [ROADMAP](ROADMAP.md) 순서로 시작한다. 이 문서에서 기능 자료를 고르고 코드 변경 전 [MODULARIZATION](MODULARIZATION.md)의 책임 소유자를 확인한다.
