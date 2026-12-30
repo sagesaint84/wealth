@@ -111,7 +111,7 @@ def start(chrome_preview, width, market_payload=None, route="invest"):
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_holdings_filters_reset_and_domestic_exchange_names(chrome_preview, width):
+def test_holdings_filters_and_domestic_exchange_names(chrome_preview, width):
     _, evaluate = start(chrome_preview, width)
     evaluate("""(()=>{selectOwner('모두');
       const base = dashboard.holdings[0];
@@ -127,18 +127,20 @@ def test_holdings_filters_reset_and_domestic_exchange_names(chrome_preview, widt
       search.dispatchEvent(new Event('input'));})()""")
     assert not evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 예시')")
     assert evaluate("document.querySelector('#holdingsFilterStatus').textContent.includes('필터 결과')")
-    evaluate("document.querySelector('#resetHoldingsFilters').click()")
+    evaluate("""(()=>{for(const id of ['#holdingAccount','#holdingMarket','#searchInput']){
+      const el=document.querySelector(id);el.value='';el.dispatchEvent(new Event(id==='#searchInput'?'input':'change'));
+    }})()""")
     assert evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 예시')")
     assert evaluate("document.querySelector('#holdingsBody').textContent.includes('해외 예시')")
     assert evaluate("['#holdingAccount','#holdingMarket','#searchInput'].every(s=>!document.querySelector(s).value)")
-    assert evaluate("document.querySelector('#resetHoldingsFilters').hidden")
+    assert evaluate("document.querySelector('#resetHoldingsFilters')===null")
     evaluate("""const search=document.querySelector('#searchInput');search.value='존재하지않는종목';
       search.dispatchEvent(new Event('input'));""")
     assert evaluate("document.querySelector('#emptyHoldings').textContent.includes('조건에 맞는 보유종목')")
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_holdings_market_switch_clears_previous_scope(chrome_preview, width):
+def test_holdings_market_switch_preserves_independent_filters(chrome_preview, width):
     _, evaluate = start(chrome_preview, width)
     evaluate("""(()=>{selectOwner('모두');
       const base=dashboard.holdings[0];
@@ -157,9 +159,13 @@ def test_holdings_market_switch_clears_previous_scope(chrome_preview, width):
     assert not evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
     evaluate("""(()=>{const market=document.querySelector('#holdingMarket');
       market.value='';market.dispatchEvent(new Event('change'));})()""")
-    assert evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
+    assert not evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
     assert evaluate("document.querySelector('#holdingsBody').textContent.includes('해외 전환 예시')")
-    assert evaluate("['#holdingAccount','#holdingMarket','#searchInput'].every(s=>!document.querySelector(s).value)")
+    assert evaluate("document.querySelector('#holdingAccount').value==='mother-isa' && document.querySelector('#searchInput').value==='미국 대표지수'")
+    evaluate("""(()=>{for(const id of ['#holdingAccount','#searchInput']){
+      const el=document.querySelector(id);el.value='';el.dispatchEvent(new Event(id==='#searchInput'?'input':'change'));
+    }})()""")
+    assert evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
 
 
 def checkpoint(evaluate, phase):
