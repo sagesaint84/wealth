@@ -74,14 +74,17 @@
   }
 
   function stockMarket(row) {
-    if (row?.market === 'kr' || row?.market === 'us') return row.market;
-    if (row?.currency === 'KRW') return 'kr';
-    if (row?.currency === 'USD') return 'us';
+    const market = String(row?.market || row?.market_type || '').trim().toUpperCase();
+    if (['KR','KRX','KOSPI','KOSDAQ','KQ','KS','국내'].includes(market)) return 'kr';
+    if (['US','USA','NYSE','NASDAQ','NASD','NAS','AMEX','해외'].includes(market)) return 'us';
+    const currency = String(row?.currency || '').trim().toUpperCase();
+    if (currency === 'KRW') return 'kr';
+    if (currency === 'USD') return 'us';
     return '';
   }
 
   function matchesStockScope(row, { account = '', market = '' } = {}) {
-    return (!account || row.account_id === account) && (!market || stockMarket(row) === market);
+    return (!account || String(row.account_id || '') === String(account)) && (!market || stockMarket(row) === market);
   }
 
   function prepareHoldingRows(holdings, { search, sortField, sortOrder, account = '', market = '' }) {

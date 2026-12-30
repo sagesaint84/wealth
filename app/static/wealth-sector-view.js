@@ -45,6 +45,10 @@ function filterHoldingsByClassification(name) {
   if (!name) return;
   const searchInput = $("#searchInput");
   if (!searchInput) return;
+  // A portfolio sector selection applies across the current owner's accounts.
+  const account = $('#holdingAccount'), market = $('#holdingMarket');
+  if (account) account.value = '';
+  if (market) market.value = '';
 
   const currentVal = searchInput.value.trim();
   // 동일 항목 재클릭 시 검색어 해제(토글)
