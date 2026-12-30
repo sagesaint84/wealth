@@ -200,7 +200,7 @@
       const unified = window.WealthUnifiedTimeseries?.showNetWorthRecords;
       const plotKey = JSON.stringify([owner, range, plot.clientWidth, Boolean(unified),
         (unified ? allRecords : records).map(r=>[r.date,r.net_worth,r.assets,r.debt,r.components])]);
-      if (plotKey === lastPlotKey) return;
+      if (plotKey === lastPlotKey && plot.firstElementChild) return;
       if (unified && unified(allRecords, owner)) {
         lastPlotKey = plotKey;
         return;

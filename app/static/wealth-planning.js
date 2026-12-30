@@ -128,7 +128,7 @@
   function cacheHistory(owner) {
     if (!data.state || !owner) return;
     const rows = data.state.history.filter(row => row.owner === owner).map(row => ({
-      owner, date: row.date, net_worth: row.net_worth,
+      owner, date: row.date, net_worth: row.net_worth, assets: row.assets, debt: row.debt, components: row.components,
     }));
     window.WealthHomePreview?.write('history', owner, rows);
   }

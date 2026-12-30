@@ -11,7 +11,7 @@
     const pnlPending = new Map(), dividendPending = new Map(), ledgerPending = new Map();
     let ledgerDataVersion = 0, generation = 0;
     let previousSessionStockRecords = null, previousSessionLedgerData = null;
-    let historyRequest = null, previousSessionNetWorthReference = null;
+    let historyRequest = null, previousSessionNetWorthReference = null, netWorthOwner = null;
 
     function capture() {
       const session = getSession();
@@ -26,14 +26,16 @@
       return rows === previousSessionStockRecords ? [] : rows;
     }
     function netWorthSource() { return isCurrent(capture()) ? cache.networth : []; }
-    function clearNetWorth() { cache.networth = []; }
+    function clearNetWorth() { cache.networth = []; netWorthOwner = null; }
     function setNetWorthRecords(records) {
       if (!isCurrent(capture())) return false;
+      netWorthOwner = currentOwnerValue();
       cache.networth = records.map(({date, net_worth, assets, debt, components}) => ({date, net_worth, assets, debt, components}));
       return true;
     }
     function captureNetWorthFromLegacy(records, ticket) {
       if (!isCurrent(ticket) || getNetWorthReference() === previousSessionNetWorthReference || !records.length) return false;
+      netWorthOwner = currentOwnerValue();
       cache.networth = records.sort((a, b) => a.date.localeCompare(b.date));
       return true;
     }
@@ -44,7 +46,8 @@
     }
     function invalidateOwner() {
       generation++;
-      clearNetWorth(); invalidatePnl(); invalidateDividend();
+      if (netWorthOwner !== currentOwnerValue()) clearNetWorth();
+      invalidatePnl(); invalidateDividend();
       pnlPending.clear(); dividendPending.clear(); ledgerPending.clear();
       ledgerDataVersion++;
       cache.ledgerOwner = '';

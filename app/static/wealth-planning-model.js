@@ -175,7 +175,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-sources.js?v=networth-stack1';
+      script.src = '/static/wealth-timeseries-sources.js?v=history-switch-fix1';
       script.async = false;
       script.dataset.wealthTimeseriesSources = '1';
       script.addEventListener('load', loadInteraction, { once: true });
