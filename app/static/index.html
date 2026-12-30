@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
     <link rel="stylesheet" href="/static/wealth-national-pension.css?v=display-detail5" />
-    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=display-detail5" />
+    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=account-holdings1" />
   <style>.wealth-page-head[hidden] { display:none !important; } body:not(.wealth-session-ready) .topbar-actions { visibility:hidden; }</style>
   <link rel="stylesheet" href="/static/wealth-display-settings.css?v=chart-typography1" />
   <link rel="stylesheet" href="/static/wealth-design-consistency.css?v=holdings-flow1" />
@@ -1920,6 +1920,12 @@
             <input name="cash_usd" type="number" step="any" placeholder="0" />
           </label>
         </div>
+
+        <fieldset id="accountEditHoldings" class="account-edit-holdings">
+          <legend>보유종목 및 수량</legend>
+          <div data-account-holdings-list></div>
+          <small>수량 변경은 계좌 저장 시 함께 반영됩니다.</small>
+        </fieldset>
 
         <!-- 연금저축 / IRP 세액공제 및 ISA 전환 설정 구역 -->
         <div class="pension-tax-benefit-group" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:12px;margin-top:10px;">
@@ -3737,7 +3743,7 @@
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-broker-import-feature-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
-    <script src="/static/wealth-securities-account-dialog-controller.js?v=2.1.24-securities-yearly-contributions1"></script>
+    <script src="/static/wealth-securities-account-dialog-controller.js?v=account-holdings1"></script>
     <script src="/static/wealth-securities-account-list-controller.js?v=2.1.23-securities-feature1"></script>
     <script src="/static/wealth-securities-aux-dialog-controller.js?v=2.1.23-securities-feature1"></script>
     <script src="/static/wealth-banking-form-payload-model.js?v=2.1.23-banking-payload1"></script>
@@ -3745,7 +3751,7 @@
     <script src="/static/wealth-banking-account-actions.js?v=2.1.23-banking-actions1"></script>
     <script src="/static/wealth-securities-account-list-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-securities-tax-display-model.js?v=2.1.24-securities-yearly-contributions1"></script>
-    <script src="/static/wealth-securities-account-save-controller.js?v=2.1.24-financial-json-request1"></script>
+    <script src="/static/wealth-securities-account-save-controller.js?v=account-holdings1"></script>
     <script src="/static/wealth-securities-account-actions.js?v=2.1.24-financial-json-request1"></script>
     <script src="/static/wealth-banking-form-controller.js?v=2.1.24-financial-form-save1"></script>
     <script src="/static/wealth-banking-dialog-preview-controller.js?v=2.1.23-banking-dialog-preview1"></script>

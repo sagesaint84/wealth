@@ -185,6 +185,32 @@ def create_accounts_routers(
             account = next((item for item in data["accounts"] if item.get("id") == account_id), None)
             if account is None:
                 raise HTTPException(404, "계좌를 찾지 못했습니다.")
+            # Validate every change before writing anything. Only this account's
+            # existing holdings may be edited, and stale quantities must not win.
+            quantity_updates = payload.get("holding_quantities", [])
+            if not isinstance(quantity_updates, list):
+                raise HTTPException(400, "보유수량 형식이 올바르지 않습니다.")
+            import math
+            account_holdings = {h.get("id"): h for h in data["holdings"] if h.get("account_id") == account_id}
+            seen = set()
+            validated_quantities = []
+            for change in quantity_updates:
+                if not isinstance(change, dict):
+                    raise HTTPException(400, "보유수량 형식이 올바르지 않습니다.")
+                holding_id = change.get("id")
+                if not isinstance(holding_id, str) or holding_id not in account_holdings or holding_id in seen:
+                    raise HTTPException(409, "계좌의 보유종목이 변경되었습니다. 다시 열어 주세요.")
+                seen.add(holding_id)
+                try:
+                    quantity = float(change["quantity"])
+                    original = float(change["original_quantity"])
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    raise HTTPException(400, "보유수량을 확인해 주세요.")
+                if not math.isfinite(quantity) or quantity <= 0 or not math.isfinite(original):
+                    raise HTTPException(400, "보유수량은 0보다 큰 숫자여야 합니다.")
+                if float(account_holdings[holding_id].get("quantity") or 0) != original:
+                    raise HTTPException(409, "보유수량이 다른 곳에서 변경되었습니다. 다시 열어 주세요.")
+                validated_quantities.append((account_holdings[holding_id], quantity))
             owner_val = str(payload.get("owner") or "").strip()
             effective_broker = broker or str(account.get("broker") or "")
             effective_owner = owner_val or str(account.get("owner") or "모두")
@@ -251,6 +277,8 @@ def create_accounts_routers(
                     holding["account_name"] = name
                     if broker:
                         holding["broker"] = broker
+            for holding, quantity in validated_quantities:
+                holding["quantity"] = quantity
             write_portfolio(data, username=username)
             return {"message": "증권사 및 계좌 정보를 수정했습니다.", "dashboard": get_dashboard(username=username)}
 

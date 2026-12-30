@@ -71,6 +71,54 @@
 
     let currentEditingAccountId = null;
 
+    function renderAccountHoldings(accountId) {
+      const list = document.querySelector('#accountEditHoldings [data-account-holdings-list]');
+      if (!list) return;
+      list.replaceChildren();
+      const holdings = (app.rawDashboard || app.dashboard)?.holdings;
+      if (!Array.isArray(holdings)) {
+        list.textContent = '보유종목을 불러오지 못했습니다. 다시 열어 주세요.';
+        return;
+      }
+      const rows = holdings.filter(h => h.account_id === accountId && h.id);
+      if (!rows.length) {
+        list.textContent = '등록된 보유종목이 없습니다.';
+        return;
+      }
+      for (const holding of rows) {
+        const label = document.createElement('label');
+        label.className = 'account-holding-quantity';
+        const title = document.createElement('span');
+        title.textContent = holding.name + (holding.code ? ' · ' + holding.code : '');
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0.00000001';
+        input.step = 'any';
+        input.required = true;
+        input.value = String(holding.quantity);
+        input.dataset.holdingId = holding.id;
+        input.dataset.originalQuantity = String(holding.quantity);
+        input.setAttribute('aria-label', title.textContent + ' 보유수량');
+        label.append(title, input);
+        list.append(label);
+      }
+    }
+
+    function readHoldingQuantities() {
+      const changes = [];
+      for (const input of document.querySelectorAll('#accountEditHoldings [data-holding-id]')) {
+        const quantity = Number(input.value);
+        if (!input.value || !Number.isFinite(quantity) || quantity <= 0) {
+          input.focus();
+          throw new Error('보유수량은 0보다 큰 숫자로 입력해 주세요.');
+        }
+        if (quantity !== Number(input.dataset.originalQuantity)) {
+          changes.push({id: input.dataset.holdingId, quantity, original_quantity: Number(input.dataset.originalQuantity)});
+        }
+      }
+      return changes;
+    }
+
     function openAccountEditDialog(account) {
       const form = app.$("#accountEditForm");
       if (!form || !account) return;
@@ -78,6 +126,7 @@
       editingAccountYearlyIndex = null;
       resetAddAccountYearlyBtn();
       currentEditingAccountId = account.id;
+      renderAccountHoldings(account.id);
       form.removeAttribute("data-account-id");
       form.removeAttribute("data-account-edit-id");
       delete form.dataset.accountId;
@@ -339,6 +388,7 @@
       setEditingAccountYearlyBtn,
       handleAddAccountYearly,
       getAccountId: () => currentEditingAccountId,
+      readHoldingQuantities,
       getYearlyEntries: () => accountCurrentYearlyList,
       getEditingIndex: () => editingAccountYearlyIndex,
       replaceYearlyEntries(entries) {

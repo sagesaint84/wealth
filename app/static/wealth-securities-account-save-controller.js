@@ -51,6 +51,7 @@
       editSaveGuard.start(saveBtn);
 
       try {
+        const holdingQuantities = getSecuritiesDialog().readHoldingQuantities();
         const accountId = form.querySelector("[name='id']")?.value || getSecuritiesDialog().getAccountId() || form.dataset.accountId || form.getAttribute("data-account-id");
         if (!accountId) {
           alert("계좌 식별자(ID)를 찾을 수 없습니다. 다시 시도해 주세요.");
@@ -167,9 +168,9 @@
 
         // 4. 서버 PUT API 전송
         await window.WealthOperationFeedback.requestJson(
-          app, `/api/accounts/${accountId}`, "PUT", buildAccountPayload({
-            ...fields, broker, name, owner, annual_deposit, yearly_contributions,
-          }),
+          app, `/api/accounts/${accountId}`, "PUT", {...buildAccountPayload({
+          ...fields, broker, name, owner, annual_deposit, yearly_contributions,
+          }), ...(holdingQuantities.length ? {holding_quantities: holdingQuantities} : {})},
         );
 
         if (account_type === "pension_savings" || account_type === "irp") {

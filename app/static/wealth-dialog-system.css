@@ -187,3 +187,24 @@ dialog.dialog :is(#ledgerCardsList, #ledgerRecurringList) .empty > p {
 @media (min-width: 800px) {
   #accountImportDialog.accountinfo-pdf-mode .accountinfo-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.account-edit-holdings {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.account-edit-holdings [data-account-holdings-list] {
+  display: grid;
+  gap: 8px;
+}
+.account-holding-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 140px);
+  align-items: center;
+  gap: 10px;
+}
+.account-holding-quantity span { overflow-wrap: anywhere; }
+.account-holding-quantity input { min-width: 0; width: 100%; }
+.account-edit-holdings small { display: block; margin-top: 8px; color: var(--muted); }
