@@ -137,6 +137,31 @@ def test_holdings_filters_reset_and_domestic_exchange_names(chrome_preview, widt
     assert evaluate("document.querySelector('#emptyHoldings').textContent.includes('조건에 맞는 보유종목')")
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+def test_holdings_market_switch_clears_previous_scope(chrome_preview, width):
+    _, evaluate = start(chrome_preview, width)
+    evaluate("""(()=>{selectOwner('모두');
+      const base=dashboard.holdings[0];
+      dashboard.holdings.push({...base,id:'kr-switch',code:'005930',name:'국내 전환 예시',
+        market:'KOSPI',currency:'KRW',sector:'반도체',account_id:'father'});
+      dashboard.holdings.push({...base,id:'us-switch',code:'QQQM',name:'해외 전환 예시',
+        market:'NASDAQ',currency:'USD',sector:'미국 대표지수',account_id:'mother-isa'});
+      renderHoldings(dashboard);
+      const account=document.querySelector('#holdingAccount'), market=document.querySelector('#holdingMarket'),
+        search=document.querySelector('#searchInput');
+      account.value='mother-isa';account.dispatchEvent(new Event('change'));
+      search.value='미국 대표지수';search.dispatchEvent(new Event('input'));
+      market.value='us';market.dispatchEvent(new Event('change'));
+    })()""")
+    assert evaluate("document.querySelector('#holdingsBody').textContent.includes('해외 전환 예시')")
+    assert not evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
+    evaluate("""(()=>{const market=document.querySelector('#holdingMarket');
+      market.value='';market.dispatchEvent(new Event('change'));})()""")
+    assert evaluate("document.querySelector('#holdingsBody').textContent.includes('국내 전환 예시')")
+    assert evaluate("document.querySelector('#holdingsBody').textContent.includes('해외 전환 예시')")
+    assert evaluate("['#holdingAccount','#holdingMarket','#searchInput'].every(s=>!document.querySelector(s).value)")
+
+
 def checkpoint(evaluate, phase):
     evaluate("__signalsFixture.phase=" + json.dumps(phase))
     return evaluate("__signalsFixture.writes")

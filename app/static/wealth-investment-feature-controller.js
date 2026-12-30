@@ -515,12 +515,19 @@
         if (app.dashboard) renderHoldings(app.dashboard);
         else if (holdingsPreview) renderHoldings(holdingsPreview, true);
       });
-      for (const id of ['#holdingAccount','#holdingMarket']) {
-        app.$(id)?.addEventListener('change', () => {
-          if (app.dashboard) renderHoldings(app.dashboard);
-          else if (holdingsPreview) renderHoldings(holdingsPreview, true);
-        });
-      }
+      const renderFilteredHoldings = () => {
+        if (app.dashboard) renderHoldings(app.dashboard);
+        else if (holdingsPreview) renderHoldings(holdingsPreview, true);
+      };
+      app.$('#holdingAccount')?.addEventListener('change', renderFilteredHoldings);
+      app.$('#holdingMarket')?.addEventListener('change', () => {
+        // A market change starts a new scope across accounts and search terms.
+        for (const id of ['#holdingAccount', '#searchInput']) {
+          const control = app.$(id);
+          if (control) control.value = '';
+        }
+        renderFilteredHoldings();
+      });
     }
 
     function bindHoldingsList() {
