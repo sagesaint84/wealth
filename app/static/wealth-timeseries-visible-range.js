@@ -256,6 +256,7 @@
 
   injectStyles();
   const scan = observeShells((shell, aggregated, kind) => {
+    if (shell.dataset.flowStacked === 'true') return installFlow(shell, aggregated);
     if (kind === 'stock' || kind === 'networth') return installState(shell, kind, aggregated);
     return installFlow(shell, aggregated);
   });

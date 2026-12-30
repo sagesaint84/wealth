@@ -216,7 +216,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=design-zero2';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=stack-range-fix1';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });

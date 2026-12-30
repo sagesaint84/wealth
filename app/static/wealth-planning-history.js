@@ -298,7 +298,7 @@
       editForm.inert = false;
       closeHistory();
       editForm.reset();
-      fillOption.hidden=!!record;
+      fillOption.hidden=false;
       window.WealthOperationFeedback.renderMessage(formStatus, '');
       window.WealthOperationFeedback.renderMessage(editStatus, '');
       document.getElementById('wealthHistoryScope').textContent = '';

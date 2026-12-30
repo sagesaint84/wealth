@@ -92,7 +92,7 @@ def test_home_tabs_keyboard_touch_scope_crud_routes(chrome_preview,width):
         check(evaluate,'history',width)
         assert evaluate('document.activeElement.id')=='homeTab-history'
         wait_for(evaluate,'document.querySelector("#wealthHistoryPlot .wealth-unified-viewport")')
-        wait_for(evaluate,'(()=>{const p=document.getElementById("wealthHistoryPlot"),s=p.querySelector("svg"),v=p.querySelector(".wealth-unified-viewport");return s && v && Math.abs(v.clientWidth-s.getBoundingClientRect().width)<2 && !!s.querySelector("circle");})()')
+        wait_for(evaluate,'(()=>{const p=document.getElementById("wealthHistoryPlot"),s=p.querySelector("svg"),v=p.querySelector(".wealth-unified-viewport");return s && v && Math.abs(v.clientWidth-s.getBoundingClientRect().width)<2 && !!s.querySelector(".wealth-unified-flow-bar");})()')
         chart=evaluate('(()=>{const p=document.getElementById("wealthHistoryPlot"),s=p.querySelector("svg"),v=p.querySelector(".wealth-unified-viewport");return {width:v.clientWidth,actual:s.getBoundingClientRect().width,text:p.innerHTML};})()')
         assert abs(chart['width']-chart['actual'])<2 and chart['width']>0 and '2026-10-01' in chart['text'],chart
         evaluate('selectOwner("아빠")')
@@ -239,7 +239,7 @@ __planning.history=Array.from({length:60},(_,i)=>({date:new Date(Date.UTC(2026,7
     call('Page.addScriptToEvaluateOnNewDocument',{'source':BOOT+extra})
     with transport_server(True) as port:
         call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#home/history'})
-        wait_for(evaluate,'document.querySelectorAll("#wealthHistoryPlot circle").length>30 && !!document.querySelector("#wealthHistoryPlot .wealth-unified-viewport")')
+        wait_for(evaluate,'document.querySelectorAll("#wealthHistoryPlot .wealth-unified-flow-bar").length>30 && !!document.querySelector("#wealthHistoryPlot .wealth-unified-viewport")')
         wait_for(evaluate,'document.querySelector("#wealthHistoryPlot .wealth-unified-content").clientWidth>document.querySelector("#wealthHistoryPlot .wealth-unified-viewport").clientWidth')
         before=evaluate('document.querySelector("#wealthHistoryPlot .wealth-unified-content").clientWidth')
         evaluate('document.querySelector("#wealthHistoryPlot .wealth-unified-viewport").dispatchEvent(new WheelEvent("wheel",{deltaY:-100,cancelable:true}))')
