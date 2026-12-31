@@ -45,7 +45,8 @@ def parse_tsv(tsv, holdings):
                 amounts = [w for w in line if w["x"] > word["x"] and re.fullmatch(r"\d[\d,]*", w["text"])]
                 if len(amounts) == 1:
                     cash = float(amounts[0]["text"].replace(",", ""))
-    aliases = {"quantity": ("잔고수량", "보유수량"), "avg_price": ("매입가", "평균매입가"),
+    aliases = {"quantity": ("잔고수량", "보유수량", "보유잔고", "보유량"),
+               "avg_price": ("매입가", "평균매입가", "매입단가", "평균단가", "평단가"),
                "purchase_amount": ("매입금액",)}
     headers = {}
     header_y = None
@@ -59,15 +60,25 @@ def parse_tsv(tsv, holdings):
         found = {key: next(((g[0]["x0"]+g[-1]["x1"])/2 for g in groups
                            if clean("".join(w["text"] for w in g)) in names), None)
                  for key, names in aliases.items()}
-        if all(v is not None for v in found.values()):
-            headers, header_y = found, line[0]["y"]
+        if found["quantity"] is not None and found["avg_price"] is not None:
+            headers, header_y = {k: v for k, v in found.items() if v is not None}, line[0]["y"]
             break
-    if not headers or len(set(headers.values())) != 3:
-        return {"rows": [], "warnings": ["잔고수량·매입가·매입금액 열 제목이 보이도록 사진을 올려 주세요."]}
+    if not headers or len(set(headers.values())) != len(headers):
+        return {"rows": [], "warnings": ["잔고수량·매입가 열 제목이 보이도록 사진을 올려 주세요."]}
     quantity_x = headers["quantity"]
     result, used = [], set()
     for i, line in enumerate(lines):
         if line[0]["y"] <= header_y:
+            continue
+        # A balance row often has a second line with valuation and current price.
+        # Require a nearby instrument name in the first column so that the
+        # second line cannot be interpreted as quantity and average price.
+        name_limit = quantity_x * 0.43
+        row_y = sum(w["y"] for w in line) / len(line)
+        nearby = [w for ln in lines for w in ln
+                  if w["x"] < name_limit and abs(w["y"] - row_y) <= max(32, w["h"] * 1.7)]
+        if not any(re.search(r"[가-힣a-zA-Z]", w["text"]) and clean(w["text"]) not in
+                   {"etf", "국내", "해외", "현금", "주식"} for w in nearby):
             continue
         values = {}
         for w in line:
@@ -83,11 +94,13 @@ def parse_tsv(tsv, holdings):
                 values[key] = float(w["text"].replace(",", ""))
         if not all(values.get(k) is not None and values[k] > 0 for k in headers):
             continue
-        # Names can wrap onto the next line in mobile screenshots.
-        left_limit = quantity_x - 30
+        # Names can wrap and OCR can split Korean names into individual words.
+        left_limit = name_limit
         candidates = []
-        for start, end in ((i, i+1), (i, min(i+2, len(lines))), (max(0, i-1), i+1)):
-            label = clean("".join(w["text"] for ln in lines[start:end] for w in ln if w["x"] < left_limit))
+        for offset in (0, -18, 18, None):
+            name_words = [w for w in nearby if (offset is None or abs(w["y"] - (row_y + offset)) <= 20)
+                          and clean(w["text"]) not in {"etf", "국내", "해외", "현금", "주식"}]
+            label = clean("".join(w["text"] for w in name_words))
             if not label:
                 continue
             for holding in holdings:
@@ -109,11 +122,13 @@ def parse_tsv(tsv, holdings):
         if holding.get("currency", "KRW") != "KRW":
             continue
         # Cross-check the total against the displayed whole-won average.
-        if abs(values["purchase_amount"] / values["quantity"] - values["avg_price"]) > 2:
+        if "purchase_amount" in headers and abs(values["purchase_amount"] / values["quantity"] - values["avg_price"]) > 2:
             continue
         used.add(hid)
-        result.append({"id": hid, "name": holding.get("name"), **values})
+        result.append({"id": hid, "name": holding.get("name"), "purchase_amount": None, **values})
     warnings = ["인식한 값을 원본과 비교해 주세요. 기존 원화 보유종목만 대조합니다."]
+    if result and "purchase_amount" not in headers:
+        warnings.append("매입금액 열이 없어 수량과 평균 매입가만 반영합니다. 정확한 매입금액은 직접 입력할 수 있습니다.")
     if not result:
         warnings.append("확실히 대조된 종목이 없습니다. 열 제목과 종목명이 보이는 사진을 사용해 주세요.")
     return {"rows": result, "warnings": warnings, "cash_krw": cash}

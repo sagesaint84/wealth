@@ -31,6 +31,25 @@ def test_missing_headers_and_invalid_file_rejected():
         preview(b"not an image", "image/png", [])
 
 
+def test_balance_screenshot_without_purchase_amount():
+    words = [(10,50,"종목명"),(350,50,"평가손익"),(600,50,"잔고수량"),(850,50,"매입가"),
+             (10,100,"KODEX 나스닥"),(350,100,"-12,000"),(610,100,"430"),(860,100,"17,091"),
+             (10,130,"국내"),(350,130,"-14.10%"),(610,130,"6,312,400"),(860,130,"14,680")]
+    result = parse_tsv(tsv(words), [dict(id="a", name="KODEX 나스닥", currency="KRW")])
+    assert len(result["rows"]) == 1
+    row = result["rows"][0]
+    assert (row["quantity"], row["avg_price"], row["purchase_amount"]) == (430, 17091, None)
+    assert any("매입금액" in warning for warning in result["warnings"])
+
+
+def test_two_line_balance_does_not_read_valuation_as_quantity():
+    words = [(10,50,"종목명"),(350,50,"평가손익"),(600,50,"보유잔고"),(850,50,"평균단가"),
+             (10,100,"KODEX 나스닥"),(350,100,"6,208"),(610,100,"450"),(860,100,"24,576"),
+             (10,130,"ETF"),(350,130,"0.05%"),(610,130,"11,065,500"),(860,130,"24,590")]
+    result = parse_tsv(tsv(words), [dict(id="a", name="KODEX 나스닥", currency="KRW")])
+    assert [(r["quantity"], r["avg_price"]) for r in result["rows"]] == [(450,24576)]
+
+
 def test_exact_purchase_amount_drives_profit():
     h=dict(id="a",account_id="a",code="1",name="test",currency="KRW",quantity=1410,
            avg_price=25273,current_price=24590,purchase_amount=35635989)

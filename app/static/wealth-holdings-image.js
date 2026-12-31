@@ -35,7 +35,8 @@
         const line = document.createElement('label');
         const check = document.createElement('input'); check.type = 'checkbox'; check.checked = true;
         line.append(check, document.createTextNode(' ' + item.name + ' · ' + item.quantity.toLocaleString() +
-          '주 · 평균 ' + item.avg_price.toLocaleString() + '원 · 매입금액 ' + item.purchase_amount.toLocaleString() + '원'));
+          '주 · 평균 ' + item.avg_price.toLocaleString() + '원' +
+          (Number.isFinite(item.purchase_amount) ? ' · 매입금액 ' + item.purchase_amount.toLocaleString() + '원' : ' · 매입금액 미확인')));
         line.style.display = 'block'; review.append(line);
         check.dataset.id = item.id;
       }
@@ -58,10 +59,15 @@
             if (![...review.querySelectorAll('input[type=checkbox]')].some(c => c.dataset.id === item.id && c.checked)) continue;
             const row = [...document.querySelectorAll('#accountEditHoldings [data-holding-id]')].find(r => r.dataset.holdingId === item.id);
             if (!row) continue;
-            for (const key of ['quantity','avg_price','purchase_amount']) {
+            for (const key of ['quantity','avg_price']) {
               const input = row.querySelector('[data-holding-field="' + key + '"]');
-              if (input) input.value = String(item[key]);
+              if (input && Number(input.value) !== item[key]) {
+                input.value = String(item[key]);
+                input.dispatchEvent(new Event('input', {bubbles:true}));
+              }
             }
+            const amount = row.querySelector('[data-holding-field="purchase_amount"]');
+            if (amount && Number.isFinite(item.purchase_amount)) amount.value = String(item.purchase_amount);
           }
           review.textContent = '입력란에 반영했습니다. 확인 후 계좌 저장을 눌러 주세요.';
         });
