@@ -196,7 +196,7 @@ def replace_holdings_in_scopes(
         SECTOR_CONFLICT, resolve_stock_sector, sector_label, stock_sector_index, stock_sector_key, upsert_holdings,
     )
 
-    rows = list(holdings)
+    rows = [dict(row) for row in holdings]
     scope_list = tuple(scopes)
     validate_holding_replacement(rows, source, scope_list)
     # An unknown existing market could belong to either broad scope. Preserve
@@ -223,6 +223,7 @@ def replace_holdings_in_scopes(
         for holding in data.get("holdings", [])
         if holding.get("source") == source and holding.get("id")
     }
+    previous_by_id = {h.get("id"): h for h in previous_holdings if h.get("id")}
     for row in rows:
         sector = account_sectors.get((str(row.get("account_id") or ""), stock_sector_key(row)))
         if not sector and stock_sector_key(row) in sector_index:
@@ -236,6 +237,10 @@ def replace_holdings_in_scopes(
         ))
         if existing_id:
             row["id"] = existing_id
+            previous = previous_by_id.get(existing_id, {})
+            if ("purchase_amount" in previous and "purchase_amount" not in row
+                    and all(row.get(key) == previous.get(key) for key in ("quantity", "avg_price", "currency"))):
+                row["purchase_amount"] = previous["purchase_amount"]
     data["holdings"] = [
         holding
         for holding in data.get("holdings", [])

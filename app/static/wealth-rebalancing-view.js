@@ -24,8 +24,9 @@
     function message(text) { window.WealthOperationFeedback.renderMessage(node('status'), text); }
     function clearResult() { node('result').replaceChildren(); node('result').hidden = true; }
     let baseTotal = null;
-    function clearSnapshot() { baseTotal=null;node('targets').replaceChildren();node('base').textContent='—';node('grand').textContent='—';node('total').textContent='';node('fx').hidden=true;node('fx').textContent=''; }
+    function clearSnapshot() { form.elements.deposit.value='0';baseTotal=null;node('targets').replaceChildren();node('base').textContent='—';node('grand').textContent='—';node('total').textContent='';node('fx').hidden=true;node('fx').textContent=''; }
     function targets(snapshot) {
+      form.elements.deposit.value=String(snapshot.config.deposit ?? 0);
       const saved = new Map(snapshot.config.targets.map(row => [row.holding_id, row.weight]));
       const cash = snapshot.cash_krw;
       const market = snapshot.holdings.reduce((sum,h) => sum + Number(h.quantity) * Number(h.price_krw), 0);

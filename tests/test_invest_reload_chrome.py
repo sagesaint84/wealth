@@ -102,7 +102,7 @@ def test_negative_current_month_loss_color_in_all_themes(chrome_preview,width):
     for theme in ('purple','white','oled'):
         evaluate(f"document.documentElement.dataset.theme='{theme}'")
         frames(evaluate)
-        assert evaluate("document.getElementById('summaryRealizedPnlMonth').textContent") == '-₩789,783'
+        assert evaluate("document.getElementById('summaryRealizedPnlMonth').textContent") == '-789,783원'
         assert evaluate("document.getElementById('summaryRealizedPnlMonth').classList.contains('loss')")
         assert not evaluate("document.getElementById('summaryRealizedPnlMonth').classList.contains('gain')")
         color = evaluate("getComputedStyle(document.getElementById('summaryRealizedPnlMonth')).color")

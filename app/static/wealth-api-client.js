@@ -3,7 +3,7 @@
 
   let active = 0;
   function beginActivity() {
-    const button = document.getElementById('refreshAllButton');
+    const button = globalThis.document?.getElementById('refreshAllButton');
     active++;
     if (button) {
       button.disabled = true;

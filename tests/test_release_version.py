@@ -48,7 +48,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertTrue(matches)
         for asset, revision in matches:
             self.assertTrue((STATIC_DIR / asset).is_file())
-            self.assertRegex(revision, r"^[0-9]+(?:\.[0-9]+)+(?:[-A-Za-z0-9._]*)$")
+            self.assertRegex(revision, r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
     def test_service_worker_cache_name(self):
         sw = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")

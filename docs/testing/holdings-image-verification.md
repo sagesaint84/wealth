@@ -1,0 +1,310 @@
+# 보유종목 사진 입력 검증
+
+## 실행 결과
+
+- 제공된 NH ISA 화면의 3종목에서 수량·평균 매입가·매입금액을 로컬 OCR로 확인했습니다. 예수금은 해당 화면에서 안정적으로 인식되지 않아 수동 확인이 필요합니다.
+- 사진 입력은 기존 계좌 보유종목 중 일치하는 원화 종목만 미리보기에 표시합니다. 선택 후 계좌 저장 시 반영됩니다.
+- 전체 비브라우저 테스트 최초 실행 결과는 96 실패, 4,989 통과, 18 건너뜀, 939 하위 테스트 통과입니다.
+- 동일 HEAD의 별도 작업 디렉터리에서 실패 목록을 재실행했습니다. 기존 실패와 겹치는 항목이 있으며 일부 화면 테스트는 이전 UI 문구·버전을 고정 검사합니다. 전체 성공으로 판정하지 않았습니다.
+- Chrome 전체 테스트는 4개 작업으로 분할 실행했습니다. 474 통과, 122 실패, 49 오류입니다. 동시 실행은 Windows 프로필 파일 잠금에 영향을 줄 수 있습니다.
+
+## 최초 실패 목록
+
+각 항목은 최초 실행 시점 기준입니다. 변경 전 재현 여부는 별도 실행 결과 기준이며, 이후 수정된 테스트도 포함합니다.
+
+- `tests/test_automation_status_frontend.py::AutomationStatusFrontendTests::test_layout_loads_status_module_without_changing_app_version` — 변경 전 재현
+- `tests/test_dashboard_rendered_opt_in.py::test_dashboard_values_and_startup_api_order_with_telemetry_on_or_off[False]` — 변경 전 재현
+- `tests/test_dashboard_rendered_opt_in.py::test_dashboard_values_and_startup_api_order_with_telemetry_on_or_off[True]` — 변경 전 재현
+- `tests/test_dashboard_rendered_opt_in.py::test_telemetry_geometry_and_visible_loader_have_separate_opt_in_contracts[False]` — 변경 전 재현
+- `tests/test_dashboard_rendered_opt_in.py::test_telemetry_geometry_and_visible_loader_have_separate_opt_in_contracts[None]` — 변경 전 재현
+- `tests/test_dashboard_rendered_opt_in.py::test_telemetry_geometry_and_visible_loader_have_separate_opt_in_contracts[True]` — 변경 전 재현
+- `tests/test_initial_asset_load.py::test_hidden_invest_heatmap_does_not_render_during_home_bootstrap` — 변경 전 재현
+- `tests/test_initial_asset_load.py::test_initial_dashboard_renders_without_waiting_for_asset_records` — 변경 전 재현
+- `tests/test_initial_asset_load.py::test_price_refresh_success_and_failure_preserve_snapshot_order` — 변경 전 재현
+- `tests/test_ipo_direct_refresh_startup.py::test_direct_ipo_cold_start_and_reload_load_once_without_refresh_post[1280]` — 변경 전 재현
+- `tests/test_ipo_direct_refresh_startup.py::test_direct_ipo_cold_start_and_reload_load_once_without_refresh_post[390]` — 변경 전 재현
+- `tests/test_layout_contract.py::LayoutContractTests::test_m1_buttons_keep_existing_action_requests_and_busy_lifecycle` — 변경 전 재현
+- `tests/test_layout_contract.py::LayoutContractTests::test_m2_header_controls_keep_native_ids_order_and_accessible_names` — 변경 전 재현
+- `tests/test_layout_contract.py::LayoutContractTests::test_presentation_layer_has_no_api_or_persistence` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_1_initial_calendar_load_selects_kst_today` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_2_initial_calendar_load_today_cell_has_both_is_today_and_is_selected` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_3_initial_calendar_load_renders_detail_panel_for_today` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_4_explicit_user_selection_preserved_on_reload` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_5_prev_month_navigation_does_not_arbitrarily_select_date_and_hides_detail` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_6_today_button_navigates_to_today_month_and_selects_today` — 변경 전 재현
+- `tests/test_moneylog_calendar_frontend.py::MoneyLogCalendarFrontendTests::test_8_owner_change_preserves_explicit_selection_and_filters_events` — 변경 전 재현
+- `tests/test_nh_realized_frontend.py::NhRealizedFrontendTests::test_nh_tab_card_and_explicit_controls_exist` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract["bad"-10-expected8]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[-10-5-expected4]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[-Infinity-10-expected7]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[0-0-expected3]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[0-100-expected2]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[1-2-expected10]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[10-Infinity-expected6]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[100-0-expected1]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[1e308-1e308-expected9]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[60000000-40000000-expected0]` — 변경 전 재현
+- `tests/test_notification_asset_details.py::test_investment_shares_display_contract[NaN-10-expected5]` — 변경 전 재현
+- `tests/test_owner_stock_chart_flicker.py::test_owner_stock_chart_has_one_renderer_and_owner_scoped_source` — 변경 전 재현
+- `tests/test_pnl_first_visible_frame.py::test_pnl_first_visible_frame_matches_settled_chart[1024-768]` — 변경 전 재현
+- `tests/test_pnl_first_visible_frame.py::test_pnl_first_visible_frame_matches_settled_chart[1440-900]` — 변경 전 재현
+- `tests/test_pnl_first_visible_frame.py::test_pnl_first_visible_frame_matches_settled_chart[320-568]` — 변경 전 재현
+- `tests/test_pnl_first_visible_frame.py::test_pnl_first_visible_frame_matches_settled_chart[390-844]` — 변경 전 재현
+- `tests/test_portfolio_display_alignment.py::test_home_net_worth_and_gross_weight_are_distinct` — 변경 전 재현
+- `tests/test_portfolio_month_daily.py::test_portfolio_month_daily` — 변경 전 재현
+- `tests/test_release_version.py::ReleaseVersionTests::test_dynamic_chart_asset_revision` — 변경 전 재현
+- `tests/test_securities_render_scheduling.py::test_logout_discards_deferred_paints_and_stale_session_cannot_flush` — 변경 전 재현
+- `tests/test_shared_financial_view_models.py::test_shared_financial_view_models` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[empty-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[error-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-error-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[hash-leave-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[leave-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[mode-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[owner-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[roundtrip-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[slow-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-1280]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-320]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_entry_prepares_once_and_commits_at_visible_width[year-390]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_dividend_prepared_data_rejects_stale_write_epoch` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_opt_in_metrics_count_shared_get_and_cache_invalidation_without_payloads` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_privileged_or_forced_password_sessions_do_not_start_asset_work[admin]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_privileged_or_forced_password_sessions_do_not_start_asset_work[forced]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[family-fail]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[net-only]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[ok]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[prices-fail]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[snapshot-fail]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[startup-off]` — 변경 전 재현
+- `tests/test_startup_performance_p0.py::test_startup_dashboard_and_both_recording_steps_keep_order_without_hidden_details[stock-only]` — 변경 전 재현
+- `tests/test_timeseries_unified.py::UnifiedTimeseriesTests::test_income_bucket_click_uses_exported_date_scope_method` — 변경 전 재현
+- `tests/test_timeseries_unified.py::UnifiedTimeseriesTests::test_net_worth_uses_bucket_close_to_close_change` — 변경 전 재현
+- `tests/test_toss_wts_kst_utc_compatibility.py::TossWtsKstUtcDateCompatibilityTests::test_confirmation_wording_describes_runtime_not_live_authentication` — 변경 전 재현
+- `tests/test_toss_wts_realized_feed_ui.py::TossWtsRealizedFeedUiStaticTests::test_explicit_action_buttons_and_controls` — 변경 전 재현
+- `tests/test_toss_wts_realized_feed_ui.py::TossWtsRealizedFeedUiStaticTests::test_prominent_warning_banner_exact_text_and_role_note` — 변경 전 재현
+- `tests/test_v1015_information_architecture.py::WealthV1015InformationArchitectureTests::test_home_detail_projection_does_not_change_stock_mode` — 변경 전 재현
+- `tests/test_v1015_information_architecture.py::WealthV1015InformationArchitectureTests::test_stock_page_is_named_stock_status_and_toggle_removed` — 변경 전 재현
+
+## 브라우저 전체 테스트
+
+- 제공된 화면과 같은 형식의 사진 인식 및 계좌 편집 관련 재검증 20건 통과.
+- Chrome 종료 시 프로필 파일 잠금이 발생해 정상 종료 요청과 정리 대기를 보강했습니다. 별도 Chrome 도구·설정 테스트 39건 통과. 전체 병렬 실행 중에도 정리 오류가 남았습니다.
+- 홈 배당·실현손익 화면 2건, 공포탐욕지수 화면 및 증권 성능 화면의 대표 실패는 변경 전 HEAD에서도 재현했습니다. 나머지 브라우저 실패는 개별 원인과 변경 전 재현 여부를 확정하지 못했습니다.
+- 전체 테스트가 통과한 상태는 아닙니다. 아래는 분할 실행 당시의 실패·오류 목록입니다.
+
+- FAILED `tests/test_color_preferences_chrome.py::test_inline_color_cancel_error_and_keyboard_keep_persisted_color[390]`
+- FAILED `tests/test_dialog_system_chrome.py::test_global_actions_and_split_date_inputs[1280]`
+- FAILED `tests/test_dialog_system_chrome.py::test_global_actions_and_split_date_inputs[390]`
+- FAILED `tests/test_dialog_system_chrome.py::test_income_record_save_boundaries[pnl]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[transaction_add]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[transaction_edit]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[card_add]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[card_edit]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[card_payment]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[recurring_add]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[recurring_edit]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[text_import]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[family_add]`
+- FAILED `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[family_rename]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_slow_first_frame_has_one_chart_owner[320-568]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_slow_first_frame_has_one_chart_owner[390-844]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_slow_first_frame_has_one_chart_owner[1024-768]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_slow_first_frame_has_one_chart_owner[1440-900]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[320-568]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[390-844]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[1024-768]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[1440-900]`
+- FAILED `tests/test_dividend_income_route_chrome.py::test_startup_request_dedupe_and_estimated_lazy_load`
+- FAILED `tests/test_exit_simulation_chrome.py::test_exit_simulation_screen[1280]`
+- FAILED `tests/test_invest_reload_chrome.py::test_negative_current_month_loss_color_in_all_themes[1280]`
+- FAILED `tests/test_invest_reload_chrome.py::test_negative_current_month_loss_color_in_all_themes[390]`
+- FAILED `tests/test_securities_performance_chrome.py::test_deferred_account_views_and_unrelated_mutation_cost[412]`
+- FAILED `tests/test_securities_performance_chrome.py::test_deferred_account_views_and_unrelated_mutation_cost[1280]`
+- ERROR `tests/test_color_preferences_chrome.py::test_inline_color_cancel_error_and_keyboard_keep_persisted_color[1280]`
+- ERROR `tests/test_color_preferences_chrome.py::test_inline_color_cancel_error_and_keyboard_keep_persisted_color[390]`
+- ERROR `tests/test_dialog_system_chrome.py::test_all_dialog_roles_geometry_and_readonly_lifecycle[white-1280]`
+- ERROR `tests/test_dialog_system_chrome.py::test_securities_account_save_boundaries[edit]`
+- ERROR `tests/test_dialog_system_chrome.py::test_real_estate_sell_json_request_boundaries[edit]`
+- ERROR `tests/test_dialog_system_chrome.py::test_real_estate_sell_json_request_boundaries[held]`
+- ERROR `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[transaction_edit]`
+- ERROR `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[card_add]`
+- ERROR `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[card_edit]`
+- ERROR `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[recurring_edit]`
+- ERROR `tests/test_dialog_system_chrome.py::test_ledger_family_json_request_boundaries[family_rename]`
+- ERROR `tests/test_dialog_system_chrome.py::test_income_bulk_clear_boundaries[pnl]`
+- ERROR `tests/test_dividend_income_route_chrome.py::test_dividend_mode_dashboard_visibility_and_tax_restore[320-568]`
+- ERROR `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[390-844]`
+- ERROR `tests/test_dividend_income_route_chrome.py::test_dividend_visible_chart_is_unified_from_first_paint[1024-768]`
+- FAILED `tests/test_asset_bucket_chrome.py::test_direct_assignment_modes_filters_cash_and_reload[1280]`
+- FAILED `tests/test_asset_bucket_chrome.py::test_shared_color_picker_save_reload_rename_theme_and_density[purple-1280]`
+- FAILED `tests/test_asset_bucket_chrome.py::test_shared_color_picker_save_reload_rename_theme_and_density[white-390]`
+- FAILED `tests/test_asset_bucket_chrome.py::test_shared_color_picker_save_reload_rename_theme_and_density[oled-390]`
+- FAILED `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[320]`
+- FAILED `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[360]`
+- FAILED `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[390]`
+- FAILED `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[768]`
+- FAILED `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[1280]`
+- FAILED `tests/test_issue166_uiux_chrome.py::test_issue166_mobile_tabs_history_ipo_and_krx[360]`
+- FAILED `tests/test_issue166_uiux_chrome.py::test_issue166_mobile_tabs_history_ipo_and_krx[390]`
+- FAILED `tests/test_issue166_uiux_chrome.py::test_issue166_mobile_tabs_history_ipo_and_krx[768]`
+- FAILED `tests/test_issue166_uiux_chrome.py::test_issue166_mobile_tabs_history_ipo_and_krx[1280]`
+- FAILED `tests/test_static_transport_chrome.py::test_static_compression_transfer_and_startup[1280]`
+- FAILED `tests/test_static_transport_chrome.py::test_static_compression_transfer_and_startup[390]`
+- ERROR `tests/test_defaults_interest_chrome.py::test_ledger_defaults_new_edit_owner_stale_clear_and_interest_eligibility[1280]`
+- ERROR `tests/test_defaults_interest_chrome.py::test_import_default_restore_clear_stale_and_manual_preserved[1280-toss_wts_realized-wtsDestinationAccount-populateWtsAccounts]`
+- ERROR `tests/test_defaults_interest_chrome.py::test_import_default_restore_clear_stale_and_manual_preserved[1280-toss_wts_income-wtsIncomeDestinationAccount-populateTossWtsIncomeAccounts]`
+- ERROR `tests/test_defaults_interest_chrome.py::test_ledger_interest_badge_account_amount_owner_and_no_direct_controls[1280]`
+- ERROR `tests/test_dividend_tax_breakdown_chrome.py::test_dividend_tax_breakdown[estimated-1280]`
+- ERROR `tests/test_home_three_tabs_chrome.py::test_home_tabs_keyboard_touch_scope_crud_routes[1280]`
+- ERROR `tests/test_home_three_tabs_chrome.py::test_direct_home_tabs_first_paint_at_all_widths`
+- ERROR `tests/test_ipo_broker_past_bucket_chrome.py::test_normalized_brokers_all_period_past_and_month_restoration[390]`
+- ERROR `tests/test_ipo_refresh_metadata_sync_chrome.py::test_old_get_cannot_leave_stale_refresh_diagnostics[False]`
+- ERROR `tests/test_issue166_uiux_chrome.py::test_issue166_mobile_tabs_history_ipo_and_krx[1280]`
+- ERROR `tests/test_market_signals_holdings_chrome.py::test_all_registered_accounts_ids_owner_filter_and_keyboard[1280]`
+- ERROR `tests/test_market_signals_holdings_chrome.py::test_existing_market_cards_daily_units_dates_and_official_links[360]`
+- ERROR `tests/test_static_transport_chrome.py::test_static_compression_transfer_and_startup[1280]`
+- FAILED `tests/test_home_display_preview_chrome.py::test_dividend_keeps_normal_layout_before_refresh`
+- FAILED `tests/test_home_display_preview_chrome.py::test_pnl_keeps_normal_layout_before_refresh`
+- FAILED `tests/test_ipo_calendar_ui_chrome.py::test_ipo_calendar_dark_ui_and_actions[320]`
+- FAILED `tests/test_ipo_calendar_ui_chrome.py::test_ipo_calendar_dark_ui_and_actions[390]`
+- FAILED `tests/test_ipo_calendar_ui_chrome.py::test_ipo_calendar_dark_ui_and_actions[1280]`
+- FAILED `tests/test_p0_360_initialization_chrome.py::test_p0_360_dividend_visible_chart_initializes_after_assets_ready`
+- ERROR `tests/test_automation_inventory_chrome.py::test_inventory_browser_render[390]`
+- ERROR `tests/test_bucket_legend_color_chrome.py::test_bucket_legends_preview_save_reload_cancel_and_hover[white-390]`
+- ERROR `tests/test_bucket_legend_color_chrome.py::test_bucket_legends_preview_save_reload_cancel_and_hover[oled-390]`
+- ERROR `tests/test_dividend_tax_compare_chrome.py::test_compare_opens_current_records_and_edit`
+- ERROR `tests/test_home_display_preview_chrome.py::test_reload`
+- ERROR `tests/test_home_display_preview_chrome.py::test_dividend_keeps_normal_layout_before_refresh`
+- ERROR `tests/test_kftc_retired_ui_chrome.py::test_reload_bank_settings_and_refresh_need_no_retirement_shim[1280]`
+- ERROR `tests/test_realized_auto_ui_chrome.py::test_realized_status_checks_and_short_ui[1280]`
+- ERROR `tests/test_savings_contributions_chrome.py::test_native_payment_crud_and_history_total_readonly[1280]`
+- ERROR `tests/test_savings_contributions_chrome.py::test_native_housing_sort_snapshot_manual_auto_badges[390]`
+- ERROR `tests/test_settings_surface_chrome.py::test_settings_save_delete_test_and_secret_payloads[390]`
+- ERROR `tests/test_settings_surface_chrome.py::test_krx_failure_and_notification_retry_are_local[1280]`
+- ERROR `tests/test_settings_surface_chrome.py::test_krx_failure_and_notification_retry_are_local[390]`
+- ERROR `tests/test_settings_surface_chrome.py::test_toss_extension_progress_result_and_shared_button[oled-750]`
+- ERROR `tests/test_system_update_chrome.py::test_actual_admin_console_reaches_single_update_panel_and_grants_by_id[390]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[purple-320]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[purple-360]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[purple-390]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[purple-768]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[purple-1280]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[white-320]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[white-360]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[white-390]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[white-768]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[white-1280]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-320]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-360]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-390]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-768]`
+- FAILED `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-1280]`
+- FAILED `tests/test_design_followup_chrome.py::test_shared_design_followup[412-purple]`
+- FAILED `tests/test_design_followup_chrome.py::test_shared_design_followup[750-white]`
+- FAILED `tests/test_design_followup_chrome.py::test_shared_design_followup[1280-oled]`
+- FAILED `tests/test_dividend_deadline_comparison_chrome.py::test_deadline_comparison_visible[390]`
+- FAILED `tests/test_dividend_deadline_comparison_chrome.py::test_deadline_comparison_visible[1280]`
+- FAILED `tests/test_dividend_year_color_chrome.py::test_dividend_year_selection_and_colors`
+- FAILED `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[1920-1200]`
+- FAILED `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[1280-900]`
+- FAILED `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[412-900]`
+- FAILED `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[750-900]`
+- FAILED `tests/test_home_initial_html_chrome.py::test_home_initial_html_and_reload_preserve_current_workspace`
+- FAILED `tests/test_home_initial_html_chrome.py::test_oled_sw_dividend_pending_commit_is_not_dom_complete`
+- FAILED `tests/test_ipo_naver_primary_chrome.py::test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar[360]`
+- FAILED `tests/test_ipo_naver_primary_chrome.py::test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar[390]`
+- FAILED `tests/test_ipo_naver_primary_chrome.py::test_younggwang_primary_schedule_with_unlinked_dart_in_list_and_calendar[1280]`
+- FAILED `tests/test_ipo_single_renderer_chrome.py::test_initial_and_refresh_never_paint_legacy_cards[1280]`
+- FAILED `tests/test_ipo_single_renderer_chrome.py::test_initial_and_refresh_never_paint_legacy_cards[390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-purple-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-purple-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-purple-911]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-white-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-white-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-white-768]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-white-1280]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-oled-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-oled-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-oled-911]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[bank-oled-1280]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-purple-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-purple-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-purple-768]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-purple-1280]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-white-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-white-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-white-768]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-white-1280]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-oled-320]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-oled-390]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-oled-768]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-oled-911]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_36_cards_responsive_visibility_and_selection[brokerage-oled-1280]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_card_confirmed_payload_and_csv_restore[bank]`
+- FAILED `tests/test_ledger_document_chrome.py::test_accountinfo_card_confirmed_payload_and_csv_restore[brokerage]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[purple-320]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[purple-360]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[purple-390]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[purple-768]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[purple-1280]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[white-320]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[white-360]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[white-390]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[white-768]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[white-1280]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[oled-320]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[oled-360]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[oled-390]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[oled-768]`
+- FAILED `tests/test_section_expanded_chrome.py::test_old_storage_cannot_collapse_routes_and_resize_stays_lazy[oled-1280]`
+- ERROR `tests/test_cnn_fear_greed_chrome.py::test_relay_tab_lazy_states_sources_expiry_late_response_and_width[oled-320]`
+- ERROR `tests/test_design_followup_chrome.py::test_shared_design_followup[412-purple]`
+- ERROR `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[412-900]`
+- ERROR `tests/test_history_workspace_chrome.py::test_history_workspace_uses_available_screen[750-900]`
+- ERROR `tests/test_home_initial_html_chrome.py::test_initial_workspace_respects_authenticated_role_and_password_gate[SYNTHETIC-False]`
+- ERROR `tests/test_home_initial_html_chrome.py::test_oled_sw_dividend_pending_commit_is_not_dom_complete`
+
+## 재검증 결과
+
+- 최초 비브라우저 실패 94개 고유 항목을 다시 실행해 1개 통과, 93개 실패했습니다. 남은 항목은 최초 실패 목록에 있습니다. 해당 항목은 변경 전 코드에서도 재현됐습니다.
+- 보유종목 사진, 매입금액 저장·충돌 검사, 계좌 편집 화면, Chrome 실행 도구 관련 62건이 통과했습니다.
+- 증권 성능 화면의 실패 2건은 변경 전 코드에서 대표 항목 1건을 재현했습니다.
+- 브라우저 실패 122건과 오류 49건의 전체 개별 재검증 및 해결은 완료하지 못했습니다. 일부 오류는 Windows Chrome 프로필 잠금이었습니다. 화면 병렬 실행 시 발생한 오류는 단독 실행 결과와 구분해서 확인해야 합니다.
+
+## 후속 원인 확인 및 재검증
+
+- 비브라우저 최초 실패 목록의 재검증과 보유종목 사진 기능 검사를 포함한 묶음에서 85건이 통과했습니다.
+- 브라우저 공통 실패의 PDF 테스트 대체 방식, 계좌 소유자 선택, API 요청 모의 처리 및 자동 실현손익 조회 처리를 현재 화면에 맞췄습니다.
+- PDF·대화상자·지수·접기 관련 브라우저 묶음은 121건 통과, 4건 실패했습니다. 이후 실패 4건은 별도 재실행에서 모두 통과했습니다.
+- 홈 탭·순자산 화면 13건 중 12건이 통과했습니다. 나머지 1건에서 누적 그래프의 데스크톱 높이가 이전 선택자에 묶여 있음을 확인하고 CSS를 수정했습니다. 1920px 재검증은 통과했습니다.
+- 사진 기능과 관련 화면 재검증 11건이 통과했습니다.
+- 기타 브라우저 기존 실패 40건의 재실행 결과는 38건 실패, 2건 통과였습니다. 이후 홈 탭 및 순자산 관련 수정은 위와 같이 재검증했습니다. 배당·실현손익 초기 화면, 증권 화면 성능 등 나머지 항목은 전체 재검증을 마치지 못했습니다. 전체 테스트가 통과한 상태로 판단하지 않습니다.
+
+## 계좌 리밸런싱 납입예정금액
+
+- 목표 저장 시 계좌별 설정에 납입예정금액을 함께 저장하고 계좌 재조회 시 복원합니다.
+- 기존 설정은 0원으로 표시하며 이전 클라이언트가 금액을 생략하면 저장된 값을 유지합니다.
+- 계좌별 분리, 사용자별 분리, 잘못된 금액 및 기존 값 유지에 대한 서비스 테스트와 브라우저 저장·다시 불러오기 검사를 통과했습니다.
+- 후속 브라우저 재검증 묶음 14건과 배당 초기 화면·요청 중복 대표 검사 5건이 통과했습니다. 전체 테스트를 새로 완료한 결과는 아닙니다.

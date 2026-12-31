@@ -13,6 +13,7 @@ window.__rbAccount={id:'rb-a',name:'연금저축 A',broker:'예시',owner:'아�
 window.__rbRows=[{id:'one',account_id:'rb-a',name:'1번',quantity:70,current_price:10000,price_krw:10000,market_value_krw:700000,currency:'KRW'},
  {id:'two',account_id:'rb-a',name:'2번',quantity:30,current_price:10000,price_krw:10000,market_value_krw:300000,currency:'KRW'}];
 window.__costConfig={revision:0,accounts:{},holdings:{}};
+window.__rbConfigs={};
 const previousRbFetch=window.fetch;
 window.fetch=async function(url,options={}){
  const path=new URL(String(url),location.href).pathname;
@@ -24,8 +25,8 @@ window.fetch=async function(url,options={}){
  const payload=options.body?JSON.parse(options.body):null;
  __rb.requests.push({path,payload});
  if(path.endsWith('/rb-a'))return Response.json({account:__rbAccount,holdings:__rbRows,cash_krw:'0',
-   config:{revision:0,targets:[{holding_id:'one',weight:60},{holding_id:'two',weight:40}]},snapshot_at:'2026-12-21T00:00:00Z',snapshot_token:'synthetic'});
- if(path.endsWith('/targets'))return Response.json({revision:1,targets:payload.targets});
+   config:__rbConfigs['rb-a'] || {revision:0,targets:[{holding_id:'one',weight:60},{holding_id:'two',weight:40}]},snapshot_at:'2026-12-21T00:00:00Z',snapshot_token:'synthetic'});
+ if(path.endsWith('/targets')){const config={revision:1,targets:payload.targets,deposit:payload.deposit};__rbConfigs[payload.account_id]=config;return Response.json(config);}
  if(path.endsWith('/calculate')){
    if(__rb.stale)return Response.json({detail:'잔고·가격이 변경됐습니다. 다시 불러온 뒤 계산하세요.'},{status:409});
    const deposit=Number(payload.deposit),after=deposit===200000?[72,48]:deposit===100000?[66,44]:[60,40];
@@ -118,3 +119,20 @@ def test_single_tab_auto_plan_and_input_invalidation(chrome_preview,width,deposi
     assert evaluate('__rb.requests.filter(r=>r.path.endsWith("/calculate")).at(-1).payload.use_saved_costs===true')
     evaluate("document.querySelector('#rebalancingPanel [data-weight]').dispatchEvent(new Event('input',{bubbles:true}))")
     assert evaluate('document.querySelector("#rebalancingPanel [data-rb=result]").hidden')
+
+def test_saved_deposit_restores_on_reload(chrome_preview):
+    call,evaluate,port=chrome_preview
+    call('Page.addScriptToEvaluateOnNewDocument',{'source':BOOT+REBALANCE_BOOT})
+    call('Page.navigate',{'url':f'http://127.0.0.1:{port}/#invest'})
+    wait_for(evaluate,'!!document.querySelector("[data-invest=holdings]") && typeof dashboard!=="undefined" && !!dashboard')
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:portfolio',{detail:{accounts:[__rbAccount],holdings:__rbRows,owner:'아빠',fxRates:{USD:1400}}}))")
+    evaluate('document.querySelector("[data-invest=holdings]").click()')
+    evaluate("""(()=>{dashboard.accounts=[__rbAccount];const select=document.querySelector('#holdingAccount');
+      select.add(new Option('예시 연금계좌','rb-a'));select.value='rb-a';select.dispatchEvent(new Event('change',{bubbles:true}));})()""")
+    wait_for(evaluate,'document.querySelectorAll("#rebalancingPanel [data-weight]").length===2 && !document.querySelector("#rebalancingPanel fieldset").disabled')
+    evaluate("""(()=>{const e=document.querySelector('#rbDeposit');e.value='20000000';
+      e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#rebalancingPanel [data-rb=save]').click();})()""")
+    wait_for(evaluate,"__rbConfigs['rb-a']?.deposit==='20000000' && !document.querySelector('#rebalancingPanel fieldset').disabled")
+    evaluate("document.querySelector('#rebalancingPanel [data-rb=reload]').click()")
+    wait_for(evaluate,"document.querySelector('#rbDeposit').value==='20000000' && !document.querySelector('#rebalancingPanel fieldset').disabled")
+    assert evaluate("document.querySelector('#rebalancingPanel [data-rb=grand]').textContent.includes('21,000,000')")

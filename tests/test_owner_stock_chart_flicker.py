@@ -57,6 +57,7 @@ const context = {
   buildPreviousRecordMap:()=>new Map(), filterRecordsByPeriod:items=>items,
   number:value=>String(value), money:value=>String(value), html:value=>String(value), signClass:()=>'',
   renderTaxAccountHoldings(){},
+  clearTaxPreview(){},
   adoptExistingControls(){}, modes:{stock:'MONTH'}, MODE_LABEL:{MONTH:'월간'},
   aggregateState(source, mode){context.lastSource=[...source];context.lastMode=mode;return {mode};},
   renderStateChart(host, aggregated){host.innerHTML='<div class="wealth-unified-chart-shell">'+context.lastSource.map(r=>r.owner).join(',')+'</div>';},

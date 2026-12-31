@@ -17,7 +17,9 @@ def build_dashboard_holdings(
         rate = fx_rates.get(item["currency"], 1.0 if item["currency"] == "KRW" else 0.0)
         item["fx_rate"] = rate
         item["market_value_krw"] = item["quantity"] * item["current_price"] * rate
-        item["cost_value_krw"] = item["quantity"] * item["avg_price"] * rate
+        purchase_amount = item.get("purchase_amount")
+        item["cost_value_krw"] = (purchase_amount if isinstance(purchase_amount, (int, float))
+                                  and purchase_amount >= 0 else item["quantity"] * item["avg_price"]) * rate
         item["profit_krw"] = item["market_value_krw"] - item["cost_value_krw"]
         item["return_rate"] = item["profit_krw"] / item["cost_value_krw"] * 100 if item["cost_value_krw"] else 0
         code_sym = str(item.get("code", "")).strip().upper()

@@ -72,5 +72,5 @@ def test_deferred_account_views_and_unrelated_mutation_cost(chrome_preview, widt
         evaluate("document.querySelector('[data-cat=real_estate]').click()")
         wait_for(evaluate, "document.getElementById('realEstateGrid').children.length>0")
         evaluate("location.hash='home'")
-        wait_for(evaluate, "document.querySelector('.wealth-workspace').dataset.activeView==='home' && __securitiesProbe.hiddenHomeWrites>0")
+        wait_for(evaluate, "document.querySelector('.wealth-workspace').dataset.activeView==='home' && document.getElementById('homePortfolioAllocation').childElementCount>0")
         assert evaluate("document.documentElement.scrollWidth<=innerWidth+1")

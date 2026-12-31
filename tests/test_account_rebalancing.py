@@ -177,3 +177,28 @@ def test_routes_reuse_authenticated_user_and_authoritative_dashboard(storage):
         assert calls[-1]=={'username':'alpha','record_snapshots':False}
         source['holdings'][0]['quantity']=71
         assert client.post('/api/rebalancing/calculate',headers={'x-test-user':'alpha'},json=request).status_code==409
+
+
+def test_deposit_is_saved_per_account_and_legacy_updates_preserve_it(storage):
+    path=portfolio._get_portfolio_file('alpha')
+    pf=portfolio.read_financial_json(path)
+    pf['accounts'].append({'id':'account-b','owner':'엄마','cash_krw':0})
+    pf['holdings'].append({'id':'three','account_id':'account-b','quantity':1,'current_price':10000,'currency':'KRW'})
+    portfolio.write_financial_json(path,pf)
+    request={'account_id':'account-a','revision':0,'targets':deepcopy(TARGETS),'deposit':20000000}
+    saved=service.save_targets('alpha',request)
+    assert Decimal(saved['deposit'])==20000000
+    other=service.save_targets('alpha',{'account_id':'account-b','revision':0,'deposit':500000,
+        'targets':[{'holding_id':'three','weight':100}]})
+    assert Decimal(other['deposit'])==500000
+    assert Decimal(service.read_config('alpha','account-a')['deposit'])==20000000
+    assert Decimal(service.read_config('alpha','account-b')['deposit'])==500000
+    assert service.read_config('beta','account-a')['revision']==0
+    request.pop('deposit');request['revision']=1
+    assert Decimal(service.save_targets('alpha',request)['deposit'])==20000000
+    request.update(revision=2,deposit=0)
+    assert Decimal(service.save_targets('alpha',request)['deposit'])==0
+    for invalid in (-1,'NaN','Infinity',True,'1.5'):
+        request.update(revision=3,deposit=invalid)
+        with pytest.raises(ValueError):service.save_targets('alpha',request)
+    assert service.read_config('alpha','account-a')['revision']==3

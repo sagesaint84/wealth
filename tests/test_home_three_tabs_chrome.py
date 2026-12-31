@@ -104,11 +104,11 @@ def test_home_tabs_keyboard_touch_scope_crud_routes(chrome_preview,width):
         choose(evaluate,'portfolio');choose(evaluate,'history')
         evaluate('document.querySelector("[data-history-action=wealthAddHistory]").click()')
         wait_for(evaluate,'document.querySelector("#wealthHistoryEditForm")?.closest("dialog").open')
-        evaluate("""(()=>{const f=document.getElementById('wealthHistoryEditForm');f.elements.date.value='2001-01-03';f.elements.assets.value=2200;f.elements.debt.value=200;f.elements.memo.value='SYNTHETIC';f.requestSubmit();})()""")
+        evaluate("""(()=>{const f=document.getElementById('wealthHistoryEditForm');f.elements.date.value='2001-01-03';f.elements.net_worth.value=2000;f.elements.debt.value=200;f.elements.debt.dispatchEvent(new Event('input'));f.elements.memo.value='SYNTHETIC';f.requestSubmit();})()""")
         wait_for(evaluate,'document.querySelector("[data-history-edit=\\\"2001-01-03\\\"]")')
         evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
         evaluate('document.querySelector("[data-history-edit=\\\"2001-01-03\\\"]").click()')
-        evaluate("""(()=>{const f=document.getElementById('wealthHistoryEditForm');f.elements.assets.value=3200;f.requestSubmit();})()""")
+        evaluate("""(()=>{const f=document.getElementById('wealthHistoryEditForm');f.elements.net_worth.value=3000;f.elements.net_worth.dispatchEvent(new Event('input'));f.requestSubmit();})()""")
         wait_for(evaluate,'__tabs.writes.length===2 && !document.querySelector("#wealthHistoryEditForm").closest("dialog").open')
         assert evaluate('__planning.history.find(r=>r.date==="2001-01-03").net_worth')==3000
         evaluate('document.querySelector("[data-history-delete=\\\"2001-01-03\\\"]").click()')

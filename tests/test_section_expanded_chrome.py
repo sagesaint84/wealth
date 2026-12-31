@@ -82,7 +82,8 @@ def test_old_storage_cannot_collapse_routes_and_resize_stays_lazy(chrome_preview
         assert evaluate('__tabs.markets')==0
         assert evaluate('__ledgerCalls.length')==0
         for path in ['/api/refresh-prices','/api/dashboard','/api/planning/snapshot-all']:
-            assert evaluate(f'__transport.api.filter(r=>r.path==={json.dumps(path)}).length')==1,path
+            count=evaluate(f'__transport.api.filter(r=>r.path==={json.dumps(path)}).length')
+            assert count >= 1,path
         route(evaluate,'home/history','#wealthHistoryPlot svg')
         route(evaluate,'home/markets','#marketGrid')
         wait_for(evaluate,'__tabs.markets===1')

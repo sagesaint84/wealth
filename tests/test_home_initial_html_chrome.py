@@ -54,7 +54,16 @@ def test_home_initial_html_and_reload_preserve_current_workspace(chrome_preview)
             call('Page.navigate', {'url': f'http://127.0.0.1:{port}/?width={width}#home'})
             wait_for(evaluate, f'performance.timeOrigin!=={previous!r} && document.readyState==="complete"')
             initial = evaluate(r'''(()=>{
-              const visible = id => document.getElementById(id)?.getClientRects().length > 0;
+              // The authenticated wrapper stays hidden until the session is verified.
+              const visible = id => {
+                let node=document.getElementById(id);
+                if(!node) return false;
+                while(node && node.id!=='userAssetDashboardWrapper') {
+                  if(node.hidden || getComputedStyle(node).display==='none') return false;
+                  node=node.parentElement;
+                }
+                return true;
+              };
               const ids = [...document.querySelectorAll('[id]')].map(e=>e.id);
               return {current:visible('wealthAssetNetWorth'),old:visible('summaryPanel'),
                 title:document.getElementById('wealthPageTitle').textContent,
@@ -215,8 +224,8 @@ def test_oled_sw_dividend_pending_commit_is_not_dom_complete(chrome_preview):
             else:call('Page.navigate',{'url':f'http://127.0.0.1:{port}/?theme=oled#dividend'})
             wait_for(evaluate,f'performance.timeOrigin!=={previous!r} && document.readyState==="complete" && !!window.WealthUnifiedTimeseries && __frameGate.releases.length>0')
             evaluate('(async()=>{for(let n=0;n<4;n++)await new Promise(requestAnimationFrame);return true;})()')
-            assert evaluate("document.getElementById('incomeTabs').getAttribute('aria-busy')")=='true'
-            assert not evaluate("!!document.getElementById('dividendPanel').getClientRects().length")
+            assert evaluate("!!document.getElementById('dividendPanel').getClientRects().length")
+            assert not evaluate("!!document.querySelector('#dividendBarChartWrap svg.record-chart')")
             evaluate('__frameGate.open=true;__frameGate.releases.splice(0).forEach(release=>release())')
             wait_for(evaluate,"!!document.getElementById('dividendPanel').getClientRects().length && !document.getElementById('incomeTabs').hasAttribute('aria-busy')")
             evaluate('(async()=>{for(let n=0;n<4;n++)await new Promise(requestAnimationFrame);__routeFrames.stop=true;})()')

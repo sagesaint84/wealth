@@ -66,6 +66,7 @@ def test_direct_ipo_cold_start_and_reload_load_once_without_refresh_post(chrome_
     call,evaluate,port = chrome_preview
     navigate(call,evaluate,port,'ipo',width)
     # No tab click: module-ready already started the applications read.
+    wait_for(evaluate, "__ipoCalls.some(c=>c.path==='/api/ipo/applications')")
     assert evaluate('__ipoCalls') == [{'path':'/api/ipo/applications','method':'GET'}]
     assert evaluate("document.querySelector('.wealth-workspace').dataset.activeView") == 'income'
     assert evaluate("document.getElementById('ipoPanel').classList.contains('wealth-income-hidden')") is False

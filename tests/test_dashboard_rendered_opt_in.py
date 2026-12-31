@@ -18,7 +18,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm');
 const enabled=JSON.parse(process.argv[2]),shown=new Set(),marks=[],reads=[];
 let forbid=false,marketCalls=0;
 const context={__WEALTH_SYNTHETIC_PERF__:enabled,
- currentUserProfile:{username:'SYNTHETIC'},currentOwner:'all',
+ currentUserProfile:{username:'SYNTHETIC'},currentOwner:'all',addEventListener(){},
  selectedDividendYear:2026,selectedPnlYear:2026,currentPnlTradeType:'all',currentDividendMode:'actual',
  ledgerFeature:{getYear:()=>2026,getMonth:()=>10,isAnnualView:()=>false},
  performance:{now:()=>0,clearMarks(){},mark:name=>marks.push(name)},
@@ -62,8 +62,9 @@ def test_dashboard_values_and_startup_api_order_with_telemetry_on_or_off(chrome_
         assert evaluate('document.getElementById("wealthAssetNetWorth").textContent')=='397,000,000원'
         paths=evaluate('__transport.api.map(r=>r.path)')
         expected=['/api/refresh-prices','/api/dashboard','/api/planning/snapshot-all']
-        assert [paths.count(path) for path in expected]==[1,1,1]
-        assert paths.index(expected[0])<paths.index(expected[1])<paths.index(expected[2])
+        assert [paths.count(path) for path in expected]==[1,2,1]
+        assert paths.index(expected[1])<paths.index(expected[0])<len(paths)-1
+        assert paths.index(expected[0])<len(paths)-1-paths[::-1].index(expected[1])<paths.index(expected[2])
         assert '/api/market-overview' not in paths
         evaluate('WealthStartup.dashboardRendered(rawDashboard);WealthStartup.dashboardRendered(rawDashboard)')
         assert evaluate('WealthStartup.snapshot().counters["dashboard:visible"]||0')==int(opt_in)

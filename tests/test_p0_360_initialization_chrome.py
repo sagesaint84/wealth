@@ -186,7 +186,8 @@ def test_p0_360_dividend_visible_chart_initializes_after_assets_ready(p0_chrome_
     chart = first('chart')
     assert first('request', '/api/auth/me') < first('response', '/api/auth/me'), result
     assert first('response', '/api/auth/me') < first('request', '/api/refresh-prices'), result
-    assert first('response', '/api/refresh-prices') < first('request', '/api/dashboard'), result
+    assert first('response', '/api/auth/me') < first('request', '/api/dashboard'), result
+    assert first('request', '/api/refresh-prices') < first('response', '/api/refresh-prices'), result
     assert first('response', '/api/dashboard') < assets < chart, result
     assert first('unified-ready') < chart, result
     assert events[assets]['canRead'] and events[assets]['username'] == 'DEMO', result

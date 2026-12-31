@@ -135,6 +135,7 @@ class MoneyLogCalendarFrontendTests(unittest.TestCase):
 
           const windowListeners = {{}};
           const mockWindow = {{
+            WealthAuthSession: {{capture: () => 'synthetic-session', isCurrent: session => session === 'synthetic-session'}},
             addEventListener: (event, fn) => {{
               if (!windowListeners[event]) windowListeners[event] = [];
               windowListeners[event].push(fn);
@@ -390,7 +391,7 @@ class MoneyLogCalendarFrontendTests(unittest.TestCase):
         cell18.click();
 
         // Trigger owner change to '아빠'
-        harness.mockWindow.dispatchEvent(new harness.sandbox.CustomEvent('wealth:owner', { detail: { owner: '아빠' } }));
+        harness.mockWindow.dispatchEvent(new harness.sandbox.CustomEvent('wealth:owner-selected', { detail: '아빠' }));
         await new Promise(r => setTimeout(r, 20));
 
         const selectedAfterOwner = harness.sandbox.window.WealthCalendar.getSelectedDate();

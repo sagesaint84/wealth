@@ -23,7 +23,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         sector = (Path(__file__).resolve().parents[1] / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         self.assertIn("sector_classifications", sector)
         feature = read_static_bundle(Path(__file__).resolve().parents[1] / "app/static/wealth-investment-feature-controller.js")
-        self.assertIn("return sectorView.renderClassifications(items)", feature)
+        self.assertIn("sectorView.renderClassifications()", feature)
         self.assertNotIn("currentAllocTab", self.js)
 
     def test_home_asset_portfolio_is_page_local_and_rich(self):
@@ -88,7 +88,7 @@ class WealthV1015InformationArchitectureTests(unittest.TestCase):
         sector = (Path(__file__).resolve().parents[1] / "app/static/wealth-sector-view.js").read_text(encoding="utf-8")
         self.assertNotIn("currentAllocTab", self.js)
         self.assertIn("dashboard?.sector_classifications || rawDashboard?.sector_classifications || []", sector)
-        self.assertIn("renderAllocationDonut(dashboard?.sector_classifications || rawDashboard?.sector_classifications || []", sector)
+        self.assertIn("renderAllocationDonut(previewItems || dashboard?.sector_classifications || rawDashboard?.sector_classifications || []", sector)
         self.assertNotIn("dashboard?.classifications", sector)
         self.assertIn("s.classifications || []", self.layout)
         self.assertIn("'asset_category_colors'", self.layout)

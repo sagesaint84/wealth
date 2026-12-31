@@ -77,7 +77,25 @@ def stop_chrome(process):
             process.wait(timeout=5)
 
 
-def cleanup_profile(path, *, timeout=4, clock=time.monotonic, sleep=time.sleep):
+def close_chrome_session(process, profile):
+    """Ask Chrome to release its child-process file handles before cleanup."""
+    try:
+        import websocket
+        port, endpoint = (Path(profile) / 'DevToolsActivePort').read_text().splitlines()[:2]
+        connection = websocket.create_connection(
+            f'ws://127.0.0.1:{port}{endpoint}', timeout=2, suppress_origin=True)
+        try:
+            connection.send('{"id":1,"method":"Browser.close"}')
+        finally:
+            connection.close()
+        process.wait(timeout=5)
+    except Exception:
+        # Chrome may already have exited or its debugging endpoint may be unavailable.
+        pass
+    stop_chrome(process)
+
+
+def cleanup_profile(path, *, timeout=20, clock=time.monotonic, sleep=time.sleep):
     import errno
 
     deadline = clock() + timeout
@@ -149,4 +167,4 @@ def chrome_session(chrome, prefix):
                 port = wait_for_active_port(process, profile, diagnostics=diagnostics)
                 yield process, port, profile
             finally:
-                stop_chrome(process)
+                close_chrome_session(process, profile)

@@ -97,8 +97,11 @@ class LayoutContractTests(unittest.TestCase):
 
     def test_presentation_layer_has_no_api_or_persistence(self):
         source = (STATIC / 'wealth-layout.js').read_text(encoding="utf-8")
-        for forbidden in ('fetch(', 'localStorage.setItem', '/api/', 'applied_delta', 'eval('):
+        for forbidden in ('fetch(', '/api/', 'applied_delta', 'eval('):
             self.assertNotIn(forbidden, source)
+        # Saved display projections are scoped to the authenticated user.
+        self.assertIn("window.WealthAuthSession?.capture()?.username", source)
+        self.assertIn("saved?.user === user", source)
         self.assertIn("addEventListener('wealth:summary'", source)
 
     def test_home_asset_donut_has_keyed_hover_contract(self):
@@ -195,7 +198,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('api("/api/sync/all", { method: "POST" })', source)
         self.assertIn('api("/api/refresh-prices", { method: "POST" })', source)
         self.assertIn('dataActions.bindPortfolioRefresh(dataOperations)', main)
-        self.assertIn('return operationFeedback.action(button, request, after, owner)', main)
+        self.assertIn('return operationFeedback.action(button, request, after, owner, options)', main)
         self.assertIn('button.disabled = enabled;', feedback)
         self.assertIn('button.textContent = enabled ? "처리 중…" : button.dataset.label;', feedback)
         self.assertIn('const resetBusy = () => busy(button, false);', feedback)
@@ -255,9 +258,9 @@ class LayoutContractTests(unittest.TestCase):
                     self.assertEqual(ids[action_id]['attrs']['type'], 'button')
                     self.assertTrue(ids[action_id]['attrs']['title'])
         source = (STATIC / 'wealth-income-tabs-controller.js').read_text(encoding="utf-8")
-        self.assertIn("controls?.querySelector('.dividend-head')", source)
-        self.assertIn('controls.append(head);', source)
-        self.assertIn('if (head && panel) panel.prepend(head);', source)
+        # Tab changes toggle visibility without moving the existing controls.
+        self.assertIn("getElementById('dividendPanel')?.classList.toggle", source)
+        self.assertNotIn('dividendPendingControls', source)
 
     def test_m2_header_style_owner_is_opt_in_and_survives_pending_reparenting(self):
         css = read_css((STATIC / 'wealth-layout-shell.css'))

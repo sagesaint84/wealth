@@ -100,7 +100,7 @@
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=display-detail5" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=bank-alignment1" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=stable-view2" />
-    <link rel="stylesheet" href="/static/wealth-layout.css?v=technical2" />
+    <link rel="stylesheet" href="/static/wealth-layout.css?v=history-flow-height1" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=typography-audit1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=income-palette1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=shared-controls2" />
@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="/static/wealth-tossface-font.css?v=2.2.2-tossface-37720aa5" />
     <link rel="stylesheet" href="/static/wealth-emoji.css?v=2.2.1-tossface1" />
     <link rel="stylesheet" href="/static/wealth-national-pension.css?v=display-detail5" />
-    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=account-holdings2" />
+    <link rel="stylesheet" href="/static/wealth-dialog-system.css?v=account-image1" />
   <style>.wealth-page-head[hidden] { display:none !important; } body:not(.wealth-session-ready) .topbar-actions { visibility:hidden; }</style>
   <link rel="stylesheet" href="/static/wealth-display-settings.css?v=chart-typography1" />
   <link rel="stylesheet" href="/static/wealth-design-consistency.css?v=holdings-flow1" />
@@ -1900,7 +1900,14 @@
         <fieldset id="accountEditHoldings" class="account-edit-holdings">
           <legend>보유종목 및 매입가</legend>
           <div data-account-holdings-list></div>
-          <small>수량과 평균 매입가는 계좌 저장 시 보유종목에 함께 반영됩니다.</small>
+          <div class="account-image-import">
+            <label>계좌 사진 (PNG·JPG)
+              <input id="accountHoldingsImage" type="file" accept="image/png,image/jpeg" />
+            </label>
+            <button id="accountHoldingsAnalyze" type="button" class="button secondary compact">사진 분석</button>
+            <div id="accountHoldingsImageReview" aria-live="polite"></div>
+          </div>
+          <small>사진은 기존 원화 보유종목과 대조합니다. 수량·매입가·매입금액은 계좌 저장 시 반영됩니다.</small>
         </fieldset>
 
         <!-- 연금저축 / IRP 세액공제 및 ISA 전환 설정 구역 -->
@@ -3651,7 +3658,7 @@
     <script src="/static/wealth-asset-records-screen-controller.js?v=2.2.2-historycompact1"></script>
     <script src="/static/wealth-holdings-row-view.js?v=stable-view2"></script>
     <script src="/static/wealth-sector-view.js?v=display-tabs1"></script>
-    <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-tax-tones"></script>
+    <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-preview1"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=display-detail5"></script>
     <script src="/static/wealth-tax-account-descriptions.js?v=1"></script>
     <script src="/static/wealth-tax-accounts-view.js?v=descriptions1"></script>
@@ -3719,7 +3726,8 @@
     <script src="/static/wealth-openapi-import-controller.js?v=2.2.5-refresh276"></script>
     <script src="/static/wealth-broker-import-feature-controller.js?v=realized-auto1"></script>
     <script src="/static/wealth-pension-tax-model.js?v=2.1.15-pension-tax1"></script>
-    <script src="/static/wealth-securities-account-dialog-controller.js?v=account-holdings2"></script>
+    <script src="/static/wealth-holdings-image.js?v=1"></script>
+    <script src="/static/wealth-securities-account-dialog-controller.js?v=account-holdings3"></script>
     <script src="/static/wealth-securities-account-list-controller.js?v=2.1.23-securities-feature1"></script>
     <script src="/static/wealth-securities-aux-dialog-controller.js?v=2.1.23-securities-feature1"></script>
     <script src="/static/wealth-banking-form-payload-model.js?v=2.1.23-banking-payload1"></script>
@@ -3794,10 +3802,10 @@
     <script src="/static/wealth-app-shell-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-global-action-controller.js?v=refresh-activity1"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
-    <script src="/static/wealth-api-client.js?v=refresh-activity1"></script>
+    <script src="/static/wealth-api-client.js?v=refresh-activity2"></script>
     <script src="/static/wealth-startup-read-controller.js?v=income-stable1"></script>
     <script src="/static/wealth-dashboard-controller.js?v=stable-view2"></script>
-    <script src="/static/wealth-market-controller.js?v=display-preview1"></script>
+    <script src="/static/wealth-market-controller.js?v=display-preview2"></script>
     <script src="/static/wealth.js?v=realized-auto1"></script>
     <script src="/static/wealth-period-selection.js?v=2.2.3-1"></script>
     <script src="/static/wealth-period-header.js?v=2.2.5-header4"></script>
@@ -3848,7 +3856,7 @@
     <script src="/static/wealth-ipo-market-controller.js?v=stable-view2"></script>
     <script src="/static/wealth-ipo-historical-controller.js?v=2.1.25-ipo-button-pending1"></script>
     <script src="/static/wealth-ipo-date.js?v=2.1.25-ipo-past-schedule1"></script>
-    <script src="/static/wealth-ipo.js?v=2.1.25-ipo-past-schedule1"></script>
+    <script src="/static/wealth-ipo.js?v=2.1.25-ipo-auth-route1"></script>
     <script src="/static/wealth-calendar-model.js?v=2.2.1-modules10"></script>
     <script src="/static/wealth-calendar.js?v=stable-view2"></script>
     <script src="/static/wealth-timeseries-tooltip.js?v=2.2.5-m281"></script>
@@ -3868,8 +3876,8 @@
     <script src="/static/wealth-trading-costs.js?v=2.2.5-shared-costs1"></script>
     <script src="/static/wealth-exit-simulation-model.js?v=2.2.5-shared-costs1"></script>
     <script src="/static/wealth-exit-simulation-controller.js?v=display-detail5"></script>
-    <script src="/static/wealth-rebalancing-view.js?v=mobile-deposit1"></script>
-    <script src="/static/wealth-rebalancing-controller.js?v=2.2.5-shared-costs1"></script>
+    <script src="/static/wealth-rebalancing-view.js?v=account-deposit1"></script>
+    <script src="/static/wealth-rebalancing-controller.js?v=account-deposit1"></script>
     <script src="/static/wealth-planning.js?v=stable-view2"></script>
   <script src="/static/wealth-display-settings.js?v=typography-roles1"></script>
 </body>

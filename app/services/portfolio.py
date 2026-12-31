@@ -253,6 +253,7 @@ def upsert_holdings(data: dict[str, Any], holdings: Iterable[dict[str, Any]], re
     index = {(h["account_id"], h["code"]): position for position, h in enumerate(data["holdings"])}
     count = 0
     for holding in holdings:
+        holding = dict(holding)
         key = (holding["account_id"], holding["code"])
         if not holding["code"] or holding["quantity"] <= 0:
             continue
@@ -261,7 +262,13 @@ def upsert_holdings(data: dict[str, Any], holdings: Iterable[dict[str, Any]], re
             if sector != SECTOR_CONFLICT:
                 holding["sector"] = sector
         if key in index:
-            holding["id"] = data["holdings"][index[key]]["id"]
+            previous = data["holdings"][index[key]]
+            holding["id"] = previous["id"]
+            if ("purchase_amount" not in holding and "purchase_amount" in previous
+                    and holding.get("quantity") == previous.get("quantity")
+                    and holding.get("avg_price") == previous.get("avg_price")
+                    and holding.get("currency") == previous.get("currency")):
+                holding["purchase_amount"] = previous["purchase_amount"]
             data["holdings"][index[key]] = holding
         else:
             index[key] = len(data["holdings"])

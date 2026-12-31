@@ -47,7 +47,7 @@
         const data = await app.api('/api/market-overview');
         if (generation !== app.loadMarkets.generation || globalThis.WealthStartup?.visible('marketGrid') === false) { globalThis.WealthStartup?.count('stale_ignored'); return; }
         if (!data?.unavailable && Array.isArray(data?.markets) && data.markets.length) {
-          if (JSON.stringify(previousMarket) !== JSON.stringify(data)) app.renderMarkets(data);
+          if (JSON.stringify(marketView.getData()) !== JSON.stringify(data)) app.renderMarkets(data);
           previousMarket = data;
           window.WealthHomePreview?.write('markets', '모두', data);
         } else if (!previousMarket) app.renderMarkets(data);

@@ -316,6 +316,7 @@ def open_accountinfo_preview(chrome_preview, width, theme, kind='bank'):
     # preview renderer and save/cancel handlers run against synthetic browser Files.
     assert source.count('import(PDFJS_URL)') == 1
     source = source.replace('import(PDFJS_URL)', 'Promise.resolve(window.__accountInfoPdfJs)')
+    evaluate.set_asset('wealth-accountinfo-import.js', source.encode('utf-8'))
     bootstrap = r"""
     window.__aiKind=KIND;
     window.__aiAccounts=Array.from({length:36},(_,i)=>String(880000000000+i));
@@ -328,10 +329,8 @@ def open_accountinfo_preview(chrome_preview, width, theme, kind='bank'):
       __aiItems.push({str:String(i+1),transform:[1,0,0,1,30,0]},...tokens.map(str=>({str,transform:[1,0,0,1,100,0]})));
     }
     window.__accountInfoPdfJs={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:__aiItems})})})})};
-    const descriptor=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');
-    Object.defineProperty(HTMLScriptElement.prototype,'src',{...descriptor,set(value){if(String(value).includes('/wealth-accountinfo-import.js')){this.textContent=SCRIPT_SOURCE;}else{descriptor.set.call(this,value);}}});
     window.__aiCalls=[];window.__aiConfirmations=[];window.__aiAccept=false;
-    window.alert=()=>{};window.confirm=message=>{__aiConfirmations.push(message);return __aiAccept;};
+    window.alert=message=>{window.__aiAlert=String(message);};window.confirm=message=>{__aiConfirmations.push(message);return __aiAccept;};
     const nativeFetch=window.fetch;
     window.fetch=async(url,options={})=>{
       const path=new URL(String(url),location.href).pathname;
@@ -356,10 +355,15 @@ def open_accountinfo_preview(chrome_preview, width, theme, kind='bank'):
       document.getElementById('accountImportBtn').click();
       const transfer=new DataTransfer();transfer.items.add(new File(['%PDF-synthetic-only'],'synthetic-accountinfo.pdf',{type:'application/pdf'}));
       const input=document.getElementById('accountImportFile');input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
-      document.getElementById('accountInfoImportOwner').value='아빠';
+      const owner=document.getElementById('accountInfoImportOwner');
+      if (![...owner.options].some(option=>option.value==='아빠')) owner.add(new Option('아빠','아빠'));
+      owner.value='아빠';
       document.getElementById('accountImportForm').requestSubmit();
     })()""")
-    wait_for(evaluate,"document.querySelectorAll('.accountinfo-card').length===36 && !document.querySelector('#accountImportForm button[type=submit]').disabled")
+    try:
+        wait_for(evaluate,"document.querySelectorAll('.accountinfo-card').length===36 && !document.querySelector('#accountImportForm button[type=submit]').disabled")
+    except pytest.fail.Exception:
+        pytest.fail(f"AccountInfo preview: {evaluate('({alert:window.__aiAlert,cards:document.querySelectorAll(\'.accountinfo-card\').length})')}")
     return evaluate, height
 
 

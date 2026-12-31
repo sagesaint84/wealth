@@ -94,19 +94,27 @@
         for (const [key, caption, minimum] of [
           ['quantity', '보유수량', '0.00000001'],
           ['avg_price', '평균 매입가 (' + (holding.currency || 'KRW') + ')', '0'],
+          ['purchase_amount', '매입금액 (' + (holding.currency || 'KRW') + ', 선택)', '0'],
         ]) {
           const label = document.createElement('label');
           const input = document.createElement('input');
           input.type = 'number';
           input.min = minimum;
           input.step = 'any';
-          input.required = true;
-          input.value = String(holding[key] ?? 0);
+          input.required = key !== 'purchase_amount';
+          input.value = String(holding[key] ?? (key === 'purchase_amount' ? '' : 0));
+          if (key === 'purchase_amount') input.dataset.originalNull = String(holding[key] == null);
           input.dataset.holdingField = key;
           input.dataset.original = input.value;
           label.append(document.createTextNode(caption), input);
           row.append(label);
         }
+        row.querySelectorAll('[data-holding-field="quantity"], [data-holding-field="avg_price"]').forEach(input => {
+          input.addEventListener('input', () => {
+            const amount = row.querySelector('[data-holding-field="purchase_amount"]');
+            if (amount) amount.value = '';
+          });
+        });
         row.prepend(title);
         list.append(row);
       }
@@ -119,6 +127,7 @@
         let changed = false;
         for (const input of row.querySelectorAll('[data-holding-field]')) {
           const key = input.dataset.holdingField;
+          if (key === 'purchase_amount' && !input.value) continue;
           const value = Number(input.value);
           const original = Number(input.dataset.original);
           if (!input.value || !Number.isFinite(value) || (key === 'quantity' ? value <= 0 : value < 0)) {
@@ -126,8 +135,8 @@
             throw new Error('보유수량은 0보다 크게, 평균 매입가는 0 이상으로 입력해 주세요.');
           }
           values[key] = value;
-          values['original_' + key] = original;
-          if (value !== original) changed = true;
+          values['original_' + key] = key === 'purchase_amount' && input.dataset.originalNull === 'true' ? null : original;
+          if (value !== original || (key === 'purchase_amount' && input.dataset.originalNull === 'true')) changed = true;
         }
         if (changed) changes.push({id: row.dataset.holdingId, ...values});
       }
@@ -142,6 +151,7 @@
       resetAddAccountYearlyBtn();
       currentEditingAccountId = account.id;
       renderAccountHoldings(account.id);
+      window.WealthHoldingsImage?.reset(account.id);
       form.removeAttribute("data-account-id");
       form.removeAttribute("data-account-edit-id");
       delete form.dataset.accountId;

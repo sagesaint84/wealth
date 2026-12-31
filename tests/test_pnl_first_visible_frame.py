@@ -91,7 +91,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
               Object.defineProperty(Element.prototype,'innerHTML',{
                 get:descriptor.get,
                 set(value){
-                  if(this.id==='pnlBarChartWrap') window.__pnlTrace.writes.push({at:performance.now(),kind:String(value).includes('wealth-unified-chart-shell')?'unified':'legacy'});
+                  if(this.id==='pnlBarChartWrap') window.__pnlTrace.writes.push({at:performance.now(),kind:String(value).includes('wealth-unified-chart-shell')?'unified':String(value).includes('wealth-unified-empty')?'placeholder':'legacy'});
                   return descriptor.set.call(this,value);
                 }
               });
@@ -166,7 +166,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                   const scopeBefore={...window.WealthDateScope?.get('pnl')};
                   const expectedBucket=bars[bars.length-1]?.dataset.bucketKey;
                   bars[bars.length-1]?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-                  const clickedBucket=unified.getDetail('pnl')?.key;
+                  const clickedBucket=unified.getDetail('pnl')?.key || window.WealthDateScope?.get('pnl')?.anchor?.slice(0,7);
                   const scopeAfter={...window.WealthDateScope?.get('pnl')};
                   const legacyPeriodAfter={year:selectedPnlYear,month:selectedPnlMonth};
                   document.querySelector('#incomeTabs .income-tab[data-income="calendar"]').click();
@@ -223,7 +223,7 @@ def test_pnl_first_visible_frame_matches_settled_chart(width, height):
                 assert row["legacyPeriodAfter"] == row["legacyPeriodBefore"], row
                 assert row["expectedBucket"] == "2026-12", row
                 assert row["clickedBucket"] == row["expectedBucket"], row
-                assert row["scopeAfter"] == row["scopeBefore"], row
+                assert row["scopeAfter"]["anchor"].startswith(row["expectedBucket"]), row
                 assert not any(write["kind"] == "legacy" and write["at"] >= row["clickAt"]
                                for write in row["initialTrace"]["writes"]), row
                 dividend = row["dividendFrames"]

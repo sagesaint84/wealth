@@ -161,6 +161,9 @@ button.wealth-portfolio-name:hover { text-decoration:underline; }
   .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-content,
   .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-chart,
   .wealth-layout #wealthHistorySlot .wealth-visible-state .wealth-unified-axis,
+  .wealth-layout #wealthHistorySlot .wealth-unified-chart-shell[data-flow-stacked] .wealth-unified-content,
+  .wealth-layout #wealthHistorySlot .wealth-unified-chart-shell[data-flow-stacked] .wealth-unified-chart,
+  .wealth-layout #wealthHistorySlot .wealth-unified-chart-shell[data-flow-stacked] .wealth-unified-axis,
   .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-content,
   .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-chart,
   .wealth-layout #recordsPanel .wealth-visible-state .wealth-unified-axis {

@@ -66,20 +66,15 @@ class TossWtsRealizedFeedUiStaticTests(unittest.TestCase):
         self.assertIn("읽기 전용", HTML)
         self.assertIn('class="toss-wts-badge">WTS · 읽기 전용</span>', HTML)
 
-    def test_prominent_warning_banner_exact_text_and_role_note(self):
-        """Warning banner must display canonical safety disclaimer with role='note'."""
-        expected_banner = (
-            "토스 WTS 조회 자료 · 읽기 전용 · 계좌 범위 미확인 · Wealth 자산 및 실현손익 합계에 반영되지 않습니다."
-        )
-        self.assertIn(expected_banner, HTML)
-        self.assertIn('class="toss-wts-banner"', HTML)
-        self.assertIn('role="note"', HTML)
-        self.assertIn('aria-label="WTS 읽기 전용 주의사항"', HTML)
+    def test_no_redundant_warning_banner(self):
+        card = HTML.split('id="tossWtsCard"', 1)[1].split('id="wtsImportModalOverlay"', 1)[0]
+        self.assertNotIn('class="toss-wts-banner"', card)
+        self.assertIn('id="tossWtsAutoStatus"', card)
 
     def test_explicit_action_buttons_and_controls(self):
-        """Check unified status and fetch buttons exist with date & basis inputs."""
-        self.assertIn('id="btnCheckTossWtsStatus"', HTML)
-        self.assertIn(">상태 확인</button>", HTML)
+        """Status is checked automatically; retain the query inputs."""
+        self.assertNotIn('id="btnCheckTossWtsStatus"', HTML)
+        self.assertIn('id="tossWtsStatusText"', HTML)
         self.assertNotIn('id="btnConfirmTossWtsSession"', HTML)
         self.assertNotIn(">WTS 런타임 확인</button>", HTML)
         self.assertIn('id="btnFetchTossWtsFeed"', HTML)

@@ -29,7 +29,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
 
     def test_income_bucket_click_uses_exported_date_scope_method(self):
         scope = (Path(__file__).resolve().parents[1] / 'app/static/wealth-date-scope.js').read_text(encoding='utf-8')
-        self.assertIn('register,selectBucket,setMode', scope)
+        self.assertIn('register,selectBucket,selectChartBucket,setMode', scope)
         for kind in ('pnl', 'dividend'):
             self.assertIn(f"window.WealthDateScope?.selectBucket?.('{kind}'", self.js)
         self.assertNotIn('WealthDateScope?.selectChartBucket', self.js)
@@ -46,7 +46,8 @@ class UnifiedTimeseriesTests(unittest.TestCase):
 
     def test_net_worth_uses_bucket_close_to_close_change(self):
         self.assertIn("valueField: 'net_worth'", self.js)
-        self.assertIn("순자산 변화", self.js)
+        self.assertIn("function renderNetWorthChart()", self.js)
+        self.assertIn("const row = bucket.last", self.js)
 
     def test_realized_pnl_dividend_interest_and_ledger_are_flow_buckets(self):
         self.assertIn("fields: ['pnl_value']", self.js)

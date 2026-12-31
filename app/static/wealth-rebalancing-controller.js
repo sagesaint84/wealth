@@ -39,10 +39,14 @@
     }
     async function execute(save) {
       if (!snapshot || !session.capture()) { view.message('계좌를 다시 불러오세요.');return; }
+      if (save && !view.form.elements.deposit.reportValidity()) return;
       if (!save && !view.form.reportValidity()) return;
       const owner=session.capture(), version=++generation, account=selected();
       const payload={account_id:account,targets:view.targetValues(),cash_weight:view.cashWeight()};
-      if (save) payload.revision=snapshot.config.revision;
+      if (save) {
+        payload.revision=snapshot.config.revision;
+        Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit']));
+      }
       else {
         payload.snapshot_token=snapshot.snapshot_token;
         Object.assign(payload,window.WealthFormValues.rawValues(view.form,['deposit']));
@@ -53,7 +57,7 @@
       try {
         const data=await request(save?'targets':'calculate',owner,payload);
         if (!current(owner,version) || selected()!==account) return;
-        if (save) { snapshot.config=data;dirty=false;view.message('목표 비중을 저장했습니다.'); }
+        if (save) { snapshot.config=data;dirty=false;view.message('목표 비중과 납입예정금액을 저장했습니다.'); }
         else {
           // Calculate uses a fresh authoritative server snapshot, not DOM amounts.
           view.result(data);view.message('');
@@ -86,7 +90,7 @@
     }).observe(holdingAccount,{childList:true,subtree:true});
     view.form.addEventListener('input',event=>{
       invalidate();view.updateTotal();
-      if (event.target.matches('[data-weight],[data-cash-weight]')) dirty=true;
+      if (event.target.matches('[data-weight],[data-cash-weight],[name=deposit]')) dirty=true;
     });
     function reset() {
       ++generation;snapshot=null;dirty=false;fingerprint='';setBusy(false);invalidate();

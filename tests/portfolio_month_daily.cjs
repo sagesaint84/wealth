@@ -7,6 +7,7 @@ const read = name => fs.readFileSync(path.join(__dirname, '../app/static', name)
 const elements = {};
 const element = () => ({
   textContent: '', children: [],
+  remove() {},
   replaceChildren() { this.children = []; },
   append(child) { this.children.push(child); }
 });
@@ -63,7 +64,7 @@ assert.equal(value('portfolioMonthBuy'), '150');
 assert.equal(value('portfolioTodayBuy'), '100');
 assert.equal(value('portfolioMonthSell'), '80');
 assert.equal(value('portfolioTodaySell'), '80');
-assert.equal(elements.portfolioMonthBuyCount.textContent, '2건');
+assert.equal(elements.portfolioMonthBuyCount.textContent, '', 'counts are removed from amount cards');
 owner = '엄마';
 handlers['wealth:journal-owner-change']();
 assert.equal(value('portfolioTodayBuy'), '700');

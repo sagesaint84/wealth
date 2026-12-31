@@ -35,7 +35,8 @@ def test_shared_financial_view_models():
     const item = {rate:12, day_change_rate:3, period_changes:{'1W':0,'1M':-8}};
     assert.strictEqual(heat.selectedRate(item,'1W'), 0);
     assert.strictEqual(heat.selectedRate(item,'1M'), -8);
-    assert.strictEqual(heat.selectedRate(item,'1Y'), 3);
+    assert.strictEqual(heat.selectedRate(item,'1Y'), null);
+    assert.strictEqual(heat.selectedRate(item,'1D'), 3);
     assert.strictEqual(heat.selectedRate(item,'TOTAL'), 12);
     assert.strictEqual(heat.getEffectiveCap('1W','auto',[item]), 15);
     assert.strictEqual(heat.getEffectiveCap('1M','auto',[item]), 8);

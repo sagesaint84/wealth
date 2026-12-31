@@ -23,6 +23,34 @@ def create_accounts_routers(
     account_collection_router = APIRouter()
     account_changes_router = APIRouter()
 
+    @account_changes_router.post("/api/accounts/{account_id}/holdings-image-preview")
+    async def preview_holdings_image(account_id: str, request: Request):
+        from urllib.parse import urlsplit
+        from starlette.concurrency import run_in_threadpool
+        from app.services.holdings_image import preview
+        username = get_current_username(request)
+        origin = urlsplit(request.headers.get("origin") or request.headers.get("referer") or "")
+        if (origin.scheme, origin.netloc) != (request.url.scheme, request.url.netloc):
+            raise HTTPException(403, "동일 사이트에서 사진을 선택해 주세요.")
+        data = read_portfolio(username=username)
+        if not any(a.get("id") == account_id for a in data["accounts"]):
+            raise HTTPException(404, "계좌를 찾지 못했습니다.")
+        holdings = [h for h in data["holdings"] if h.get("account_id") == account_id]
+        chunks = []
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > 10 * 1024 * 1024:
+                raise HTTPException(413, "사진은 10MiB 이하로 선택해 주세요.")
+            chunks.append(chunk)
+        try:
+            result = await run_in_threadpool(preview, b"".join(chunks),
+                request.headers.get("content-type", "").split(";")[0], holdings)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        from fastapi.responses import JSONResponse
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
     @display_order_router.get("/api/account-display-order")
     async def get_account_display_order_api(request: Request) -> dict:
         from app.services.account_display_order import get_account_display_order
@@ -221,7 +249,19 @@ def create_accounts_routers(
                         raise HTTPException(400, "평균 매입가는 0 이상이어야 합니다.")
                     if float(account_holdings[holding_id].get("avg_price") or 0) != original_price:
                         raise HTTPException(409, "평균 매입가가 다른 곳에서 변경되었습니다. 다시 열어 주세요.")
-                validated_quantities.append((account_holdings[holding_id], quantity, avg_price))
+                amount = None
+                if "purchase_amount" in change:
+                    try:
+                        amount = float(change["purchase_amount"])
+                        previous = change.get("original_purchase_amount")
+                        previous = None if previous is None else float(previous)
+                    except (TypeError, ValueError, OverflowError):
+                        raise HTTPException(400, "매입금액을 확인해 주세요.")
+                    if not math.isfinite(amount) or amount < 0:
+                        raise HTTPException(400, "매입금액은 0 이상이어야 합니다.")
+                    if account_holdings[holding_id].get("purchase_amount") != previous:
+                        raise HTTPException(409, "매입금액이 변경되었습니다. 다시 열어 주세요.")
+                validated_quantities.append((account_holdings[holding_id], quantity, avg_price, amount))
             owner_val = str(payload.get("owner") or "").strip()
             effective_broker = broker or str(account.get("broker") or "")
             effective_owner = owner_val or str(account.get("owner") or "모두")
@@ -288,7 +328,11 @@ def create_accounts_routers(
                     holding["account_name"] = name
                     if broker:
                         holding["broker"] = broker
-            for holding, quantity, avg_price in validated_quantities:
+            for holding, quantity, avg_price, amount in validated_quantities:
+                if amount is not None:
+                    holding["purchase_amount"] = amount
+                elif holding["quantity"] != quantity or (avg_price is not None and holding.get("avg_price") != avg_price):
+                    holding.pop("purchase_amount", None)
                 holding["quantity"] = quantity
                 if avg_price is not None:
                     holding["avg_price"] = avg_price

@@ -121,5 +121,9 @@
       document.querySelector('#incomeTabs [data-income="ipo"]')?.getAttribute('aria-selected') === 'true';
   }
 
+  // A direct IPO route can mount before authentication finishes.
+  window.addEventListener('wealth:auth-session', ({detail}) => {
+    if (detail?.authenticated && shouldLoadIpoOnModuleReady()) void loadIpoSchedule();
+  });
   if (shouldLoadIpoOnModuleReady()) void loadIpoSchedule();
 })();

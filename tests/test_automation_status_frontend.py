@@ -14,9 +14,9 @@ LAYOUT_JS = (ROOT / "app" / "static" / "wealth-layout.js").read_text(
 
 class AutomationStatusFrontendTests(unittest.TestCase):
     def test_layout_loads_status_module_without_changing_app_version(self):
-        self.assertIn(
-            "import('/static/wealth-automation-status.js?v=inventory1')",
+        self.assertRegex(
             LAYOUT_JS,
+            r"import\('/static/wealth-automation-status\.js\?v=[^']+'\)",
         )
 
     def test_status_panel_covers_all_operational_health_states(self):

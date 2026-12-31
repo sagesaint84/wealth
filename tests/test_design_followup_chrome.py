@@ -18,12 +18,13 @@ def test_shared_design_followup(chrome_preview,width,theme):
     assert evaluate("WealthFormat.createCurrencyFormatter('KRW',String)(null)") == "—"
     assert evaluate("WealthFormat.formatWon(-1234567)") == "-1,234,567원"
     assert evaluate("WealthFormat.createCurrencyFormatter('USD',String)(12.5)") == "US$12.50"
-    assert evaluate("document.querySelector('.wealth-refresh-actions').tagName") == "DETAILS"
-    evaluate("document.querySelector('.wealth-refresh-actions > summary').click()")
-    assert evaluate("document.getElementById('refreshButton').getBoundingClientRect().width>0")
-    assert evaluate("document.getElementById('syncAccountsButton').getBoundingClientRect().width>0")
-    evaluate("document.querySelector('.wealth-refresh-actions summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
-    assert not evaluate("document.querySelector('.wealth-refresh-actions').open")
+    assert evaluate("document.querySelectorAll('.wealth-refresh-actions button').length")==1
+    assert evaluate("document.getElementById('refreshAllButton').getBoundingClientRect().width>0")
+    assert evaluate("""(() => {
+      const end=WealthRefreshActivity.begin(), button=document.getElementById('refreshAllButton');
+      const busy=button.disabled && button.getAttribute('aria-busy')==='true';
+      end(); return busy && !button.disabled && !button.hasAttribute('aria-busy');
+    })()""")
     before=evaluate("__signalsFixture.writes.length")
     evaluate("location.hash='#settings'")
     wait_for(evaluate,"document.querySelector('.wealth-workspace').dataset.activeView==='settings'")

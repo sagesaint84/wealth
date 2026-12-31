@@ -49,6 +49,24 @@ def test_average_price_is_saved_to_the_same_holding(account_update):
     assert writes[0]["holdings"][0]["quantity"] == 12
 
 
+def test_exact_purchase_amount_is_saved_with_position(account_update):
+    update, writes = account_update
+    update([{"id": "h", "quantity": 12, "original_quantity": 12,
+             "avg_price": 51.25, "original_avg_price": 50,
+             "purchase_amount": 615, "original_purchase_amount": None}])
+    assert writes[0]["holdings"][0]["purchase_amount"] == 615
+    assert "purchase_amount" not in writes[0]["holdings"][1]
+
+
+@pytest.mark.parametrize("amount,previous", [(-1, None), (float("inf"), None), (615, 600)])
+def test_invalid_or_stale_purchase_amount_is_rejected(account_update, amount, previous):
+    update, writes = account_update
+    with pytest.raises(HTTPException):
+        update([{"id": "h", "quantity": 12, "original_quantity": 12,
+                 "purchase_amount": amount, "original_purchase_amount": previous}])
+    assert not writes
+
+
 @pytest.mark.parametrize("price,original", [(-1, 50), (float("inf"), 50), (55, 49)])
 def test_invalid_or_stale_average_price_is_rejected(account_update, price, original):
     update, writes = account_update

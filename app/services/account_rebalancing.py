@@ -86,7 +86,12 @@ def save_targets(username, payload):
             raise RebalancingConflict('다른 화면에서 목표가 변경됐습니다. 다시 불러오세요.')
         cash_weight = number(payload.get('cash_weight', 0), '현금 목표 비중', maximum=100)
         targets = clean_targets(payload.get('targets'), {str(h['id']) for h in rows}, cash_weight)
+        # Older clients may omit the deposit; preserve the existing account value.
+        deposit = number(payload.get('deposit', previous.get('deposit', 0)), '납입예정금액')
+        if deposit != deposit.to_integral_value():
+            raise ValueError('납입예정금액은 원 단위로 입력하세요.')
         config = {'revision': previous['revision'] + 1,
+                  'deposit': str(deposit),
                   'cash_weight': str(cash_weight),
                   'targets': [{'holding_id': key, 'weight': str(value)} for key, value in targets.items()]}
         settings[account_id] = config

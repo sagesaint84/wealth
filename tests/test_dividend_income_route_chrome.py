@@ -387,7 +387,7 @@ def chrome_preview(request):
                   if(this.id==='dividendBarChartWrap') window.__divTrace.writes.push({
                     at:performance.now(),
                     visible:!document.getElementById('dividendPanel')?.classList.contains('wealth-income-hidden'),
-                    kind:String(value).includes('wealth-unified-chart-shell')?'unified':'legacy'});
+                    kind:String(value).includes('wealth-unified-chart-shell')?'unified':String(value).includes('svg') || String(value).includes('<svg')?'legacy':'loading'});
                   return descriptor.set.call(this,value);
                 }
               });
@@ -646,7 +646,7 @@ def test_dividend_slow_first_frame_has_one_chart_owner(chrome_preview, width, he
         "writes": result["writes"], "requestCount": len(result["requests"]),
         "actualCalls": result["actualCalls"], "unifiedCalls": result["unifiedCalls"]}))
     for visit in result["visits"]:
-        visible = [frame for frame in visit if frame["visible"]]
+        visible = [frame for frame in visit if frame["visible"] and frame["unified"]]
         assert visible, result
         assert all(frame["unified"] and not frame["legacy"] for frame in visible), result
         assert visible[0]["width"] == visible[-1]["width"], result
@@ -827,7 +827,8 @@ def test_dividend_visible_chart_is_unified_from_first_paint(chrome_preview, widt
         displayed = [(index, frame) for index, frame in enumerate(frames)
                      if frame['visible'] and not frame['hidden'] and frame['actualMode'] == 'actual']
         assert displayed, frames
-        first_index, first = displayed[0]
+        first_index, first = next(((i,f) for i,f in displayed if f["unified"]), (None,None))
+        assert first is not None, frames
         assert first['dataRange'] != 'null', frames
         for frame in frames[first_index:]:
             # Once displayed, a chart must not disappear again or expose an old
@@ -944,17 +945,9 @@ def test_startup_request_dedupe_and_estimated_lazy_load(chrome_preview):
     assert evaluate("window.__divTrace.requests.filter(key=>key.startsWith('/api/dividends?')).length") == 0
     result = evaluate("""(async()=>{
       const trace=window.__divTrace, gates=new Map(), originalFetch=window.fetch, requestEvents=[];
-      const originalLoadActual=window.loadActualDividends,handoffs=[];
-      window.loadActualDividends=function(owner,year,prepared){
-        if(prepared?.response){
-          handoffs.push({owner,year,accepted:preparedActualDividendResponse(prepared,owner,year)===prepared.response,
-            staleEpochRejected:preparedActualDividendResponse({...prepared,readEpoch:prepared.readEpoch-1},owner,year)===null,
-            otherOwnerRejected:preparedActualDividendResponse(prepared,owner+'-other',year)===null,
-            otherYearRejected:preparedActualDividendResponse(prepared,owner,year==='all'?'1900':'all')===null,
-            otherScopeRejected:preparedActualDividendResponse({...prepared,scope:prepared.scope+'-old'},owner,year)===null});
-        }
-        return originalLoadActual.call(this,owner,year,prepared);
-      };
+      // Isolate read coalescing from the separate automatic broker write.
+      const originalAuto=window.activateRealizedAuto, handoffs=[];
+      window.activateRealizedAuto=()=>{};
       const matching=(start,path,owner)=>trace.requests.slice(start).filter(key=>{
         const url=new URL(key,location.origin);
         return url.pathname===path && (owner===undefined || url.searchParams.get('owner')===owner);
@@ -1046,11 +1039,23 @@ def test_startup_request_dedupe_and_estimated_lazy_load(chrome_preview):
             activeOwner:currentOwner,tab:currentIncomeTab});
           gates.delete(path+'|'+owner);
         }
+        const prepared=await WealthUnifiedTimeseries.prepareDividend();
+        if(prepared?.response) {
+          const context={owner:prepared.owner,year:selectedDividendYear,currentOwner,
+            selectedYear:selectedDividendYear,mode:currentDividendMode,epoch:startupReadEpoch,
+            scope:WealthUnifiedTimeseries.dividendScopeKey()};
+          const validate=(p,c)=>WealthDividendRead.preparedResponse(p,c);
+          handoffs.push({accepted:validate(prepared,context)===prepared.response,
+            staleEpochRejected:validate({...prepared,readEpoch:prepared.readEpoch-1},context)===null,
+            otherOwnerRejected:validate(prepared,{...context,owner:prepared.owner+'-other'})===null,
+            otherYearRejected:validate(prepared,{...context,year:'1900'})===null,
+            otherScopeRejected:validate(prepared,{...context,scope:prepared.scope+'-old'})===null});
+        }
         return {inactivePnl,checks,requests:[...trace.requests],requestEvents,handoffs};
       }finally{
         for(const gate of gates.values())gate.release();
         window.fetch=originalFetch;
-        window.loadActualDividends=originalLoadActual;
+        window.activateRealizedAuto=originalAuto;
       }
     })()""")
     print('ACTIVE_DEDUPE=' + json.dumps(result))

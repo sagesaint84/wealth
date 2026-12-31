@@ -20,11 +20,12 @@ class NhRealizedFrontendTests(unittest.TestCase):
     def test_nh_tab_card_and_explicit_controls_exist(self) -> None:
         for marker in (
             "btnTabBrokerNh", "nhRealizedCard", "nhMarketSelect", "nhFromDate",
-            "nhToDate", "btnCheckNhStatus", "btnFetchNhFeed",
+            "nhToDate", "nhStatusText", "btnFetchNhFeed",
             "nhTableBody", "nhSelectAll", "nhDestinationAccount", "btnNhImportSelected",
             "nhImportModalOverlay", "btnNhConfirmCommit",
         ):
             self.assertIn(marker, HTML)
+        self.assertNotIn('id="btnCheckNhStatus"', HTML)
 
     def test_nh_uses_only_its_backend_routes(self) -> None:
         for route in (

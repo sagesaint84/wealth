@@ -21,13 +21,13 @@ def test_history_workspace_uses_available_screen(chrome_preview, width, height):
         call("Page.navigate", {"url": f"http://127.0.0.1:{port}/#home"})
         wait_for(evaluate, '!!window.WealthUnifiedTimeseries && !!document.querySelector("#wealthHistoryPlot")')
         choose(evaluate, "history")
-        wait_for(evaluate, 'document.querySelector("#wealthHistoryPlot .wealth-visible-state")')
+        wait_for(evaluate, 'document.querySelector("#wealthHistoryPlot .wealth-unified-chart-shell svg")')
         for view in ("home", "stock"):
             if view == "stock":
                 evaluate('location.hash="invest"')
                 wait_for(evaluate, 'document.querySelector(\'[data-invest="records"]\')')
                 evaluate('document.querySelector(\'[data-invest="records"]\').click()')
-                wait_for(evaluate, 'document.querySelector("#assetChart .wealth-visible-state")')
+                wait_for(evaluate, 'document.querySelector("#assetChart .wealth-unified-chart-shell svg")')
             geometry = evaluate("""(()=>{
               const shell=document.querySelector('.shell');
               const chart=document.querySelector(LOCATION+' .wealth-unified-chart');

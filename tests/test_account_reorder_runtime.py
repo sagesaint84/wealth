@@ -79,6 +79,7 @@ def chrome_preview():
                 assert 'exceptionDetails' not in result, result.get('exceptionDetails', {}).get('exception', {}).get('description', result)
                 return result['result'].get('value')
             evaluate.load_errors = load_errors
+            evaluate.set_asset = lambda name, content: server.assets.__setitem__(name, content)
             call('Page.enable'); call('Runtime.enable'); call('Network.enable')
             yield call, evaluate, server.server_port
     finally:

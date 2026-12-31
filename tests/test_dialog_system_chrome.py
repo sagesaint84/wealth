@@ -22,6 +22,8 @@ const dialogFetch=window.fetch;
 window.fetch=async function(url,options={}){
  const address=new URL(String(url),location.href),method=(options.method||'GET').toUpperCase();
  if(address.origin!==location.origin)throw new Error('External request prohibited');
+ if(address.pathname==='/api/realized-auto-collect' && method==='POST')
+  return {ok:true,status:200,json:async()=>({status:'ok'})};
  if(!['GET','HEAD'].includes(method)){
   __dialogProbe.mutations.push({url:String(url),method});
   if(address.pathname==='/api/refresh-prices')return {ok:false,status:503,json:async()=>({detail:'Read-only synthetic preview'})};
@@ -206,6 +208,8 @@ window.fetch = async function(input, options) {
         click(call, evaluate, button)
         wait_for(evaluate, f"document.getElementById('{dialog}').open")
         assert evaluate('__settingsProbe.dialogs') == count + 1
+        if dialog == 'dividendRecordDialog':
+            wait_for(evaluate, '__dividendPreviewRequests.length > 0')
         click(call, evaluate, f'#{dialog} .close')
         assert not evaluate(f"document.getElementById('{dialog}').open")
 
@@ -229,6 +233,7 @@ window.fetch = async function(input, options) {
         open_and_close(button, dialog)
     evaluate('__settingsProbe.confirmAllowed=false')
     confirm_count = evaluate('__settingsProbe.confirms.length')
+    evaluate("document.getElementById('clearAllDividendBtn').closest('details').open=true")
     click(call, evaluate, '#clearAllDividendBtn')
     assert evaluate('__settingsProbe.confirms.length') == confirm_count + 1
     assert evaluate('__dialogProbe.mutations') == []
@@ -555,7 +560,7 @@ try {
   await fallback;
   check(writes.length===4&&dialog.open,'unconfirmed code keeps form open');
   check(__dialogProbe.mutations.every(({url})=>new URL(url,location.href).pathname==='/api/refresh-prices'),
-    'no save escaped the synthetic request handler');
+    'no save escaped the synthetic request handler '+JSON.stringify(__dialogProbe.mutations));
   return {writes:writes.length,remainingLookups:stock.length+fx.length};
 } finally {
   window.fetch=guardedFetch;window.scrollTo=nativeScroll;spacer.remove();
@@ -1179,7 +1184,10 @@ try {
   window.fetch=async function(input,options={}){
     const address=new URL(input instanceof Request?input.url:input,location.href);
     const verb=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();
-    const scoped=scopedOptions.has(options)&&address.origin===location.origin;
+    // The API client copies options before passing them to fetch.
+    const scoped=address.origin===location.origin && (scopedOptions.has(options)
+      || (verb!=='GET' && address.pathname===path && verb===method)
+      || (verb==='GET' && ['/api/ledger','/api/ledger/cards','/api/family-members'].includes(address.pathname)));
     if(scoped&&address.pathname===path&&verb===method&&!address.search){
       trace.push('write');writes.push({path:address.pathname,method:verb,contentType:new Headers(options.headers).get('Content-Type'),
         credentials:options.credentials,body:JSON.parse(options.body)});
@@ -1200,7 +1208,7 @@ try {
   };
 
   // Use the real controllers and API client without sharing the live ledger's chart/read state.
-  const localWindow={addEventListener(){},WealthOperationFeedback:feedback,WealthLedgerData,WealthLedgerScreenController,
+  const localWindow={addEventListener(){},WealthDateHelper:window.WealthDateHelper,WealthOperationFeedback:feedback,WealthLedgerData,WealthLedgerScreenController,
     WealthLedgerTransactionsView,WealthLedgerCardsView,WealthLedgerRecurringView,
     WealthLedgerReads,WealthLedgerWrites,WealthLedgerCardController,
     WealthLedgerTransactionActions,WealthLedgerTransactionsModel,

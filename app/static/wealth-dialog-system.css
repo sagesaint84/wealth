@@ -201,15 +201,22 @@ dialog.dialog :is(#ledgerCardsList, #ledgerRecurringList) .empty > p {
 }
 .account-holding-quantity {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 120px) minmax(90px, 140px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 10px;
 }
-.account-holding-quantity span { overflow-wrap: anywhere; }
+.account-holding-quantity span { overflow-wrap: anywhere; grid-column: 1 / -1; }
 .account-holding-quantity input { min-width: 0; width: 100%; }
 .account-holding-quantity label { min-width: 0; }
 .account-edit-holdings small { display: block; margin-top: 8px; color: var(--muted); }
 @media (max-width: 600px) {
   .account-holding-quantity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-holding-quantity > span { grid-column: 1 / -1; }
+}
+
+.account-image-import { display: grid; gap: 8px; margin-top: 14px; }
+.account-image-import input[type="file"] { max-width: 100%; }
+#accountHoldingsImageReview p { margin: 6px 0; color: var(--muted); }
+@media (max-width: 600px) {
+  .account-holding-quantity > label:last-child { grid-column: 1 / -1; }
 }

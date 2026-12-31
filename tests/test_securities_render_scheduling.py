@@ -24,7 +24,7 @@ def run_node(body, *assets):
 
 HARNESS = r"""
 const listeners=new Map(),shown=new Set(),paints=[],retained={};
-globalThis.document={getElementById:id=>({getClientRects:()=>shown.has(id)?[{}]:[]})};
+globalThis.document={getElementById:id=>({querySelectorAll:()=>[],getClientRects:()=>shown.has(id)?[{}]:[]})};
 globalThis.addEventListener=(name,fn)=>{if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);};
 const emit=(type,detail)=>{for(const fn of listeners.get(type)||[])fn({type,detail});};
 globalThis.dispatchEvent=event=>emit(event.type,event.detail);

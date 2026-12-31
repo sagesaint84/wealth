@@ -42,7 +42,7 @@
     if (title) title.textContent = '📊 ' + periodLabel + ' 실제 배당금 입금 추이';
 
     const chartWrap = $('#dividendBarChartWrap');
-    if (chartWrap && !window.WealthUnifiedTimeseries?.renderDividend) {
+    if (chartWrap && !chartWrap.firstElementChild && !window.WealthUnifiedTimeseries?.renderDividend) {
       window.WealthOperationFeedback.renderMessage(chartWrap, '배당 차트를 불러오는 중…');
     }
   }
