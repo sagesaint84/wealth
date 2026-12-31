@@ -88,3 +88,10 @@ def test_name_column_uses_its_header_when_quantity_is_third():
     rows = parse_tsv(tsv(words), holdings)["rows"]
     assert [(r["id"],r["quantity"],r["avg_price"],r["purchase_amount"]) for r in rows] == [
         ("b",569,22588,12852826)]
+
+def test_ocr_misread_quantity_header_does_not_use_sellable_quantity():
+    words = [(147,50,"종목명"),(437,50,"고잔수량"),(763,50,"매입가"),(1074,50,"매입금액"),
+             (23,100,"KODEX 나스닥"),(559,100,"831"),(845,100,"23,047"),(1114,100,"19,152,232"),
+             (1055,80,"매도가능수량")]
+    rows = parse_tsv(tsv(words), [dict(id="b",name="KODEX 나스닥",currency="KRW")])["rows"]
+    assert [(r["quantity"],r["avg_price"],r["purchase_amount"]) for r in rows] == [(831,23047,19152232)]

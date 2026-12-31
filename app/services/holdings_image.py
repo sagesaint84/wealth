@@ -45,7 +45,7 @@ def parse_tsv(tsv, holdings):
                 amounts = [w for w in line if w["x"] > word["x"] and re.fullmatch(r"\d[\d,]*", w["text"])]
                 if len(amounts) == 1:
                     cash = float(amounts[0]["text"].replace(",", ""))
-    aliases = {"quantity": ("잔고수량", "보유수량", "보유잔고", "보유량"),
+    aliases = {"quantity": ("잔고수량", "보유수량", "보유잔고", "보유량", "전수량", "잔수량", "잔고량"),
                "avg_price": ("매입가", "평균매입가", "매입단가", "평균단가", "평단가"),
                "purchase_amount": ("매입금액",)}
     headers = {}
@@ -57,8 +57,12 @@ def parse_tsv(tsv, holdings):
                 groups[-1].append(w)
             else:
                 groups.append([w])
+        def header_matches(group, key, names):
+            label = clean("".join(w["text"] for w in group))
+            return label in names or (key == "quantity" and label.endswith("수량") and len(label) <= 4
+                                      and any(c in label for c in "잔고전"))
         found = {key: next(((g[0]["x0"]+g[-1]["x1"])/2 for g in groups
-                           if clean("".join(w["text"] for w in g)) in names), None)
+                           if header_matches(g, key, names)), None)
                  for key, names in aliases.items()}
         if found["quantity"] is not None and found["avg_price"] is not None:
             headers, header_y = {k: v for k, v in found.items() if v is not None}, line[0]["y"]
