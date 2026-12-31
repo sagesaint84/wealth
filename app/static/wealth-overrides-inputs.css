@@ -455,3 +455,5 @@
 
 .notification-template-preview{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border:1px solid var(--line);border-radius:7px;font:inherit}
 .notification-template-state{font-size:.85em;color:var(--muted,#94a3b8)}
+
+.portfolio-trade-periods > [hidden] { display:none !important; }

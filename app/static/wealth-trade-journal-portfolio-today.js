@@ -5,11 +5,58 @@
     const periods = ['Month','Today'].flatMap(period => ['Buy','Sell'].map(side => ({
       period, side:side.toLowerCase(),
       amount:document.getElementById('portfolio' + period + side),
+      label:document.getElementById('portfolio' + period + side + 'Label'),
+      row:document.getElementById('portfolio' + period + side + 'Row'),
       count:document.getElementById('portfolio' + period + side + 'Count')
     })));
     // Counts add no information to the portfolio amount cards.
     periods.forEach(({count}) => count?.remove());
     let request = 0, rows = null, loadedDate = '';
+    const cacheKey = 'wealth.portfolio.trade-amounts.v1';
+    function cacheIdentity(today) {
+      const user = window.WealthAuthSession?.capture()?.username;
+      return user && user !== 'admin' ? JSON.stringify([user, family(), today]) : null;
+    }
+    function readAmounts(today) {
+      const key = cacheIdentity(today);
+      if (!key) return null;
+      try { return JSON.parse(sessionStorage.getItem(cacheKey) || '{}')[key] || null; }
+      catch { return null; }
+    }
+    function saveAmounts(today, values) {
+      const key = cacheIdentity(today);
+      if (!key) return;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(cacheKey) || '{}');
+        saved[key] = values;
+        sessionStorage.setItem(cacheKey, JSON.stringify(saved));
+      } catch { /* Storage restrictions must not prevent live rendering. */ }
+    }
+    function paintAmounts(values) {
+      const month = Number(window.WealthDateHelper.getKstIsoDate().slice(5, 7));
+      periods.forEach(({period,side,amount,count,label,row}) => {
+        if (!amount) return;
+        const summary = values?.[period + side];
+        if (period === 'Month' && label) label.textContent = month + '월';
+        if (period === 'Today') {
+          const hide = summary?.hasTrades !== true;
+          if (label) label.hidden = hide;
+          if (row) row.hidden = hide;
+        }
+        amount.replaceChildren();
+        const won = document.createElement('span');
+        won.textContent = typeof summary?.won === 'string' ? summary.won : '—';
+        amount.append(won);
+        if (summary?.usd) {
+          const usd = document.createElement('span');
+          usd.className = 'portfolio-today-usd';
+          usd.textContent = summary.usd;
+          amount.append(usd);
+        }
+        if (count) count.textContent = '';
+      });
+    }
+    paintAmounts(null);
     function portfolioVisible() {
       return document.documentElement.dataset.wealthInvestTab === 'overview' &&
         !document.querySelector('[data-wealth-page="invest"]')?.hidden;
@@ -24,21 +71,13 @@
       const month = today.slice(0, 7), owner = family();
       const scoped = records.filter(r => (owner === '모두' || r.owner === owner) &&
         typeof r.order_day === 'string' && r.order_day.startsWith(month) && r.order_day <= today);
-      periods.forEach(({period,side,amount,count}) => {
-        if (!amount) return;
+      const values = {};
+      periods.forEach(({period,side}) => {
         const trades = scoped.filter(r => r.side === side && (period === 'Month' || r.order_day === today));
-        const summary = amountSummary(trades);
-        amount.replaceChildren();
-        const won = document.createElement('span');
-        won.textContent = summary.won;
-        amount.append(won);
-        if (summary.usd) {
-          const usd = document.createElement('span');
-          usd.className = 'portfolio-today-usd';
-          usd.textContent = summary.usd;
-          amount.append(usd);
-        }
+        values[period + side] = {...amountSummary(trades), hasTrades:trades.length > 0};
       });
+      paintAmounts(values);
+      saveAmounts(today, values);
     }
     async function loadPortfolioToday() {
       if (!periods.some(({amount}) => amount) || !portfolioVisible()) return;
@@ -50,7 +89,10 @@
       }
       const session = window.WealthAuthSession?.capture();
       if (!session) return;
-      status('조회 중…');
+      // Keep the last successful amount visible during refresh.
+      const cached = readAmounts(today);
+      if (rows && loadedDate === today) render(rows, today);
+      else paintAmounts(cached);
       try {
         const query = new URLSearchParams({from_date:today.slice(0, 7) + '-01',to_date:today});
         const response = await fetch(base + 'records?' + query,{cache:'no-store',signal:session.signal});
@@ -63,13 +105,15 @@
         render(rows, today);
       } catch (_) {
         if (id === request && owner === family() && window.WealthAuthSession.isCurrent(session)) {
-          rows = null; loadedDate = ''; status('조회 실패');
+          // A failed refresh must not erase the last successful amounts.
+          if (!readAmounts(today) && !(rows && loadedDate === today)) status('—');
         }
       }
     }
     function clearPortfolioToday() {
       request++; rows = null; loadedDate = '';
-      status('—');
+      const today = window.WealthDateHelper.getKstIsoDate();
+      paintAmounts(readAmounts(today));
       void loadPortfolioToday();
     }
     window.addEventListener('wealth:auth-session', clearPortfolioToday);

@@ -297,3 +297,37 @@ def test_initial_non_home_routes_keep_auth_gates(chrome_preview,username,forced)
                 assert evaluate('getComputedStyle(document.getElementById("userAssetDashboardWrapper")).display')=='none'
                 assert '/api/refresh-prices' not in evaluate('__roleRequests')
                 assert '/api/dashboard' not in evaluate('__roleRequests')
+
+
+def test_home_reload_never_shows_settings_account_card(chrome_preview):
+    call, evaluate, port = chrome_preview
+    source = r'''
+window.__accountFlash={frames:[],errors:[]};
+const shown=e=>!!e && !!e.getClientRects().length && getComputedStyle(e).visibility!=='hidden';
+function sampleAccount(){
+  const settings=document.querySelector('[data-wealth-page="settings"]');
+  const card=document.getElementById('settingsAccountIdentity');
+  const home=document.querySelector('[data-wealth-page="home"]');
+  __accountFlash.frames.push({hash:location.hash,home:shown(home),settings:shown(settings),card:shown(card)});
+  if(__accountFlash.frames.length<600)requestAnimationFrame(sampleAccount);
+}
+addEventListener('pagehide',()=>sessionStorage.setItem('__accountAtPageHide',JSON.stringify({
+  hash:location.hash,home:shown(document.querySelector('[data-wealth-page="home"]')),
+  settings:shown(document.querySelector('[data-wealth-page="settings"]')),
+  card:shown(document.getElementById('settingsAccountIdentity'))
+})));
+requestAnimationFrame(sampleAccount);
+'''
+    call('Page.addScriptToEvaluateOnNewDocument', {'source':source})
+    call('Page.navigate', {'url':f'http://127.0.0.1:{port}/#home'})
+    wait_for(evaluate, "document.readyState==='complete' && !!window.WealthUnifiedTimeseries && !!document.getElementById('settingsAccountIdentity')")
+    for hard in (False,True):
+        previous=evaluate('performance.timeOrigin')
+        call('Page.reload', {'ignoreCache':hard})
+        wait_for(evaluate, f"performance.timeOrigin!=={previous!r} && document.readyState==='complete' && !!document.getElementById('settingsAccountIdentity')")
+        evaluate('(async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);return true;})()')
+        previous_view=evaluate("JSON.parse(sessionStorage.getItem('__accountAtPageHide'))")
+        assert previous_view and previous_view['home'] and not previous_view['settings'] and not previous_view['card'], previous_view
+        frames=evaluate('__accountFlash.frames')
+        assert frames and any(row['home'] for row in frames)
+        assert not any(row['settings'] or row['card'] for row in frames), frames
