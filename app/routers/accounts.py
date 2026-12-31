@@ -25,12 +25,11 @@ def create_accounts_routers(
 
     @account_changes_router.post("/api/accounts/{account_id}/holdings-image-preview")
     async def preview_holdings_image(account_id: str, request: Request):
-        from urllib.parse import urlsplit
+        from app.services.same_origin import is_same_origin
         from starlette.concurrency import run_in_threadpool
         from app.services.holdings_image import preview
         username = get_current_username(request)
-        origin = urlsplit(request.headers.get("origin") or request.headers.get("referer") or "")
-        if (origin.scheme, origin.netloc) != (request.url.scheme, request.url.netloc):
+        if not is_same_origin(request):
             raise HTTPException(403, "동일 사이트에서 사진을 선택해 주세요.")
         data = read_portfolio(username=username)
         if not any(a.get("id") == account_id for a in data["accounts"]):

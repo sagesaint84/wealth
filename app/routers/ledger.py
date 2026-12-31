@@ -280,10 +280,9 @@ def create_ledger_router(
         get_current_username(request)  # Authentication before consuming any file bytes.
         headers = {'Cache-Control': 'no-store'}
         # Read-free same-origin check: do not resolve settings/user data paths for preview.
-        origin = request.headers.get('origin') or request.headers.get('referer')
+        from app.services.same_origin import is_same_origin
         try:
-            parts = urlsplit(origin or '')
-            if (parts.scheme, parts.netloc) != (request.url.scheme, request.url.netloc):
+            if not is_same_origin(request):
                 raise HTTPException(403, '동일 사이트에서 파일을 선택해 주세요.', headers=headers)
             if document_type not in {'auto', 'bank_transactions', 'card_transactions'}:
                 raise HTTPException(400, '자료 종류를 확인해 주세요.', headers=headers)
@@ -302,9 +301,8 @@ def create_ledger_router(
 
     def _ledger_document_owner(request: Request) -> str:
         username = get_current_username(request)
-        origin = request.headers.get('origin') or request.headers.get('referer')
-        parts = urlsplit(origin or '')
-        if (parts.scheme, parts.netloc) != (request.url.scheme, request.url.netloc):
+        from app.services.same_origin import is_same_origin
+        if not is_same_origin(request):
             raise HTTPException(403, '동일 사이트에서 검토해 주세요.', headers={'Cache-Control': 'no-store'})
         return username
 

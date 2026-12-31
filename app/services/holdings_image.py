@@ -66,6 +66,23 @@ def parse_tsv(tsv, holdings):
     if not headers or len(set(headers.values())) != len(headers):
         return {"rows": [], "warnings": ["잔고수량·매입가 열 제목이 보이도록 사진을 올려 주세요."]}
     quantity_x = headers["quantity"]
+    # The quantity column can be third or fourth. Estimate the name column
+    # from its own header instead of truncating long names at 43% of quantity X.
+    name_center = None
+    for line in lines:
+        if abs(line[0]["y"] - header_y) > 15:
+            continue
+        for start in range(len(line)):
+            for end in range(start + 1, min(start + 5, len(line)) + 1):
+                group = line[start:end]
+                if clean("".join(w["text"] for w in group)) == "종목명":
+                    name_center = (group[0]["x0"] + group[-1]["x1"]) / 2
+                    break
+            if name_center is not None:
+                break
+        if name_center is not None:
+            break
+    name_limit = min(quantity_x * 0.85, name_center * 2 if name_center and name_center >= quantity_x * 0.12 else quantity_x * 0.65)
     result, used = [], set()
     for i, line in enumerate(lines):
         if line[0]["y"] <= header_y:
@@ -73,7 +90,6 @@ def parse_tsv(tsv, holdings):
         # A balance row often has a second line with valuation and current price.
         # Require a nearby instrument name in the first column so that the
         # second line cannot be interpreted as quantity and average price.
-        name_limit = quantity_x * 0.43
         row_y = sum(w["y"] for w in line) / len(line)
         nearby = [w for ln in lines for w in ln
                   if w["x"] < name_limit and abs(w["y"] - row_y) <= max(32, w["h"] * 1.7)]

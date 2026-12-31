@@ -78,3 +78,13 @@ def test_scoped_broker_sync_preserves_exact_cost_for_unchanged_position():
     assert data["holdings"][0]["purchase_amount"] == 201
     replace_holdings_in_scopes(data,[{**incoming,"quantity":3}],source="nh",scopes=scope)
     assert "purchase_amount" not in data["holdings"][0]
+
+def test_name_column_uses_its_header_when_quantity_is_third():
+    words = [(147,655,"종목명"),(435,655,"잔고수량"),(761,655,"매입가"),(1072,655,"매입금액"),
+             (23,753,"KODEX"),(120,753,"미국나스닥100"),(260,753,"100"),
+             (559,753,"569"),(845,753,"22,588"),(1114,753,"12,852,826")]
+    holdings = [dict(id="a",name="KoAct 미국나스닥성장기업액티브",currency="KRW"),
+                dict(id="b",name="KODEX 미국나스닥100",currency="KRW")]
+    rows = parse_tsv(tsv(words), holdings)["rows"]
+    assert [(r["id"],r["quantity"],r["avg_price"],r["purchase_amount"]) for r in rows] == [
+        ("b",569,22588,12852826)]
