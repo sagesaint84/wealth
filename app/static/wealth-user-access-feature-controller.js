@@ -160,16 +160,16 @@
         const startup = await window.WealthAutomationPreferences.load();
         if (requestOwner !== owner) return;
 
-        let syncComplete = true;
+        let holdingsReady = true;
         if (startup && [startup.holdings, startup.trades, startup.realized, startup.income].some(Boolean)) {
           try {
             const result = await api("/api/sync/startup", {method: "POST", signal: requestOwner.signal});
             if (requestOwner !== owner) return;
-            syncComplete = result.incomplete.length === 0;
-            if (!syncComplete) toast(result.incomplete.join(" · ") + " 확인 필요. 당일 자동 기록을 보류합니다.", true);
+            holdingsReady = result.holdings_ready ?? !result.incomplete.includes("보유종목·잔고");
+            if (result.incomplete.length) toast(result.incomplete.join(" · ") + " 확인 필요.", true);
           } catch {
             if (requestOwner !== owner) return;
-            syncComplete = false;
+            holdingsReady = false;
             toast("접속 시 계좌 동기화 실패. 당일 자동 기록을 보류합니다.", true);
           }
         }
@@ -185,14 +185,14 @@
           }
         }
         try {
-          await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: syncComplete && priceRefreshSucceeded && !!startup?.stock_record, isCurrent: () => requestOwner === owner});
+          await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: holdingsReady && priceRefreshSucceeded && !!startup?.stock_record, isCurrent: () => requestOwner === owner});
         } catch (e) {
           if (requestOwner !== owner) return;
           toast(e.message || "대시보드를 불러오지 못했습니다.", true);
         }
 
         if (requestOwner !== owner) return;
-        if (syncComplete && priceRefreshSucceeded && startup?.snapshot) {
+        if (holdingsReady && priceRefreshSucceeded && startup?.snapshot) {
           try {
             await api("/api/planning/snapshot-all", {
               method: "POST",

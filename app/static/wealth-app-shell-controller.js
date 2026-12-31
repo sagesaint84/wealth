@@ -197,8 +197,10 @@
         document.documentElement.setAttribute('data-theme', theme);
       }
 
-      document.querySelectorAll('#themeSwitcherTabs .theme-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.theme === theme);
+      document.querySelectorAll('[data-design-theme]').forEach(tab => {
+        const active = tab.dataset.designTheme === theme;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-pressed', String(active));
       });
 
       try {

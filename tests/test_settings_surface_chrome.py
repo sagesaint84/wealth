@@ -163,9 +163,25 @@ def test_direct_settings_tabs_status_keyboard_and_layout(chrome_preview, width, 
     wait_for(evaluate, "document.querySelector('.wealth-workspace').dataset.activeView==='settings'")
     loaded(evaluate)
     assert evaluate("document.getElementById('settingsApiTab').getAttribute('aria-selected')") == 'true'
-    assert evaluate("!document.getElementById('topbarFamilyBtn').closest('[role=tabpanel]')")
-    assert evaluate("!document.getElementById('changePwBtn').closest('[role=tabpanel]')")
+    assert evaluate("document.getElementById('topbarFamilyBtn').closest('[role=tabpanel]').id") == 'settingsAccountPanel'
+    assert evaluate("document.getElementById('changePwBtn').closest('[role=tabpanel]').id") == 'settingsAccountPanel'
     assert_single_surface(evaluate)
+
+
+@pytest.mark.parametrize('width', [1280, 390])
+def test_settings_tab_survives_reload(chrome_preview, width):
+    call, evaluate = start(chrome_preview, width)
+    loaded(evaluate)
+    for tab, fragment in [('Notifications', 'notifications'), ('Design', 'design'), ('Account', 'account'), ('Api', '')]:
+        click(call, evaluate, f'#settings{tab}Tab')
+        expected = '#settings' + ('/' + fragment if fragment else '')
+        assert evaluate('location.hash') == expected
+        origin = evaluate('performance.timeOrigin')
+        call('Page.reload', {})
+        wait_for(evaluate, f"performance.timeOrigin!=={origin} && document.getElementById('settings{tab}Tab')?.getAttribute('aria-selected')==='true'")
+        assert evaluate(f"!document.getElementById('settings{tab}Panel').hidden")
+    assert evaluate("document.querySelectorAll('[data-design-theme]').length") == 3
+    assert evaluate("document.getElementById('exportButton').closest('[role=tabpanel]').id") == 'settingsAccountPanel'
 
 
 @pytest.mark.parametrize('width', [1280, 390])

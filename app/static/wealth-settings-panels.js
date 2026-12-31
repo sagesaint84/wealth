@@ -326,7 +326,7 @@
           <h4>접속 시 계좌 동기화</h4>
           <div class="settings-task"><label><input id="settingsStartupHoldings" type="checkbox"> 보유종목·잔고</label></div>
           <div class="settings-task"><label><input id="settingsStartupTrades" type="checkbox"> 매매내역 (토스 매매일지 자동 기록 필요)</label></div>
-          <div class="settings-task"><label><input id="settingsStartupRealized" type="checkbox"> 실현손익 (연결된 NH·한국투자·토스)</label></div>
+          <div class="settings-task"><label><input id="settingsStartupRealized" type="checkbox"> 실현손익 (연결된 토스)</label></div>
           <div class="settings-task"><label><input id="settingsStartupIncome" type="checkbox"> 배당·이자 (연결된 토스 WTS)</label></div>
           <div class="settings-task"><label><input id="settingsStartupPrices" type="checkbox"> 접속 시 시세·환율 갱신</label></div>
           <div class="settings-task"><label><input id="settingsStartupStock" type="checkbox"> 접속 시 주식기록 자동 저장</label></div>

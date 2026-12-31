@@ -7,6 +7,7 @@
     <button id="settingsApiTab" type="button" role="tab" aria-selected="true" aria-controls="settingsApiPanel" data-settings-tab="api" tabindex="0">API 연결</button>
     <button id="settingsNotificationsTab" type="button" role="tab" aria-selected="false" aria-controls="settingsNotificationsPanel" data-settings-tab="notifications" tabindex="-1">알림 · 자동화</button>
     <button id="settingsDesignTab" type="button" role="tab" aria-selected="false" aria-controls="settingsDesignPanel" data-settings-tab="design" tabindex="-1">화면 디자인</button>
+    <button id="settingsAccountTab" type="button" role="tab" aria-selected="false" aria-controls="settingsAccountPanel" data-settings-tab="account" tabindex="-1">계정과 데이터</button>
     <button id="settingsSystemTab" type="button" role="tab" aria-selected="false" aria-controls="settingsSystemPanel" data-settings-tab="system" tabindex="-1" hidden>시스템 업데이트</button>
   </div>
 ${window.WealthSettingsPanels.api()}
@@ -14,10 +15,12 @@ ${window.WealthSettingsPanels.notifications()}
 <section id="settingsDesignPanel" role="tabpanel" aria-labelledby="settingsDesignTab" data-settings-panel="design" hidden>
     <div class="settings-section">
       <h3>화면 테마</h3>
-      <div class="design-options" id="designThemeOptions">
-        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="purple">Purple</button>
-        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="oled">OLED</button>
-        <button type="button" class="button secondary wealth-ui-button" data-ui="button" data-design-theme="white">White</button>
+      <div class="theme-switcher-wrap">
+        <div class="theme-switcher-tabs" id="designThemeOptions">
+          <button type="button" class="theme-tab" data-design-theme="purple">🟣 퍼플 (시그니처 기본)</button>
+          <button type="button" class="theme-tab" data-design-theme="oled">🖤 클래식 다크 (OLED BLACK)</button>
+          <button type="button" class="theme-tab" data-design-theme="white">⚪ 모던 화이트 (CLEAN WHITE)</button>
+        </div>
       </div>
       <p class="settings-help">테마는 이 브라우저에 적용됩니다.</p>
     </div>
@@ -94,6 +97,7 @@ ${window.WealthSettingsPanels.notifications()}
     </div>
     <p id="designStatus" role="status" aria-live="polite"></p>
   </section>
+<section id="settingsAccountPanel" role="tabpanel" aria-labelledby="settingsAccountTab" data-settings-panel="account" hidden></section>
 ${window.WealthSettingsPanels.system()}
 </div>`;
 

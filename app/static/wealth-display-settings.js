@@ -82,7 +82,10 @@
   }
   function updateTheme() {
     const theme=root.dataset.theme || 'purple';
-    document.querySelectorAll('[data-design-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designTheme===theme)));
+    document.querySelectorAll('[data-design-theme]').forEach(b=>{
+      const active=b.dataset.designTheme===theme;
+      b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+    });
   }
   const fields = {title_font:'designTitleFont',title_size:'designTitleSize',title_weight:'designTitleWeight',
     body_font:'designBodyFont',body_size:'designBodySize',body_weight:'designBodyWeight',body_leading:'designBodyLeading',caption_size:'designCaptionSize',

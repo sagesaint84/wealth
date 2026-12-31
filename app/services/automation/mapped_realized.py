@@ -244,15 +244,13 @@ async def refresh_mapped_realized(username, today, *, provider=None, pnl=True, i
     user = get_user_by_name(username)
     if not user or not active_account(user) or not user.get("id") or runtime.is_test_mode():
         return {"status": "skipped"}
-    if provider not in (None, "nh", "kis", "toss", "kiwoom", "kb"):
+    # Automatic financial imports are restricted to the linked Toss account.
+    # Other brokers remain available through their explicit manual import routes.
+    if provider not in (None, "toss"):
         return {"status": "skipped"}
     from app.services.automation.toss_income import collect_toss_wts
     from functools import partial
     collectors = {}
-    if pnl:
-        collectors.update(nh=collect_mapped_realized, kis=collect_kis_realized)
-        collectors.update(kiwoom=partial(collect_single_broker_realized, provider="kiwoom"),
-                          kb=partial(collect_single_broker_realized, provider="kb"))
     kinds = tuple(kind for kind, enabled in (("pnl", pnl), ("income", income)) if enabled)
     if kinds:
         collectors["toss"] = partial(collect_toss_wts, kinds=kinds)

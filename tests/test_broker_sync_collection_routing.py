@@ -35,7 +35,7 @@ def test_sync_dispatches_only_requested_collection(monkeypatch, path, provider):
     route = next(r for router in (broker, all_accounts) for r in router.routes if r.path == path)
     result = asyncio.run(route.endpoint(object()))
     assert calls[0] == ("sync", "fixture")
-    if provider is None:
+    if provider not in ("all", "toss"):
         assert calls == [("sync", "fixture")]
         assert "mapped_realized" not in result
     else:
@@ -85,5 +85,5 @@ def test_startup_selection(monkeypatch, enabled):
                               _get_authenticated_user=lambda _: user, sync_all_accounts_for_user=accounts)
     route = next(r for r in create_broker_sync_routers(runtime)[1].routes if r.path == "/api/sync/startup")
     request = SimpleNamespace(state=SimpleNamespace(user_id="uid"), is_disconnected=None)
-    assert asyncio.run(route.endpoint(request)) == {"incomplete": []}
+    assert asyncio.run(route.endpoint(request)) == {"incomplete": [], "holdings_ready": True}
     assert calls == [key for key in selected if key in enabled]

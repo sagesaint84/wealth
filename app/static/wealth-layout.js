@@ -225,14 +225,16 @@
   const actions = settingsCard.querySelector('.wealth-settings-actions');
   const footer = document.getElementById('appCommonFooter');
   const footerParent = footer?.parentNode;
-  if (footer) page('settings').append(footer);
+  const accountPanel = document.getElementById('settingsAccountPanel');
+  accountPanel.append(settingsCard);
+  if (footer) accountPanel.append(footer);
   const danger = document.getElementById('clearButton');
   if (danger) {
     const disclosure = document.createElement('details');
     disclosure.className = 'wealth-danger-zone';
     disclosure.innerHTML = '<summary>데이터 삭제 · 주의가 필요한 작업</summary><p>백업을 먼저 확인하세요. 삭제 시 기존 확인 절차가 진행됩니다.</p>';
     disclosure.append(danger);
-    page('settings').append(disclosure);
+    accountPanel.append(disclosure);
   }
   window.addEventListener('wealth:role', ({ detail }) => {
     const headerActions = document.querySelector('.topbar-actions');

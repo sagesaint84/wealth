@@ -43,7 +43,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         # Keep the legacy default for direct Python calls without a request.
         username = runtime.get_current_username(request) if request else "sagesaint"
         result = await sync_for_user(username=username)
-        return await attach_collection(result, username, provider) if provider else result
+        return await attach_collection(result, username, provider) if provider == "toss" else result
 
     @broker_router.post("/api/sync/kb")
     async def sync_kb(request: Request = None) -> dict:
@@ -176,7 +176,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
                 incomplete.append("배당·이자")
         if not current():
             raise runtime.HTTPException(403, "로그인 상태를 확인하세요.")
-        return {"incomplete": incomplete}
+        return {"incomplete": incomplete, "holdings_ready": "보유종목·잔고" not in incomplete}
 
     @all_accounts_router.post("/api/sync/all")
     async def sync_all_accounts(request: Request) -> dict:

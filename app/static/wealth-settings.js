@@ -201,7 +201,7 @@
     const owner = session.capture();
     if (!owner || owner.username === 'admin') return;
     if (name === 'system') return window.WealthSystemUpdate?.load();
-    if (name === 'design') return;
+    if (name === 'design' || name === 'account') return;
     if (!force && loadedPanels.has(name)) return;
     const current = pendingPanels.get(name);
     if (current?.owner === owner) return current.promise;
@@ -246,7 +246,12 @@
     return entry.promise;
   }
 
-  function selectSettingsTab(name, focus = false) {
+  function requestedSettingsTab() {
+    const hash = location.hash.slice(1);
+    return hash.startsWith('settings/') ? hash.slice('settings/'.length) : 'api';
+  }
+
+  function selectSettingsTab(name, focus = false, updateHash = true) {
     const tabs = [...document.querySelectorAll('[data-settings-tab]')];
     if (!tabs.some(tab => tab.dataset.settingsTab === name && !tab.hidden)) return;
     tabs.forEach(tab => {
@@ -258,6 +263,10 @@
     document.querySelectorAll('[data-settings-panel]').forEach(panel => {
       panel.hidden = panel.dataset.settingsPanel !== name;
     });
+    if (updateHash && (location.hash === '#settings' || location.hash.startsWith('#settings/'))) {
+      const hash = name === 'api' ? '#settings' : '#settings/' + name;
+      if (location.hash !== hash) history.replaceState(null, '', hash);
+    }
     void loadPanel(name);
     window.dispatchEvent(new CustomEvent('wealth:settings-tab', {detail: {name}}));
   }
@@ -265,9 +274,15 @@
   function onSettingsView() {
     const visible = currentUserProfile?.username !== 'admin' && document.querySelector('.wealth-workspace')?.dataset.activeView === 'settings';
     if (visible && !inSettings) {
-      // A new visit always starts at API connections; tab switching keeps drafts.
       loadedPanels.clear();
-      selectSettingsTab('api');
+    }
+    if (visible) {
+      const requested = requestedSettingsTab();
+      const tab = [...document.querySelectorAll('[data-settings-tab]')]
+        .find(item => item.dataset.settingsTab === requested && !item.hidden);
+      const name = tab?.dataset.settingsTab || 'api';
+      const selected = document.querySelector('[data-settings-tab][aria-selected="true"]')?.dataset.settingsTab;
+      if (selected !== name || !inSettings) selectSettingsTab(name, false, false);
     }
     inSettings = visible;
   }
@@ -296,6 +311,10 @@
     document.querySelectorAll('[data-settings-retry]').forEach(button => {
       button.addEventListener('click', () => void loadPanel(button.dataset.settingsRetry, true));
     });
+    // The system tab becomes available after the account role is loaded.
+    const systemTab = byId('settingsSystemTab');
+    if (systemTab) new MutationObserver(() => onSettingsView()).observe(systemTab, {attributes:true, attributeFilter:['hidden']});
+    window.addEventListener('hashchange', onSettingsView);
     window.addEventListener('wealth:view', onSettingsView);
     window.addEventListener('wealth:auth-session', onAuthSession);
     window.addEventListener('wealth:role', onSettingsView);
