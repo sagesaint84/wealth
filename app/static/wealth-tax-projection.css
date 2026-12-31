@@ -1,0 +1,30 @@
+.wealth-projection { margin:20px 0; padding:18px; border:1px solid var(--line,#29394f); border-radius:14px; background:var(--panel,#111b2d); }
+.wealth-projection h3 { margin:0 0 5px; }
+.wealth-projection p { color:var(--muted,#94a3b8); font-size:12px; }
+.wealth-projection label { display:grid; gap:5px; min-width:0; font-size:12px; color:var(--muted,#94a3b8); }
+.wealth-projection input,.wealth-projection select { min-width:0; width:100%; box-sizing:border-box; }
+.wealth-projection-fields,.wealth-projection-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin:14px 0; }
+.wealth-projection-stats > div { padding:10px; border:1px solid var(--line,#29394f); border-radius:9px; font-size:12px; color:var(--muted,#94a3b8); }
+.wealth-projection-stats strong { display:block; color:var(--text,inherit); font-size:15px; overflow-wrap:anywhere; }
+.wealth-projection svg { width:100%; max-height:330px; display:block; }
+.wealth-projection svg text { fill:currentColor; font-size:11px; }
+.wealth-projection-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; }
+.wealth-projection-legend span:first-child { color:#38bdf8; }
+.wealth-projection-legend span:last-child { color:#35c99a; }
+.wealth-projection-note { line-height:1.6; }
+.wealth-rb-allocation { margin:16px 0; }
+.wealth-rb-allocation-row { padding:9px 0; border-bottom:1px solid var(--line,#29394f); }
+.wealth-rb-allocation-row header { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.wealth-rb-allocation-track { position:relative; height:10px; background:var(--line,#29394f); border-radius:5px; margin:5px 0; }
+.wealth-rb-allocation-track i { display:block; height:100%; border-radius:5px; background:#818cf8; }
+.wealth-rb-allocation-track.after i { background:#35c99a; }
+.wealth-rb-allocation-track b { position:absolute; height:16px; top:-3px; border-left:2px solid currentColor; }
+.wealth-rb-allocation-row small { color:var(--muted,#94a3b8); }
+.wealth-projection input[type="number"],.wealth-projection select { background:var(--input-bg,var(--surface,#151f33)); color:var(--text,#e2e8f0); border:1px solid var(--line,#29394f); border-radius:8px; padding:8px 10px; min-height:36px; font:inherit; font-size:14px; }
+.wealth-projection input[type="range"] { accent-color:#818cf8; }
+.wealth-rb-allocation label { display:flex; align-items:center; gap:6px; margin:10px 0; }
+.wealth-rb-allocation > small { display:block; color:var(--muted,#94a3b8); }
+@media(max-width:500px) {
+  .wealth-projection { padding:12px; }
+  .wealth-projection-fields,.wealth-projection-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -235,6 +235,16 @@
         taxHoldingSortField, taxHoldingSortOrder, holdingRowsData,
       });
 
+      const projectionAccounts = taxAccounts.filter(a =>
+        currentTaxAccountFilter === 'all' || app.getTaxCategory(a) === currentTaxAccountFilter ||
+        currentTaxAccountFilter === 'acc_' + a.id
+      ).map(a => ({
+        id: a.id, name: [a.broker, a.name, a.owner].filter(Boolean).join(' · '),
+        kind: app.getTaxCategory(a), deductible: app.isAccountTaxDeductible(a),
+        balance: calcHoldingStats(taxHoldings.filter(h => h._matchedAccountId === a.id)).market + getAccountCash(a)
+      }));
+      window.WealthTaxProjection.mount(chartWrap, projectionAccounts);
+
       // 3. 좌측 사이드 패널: 절세계좌 카드 목록 렌더링
       taxAccountsView.renderCards(app.$, () => {
         const accountCards = taxAccounts.map(acct => {
