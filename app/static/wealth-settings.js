@@ -201,7 +201,7 @@
     const owner = session.capture();
     if (!owner || owner.username === 'admin') return;
     if (name === 'system') return window.WealthSystemUpdate?.load();
-    if (name === 'design' || name === 'account') return;
+    if (name === 'design') return;
     if (!force && loadedPanels.has(name)) return;
     const current = pendingPanels.get(name);
     if (current?.owner === owner) return current.promise;
@@ -248,7 +248,8 @@
 
   function requestedSettingsTab() {
     const hash = location.hash.slice(1);
-    return hash.startsWith('settings/') ? hash.slice('settings/'.length) : 'api';
+    const name = hash.startsWith('settings/') ? hash.slice('settings/'.length) : 'api';
+    return name === 'account' ? 'api' : name;
   }
 
   function selectSettingsTab(name, focus = false, updateHash = true) {
@@ -277,6 +278,7 @@
       loadedPanels.clear();
     }
     if (visible) {
+      if (location.hash === '#settings/account') history.replaceState(null, '', '#settings');
       const requested = requestedSettingsTab();
       const tab = [...document.querySelectorAll('[data-settings-tab]')]
         .find(item => item.dataset.settingsTab === requested && !item.hidden);

@@ -74,6 +74,7 @@
   }
 
   const api = () => `  <section id="settingsApiPanel" role="tabpanel" aria-labelledby="settingsApiTab" data-settings-panel="api">
+    <div id="settingsAccountIdentity"></div>
     <p id="settingsApiLoading" class="settings-loading" role="status" hidden>연결 설정을 불러오는 중…</p>
     <p id="settingsApiError" class="settings-error" role="alert" hidden></p>
     <button type="button" class="button secondary compact settings-retry" data-settings-retry="api" hidden>연결 설정 다시 불러오기</button>
@@ -170,6 +171,7 @@
             </div>
           <p id="settingsTossError" class="settings-error" role="alert" hidden></p></div>
   </fieldset>
+    <div id="settingsAccountSection" class="settings-section" aria-label="데이터 관리"></div>
       </section>
 `;
   const notifications = () => `  <section id="settingsNotificationsPanel" role="tabpanel" aria-labelledby="settingsNotificationsTab" data-settings-panel="notifications" hidden>

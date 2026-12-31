@@ -225,8 +225,8 @@
   const actions = settingsCard.querySelector('.wealth-settings-actions');
   const footer = document.getElementById('appCommonFooter');
   const footerParent = footer?.parentNode;
-  const accountPanel = document.getElementById('settingsAccountPanel');
-  accountPanel.append(settingsCard);
+  const accountPanel = document.getElementById('settingsAccountSection');
+  document.getElementById('settingsAccountIdentity').append(settingsCard);
   if (footer) accountPanel.append(footer);
   const danger = document.getElementById('clearButton');
   if (danger) {
