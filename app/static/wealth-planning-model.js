@@ -95,7 +95,7 @@
 if (typeof document !== 'undefined') {
   if (!document.querySelector('script[data-wealth-timeseries-panzoom]')) {
     const script = document.createElement('script');
-    script.src = '/static/wealth-timeseries-panzoom.js?v=2.2.17-display-detail5';
+    script.src = '/static/wealth-timeseries-panzoom.js?v=legacy-chart-cleanup1';
     script.async = false;
     script.dataset.wealthTimeseriesPanzoom = '1';
     document.head.append(script);
@@ -121,7 +121,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=income-stable1';
+      script.src = '/static/wealth-timeseries-unified.js?v=stable-first-frame1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -159,7 +159,7 @@ if (typeof document !== 'undefined') {
       if (typeof window.WealthTimeseriesInteraction?.create === 'function') { loadPresentation(); return; }
       if (document.querySelector('script[data-wealth-timeseries-interaction]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-interaction.js?v=2.2.2-historycompact2';
+      script.src = '/static/wealth-timeseries-interaction.js?v=stable-first-frame1';
       script.async = false;
       script.dataset.wealthTimeseriesInteraction = '1';
       script.addEventListener('load', loadPresentation, { once: true });
@@ -175,7 +175,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-sources.js?v=history-switch-fix1';
+      script.src = '/static/wealth-timeseries-sources.js?v=stable-first-frame1';
       script.async = false;
       script.dataset.wealthTimeseriesSources = '1';
       script.addEventListener('load', loadInteraction, { once: true });

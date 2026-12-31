@@ -27,20 +27,16 @@
   border-color: #e2e8f0 !important;
 }
 
-[data-theme="white"] .record-chart-meta div,
 [data-theme="white"] .record-side-summary,
 [data-theme="white"] .record-row {
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-[data-theme="white"] .record-chart-meta strong,
 [data-theme="white"] .record-side-summary strong {
   color: #0f172a !important;
 }
 
-[data-theme="white"] .record-chart-meta span,
-[data-theme="white"] .record-chart-meta small,
 [data-theme="white"] .record-side-summary span,
 [data-theme="white"] .record-side-summary small,
 [data-theme="white"] .record-row small {

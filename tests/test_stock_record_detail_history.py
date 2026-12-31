@@ -2,6 +2,12 @@ from pathlib import Path
 import subprocess
 
 
+def test_stock_records_do_not_render_an_intermediate_legacy_chart():
+    source = (Path(__file__).resolve().parents[1] / "app/static/wealth-stock-records-view.js").read_text(encoding="utf-8")
+    assert "svg class=\"record-chart\"" not in source
+    assert "if (useUnifiedStock) unifiedStock();" in source
+
+
 def test_stock_record_details_keep_history_when_chart_uses_daily_period():
     root = Path(__file__).resolve().parents[1]
     script = r"""

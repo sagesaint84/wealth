@@ -5,6 +5,14 @@ from pathlib import Path
 import pytest
 
 
+def test_realized_pnl_does_not_render_an_intermediate_legacy_chart():
+    static = Path(__file__).resolve().parents[1] / "app/static"
+    renderer = (static / "wealth-realized-pnl-renderer.js").read_text(encoding="utf-8")
+    view = (static / "wealth-realized-pnl-view.js").read_text(encoding="utf-8")
+    assert "buildLegacyChart" not in renderer + view
+    assert "renderLegacyChart" not in renderer + view
+
+
 def test_realized_pnl_model_contract():
     if not shutil.which("node"):
         pytest.skip("Node is required")

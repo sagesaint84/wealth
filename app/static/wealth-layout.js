@@ -113,6 +113,18 @@
   if (!layout) return;
   const page = key => layout.querySelector(`[data-wealth-page="${key}"]`);
   page('settings').insertAdjacentHTML('afterbegin', window.WealthSettingsSurfaceMarkup());
+  const settingsHash = location.hash.slice(1);
+  const requestedSettingsTab = settingsHash.startsWith('settings/') ? settingsHash.slice(9) : 'api';
+  const initialSettingsTab = ['api', 'notifications', 'design'].includes(requestedSettingsTab)
+    ? requestedSettingsTab : 'api';
+  page('settings').querySelectorAll('[data-settings-tab]').forEach(tab => {
+    const active = tab.dataset.settingsTab === initialSettingsTab;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  page('settings').querySelectorAll('[data-settings-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.settingsPanel !== initialSettingsTab;
+  });
   const move = (id, target) => { const node = document.getElementById(id); if (node) target.append(node); };
   const recordSide = document.getElementById('recordsPanel')?.querySelector('.record-side');
   const recordToolbar = document.getElementById('recordsPanel')?.querySelector('.records-head .toolbar');
@@ -226,7 +238,6 @@
   const footer = document.getElementById('appCommonFooter');
   const footerParent = footer?.parentNode;
   const accountPanel = document.getElementById('settingsAccountSection');
-  document.getElementById('settingsAccountIdentity').append(settingsCard);
   if (footer) accountPanel.append(footer);
   const danger = document.getElementById('clearButton');
   if (danger) {

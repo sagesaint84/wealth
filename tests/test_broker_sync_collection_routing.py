@@ -48,7 +48,8 @@ def test_sync_dispatches_only_requested_collection(monkeypatch, path, provider):
     set(), {"holdings"}, {"trades"}, {"realized"}, {"income"},
     {"holdings", "trades", "realized", "income"},
 ])
-def test_startup_selection(monkeypatch, enabled):
+@pytest.mark.parametrize("phase", ["all", "accounts", "income"])
+def test_startup_selection(monkeypatch, enabled, phase):
     from app.routers import trade_journal
     from app.services import settings
     from app.services.automation import dispatcher
@@ -85,5 +86,5 @@ def test_startup_selection(monkeypatch, enabled):
                               _get_authenticated_user=lambda _: user, sync_all_accounts_for_user=accounts)
     route = next(r for r in create_broker_sync_routers(runtime)[1].routes if r.path == "/api/sync/startup")
     request = SimpleNamespace(state=SimpleNamespace(user_id="uid"), is_disconnected=None)
-    assert asyncio.run(route.endpoint(request)) == {"incomplete": [], "holdings_ready": True}
-    assert calls == [key for key in selected if key in enabled]
+    assert asyncio.run(route.endpoint(request, phase=phase)) == {"incomplete": [], "holdings_ready": True}
+    assert calls == [key for key in selected if key in enabled and (phase == "all" or (key in ("holdings", "trades")) == (phase == "accounts"))]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from types import ModuleType
 
 from fastapi import APIRouter, Request
@@ -117,7 +119,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         return summarize_collection(result.get("providers", {}))
 
     @all_accounts_router.post("/api/sync/startup")
-    async def sync_startup(request: Request) -> dict:
+    async def sync_startup(request: Request, phase: Literal["all", "accounts", "income"] = "all") -> dict:
         from datetime import datetime
         from zoneinfo import ZoneInfo
         from app.services import settings
@@ -139,7 +141,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
         selected = automation["startup_refresh"]
         incomplete = []
         toss_ready = True
-        if selected["holdings"]:
+        if phase != "income" and selected["holdings"]:
             try:
                 result = await runtime.sync_all_accounts_for_user(username=username)
             except Exception:
@@ -150,7 +152,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
             toss_ready = any(b["broker"] == "토스증권" and b["status"] in ("SUCCESS", "CONFIRMED_EMPTY")
                              and b.get("holdings_valid") is True and b.get("cash_valid") is True
                              and b.get("data_preserved") is False and not b.get("failure_reason") for b in brokers)
-        if selected["trades"] and current():
+        if phase != "income" and selected["trades"] and current():
             if toss_ready and settings.journal_schedule(automation, uid)["enabled"]:
                 try:
                     run = await sync_journal_now({"username": username, "id": uid}, current,
@@ -161,7 +163,7 @@ def create_broker_sync_routers(runtime: ModuleType) -> tuple[APIRouter, APIRoute
                     incomplete.append("매매내역")
             else:
                 incomplete.append("매매내역")
-        if (selected["realized"] or selected["income"]) and current():
+        if phase != "accounts" and (selected["realized"] or selected["income"]) and current():
             try:
                 collected = await refresh_mapped_realized(
                     username, datetime.now(ZoneInfo("Asia/Seoul")).date(),

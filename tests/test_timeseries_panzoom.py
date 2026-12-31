@@ -9,16 +9,11 @@ class TimeseriesPanzoomTests(unittest.TestCase):
         cls.js = (root / "app/static/wealth-timeseries-panzoom.js").read_text(encoding="utf-8")
         cls.loader = (root / "app/static/wealth-planning-model.js").read_text(encoding="utf-8")
 
-    def test_shared_helper_targets_ledger_stock_and_net_worth(self):
-        for selector in (
-            "#ledgerTrendContainer",
-            "#recordsPanel",
-            "#wealthHistoryPlot",
-            ".ledger-trend-chart",
-            "svg.record-chart",
-            "svg.wealth-history-chart",
-        ):
-            self.assertIn(selector, self.js)
+    def test_helper_targets_the_current_ledger_chart_only(self):
+        self.assertIn("#ledgerTrendContainer", self.js)
+        self.assertIn(".ledger-trend-chart", self.js)
+        self.assertNotIn("svg.record-chart", self.js)
+        self.assertNotIn("svg.wealth-history-chart", self.js)
 
     def test_plain_wheel_zooms_without_ctrl_modifier(self):
         self.assertIn("addEventListener('wheel'", self.js)
@@ -45,21 +40,21 @@ class TimeseriesPanzoomTests(unittest.TestCase):
         self.assertIn("overflow: hidden", self.js)
         self.assertIn("constrainRoot: true", self.js)
 
-    def test_all_three_charts_get_fixed_amount_axes(self):
+    def test_ledger_keeps_its_fixed_amount_axis(self):
         for marker in (
             "axisRange: ledgerAxisRange",
-            "axisRange: stockAxisRange",
-            "axisRange: netWorthAxisRange",
             "wealth-timeseries-axis",
             "formatWonAxis",
             "₩${trimDecimal(abs / 100_000_000)}억",
         ):
             self.assertIn(marker, self.js)
+        self.assertNotIn("stockAxisRange", self.js)
+        self.assertNotIn("netWorthAxisRange", self.js)
 
     def test_amount_axis_uses_existing_chart_values(self):
         self.assertIn(".ledger-bar-inc[title], .ledger-bar-exp[title]", self.js)
-        self.assertIn(".record-chart-meta div:nth-child(3) strong", self.js)
-        self.assertIn(".wealth-history-point circle title", self.js)
+        self.assertNotIn(".record-chart-meta", self.js)
+        self.assertNotIn(".wealth-history-point", self.js)
         self.assertIn("Math.max(100000, ...values)", self.js)
 
     def test_mobile_pinch_and_native_single_finger_pan_are_supported(self):

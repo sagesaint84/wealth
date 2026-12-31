@@ -31,8 +31,7 @@ class UnifiedTimeseriesTests(unittest.TestCase):
         scope = (Path(__file__).resolve().parents[1] / 'app/static/wealth-date-scope.js').read_text(encoding='utf-8')
         self.assertIn('register,selectBucket,selectChartBucket,setMode', scope)
         for kind in ('pnl', 'dividend'):
-            self.assertIn(f"window.WealthDateScope?.selectBucket?.('{kind}'", self.js)
-        self.assertNotIn('WealthDateScope?.selectChartBucket', self.js)
+            self.assertIn(f"window.WealthDateScope?.selectChartBucket?.('{kind}'", self.js)
 
     def test_all_five_period_buttons_share_one_mode_set(self):
         self.assertIn("MODES.DAY, MODES.WEEK, MODES.MONTH, MODES.YEAR, MODES.ALL", self.js)
@@ -160,7 +159,7 @@ const click=()=>c.handleExternalClick({target:{closest:selector=>selector.includ
         self.assertIn("!document.getElementById('recordsPanel')?.classList.contains('is-tax-view') && hostNeedsUnified('assetChart')", self.interaction)
 
     def test_tax_holdings_are_not_replaced_by_stock_record_chart(self):
-        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  const readLegacyNetWorthRecords", 1)[0]
+        render_stock = "function renderStock() {" + self.js.split("function renderStock() {", 1)[1].split("\n  function ensureNetWorthSource() {", 1)[0]
         script = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -203,7 +202,7 @@ assert.equal(charts, 1);
         self.assertIn("script.addEventListener('load', loadFlowCoordinator", self.loader)
         self.assertRegex(self.loader, r"/static/wealth-timeseries-presentation\.js\?v=[\w.-]+")
         self.assertIn("script.addEventListener('load', loadPresentation", self.loader)
-        self.assertIn("/static/wealth-timeseries-interaction.js?v=2.2.2-historycompact2", self.loader)
+        self.assertRegex(self.loader, r"/static/wealth-timeseries-interaction\.js\?v=[\w.-]+")
         self.assertIn("script.addEventListener('load', loadInteraction", self.loader)
         self.assertRegex(self.loader, r"/static/wealth-timeseries-aggregation-owner\.js\?v=[\w.-]+")
         self.assertIn("aggregationOwner.addEventListener('load', loadVisibleRange", self.loader)

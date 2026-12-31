@@ -142,7 +142,7 @@ class LayoutContractTests(unittest.TestCase):
         self.assertIn('data-bucket-add-toggle', legend)
         self.assertIn('data-bucket-key="${esc(item.id)}"', legend)
         self.assertIn('data-history-date="${esc(r.date)}"', source)
-        self.assertIn('data-history-date="${esc(records[i].date)}"', source)
+        self.assertIn("window.WealthUnifiedTimeseries?.showNetWorthRecords", source)
         self.assertIn('data-history-edit="${esc(r.date)}"', source)
         self.assertIn('data-history-delete="${esc(r.date)}"', source)
         self.assertIn('.wealth-history-delta.is-positive { color:#ef4444;', css)

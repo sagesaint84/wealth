@@ -155,15 +155,14 @@
         if (!window.WealthHomePreview?.read('dashboard-source')?.data) {
           void loadDashboard().catch(() => {});
         }
-        let priceRefreshSucceeded = false;
         const familyMembersReady = loadFamilyMembers().catch(() => {});
         const startup = await window.WealthAutomationPreferences.load();
         if (requestOwner !== owner) return;
 
         let holdingsReady = true;
-        if (startup && [startup.holdings, startup.trades, startup.realized, startup.income].some(Boolean)) {
+        if (startup && [startup.holdings, startup.trades].some(Boolean)) {
           try {
-            const result = await api("/api/sync/startup", {method: "POST", signal: requestOwner.signal});
+            const result = await api("/api/sync/startup?phase=accounts", {method: "POST", signal: requestOwner.signal});
             if (requestOwner !== owner) return;
             holdingsReady = result.holdings_ready ?? !result.incomplete.includes("보유종목·잔고");
             if (result.incomplete.length) toast(result.incomplete.join(" · ") + " 확인 필요.", true);
@@ -173,17 +172,29 @@
             toast("접속 시 계좌 동기화 실패. 당일 자동 기록을 보류합니다.", true);
           }
         }
-        // 선택한 수집과 시세 갱신이 모두 끝난 뒤에만 기록한다.
-        if (startup?.prices) {
+        // Price refresh uses the newly synchronized holdings. Financial imports
+        // can run alongside it because they write separate records.
+        const refreshPrices = async () => {
+          if (!startup?.prices) return false;
           try {
-            await api("/api/refresh-prices", { method: "POST" });
-            if (requestOwner !== owner) return;
-            priceRefreshSucceeded = true;
+            await api("/api/refresh-prices", {method: "POST", signal: requestOwner.signal});
+            return true;
           } catch (e) {
-            if (requestOwner !== owner) return;
-            toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
+            if (requestOwner === owner) toast(e.message || "접속 시 시세 갱신에 실패해 자동 기록을 건너뜁니다.", true);
+            return false;
           }
-        }
+        };
+        const refreshIncome = async () => {
+          if (!startup || !(startup.realized || startup.income)) return;
+          try {
+            const result = await api("/api/sync/startup?phase=income", {method: "POST", signal: requestOwner.signal});
+            if (requestOwner === owner && result.incomplete.length) toast(result.incomplete.join(" · ") + " 확인 필요.", true);
+          } catch {
+            if (requestOwner === owner) toast("실현손익·배당·이자 확인이 필요합니다.", true);
+          }
+        };
+        const [priceRefreshSucceeded] = await Promise.all([refreshPrices(), refreshIncome()]);
+        if (requestOwner !== owner) return;
         try {
           await window.WealthFinancialRefresh.refresh({loadDashboard}, {recordStock: holdingsReady && priceRefreshSucceeded && !!startup?.stock_record, isCurrent: () => requestOwner === owner});
         } catch (e) {

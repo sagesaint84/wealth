@@ -17,14 +17,6 @@
       // 1. 4대 요약 카드
       window.WealthRealizedPnlView.renderSummary({ $: app.$, money: app.money, number: app.number, ...summary });
 
-      const chart = window.WealthRealizedPnlView.buildLegacyChart(data, isAllYears, state.month, app.money);
-      const {w,h,pad,zeroY,bars} = chart;
-
-      const chartWrap = app.$("#pnlBarChartWrap");
-      if (chartWrap && !window.WealthUnifiedTimeseries?.renderPnl) {
-        window.WealthRealizedPnlView.renderLegacyChart(chartWrap, { w, h, pad, zeroY, bars });
-      }
-
       renderPnlMonthlyDetail(state.month, window.WealthUnifiedTimeseries?.getDetail('pnl') || null);
     }
 

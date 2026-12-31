@@ -12,7 +12,7 @@
   const visibleCharts = ['stock', 'networth', 'pnl', 'dividend'];
 
   function create({
-    periodModes, render, isInternalNetWorthClick, isNetWorthCapturePending, isActualDividend,
+    periodModes, render, isActualDividend,
     onPeriod, onBrokerChange, onPnlTradeType, onDividendMode, onFamilyChange, onActivate, onSessionEnd,
   }) {
     const frames = new Map();
@@ -42,7 +42,6 @@
     }
 
     function handlePeriodClick(event) {
-      if (isInternalNetWorthClick()) return;
       const existing = event.target?.closest?.('#recordPeriodTabs [data-period], .wealth-history .wealth-periods [data-period]');
       const injected = event.target?.closest?.('.wealth-unified-periods [data-unified-period]');
       const button = existing || injected;
@@ -105,7 +104,7 @@
             || Array.from(mutation.addedNodes).some(node => node.nodeType === 1 && node.contains(host)));
         };
         if (changed('assetChart') && !document.getElementById('recordsPanel')?.classList.contains('is-tax-view') && hostNeedsUnified('assetChart')) queue('stock');
-        if (changed('wealthHistoryPlot') && !isNetWorthCapturePending() && hostNeedsUnified('wealthHistoryPlot')) queue('networth');
+        if (changed('wealthHistoryPlot') && hostNeedsUnified('wealthHistoryPlot')) queue('networth');
         if (changed('pnlBarChartWrap') && hostNeedsUnified('pnlBarChartWrap')) queue('pnl');
         if (changed('dividendBarChartWrap') && isActualDividend() && hostNeedsUnified('dividendBarChartWrap')) queue('dividend');
       });

@@ -41,6 +41,8 @@
       // records even when the stock page is hidden.
       const generation = loadAssetRecords.generation = (loadAssetRecords.generation || 0) + 1;
       const o = owner || app.currentOwner || '모두';
+      const saved = window.WealthHomePreview?.read('asset-records', o);
+      if (Array.isArray(saved?.records)) renderAssetRecords(saved.records);
       try {
         const allRes = await app.api('/api/asset-records');
         if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) { globalThis.WealthStartup?.count('stale_ignored'); return; }
@@ -51,7 +53,10 @@
         const rows = filterOwnerRecords(getAllRecords(), o).map(({date, total_value_krw, day_profit_krw}) =>
           ({date, total_value_krw, day_profit_krw}));
         window.WealthHomePreview?.write('stock-chart', o, rows);
-      } catch (e) {}
+      } catch (e) {
+        // Keep the last complete view when a refresh cannot provide new records.
+        return;
+      }
       if ((session && !session.isCurrent(requestOwner)) || generation !== loadAssetRecords.generation || o !== app.currentOwner) return;
       renderAssetRecords(filterOwnerRecords(getAllRecords(), o));
     }

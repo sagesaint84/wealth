@@ -15,11 +15,12 @@ class NetWorthVisualTests(unittest.TestCase):
         self.assertNotIn("recordsEyebrow", self.records_screen_js)
         self.assertIn("recordsHeading.textContent = taxView ? '절세계좌' : '주식기록'", self.records_screen_js)
 
-    def test_net_worth_chart_uses_derived_previous_record_delta_bars(self):
-        self.assertIn("const deltas=records.map((r,i)=>i ?", self.js)
-        self.assertIn("전 기록 대비 변화", self.js)
-        self.assertIn("class=\"wealth-history-bar ${deltas[i]>0?'is-positive':'is-negative'}\"", self.js)
-        self.assertNotIn("daily_change", self.js)
+    def test_net_worth_uses_unified_composition_chart_without_legacy_line(self):
+        self.assertIn("window.WealthUnifiedTimeseries?.showNetWorthRecords", self.js)
+        self.assertIn('window.addEventListener("wealth:unified-ready", renderHistory)', self.js)
+        self.assertNotIn('class="wealth-history-chart"', self.js)
+        self.assertNotIn('class="wealth-history-bar', self.js)
+        self.assertIn("previousByRecord.get(r)", self.js)
 
     def test_net_worth_period_selector_matches_stock_record_periods(self):
         for period, label in (("1D", "일간"), ("1W", "주간"), ("1M", "월간"), ("1Y", "연간"), ("ALL", "전체")):

@@ -38,6 +38,11 @@ assert.equal(model.buildPayload({total_assets_krw:'1200',total_debt_krw:'200'}, 
   finish({records});
   await current;
   assert.deepEqual(rendered, [[records[1]]]);
+  const saved = [{owner:'B',date:'2026-12-30'}];
+  global.window.WealthHomePreview = {read: () => ({records:saved})};
+  app.api = async () => {throw new Error('offline')};
+  await controller.loadAssetRecords('B');
+  assert.deepEqual(rendered.at(-1), saved);
 })().catch(error => {console.error(error); process.exitCode = 1});
 """
     subprocess.run(["node", "-e", script, str(source)], check=True)

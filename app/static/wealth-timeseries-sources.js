@@ -3,7 +3,7 @@
   'use strict';
 
   function create({ api, getSession, currentOwnerValue, activePnlTradeType, activeBroker,
-    getReadEpoch, getStockRecords, getLedgerData, getLedgerMonthSelection, getNetWorthReference }) {
+    getReadEpoch, getStockRecords, getLedgerData, getLedgerMonthSelection }) {
     const cache = {
       networth: [], pnl: {key:'', raw:[]}, dividend: {key:'', dividend:[], interest:[]},
       ledgerTransactions: new Map(), ledgerMonthly: new Map(), ledgerOwner: '',
@@ -11,7 +11,7 @@
     const pnlPending = new Map(), dividendPending = new Map(), ledgerPending = new Map();
     let ledgerDataVersion = 0, generation = 0;
     let previousSessionStockRecords = null, previousSessionLedgerData = null;
-    let historyRequest = null, previousSessionNetWorthReference = null, netWorthOwner = null;
+    let historyRequest = null, netWorthOwner = null;
 
     function capture() {
       const session = getSession();
@@ -33,12 +33,6 @@
       cache.networth = records.map(({date, net_worth, assets, debt, components}) => ({date, net_worth, assets, debt, components}));
       return true;
     }
-    function captureNetWorthFromLegacy(records, ticket) {
-      if (!isCurrent(ticket) || getNetWorthReference() === previousSessionNetWorthReference || !records.length) return false;
-      netWorthOwner = currentOwnerValue();
-      cache.networth = records.sort((a, b) => a.date.localeCompare(b.date));
-      return true;
-    }
     function invalidatePnl() { cache.pnl.key = ''; }
     function invalidateDividend() { cache.dividend.key = ''; }
     function hasDividendSource() {
@@ -58,7 +52,6 @@
       cache.pnl = {key:'', raw:[]};
       cache.dividend = {key:'', dividend:[], interest:[]};
       cache.ledgerTransactions.clear(); cache.ledgerMonthly.clear();
-      previousSessionNetWorthReference = getNetWorthReference();
       previousSessionStockRecords = getStockRecords();
       previousSessionLedgerData = getLedgerData();
     }
@@ -264,7 +257,7 @@
       }
     }
 
-    return {stockSource, netWorthSource, clearNetWorth, setNetWorthRecords, captureNetWorthFromLegacy,
+    return {stockSource, netWorthSource, clearNetWorth, setNetWorthRecords,
       pnlSource, dividendSource, invalidatePnl, invalidateDividend, hasDividendSource,
       seedLedgerMonthly, fetchLedgerMonth, ensureLedgerTransactionMonths, ledgerTransactionRows, ledgerMonthlyRows,
       acceptLedgerData, extendLedgerHistory, invalidateOwner, resetSession, capture, isCurrent};

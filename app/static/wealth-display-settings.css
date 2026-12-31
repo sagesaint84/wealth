@@ -60,7 +60,6 @@
   .fi-what-if-section-title,
   .ipo-applicant-account-title,
   .ipo-card-title,
-  .ipo-fallback-heading,
   .ipo-score-title,
   .ledger-recurring-title,
   .ledger-sample-title,
@@ -111,11 +110,11 @@ body { font-size:calc(16px * var(--wealth-font-scale,1)); line-height:var(--weal
 :root[data-table-font="custom"] .wealth-layout table :is(th,td) { font-family:var(--wealth-table-font) !important; }
 :root[data-table-size="custom"] .wealth-layout table :is(th,td) { font-size:var(--wealth-table-size) !important; }
 :root[data-chart-font="custom"] .wealth-layout :is(.wealth-unified-chart text,.wealth-unified-axis-label,
-  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend,.wealth-history-legend) {
+  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend) {
   font-family:var(--wealth-chart-font) !important;
 }
 :root[data-chart-size="custom"] .wealth-layout :is(.wealth-unified-chart text,.wealth-unified-axis-label,
-  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend,.wealth-history-legend) {
+  .wealth-unified-axis-caption,.wealth-ex-chart-axis,.wealth-portfolio-legend) {
   font-size:var(--wealth-chart-size) !important;
 }
 :root[data-chart-font="custom"] .wealth-layout :is([class*="chart"] svg text,svg[class*="chart"] text,.legend-text,.wealth-mix-legend) {
@@ -181,7 +180,6 @@ body { font-size:calc(16px * var(--wealth-font-scale,1)); line-height:var(--weal
   .fi-what-if-section-title,
   .ipo-applicant-account-title,
   .ipo-card-title,
-  .ipo-fallback-heading,
   .ipo-score-title,
   .ledger-recurring-title,
   .ledger-sample-title,

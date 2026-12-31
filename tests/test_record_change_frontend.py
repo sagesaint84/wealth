@@ -24,7 +24,8 @@ class RecordChangeFrontendTests(unittest.TestCase):
         self.assertNotIn('class="record-row-meta"', self.stock_records_view)
         self.assertIn('class="record-row-actions"', self.stock_records_view)
         self.assertIn("직전 기록 대비", self.stock_records_view)
-        self.assertIn("day_profit_krw", self.stock_records_view)
+        unified = (ROOT / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        self.assertIn("changeField: 'day_profit_krw'", unified)
         self.assertIn('title="직전 기록 대비"', self.stock_records_view)
         self.assertNotIn('signClass(item.day_profit_krw || 0)', self.stock_records_view)
 

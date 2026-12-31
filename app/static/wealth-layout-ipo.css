@@ -472,13 +472,6 @@
   cursor: not-allowed !important;
   transform: none !important;
 }
-.ipo-fallback-heading {
-  font-size:calc(13px * var(--wealth-title-scale,1));
-  font-weight:var(--wealth-title-weight,700);
-  color: var(--muted, #94a3b8);
-  margin: 18px 0 8px;
-  padding: 0 4px;
-}
 [data-theme="white"] .ipo-month-control {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;

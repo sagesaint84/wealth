@@ -201,46 +201,14 @@
       const plotKey = JSON.stringify([owner, range, plot.clientWidth, Boolean(unified),
         (unified ? allRecords : records).map(r=>[r.date,r.net_worth,r.assets,r.debt,r.components])]);
       if (plotKey === lastPlotKey && plot.firstElementChild) return;
-      if (unified && unified(allRecords, owner)) {
+      if (unified?.(allRecords, owner)) {
         lastPlotKey = plotKey;
         return;
       }
-      if(!records.length) { plot.replaceChildren(); lastPlotKey = plotKey; return; }
-      if (!plot.clientWidth) return;
-      lastPlotKey = plotKey;
-      const values=records.map(r=>Number(r.net_worth)||0);
-      const lo=Math.min(...values), hi=Math.max(...values), span=hi-lo || Math.max(Math.abs(hi)*0.05,1);
-      const first=Date.parse(records[0].date), duration=Date.parse(records.at(-1).date)-first || 1;
-      const containerWidth = plot.clientWidth;
-      if (!containerWidth) return;
-      const width = containerWidth;
-      const pad = Math.max(48, Math.min(64, Math.round(width * 0.06)));
-      const left = pad, right = width - pad, lineTop = 48, lineBottom = 137, barBaseline = 202;
-      const points=records.map(r=>[records.length === 1 ? width/2 : left+(Date.parse(r.date)-first)/duration*(right-left), lineBottom-(r.net_worth-lo)/span*(lineBottom-lineTop)]);
-      const deltas=records.map((r,i)=>i ? (Number(r.net_worth)||0)-(Number(records[i-1].net_worth)||0) : 0), maxDelta=Math.max(...deltas.map(v=>Math.abs(v)),1);
-      const barWidth=Math.max(3,Math.min(24,(right-left)/Math.max(records.length*2,1)));
-      const bars=records.map((r,i)=>{if(!i || !deltas[i])return '';const height=Math.abs(deltas[i])/maxDelta*42, y=deltas[i]>0?barBaseline-height:barBaseline;return `<rect class="wealth-history-bar ${deltas[i]>0?'is-positive':'is-negative'}" data-history-date="${esc(r.date)}" x="${points[i][0]-barWidth/2}" y="${y}" width="${barWidth}" height="${height}" rx="2"><title>${esc(r.date)} · 전 기록 대비 변화 ${deltas[i]>0?'+':''}${won(deltas[i])}</title></rect>`;}).join('');
-      const showLabels = new Array(records.length).fill(false);
-      if (records.length === 1) {
-        showLabels[0] = true;
-      } else if (records.length > 1) {
-        showLabels[0] = true;
-        showLabels[records.length - 1] = true;
-        const minSpacing = 64;
-        let lastX = points[0][0];
-        const lastIdx = records.length - 1;
-        const endX = points[lastIdx][0];
-        for (let i = 1; i < lastIdx; i++) {
-          if (points[i][0] - lastX >= minSpacing && endX - points[i][0] >= minSpacing) {
-            showLabels[i] = true;
-            lastX = points[i][0];
-          }
-        }
-      }
-      const pointLabels=points.map((p,i)=>`<g class="wealth-history-point" data-history-date="${esc(records[i].date)}"><circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#9b8afb" stroke="#0e162b" stroke-width="2"><title>${esc(records[i].date)} · 순자산 ${won(records[i].net_worth)}${i?' · 전 기록 대비 '+(deltas[i]>0?'+':'')+won(deltas[i]):' · 비교할 이전 기록 없음'}</title></circle>${showLabels[i] ? `<text x="${p[0]}" y="${Math.max(16,p[1]-10)}" fill="#f3f5ff" font-size="10" font-weight="700" text-anchor="middle">${won(records[i].net_worth)}</text><text x="${p[0]}" y="232" fill="currentColor" font-size="10" text-anchor="middle">${esc(records[i].date)}</text>` : ''}</g>`).join('');
-      plot.innerHTML = `<div class="wealth-history-chart-card"><div class="wealth-history-legend" aria-label="그래프 범례"><span><i class="legend-line"></i>순자산</span><span><i class="legend-positive"></i>순자산 증가</span><span><i class="legend-negative"></i>순자산 감소</span></div><svg class="wealth-history-chart" viewBox="0 0 ${width} 250" style="width:100%;height:250px;display:block" role="img" aria-label="날짜별 순자산과 전 기록 대비 변화 추이"><path d="M${left} ${barBaseline}H${right}" stroke="currentColor" opacity=".2"/><path d="M${left} ${lineBottom}H${right}" stroke="currentColor" opacity=".12" stroke-dasharray="2 4"/>${bars}<polyline points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9b8afb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${pointLabels}</svg></div>`;
-
-      plot.querySelectorAll('[data-history-date]').forEach(node=>{node.addEventListener('pointerenter',()=>setHistoryActive(node.dataset.historyDate));node.addEventListener('pointerleave',()=>setHistoryActive(null));});
+      // The final composition chart loads asynchronously. Do not render an
+      // intermediate line chart while its module is still loading.
+      plot.replaceChildren();
+      lastPlotKey = null;
 
     }
     const setHistoryActive=date=>{const root=historyPanel;root.classList.toggle('has-history-hover',Boolean(date));root.querySelectorAll('[data-history-date]').forEach(node=>node.classList.toggle('is-history-active',node.dataset.historyDate===date));};

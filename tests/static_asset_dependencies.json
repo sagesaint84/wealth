@@ -76,9 +76,7 @@
     "wealth-trade-journal-edit-controller.js",
     "wealth-trade-journal-sync-controller.js"
   ],
-  "wealth-timeseries-unified.js": [
-    "wealth-timeseries-legacy-reader.js"
-  ],
+  "wealth-timeseries-unified.js": [],
   "wealth-financial-income-what-if.js": [
     "wealth-format.js",
     "wealth-form-values.js"

@@ -85,7 +85,7 @@
       preferred[kind] = null;
       details[kind] = {context, aggregated, key};
       if (key) showDetail(kind);
-      else if (previous?.key) drilldown[kind]?.renderLegacy();
+      else if (previous?.key) drilldown[kind]?.renderDefaultDetail();
     }
     function selectBucket(kind, bucket, mode) {
       const state = details[kind];
@@ -96,7 +96,7 @@
       preferred[kind] = null;
       if (details[kind]) details[kind].key = null;
       markSelection(kind);
-      if (render && Object.hasOwn(drilldown, kind)) drilldown[kind].renderLegacy();
+      if (render && Object.hasOwn(drilldown, kind)) drilldown[kind].renderDefaultDetail();
     }
 
     function resetDetail(kind) {

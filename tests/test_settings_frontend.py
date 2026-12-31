@@ -42,6 +42,14 @@ def test_settings_entry_surface_and_module_are_wired():
     assert "topbarFamilyBtn" in LAYOUT_JS
 
 
+def test_settings_legacy_card_is_absent_from_initial_html():
+    assert '<section data-wealth-page="settings" aria-label="설정" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script></section>' in INDEX_HTML
+    assert 'id="settingsAccountIdentity"><article class="wealth-settings-card"' in HTML
+    assert "document.getElementById('settingsAccountIdentity').append(settingsCard)" not in LAYOUT_JS
+    assert "settingsHash.startsWith('settings/')" in LAYOUT_JS
+    assert "panel.hidden = panel.dataset.settingsPanel !== initialSettingsTab" in LAYOUT_JS
+
+
 def test_settings_uses_existing_api_contract_only():
     for endpoint in (
         "/api/settings/notifications",

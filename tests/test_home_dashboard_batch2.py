@@ -75,13 +75,11 @@ class HomeDashboardBatch2Tests(unittest.TestCase):
         self.assertIn("@media (max-width: 980px)", self.css)
         self.assertIn(".wealth-history-main { grid-template-columns:1fr; }", self.css)
 
-    def test_every_filtered_record_gets_point_amount_and_date_labels(self):
-        self.assertIn("const pointLabels=points.map((p,i)=>", self.planning)
-        self.assertIn("${won(records[i].net_worth)}", self.planning)
-        self.assertIn("${esc(records[i].date)}", self.planning)
-        self.assertIn('class="wealth-history-point"', self.planning)
-        self.assertIn("left = pad, right = width - pad", self.planning)
-        self.assertIn("const width = containerWidth;", self.planning)
+    def test_history_waits_for_the_final_composition_chart(self):
+        self.assertIn("window.WealthUnifiedTimeseries?.showNetWorthRecords", self.planning)
+        self.assertIn("window.addEventListener(\"wealth:unified-ready\", renderHistory)", self.planning)
+        self.assertNotIn('class="wealth-history-point"', self.planning)
+        self.assertNotIn('class="wealth-history-chart"', self.planning)
 
     def test_compact_record_cards_preserve_all_fields_and_actions(self):
         self.assertIn('class="wealth-compact-record-footer"', self.planning)

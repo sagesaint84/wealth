@@ -73,35 +73,29 @@ class TestUIUXBatch6(unittest.TestCase):
         self.assertIn("max-width: 100%", unified)
         self.assertIn("overflow-x: auto", unified)
 
-    def test_chart_svg_has_responsive_width_and_no_fixed_pixel_style(self) -> None:
-        # SVG style must be responsive (width:100%) and not style="width:${width}px"
+    def test_net_worth_uses_the_unified_chart_instead_of_the_old_svg(self) -> None:
+        unified = (self.root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
         self.assertNotIn('style="width:${width}px', self.planning_js)
-        self.assertIn('style="width:100%;height:250px;display:block"', self.planning_js)
-        self.assertIn('viewBox="0 0 ${width} 250"', self.planning_js)
+        self.assertNotIn('wealth-history-chart', self.planning_js)
+        self.assertIn("kind:'networth', stacked:true", unified)
 
     def test_chart_css_eliminates_horizontal_overflow(self) -> None:
         # #wealthHistoryPlot must not have overflow-x: auto
         self.assertNotIn("#wealthHistoryPlot { min-width:0; overflow-x:auto;", self.layout_css)
         self.assertIn("#wealthHistoryPlot { min-width:0; overflow:hidden;", self.layout_css)
-        # .wealth-history-chart must fit width 100% and not max-width: none
-        self.assertIn(".wealth-history-chart { display:block; width:100%; max-width:100%;", self.layout_css)
-        self.assertNotIn(".wealth-history-chart { display:block; height:250px; max-width:none;", self.layout_css)
+        self.assertNotIn(".wealth-history-chart", self.layout_css)
 
     def test_chart_preserves_all_financial_data_points(self) -> None:
-        # Plotted data circles, polyline, and titles must be rendered for all points
-        self.assertIn('<circle cx="${p[0]}" cy="${p[1]}" r="4"', self.planning_js)
-        self.assertIn('<title>${esc(records[i].date)} · 순자산 ${won(records[i].net_worth)}', self.planning_js)
-        self.assertIn('<polyline points="${points.map(p=>p.join(\',\')).join(\' \')}"', self.planning_js)
-        self.assertIn('class="wealth-history-bar', self.planning_js)
+        unified = (self.root / "app/static/wealth-timeseries-unified.js").read_text(encoding="utf-8")
+        renderer = (self.root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
+        self.assertIn('const buckets = aggregated.buckets.map(bucket =>', unified)
+        self.assertIn('const bars = buckets.map((bucket, index) =>', renderer)
+        self.assertIn('data-series-key="${html(item.key)}"', renderer)
 
     def test_chart_adapts_label_density_with_collision_avoidance(self) -> None:
-        # Label visibility calculation exists and keeps first and last
-        self.assertIn("showLabels[0] = true;", self.planning_js)
-        self.assertIn("showLabels[records.length - 1] = true;", self.planning_js)
-        self.assertIn("minSpacing = 64;", self.planning_js)
-        # Text elements are conditionally rendered based on showLabels
-        self.assertIn("${showLabels[i] ?", self.planning_js)
-        self.assertIn("font-size=\"10\"", self.planning_js)
+        renderer = (self.root / "app/static/wealth-timeseries-chart-renderer.js").read_text(encoding="utf-8")
+        self.assertIn('const labels = buckets.map((bucket, index) =>', renderer)
+        self.assertIn('class="wealth-unified-viewport"', renderer)
 
     # ── 3. Batch 6.1 Secondary Nav Typography Consistency ──────────────────────
     def test_batch6_1_legacy_conflicts_removed_from_overrides_css(self) -> None:

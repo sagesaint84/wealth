@@ -80,11 +80,7 @@
       try { return {year: currentLedgerYear, month: currentLedgerMonth}; }
       catch (_) { return null; }
     },
-    getNetWorthReference: () => document.getElementById('wealthHistoryPlot')?.firstElementChild,
   });
-
-  let internalNetWorthClick = false;
-  let netWorthCapturePending = false;
 
   const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
@@ -110,7 +106,7 @@
     drilldown: {
       pnl: {
         filters: () => [activeBroker('pnlBrokerFilter'), activePnlTradeType()],
-        renderLegacy() {
+        renderDefaultDetail() {
           if (typeof renderPnlMonthlyDetail === 'function') renderPnlMonthlyDetail(selectedPnlMonth);
         },
         renderSelected(value) {
@@ -119,7 +115,7 @@
       },
       dividend: {
         filters: () => [activeBroker('dividendBrokerFilter'), dividendMode()],
-        renderLegacy() {
+        renderDefaultDetail() {
           if (typeof renderActualDividendDetail === 'function') renderActualDividendDetail(selectedDividendMonth);
         },
         renderSelected(value) {
@@ -303,45 +299,15 @@
     });
   }
 
-  const readLegacyNetWorthRecords=()=>window.WealthTimeseriesLegacyReader.readLegacyNetWorthRecords();
   function ensureNetWorthSource() {
-    const panel = document.querySelector('.wealth-history');
-    const controls = panel?.querySelector('.wealth-periods');
-    const plot = document.getElementById('wealthHistoryPlot');
-    if (!panel || !controls || !plot) return false;
-    // A legacy redraw means records or owner changed; recapture the full saved
-    // source rather than showing an old cached latest amount.
-    if (!plot.querySelector('.wealth-unified-chart-shell, .wealth-unified-empty')) sources.clearNetWorth();
-    if (sources.netWorthSource().length) {
-      adoptExistingControls('networth', controls);
-      return true;
-    }
-    if (netWorthCapturePending) return false;
-    const allButton = controls.querySelector('[data-period="ALL"]');
-    if (!allButton) return false;
-    netWorthCapturePending = true;
-    const captureOwner = currentOwnerValue();
-    const ticket = sources.capture();
-    internalNetWorthClick = true;
-    allButton.click();
-    internalNetWorthClick = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!netWorthCapturePending || !sources.isCurrent(ticket)) return;
-      if (captureOwner !== currentOwnerValue()) { netWorthCapturePending = false; return; }
-      const captured = sources.captureNetWorthFromLegacy(readLegacyNetWorthRecords(), ticket);
-      adoptExistingControls('networth', controls);
-      netWorthCapturePending = false;
-      // The legacy SVG still exists here. Re-entering source discovery would
-      // mistake it for another redraw and discard the freshly captured cache.
-      if (captured) renderNetWorthChart();
-      else plot.innerHTML = '<div class="wealth-unified-empty">기록 없음</div>';
-    }));
-    return false;
+    const controls = document.querySelector('.wealth-history .wealth-periods');
+    if (!controls || !sources.netWorthSource().length) return false;
+    adoptExistingControls('networth', controls);
+    return true;
   }
 
   function showNetWorthRecords(records, owner) {
     if (owner !== currentOwnerValue() || !sources.setNetWorthRecords(records)) return false;
-    netWorthCapturePending = false;
     const controls = document.querySelector('.wealth-history .wealth-periods');
     if (controls) adoptExistingControls('networth', controls);
     renderNetWorthChart();
@@ -684,7 +650,6 @@
     hideAmountTooltip();
     sources.invalidateOwner();
     ledgerExtension = null;
-    netWorthCapturePending = false;
     dividendPreparations.clear();
     committedDividend = null;
     const host = document.getElementById('dividendBarChartWrap');
@@ -709,7 +674,6 @@
     flow.nextRender('pnl');
     flow.nextRender('dividend');
     flow.nextRender('ledger');
-    netWorthCapturePending = false;
     hideAmountTooltip();
 
     for (const id of ['assetChart', 'wealthHistoryPlot', 'pnlBarChartWrap', 'dividendBarChartWrap', 'ledgerTrendContainer']) {
@@ -721,8 +685,6 @@
   const interaction = window.WealthTimeseriesInteraction.create({
     periodModes: MODE_ORDER,
     render: {stock: renderStock, networth: renderNetWorth, pnl: renderPnl, dividend: renderDividend, ledger: renderLedger},
-    isInternalNetWorthClick: () => internalNetWorthClick,
-    isNetWorthCapturePending: () => netWorthCapturePending,
     isActualDividend: () => dividendMode() === 'actual',
     onPeriod(kind, mode, controls) {
       modes[kind] = mode;

@@ -26,36 +26,6 @@
       },
       constrainRoot: true,
     },
-    {
-      id: 'stock-records',
-      root: '#recordsPanel',
-      target: 'svg.record-chart',
-      count(target) {
-        const circles = target.querySelectorAll('circle').length;
-        if (circles) return circles;
-        return target.querySelectorAll('rect').length;
-      },
-      defaultVisible: 16,
-      minVisible: 5,
-      label: '주식기록 추이',
-      axisRange: stockAxisRange,
-      axisGeometry: stockAxisGeometry,
-    },
-    {
-      id: 'net-worth',
-      root: '#wealthHistoryPlot',
-      target: 'svg.wealth-history-chart',
-      count(target) {
-        return target.querySelectorAll('.wealth-history-point').length;
-      },
-      defaultVisible: 16,
-      minVisible: 5,
-      label: '순자산 추이',
-      axisRange: netWorthAxisRange,
-      axisGeometry(target) {
-        return geometryFromViewBox(target, 48, 137, 250);
-      },
-    },
   ];
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -364,54 +334,6 @@
     });
     if (!values.length) return { min: 0, max: 100000 };
     return normalizedRange(0, Math.max(100000, ...values), { zeroFloor: true });
-  }
-
-  function stockAxisRange(target) {
-    const wrap = target.closest('.record-chart-wrap') || target.parentElement;
-    const summary = wrap?.querySelector('.record-chart-meta div:nth-child(3) strong');
-    const summaryValues = extractWonNumbers(summary?.textContent || '');
-    if (summaryValues.length >= 2) {
-      let lo = Math.min(...summaryValues);
-      const hi = Math.max(...summaryValues);
-      if (target.getAttribute('aria-label') !== '자산 기록 콤보 차트') lo *= 0.8;
-      return normalizedRange(lo, hi);
-    }
-
-    const values = [];
-    target.querySelectorAll('circle title, .monthly-bar-group rect title').forEach(node => {
-      const first = extractWonNumbers(node.textContent)[0];
-      if (Number.isFinite(first)) values.push(first);
-    });
-    if (!values.length) return null;
-    return normalizedRange(Math.min(...values), Math.max(...values));
-  }
-
-  function netWorthAxisRange(target) {
-    const values = [];
-    target.querySelectorAll('.wealth-history-point circle title').forEach(node => {
-      const first = extractWonNumbers(node.textContent)[0];
-      if (Number.isFinite(first)) values.push(first);
-    });
-    if (!values.length) return null;
-    return normalizedRange(Math.min(...values), Math.max(...values));
-  }
-
-  function geometryFromViewBox(target, plotTop, plotBottom, fallbackHeight) {
-    const viewBox = target.viewBox?.baseVal;
-    const logicalHeight = Number(viewBox?.height) || fallbackHeight;
-    const renderedHeight = target.clientHeight || fallbackHeight;
-    const ratio = renderedHeight / logicalHeight;
-    return {
-      top: plotTop * ratio,
-      bottom: Math.max(0, (logicalHeight - plotBottom) * ratio),
-    };
-  }
-
-  function stockAxisGeometry(target) {
-    if (target.getAttribute('aria-label') === '자산 기록 콤보 차트') {
-      return geometryFromViewBox(target, 24, 160, 280);
-    }
-    return geometryFromViewBox(target, 0, 180, 260);
   }
 
   function trimDecimal(value) {

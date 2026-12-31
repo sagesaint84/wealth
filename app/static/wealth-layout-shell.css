@@ -51,7 +51,6 @@
 /* Workspace shell. Financial panels and theme contracts remain unchanged. */
 .wealth-history { margin: 20px 0; }
 .wealth-refresh-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-shrink: 0; }
-.wealth-history-chart { display: block; width: 100%; max-height: 280px; }
 .wealth-invest-hidden { display: none !important; }
 /* The validated session route applies before layout/planning scripts run. */
 html[data-wealth-invest-tab]:not([data-wealth-invest-tab="overview"]) #summaryPanel,

@@ -144,7 +144,7 @@ async function scenario(code, modern, mode='ok', role='user') {
    const failed=(mode==='prices-fail' && url==='/api/refresh-prices') || (mode==='snapshot-fail' && url==='/api/planning/snapshot-all');
    return {ok:!failed,status:failed?500:200,json:async()=>url==='/api/auth/me'
      ? {username:role==='admin'?'admin':'synthetic',must_change_password:role==='forced'}
-   : url.startsWith('/api/dashboard')?{summary:{total_value_krw:12345}}:url==='/api/sync/startup'?{incomplete:[]}:{}};
+   : url.startsWith('/api/dashboard')?{summary:{total_value_krw:12345}}:url.startsWith('/api/sync/startup')?{incomplete:[]}:{}};
  };
  vm.createContext(Object.assign(c,{AbortController,AbortSignal,Event}, (()=>{const w=c.window||c;if(!w.addEventListener)require('./tests/vm-browser-events.cjs').attach(w);require('./tests/vm-browser-events.cjs').attach(c);return {window:w};})()));vm.runInContext(code,c);
  const auth=c.initAuthSession(); await flush();

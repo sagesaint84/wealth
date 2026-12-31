@@ -74,7 +74,7 @@
   }
 
   const api = () => `  <section id="settingsApiPanel" role="tabpanel" aria-labelledby="settingsApiTab" data-settings-panel="api">
-    <div id="settingsAccountIdentity"></div>
+    <div id="settingsAccountIdentity"><article class="wealth-settings-card"><h3>계정과 데이터</h3><p class="wealth-help">가족 구성원과 비밀번호를 관리합니다.</p><div class="wealth-settings-actions"><button id="topbarFamilyBtn" class="button secondary compact" type="button" title="가족 구성원 관리" style="font-size:calc(11.5px * var(--wealth-font-scale,1));padding:5px 9px;border-radius:8px;color:#cbd5e1;border-color:#334155;">👨‍👩‍👧‍👦 가족</button></div></article></div>
     <p id="settingsApiLoading" class="settings-loading" role="status" hidden>연결 설정을 불러오는 중…</p>
     <p id="settingsApiError" class="settings-error" role="alert" hidden></p>
     <button type="button" class="button secondary compact settings-retry" data-settings-retry="api" hidden>연결 설정 다시 불러오기</button>

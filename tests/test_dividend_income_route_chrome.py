@@ -292,7 +292,6 @@ class V211StatePreview(DividendPreview):
               <script src="/static/wealth-income-tabs-controller.js"></script>
               <script src="/static/wealth-timeseries-presentation.js"></script>
               <script src="/static/wealth-timeseries-flow-coordinator.js"></script>
-              <script src="/static/wealth-timeseries-legacy-reader.js"></script>
               <script src="/static/wealth-timeseries-unified.js"></script>
               </body></html>'''.encode(), 'text/html; charset=utf-8')
             return

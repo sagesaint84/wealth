@@ -21,7 +21,7 @@ const part = (text, start, end) => start + text.split(start, 2)[1].split(end, 1)
 const code = [
   'const app = globalThis; const inChartRange = () => true;',
   part(feature, 'function renderAssetRecords(records) {', '\n    const taxAccountsView'),
-  part(unified, '  function renderStock() {', '\n  const readLegacyNetWorthRecords'),
+  part(unified, '  function renderStock() {', '\n  function ensureNetWorthSource() {'),
   part(interaction, '    function hostNeedsUnified(hostId) {', '\n    function cancelPending()'),
 ].join('\n');
 let records = [
