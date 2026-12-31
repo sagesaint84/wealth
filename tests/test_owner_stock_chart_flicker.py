@@ -49,6 +49,7 @@ const elements = {assetChart:chart, recordsPanel:panel, recordPeriodTabs:node};
 const selectors = {'#assetChart':chart, '#recordsPanel':panel, '#recordPeriodTabs':node};
 const context = {
   window:{}, currentOwner:'A', currentRecordView:'bar', currentRecordPeriod:'ALL',
+  previousStockChart:null, chartRanges:{stock:null}, currentOwnerValue:()=>context.currentOwner,
   allAssetRecords:[], assetRecords:[],
   document:{body:{}, getElementById(id){return elements[id] || null;}, querySelector(){return null;}},
   MutationObserver:class{constructor(callback){observerCallback=callback;} observe(){}},

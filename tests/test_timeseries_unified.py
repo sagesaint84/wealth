@@ -167,6 +167,7 @@ let taxView = true;
 let charts = 0;
 const host = {innerHTML: '<table class="tax-holdings-table"></table>'};
 const context = {
+  previousStockChart: null, chartRanges: {stock:null}, currentOwnerValue() { return '모두'; },
   document: {getElementById(id) {
     if (id === 'recordsPanel') return {classList: {contains() { return taxView; }}};
     return id === 'assetChart' ? host : {};

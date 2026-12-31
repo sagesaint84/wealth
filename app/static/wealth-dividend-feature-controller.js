@@ -244,7 +244,12 @@
         get estimated() { return forecastState.dividendData; },
       },
       bindMonthNavigation, syncIncomeMonthNavUI, updateIncomePeriod, loadDividends, loadActualDividends, loadWtsReports,
-      renderActualDividends, resetActualRead: () => { forecastActualReadKey = null; },
+      renderActualDividends,
+      restoreForecast: () => {
+        if (forecastState.dividendDataOwner === app.currentOwner && forecastState.dividendData)
+          renderDividends(forecastState.dividendData);
+      },
+      resetActualRead: () => { forecastActualReadKey = null; },
     });
     function bindDividendYearSelect() { return navigation.bindDividendYearSelect(); }
     navigation.bindScope();

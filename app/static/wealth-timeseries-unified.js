@@ -278,6 +278,8 @@
     `);
   }
 
+  let previousStockChart = null;
+  let previousForecastChart = null;
   function renderStock() {
     if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     if (document.getElementById('recordsPanel')?.classList.contains('is-tax-view')) return;
@@ -292,11 +294,15 @@
       valueField: 'total_value_krw',
       changeField: 'day_profit_krw',
     });
+    // Replacing an identical SVG resets its mobile scroll and zoom position.
+    const key = JSON.stringify([currentOwnerValue(), modes.stock, chartRanges.stock, aggregated]);
+    if (previousStockChart?.key === key && previousStockChart.node === host.firstElementChild) return;
     renderStateChart(host, aggregated, {
       kind: 'stock',
       ariaLabel: '주식기록 자산 및 기간별 가격변동 손익',
       changeLabel: `${MODE_LABEL[aggregated.mode]} 가격변동`,
     });
+    previousStockChart = {key, node:host.firstElementChild};
   }
 
   function ensureNetWorthSource() {
@@ -765,6 +771,17 @@
     renderNetWorth, showNetWorthRecords,
     renderPnl,
     renderForecast(host, schedule, selectedMonth, onSelect) {
+      if (!host) return;
+      const key = JSON.stringify([currentOwnerValue(), schedule.map(row => [row.period, row.total_krw]),
+        incomeColor('dividend')]);
+      if (previousForecastChart?.key === key && previousForecastChart.node === host.firstElementChild) {
+        host.querySelectorAll('[data-bucket-key]').forEach(node => {
+          const selected = Number(node.dataset.bucketKey.slice(5, 7)) === selectedMonth;
+          node.classList.toggle('is-selected', selected);
+          if (node.hasAttribute('aria-pressed')) node.setAttribute('aria-pressed', String(selected));
+        });
+        return;
+      }
       const aggregated = aggregateFlow(schedule.map(row => ({
         date: row.period + '-01', forecast_value: row.total_krw,
       })), MODES.MONTH, {fields:['forecast_value']});
@@ -777,6 +794,7 @@
         node.classList.toggle('is-selected', selected);
         if (node.hasAttribute('aria-pressed')) node.setAttribute('aria-pressed', String(selected));
       });
+      previousForecastChart = {key, node:host.firstElementChild};
     },
     renderDividend, prepareDividend, commitDividend, dividendScopeKey,
     refreshVisiblePanZoom,

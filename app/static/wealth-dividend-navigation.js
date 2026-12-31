@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   function create({app, state, bindMonthNavigation, syncIncomeMonthNavUI, updateIncomePeriod,
-    loadDividends, loadActualDividends, loadWtsReports, renderActualDividends, resetActualRead}) {
+    loadDividends, loadActualDividends, loadWtsReports, renderActualDividends, restoreForecast, resetActualRead}) {
     function syncDividendMonthNavUI() {
       syncIncomeMonthNavUI('dividend', state.year, state.month);
       const legacy=document.querySelector('.dividend-month-control');
@@ -47,6 +47,11 @@
     }
 
     function switchDividendMode(divModeTab) {
+      const nextMode = divModeTab.dataset.divMode || 'actual';
+      if (state.mode === nextMode) return;
+      // Actual and forecast use the same host. Never show the other mode's chart.
+      app.$('#dividendBarChartWrap')?.replaceChildren();
+      app.$('#dividendMonthlyDetail')?.replaceChildren();
       document.querySelectorAll('#dividendModeTabs .heatmap-tab').forEach(t => t.classList.remove('active'));
       divModeTab.classList.add('active');
       state.mode = divModeTab.dataset.divMode || 'actual';
@@ -77,6 +82,7 @@
       void app.setIncomeTab('dividend', {updateHash:false});
 
       if (state.mode === 'estimated') {
+        restoreForecast?.();
         if (addBtn) addBtn.style.display = 'none';
         if (importBtn) importBtn.style.display = 'none';
         if (clearBtn) clearBtn.style.display = 'none';

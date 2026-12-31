@@ -2,7 +2,9 @@
   'use strict';
   function create({app, state, forecastSchedule, syncDividendMonthNavUI, loadForecastActualTotal,
     selectDividendBar, sortIncomeDetailRows, resetActualRead}) {
+    let forecastDrawGeneration = 0;
     function renderDividends(data) {
+      const generation = ++forecastDrawGeneration;
       const preview = document.getElementById('tossIncomeForecastDetail');
       if (preview && preview.dataset.owner !== app.currentOwner) {
         preview.hidden = true;
@@ -47,7 +49,7 @@
       app.$("#summaryEstimatedDividend") && (app.$("#summaryEstimatedDividend").textContent = `향후 12개월 예상 배당금 ${app.money(totalAnnual)} (${app.number(yieldRate, 2)}%)`);
 
       const drawForecast = () => {
-        if (state.mode !== 'estimated') return;
+        if (state.mode !== 'estimated' || generation !== forecastDrawGeneration) return;
         window.WealthUnifiedTimeseries?.renderForecast(
           app.$('#dividendBarChartWrap'), schedule, state.month,
           month => selectDividendBar({dataset:{month:String(month)}})

@@ -1394,6 +1394,13 @@ def test_dividend_forecast_shared_chart_and_typography(chrome_preview, width):
     card_text=result['text']
     assert '주당' in card_text and '202' in card_text, card_text
     assert '지급월 추정' not in card_text and '보유수량' not in card_text, card_text
+    stable = evaluate("""(() => {
+      const host=document.querySelector('#dividendBarChartWrap');
+      const before=host.firstElementChild;
+      window.renderDividends(window.__demoDividend);
+      return {same:before===host.firstElementChild};
+    })()""")
+    assert stable['same'], stable
     output=os.environ.get('WEALTH_FORECAST_MOCKUP_DIR')
     if output:
         evaluate("document.getElementById('toast').className='toast'")

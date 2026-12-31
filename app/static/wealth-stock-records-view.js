@@ -18,7 +18,7 @@ function render(records, currentRecordPeriod, currentRecordView) {
     $("#recordCount") && ($("#recordCount").textContent = "0개 기록");
     if (useUnifiedStock) unifiedStock();
     const chart = $("#assetChart");
-    if (chart) {
+    if (chart && !chart.querySelector('.wealth-record-empty-action')) {
       const action = document.createElement('button');
       action.type = 'button';
       action.className = 'button secondary compact wealth-record-empty-action';
