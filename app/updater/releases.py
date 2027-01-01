@@ -65,7 +65,13 @@ class ReleaseVerifier:
             main_sha = self.api('branches/main')['commit']['sha']
             if not SHA.fullmatch(main_sha):
                 raise UpdateError('RELEASE_INVALID')
-            runs = self.api('actions/workflows/docker-publish.yml/runs?branch=main&status=success&per_page=100')['workflow_runs']
+            # Query the main revision directly. A cached workflow listing can omit
+            # a newly completed build even when the individual run is available.
+            workflow = 'actions/workflows/docker-publish.yml/runs'
+            direct = self.api(f'{workflow}?branch=main&head_sha={main_sha}&per_page=10')['workflow_runs']
+            runs = [r for r in direct if r.get('head_sha') == main_sha]
+            if not any(r.get('status') == 'completed' and r.get('conclusion') == 'success' for r in runs):
+                runs = self.api(f'{workflow}?branch=main&status=success&per_page=100')['workflow_runs']
             runs = [r for r in runs if SHA.fullmatch(r.get('head_sha', '')) and r['head_branch'] == 'main' and r['event'] in {'push', 'workflow_dispatch'} and r['path'] == '.github/workflows/docker-publish.yml' and r['repository']['full_name'] == REPO and r['status'] == 'completed' and r['conclusion'] == 'success']
             if not runs:
                 raise UpdateError('BUILD_NOT_READY')

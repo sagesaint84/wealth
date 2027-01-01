@@ -323,3 +323,18 @@ def test_default_fetch_uses_no_redirect_opener_and_anonymous_cdn_requests(blob_r
 def test_no_redirect_handler_still_blocks_automatic_following():
     handler=NoRedirect()
     assert handler.redirect_request(None,None,307,'synthetic',{},'https://evil.invalid/') is None
+
+def test_main_sha_lookup_recovers_when_success_listing_is_stale(published):
+    verifier,data,calls=published
+    original=verifier.fetch
+    def fetch(url,headers=None,**kwargs):
+        if '/actions/workflows/' in url:
+            calls.append((url,headers))
+            if 'head_sha=' in url:
+                assert 'head_sha='+SHA in url
+                return canonical({'workflow_runs':[data['run']]}),{},200
+            return canonical({'workflow_runs':[{**data['run'],'head_sha':'a'*40}]}),{},200
+        return original(url,headers,**kwargs)
+    verifier.fetch=fetch
+    assert verifier.latest('a'*40)['sha']==SHA
+    assert any('head_sha='+SHA in url for url,_ in calls)
