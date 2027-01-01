@@ -256,32 +256,7 @@ def mutate(username, operation, payload):
         state = deepcopy(pf.get("settings", {}).get("wealth_planning", empty()))
         if payload.get("revision") != state["revision"]:
             raise PlanningConflict("다른 화면에서 기록이 변경되었습니다. 다시 불러온 뒤 저장하세요.")
-        if operation == "snapshot-restore-stocks":
-            if payload.get("confirm") is not True:
-                raise ValueError("복원 확인이 필요합니다.")
-            from app.services.asset_records import list_asset_records
-            stock_rows = {}
-            for stock in list_asset_records(username):
-                key = (stock.get("date"), stock.get("owner") or "모두")
-                stock_rows.setdefault(key, []).append(stock)
-            restored = 0
-            for row in state["history"]:
-                matches = stock_rows.get((row.get("date"), row.get("owner")), [])
-                if row.get("components") or row.get("assets") is None or len(matches) != 1:
-                    continue
-                stock = matches[0]
-                domestic = finite(stock.get("krw_value_krw", 0), 0)
-                overseas = finite(stock.get("usd_value_krw", 0), 0)
-                if domestic + overseas <= 0 or not math.isclose(domestic + overseas, _number(stock.get("total_value_krw")), rel_tol=0, abs_tol=1):
-                    continue
-                remainder = float(row["assets"]) - domestic - overseas
-                if remainder < -0.01:
-                    continue
-                row["components"] = {"domestic_stock": domestic, "overseas_stock": overseas, "unknown": max(0, remainder)}
-                row["components_source"] = "same_date_stock_record"
-                restored += 1
-            state["restored_count"] = restored
-        elif operation == "snapshot-delete":
+        if operation == "snapshot-delete":
             if payload.get("confirm") is not True:
                 raise ValueError("기록 삭제를 확인하세요.")
             matches = [r for r in state['history'] if r['date'] == payload.get('date') and r['owner'] == payload.get('owner')]

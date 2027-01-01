@@ -23,21 +23,6 @@
     const fillOption=document.createElement('label');
     fillOption.innerHTML='<input type="checkbox" name="fill_until_next"> 다음 기록 전날까지 매일 같은 금액으로 채우기';
     editForm.querySelector('.dialog-actions').before(fillOption);
-    const restoreButton=document.createElement('button');
-    restoreButton.type='button';restoreButton.className='button secondary';
-    restoreButton.textContent='주식기록에서 구성 복원';
-    historyManager.after(restoreButton);
-    restoreButton.addEventListener('click',async()=>{
-      const owner=session.capture(),state=data.state;
-      if(!owner||!state||historyBusy||!window.confirm('같은 날짜와 소유자의 주식기록으로 미지정 구성을 복원할까요? 나머지 자산은 미지정으로 남습니다.'))return;
-      historyBusy=true;restoreButton.disabled=true;
-      try{
-        const next=await request('/snapshot-restore-stocks',{revision:state.revision,confirm:true},owner);
-        if(publish(next,owner))window.WealthOperationFeedback.renderMessage(editStatus, '구성 '+(next.restored_count||0)+'건을 복원했습니다.');
-      }catch(error){if(session.isCurrent(owner))window.WealthOperationFeedback.renderMessage(editStatus,error.message);}
-      finally{historyBusy=false;restoreButton.disabled=false;}
-    });
-
     const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','미지정']];
     const breakdown=document.createElement('fieldset');
     breakdown.className='wealth-history-breakdown';

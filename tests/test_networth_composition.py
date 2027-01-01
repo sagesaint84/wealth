@@ -22,16 +22,12 @@ class NetWorthCompositionTests(IsolatedDataTestCase):
         self.assertEqual(result['history'][1]['carried_from'], '2025-01-01')
         self.assertEqual(result['history'][-1]['source'], 'manual')
 
-    def test_restore_requires_matching_owner_and_balanced_stock_totals(self):
+    def test_retired_stock_restore_is_rejected_without_changing_history(self):
         self.add(0, '2025-01-01')
-        stocks = [dict(date='2025-01-01', owner='모두', krw_value_krw=20,
-                       usd_value_krw=30, total_value_krw=50)]
-        with patch('app.services.asset_records.list_asset_records', return_value=stocks):
-            result = planning.mutate('A', 'snapshot-restore-stocks',
-                                     dict(revision=1, confirm=True))
-        self.assertEqual(result['restored_count'], 1)
-        self.assertEqual(result['history'][0]['components'],
-                         dict(domestic_stock=20, overseas_stock=30, unknown=50))
+        before = planning.read_planning('A')
+        with self.assertRaises(ValueError):
+            planning.mutate('A', 'snapshot-restore-stocks', dict(revision=1, confirm=True))
+        self.assertEqual(planning.read_planning('A'), before)
 
     def test_component_mismatch_rejected(self):
         with self.assertRaises(ValueError):
