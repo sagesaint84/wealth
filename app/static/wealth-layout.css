@@ -1,5 +1,5 @@
 /* Ordered stylesheet modules. Keep cascade order when editing. */
-@import url("wealth-layout-shell.css?v=legacy-chart-cleanup1");
+@import url("wealth-layout-shell.css?v=account-data-actions1");
 @import url("wealth-layout-shared-controls.css?v=legacy-chart-cleanup1");
 @import url("wealth-layout-broker-realized.css?v=display-detail5");
 @import url("wealth-layout-calendar.css?v=display-detail5");

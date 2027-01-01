@@ -16,7 +16,7 @@ def test_tax_layout_and_settings_ownership(chrome_preview, width):
     })
     with transport_server(True) as port:
         call("Page.navigate", {"url":f"http://127.0.0.1:{port}/#invest"})
-        wait_for(evaluate, "!!document.querySelector('.wealth-invest-tabs') && !!document.querySelector('#settingsAccountSection #appCommonFooter')")
+        wait_for(evaluate, "!!document.querySelector('.wealth-invest-tabs') && !!document.querySelector('#settingsAccountIdentity .wealth-settings-card #appCommonFooter')")
         evaluate("window.dispatchEvent(new CustomEvent('wealth:role',{detail:{isAdminUser:true}}))")
         state = evaluate("""(()=>{
           const panel=document.querySelector('#recordsPanel');

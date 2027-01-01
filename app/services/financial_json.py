@@ -224,6 +224,12 @@ def read_financial_json(path: Path, *, default=None):
         raise FinancialStorageError("FINANCIAL_STORAGE_MISSING") from None
     except (OSError, UnicodeError, ValueError) as exc:
         raise FinancialStorageError("FINANCIAL_STORAGE_UNREADABLE") from exc
+    try:
+        if path.name == "portfolio.json":
+            from app.services.portfolio_domains import hydrate
+            value = hydrate(path, value)
+    except (OSError, ValueError, TypeError) as exc:
+        raise FinancialStorageError("PORTFOLIO_DOMAIN_UNREADABLE") from exc
     validate_financial_json(path, value)
     return value
 
@@ -242,6 +248,9 @@ def write_financial_json(path: Path, value) -> None:
         if path.exists():
             read_financial_json(path)
         validate_financial_json(path, value)
+        if path.name == "portfolio.json":
+            from app.services.portfolio_domains import stage
+            value = stage(path, value)
         atomic_write_private_json(path, value, indent=2)
 
 
