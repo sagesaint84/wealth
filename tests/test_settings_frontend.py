@@ -39,7 +39,8 @@ def test_settings_entry_surface_and_module_are_wired():
         "wealth-settings-toss-session.js", "wealth-settings-system.js",
     ):
         assert INDEX_HTML.index(owner) < INDEX_HTML.index("wealth-settings.js")
-    assert "topbarFamilyBtn" in LAYOUT_JS
+    assert 'id="topbarFamilyBtn"' in HTML
+    assert "move('topbarFamilyBtn'" not in LAYOUT_JS
 
 
 def test_settings_legacy_card_is_absent_from_initial_html():

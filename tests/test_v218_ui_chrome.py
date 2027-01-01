@@ -89,7 +89,7 @@ window.fetch=async function(url,options={}){
 };
 """
     call,evaluate,_=start(chrome_preview,width,extra)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,'document.getElementById("updateRollback").textContent.includes("sha256:")')
     assert evaluate('document.getElementById("updateCurrentDigest").textContent')=='sha256:'+'b'*64
     assert evaluate('document.getElementById("updateRollback").textContent')=='sha256:'+'a'*64

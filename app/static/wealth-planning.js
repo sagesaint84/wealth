@@ -86,7 +86,9 @@
   function selectTab(tab) {
     tab = window.WealthInvestTabState.select(tab);
     ['summaryPanel','assetHeatmapPanel','holdingsPanel'].forEach(id => document.getElementById(id).classList.toggle('wealth-invest-hidden', !((tab === 'overview' && id === 'summaryPanel') || (tab === 'heatmap' && id === 'assetHeatmapPanel') || (tab === 'holdings' && id === 'holdingsPanel'))));
-    document.getElementById('recordsPanel').classList.toggle('wealth-invest-hidden',tab !== 'records');
+    const recordsPanel = document.getElementById('recordsPanel');
+    recordsPanel.classList.toggle('wealth-invest-hidden', !['records', 'tax_accounts'].includes(tab));
+    recordsPanel.classList.toggle('is-tax-view', tab === 'tax_accounts');
     signals.classList.toggle('wealth-invest-hidden', tab !== 'signals');
     buckets.panel.classList.toggle('wealth-invest-hidden',tab !== 'buckets');
     rebalancing.onTab(tab === 'holdings');

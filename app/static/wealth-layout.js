@@ -236,9 +236,11 @@
   const settingsCard = page('settings').querySelector('.wealth-settings-card');
   const actions = settingsCard.querySelector('.wealth-settings-actions');
   const footer = document.getElementById('appCommonFooter');
-  const footerParent = footer?.parentNode;
   const accountPanel = document.getElementById('settingsAccountSection');
-  if (footer) accountPanel.append(footer);
+  if (footer && accountPanel) {
+    accountPanel.append(footer);
+    footer.hidden = false;
+  }
   const danger = document.getElementById('clearButton');
   if (danger) {
     const disclosure = document.createElement('details');
@@ -250,8 +252,6 @@
   window.addEventListener('wealth:role', ({ detail }) => {
     const headerActions = document.querySelector('.topbar-actions');
     if (detail.isAdminUser) {
-      if (footer && footerParent) footerParent.append(footer);
-      move('topbarFamilyBtn', headerActions);
       if (danger && footer) footer.append(danger);
     } else {
       move('changePwBtn', actions);

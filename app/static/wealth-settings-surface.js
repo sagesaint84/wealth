@@ -7,7 +7,6 @@
     <button id="settingsApiTab" type="button" role="tab" aria-selected="true" aria-controls="settingsApiPanel" data-settings-tab="api" tabindex="0">계정 · 연결</button>
     <button id="settingsNotificationsTab" type="button" role="tab" aria-selected="false" aria-controls="settingsNotificationsPanel" data-settings-tab="notifications" tabindex="-1">알림 · 자동화</button>
     <button id="settingsDesignTab" type="button" role="tab" aria-selected="false" aria-controls="settingsDesignPanel" data-settings-tab="design" tabindex="-1">화면 디자인</button>
-    <button id="settingsSystemTab" type="button" role="tab" aria-selected="false" aria-controls="settingsSystemPanel" data-settings-tab="system" tabindex="-1" hidden>시스템 업데이트</button>
   </div>
 ${window.WealthSettingsPanels.api()}
 ${window.WealthSettingsPanels.notifications()}
@@ -96,7 +95,6 @@ ${window.WealthSettingsPanels.notifications()}
     </div>
     <p id="designStatus" role="status" aria-live="polite"></p>
   </section>
-${window.WealthSettingsPanels.system()}
 </div>`;
 
 })();

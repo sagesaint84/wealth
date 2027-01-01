@@ -29,7 +29,7 @@ window.fetch=async function(url,options={}) {
 @pytest.mark.parametrize('cleanup_failed',[False,True])
 def test_permission_error_clears_after_recovery_without_hiding_cleanup_result(chrome_preview,failure,cleanup_failed):
     call,evaluate,_=start(chrome_preview,1280,CONTROL)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     click(call,evaluate,'#updateCheck')
     wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
@@ -48,7 +48,7 @@ def test_permission_error_clears_after_recovery_without_hiding_cleanup_result(ch
 
 def test_permission_recovery_does_not_clear_operation_failure(chrome_preview):
     call,evaluate,_=start(chrome_preview,1280,CONTROL)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     evaluate('__u.fail=true')
     click(call,evaluate,'#updateCheck')
@@ -65,7 +65,7 @@ def test_permission_recovery_does_not_clear_operation_failure(chrome_preview):
 
 def test_permission_401_requires_login_and_cannot_enable_install(chrome_preview):
     call,evaluate,_=start(chrome_preview,750,CONTROL)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     evaluate("__u.permissionFailure=401;window.dispatchEvent(new Event('focus'))")
     wait_for(evaluate,"!document.getElementById('updateRelogin').hidden")
     assert evaluate("document.getElementById('updateInstall').disabled")

@@ -78,7 +78,7 @@ def confirm_action(call,evaluate):
 @pytest.mark.parametrize('width',[320,360,390,768,1280])
 def test_update_ui_single_dialog_install_progress_and_width(chrome_preview,width):
     call,evaluate,_=start(chrome_preview,width)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     assert evaluate("__u.requests.every(r=>r.action==='status'&&r.method==='GET')")
     click(call,evaluate,'#updateCheck')
@@ -106,7 +106,7 @@ def test_update_ui_single_dialog_install_progress_and_width(chrome_preview,width
 
 def test_non_admin_tab_hidden_and_keyboard_skips_it(chrome_preview):
     call,evaluate,_=start(chrome_preview,360,"__u.access=false;")
-    assert evaluate("document.getElementById('settingsSystemTab').hidden")
+    assert evaluate("document.getElementById('settingsSystemPanel').hidden")
     evaluate("document.getElementById('settingsApiTab').focus()")
     call('Input.dispatchKeyEvent',{'type':'keyDown','key':'End'})
     assert evaluate('document.activeElement.id')=='settingsDesignTab'
@@ -115,7 +115,7 @@ def test_non_admin_tab_hidden_and_keyboard_skips_it(chrome_preview):
 
 def test_status_resume_reload_build_failure_and_reconnection(chrome_preview):
     call,evaluate,port=start(chrome_preview,360)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     evaluate('__u.fail=true')
     click(call,evaluate,'#updateCheck')
@@ -125,7 +125,7 @@ def test_status_resume_reload_build_failure_and_reconnection(chrome_preview):
     previous=evaluate('performance.timeOrigin')
     call('Page.reload',{'ignoreCache':True})
     wait_for(evaluate,f"performance.timeOrigin!=={previous!r} && document.readyState==='complete' && !!window.WealthSystemUpdate && !!currentUserProfile")
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"document.getElementById('updateProgressDialog').open&&document.getElementById('updateProgressStatus').textContent.includes('서버 검증')")
     evaluate("__u.offline=true")
     wait_for(evaluate,"document.getElementById('updateProgressStatus').textContent.includes('재연결')")
@@ -208,7 +208,7 @@ def test_actual_admin_console_reaches_single_update_panel_and_grants_by_id(chrom
 def test_plain_user_profile_has_no_updater_or_admin_console(chrome_preview,username):
     call,evaluate,_=start(chrome_preview,360,f"__u.identity={json.dumps(username)};__u.access=false;")
     assert evaluate('currentUserProfile.role')=='user'
-    assert evaluate("document.getElementById('settingsSystemTab').hidden")
+    assert evaluate("document.getElementById('settingsSystemPanel').hidden")
     assert not evaluate("!!document.getElementById('adminMainPanel').getClientRects().length")
     assert evaluate('__u.requests')==[]
     assert evaluate('__u.adminRequests')==[]
@@ -216,17 +216,17 @@ def test_plain_user_profile_has_no_updater_or_admin_console(chrome_preview,usern
 
 def test_delegated_revoke_hides_ui_and_keeps_started_host_job(chrome_preview):
     call,evaluate,_=start(chrome_preview,360)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     evaluate("__u.job={id:'b'.repeat(32),kind:'install',stage:'pulling',created_at:123};__u.access=false;window.dispatchEvent(new Event('focus'))")
-    wait_for(evaluate,"document.getElementById('settingsSystemTab').hidden")
+    wait_for(evaluate,"document.getElementById('settingsSystemPanel').hidden")
     assert evaluate('__u.job.stage')=='pulling'
     assert not evaluate("__u.requests.some(r=>r.action==='cancel')")
 
 
 def test_delegated_expired_operation_approval_blocks_install_without_password(chrome_preview):
     call,evaluate,_=start(chrome_preview,360)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     click(call,evaluate,'#updateCheck')
     wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
@@ -244,14 +244,14 @@ def test_delegated_expired_operation_approval_blocks_install_without_password(ch
 @pytest.mark.parametrize('change',['permission','target'])
 def test_install_dialog_rechecks_permission_and_target_before_post(chrome_preview,change):
     call,evaluate,_=start(chrome_preview,360)
-    click(call,evaluate,'#settingsSystemTab')
+    click(call,evaluate,'#settingsApiTab')
     wait_for(evaluate,"!document.getElementById('updateCheck').disabled")
     click(call,evaluate,'#updateCheck')
     wait_for(evaluate,"!document.getElementById('updateInstall').disabled")
     checks=evaluate('__u.authChecks')
     evaluate("__u.access=false" if change=='permission' else "__u.current='c'")
     click(call,evaluate,'#updateInstall')
-    wait_for(evaluate,"document.getElementById('settingsSystemTab').hidden" if change=='permission' else
+    wait_for(evaluate,"document.getElementById('settingsSystemPanel').hidden" if change=='permission' else
              "document.getElementById('updateDialogError').textContent.includes('상태가 변경')")
     assert evaluate('__u.authChecks')>checks
     assert not evaluate("__u.requests.some(r=>r.method==='POST')")
@@ -271,3 +271,21 @@ def test_pending_admin_password_completion_refreshes_server_capability(chrome_pr
     assert not evaluate("document.getElementById('forcePasswordModal').open")
     assert evaluate('__u.finance')==[]
     assert evaluate('__u.errors')==[]
+
+def test_account_update_region_and_family_visibility(chrome_preview):
+    call,evaluate,_=start(chrome_preview,390)
+    wait_for(evaluate,"!!document.getElementById('settingsSystemPanel').getClientRects().length")
+    assert evaluate("document.getElementById('settingsSystemPanel').parentElement.id")=='settingsAccountIdentity'
+    assert evaluate("!!document.getElementById('topbarFamilyBtn').getClientRects().length")
+    assert evaluate("!document.getElementById('settingsSystemTab')")
+    click(call,evaluate,'#settingsDesignTab')
+    assert not evaluate("!!document.getElementById('settingsSystemPanel').getClientRects().length")
+    click(call,evaluate,'#settingsApiTab')
+    wait_for(evaluate,"!!document.getElementById('settingsSystemPanel').getClientRects().length")
+
+
+def test_family_available_without_update_permission(chrome_preview):
+    call,evaluate,_=start(chrome_preview,390,"__u.access=false;")
+    wait_for(evaluate,"!!document.getElementById('topbarFamilyBtn').getClientRects().length")
+    assert evaluate("document.getElementById('settingsSystemPanel').hidden")
+    assert evaluate("__u.requests.length") == 0

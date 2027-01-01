@@ -249,7 +249,7 @@
   function requestedSettingsTab() {
     const hash = location.hash.slice(1);
     const name = hash.startsWith('settings/') ? hash.slice('settings/'.length) : 'api';
-    return name === 'account' ? 'api' : name;
+    return ['account', 'system'].includes(name) ? 'api' : name;
   }
 
   function selectSettingsTab(name, focus = false, updateHash = true) {
@@ -313,9 +313,6 @@
     document.querySelectorAll('[data-settings-retry]').forEach(button => {
       button.addEventListener('click', () => void loadPanel(button.dataset.settingsRetry, true));
     });
-    // The system tab becomes available after the account role is loaded.
-    const systemTab = byId('settingsSystemTab');
-    if (systemTab) new MutationObserver(() => onSettingsView()).observe(systemTab, {attributes:true, attributeFilter:['hidden']});
     window.addEventListener('hashchange', onSettingsView);
     window.addEventListener('wealth:view', onSettingsView);
     window.addEventListener('wealth:auth-session', onAuthSession);

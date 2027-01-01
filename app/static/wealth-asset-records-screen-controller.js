@@ -24,6 +24,7 @@
       if (recordsHeading) recordsHeading.textContent = taxView ? '절세계좌' : '주식기록';
 
       if (taxView) {
+        enterTaxMode();
         if ($("#recordPeriodTabs")) $("#recordPeriodTabs").style.display = "none";
         if ($("#recordCount")) $("#recordCount").style.display = "none";
         return;

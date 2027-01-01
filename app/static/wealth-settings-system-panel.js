@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const render = () => `  <section id="settingsSystemPanel" class="system-update" role="tabpanel" aria-labelledby="settingsSystemTab" data-settings-panel="system" hidden>
-    <h3>시스템 업데이트</h3>
+  const render = () => `  <section id="settingsSystemPanel" class="system-update" role="region" aria-labelledby="settingsSystemHeading" hidden>
+    <h3 id="settingsSystemHeading">시스템 업데이트</h3>
     <div class="update-actions"><button id="updateCheck" type="button" class="button primary" disabled>업데이트 확인</button></div>
     <dl class="update-facts">
       <div><dt>현재 앱 버전</dt><dd id="updateVersion">확인 중</dd></div>

@@ -17,7 +17,7 @@
   const consoleAdmin = () => !!capture() && profile()?.username === 'admin' && profile()?.role === 'admin' && !profile()?.must_change_password;
   const allowed = () => !!capture() && profile()?.can_system_update === true && !profile()?.must_change_password;
   const active = () => !document.hidden && !sessionExpired && allowed() && !byId('settingsSystemPanel')?.hidden &&
-    (consoleAdmin() ? byId('adminMainPanel')?.style.display !== 'none' : document.querySelector('.wealth-workspace')?.dataset.activeView === 'settings' && byId('userAssetDashboardWrapper')?.style.display !== 'none');
+    (consoleAdmin() ? byId('adminMainPanel')?.style.display !== 'none' : document.querySelector('.wealth-workspace')?.dataset.activeView === 'settings' && !byId('settingsApiPanel')?.hidden && byId('userAssetDashboardWrapper')?.style.display !== 'none');
   const text = (id, value) => { if (byId(id)) byId(id).textContent = value ?? '확인 전'; };
   function paintError() {
     const message=feedbackState.value();
@@ -130,6 +130,7 @@
     if (active()) void load();
   }
   function resetSession() {
+    if (byId('settingsSystemPanel')) byId('settingsSystemPanel').hidden = true;
     snapshot = latest = preview = null;
     feedbackState.reset();permissionRetry=permissionVerified=false;
     csrf = operationToken = '';
@@ -156,18 +157,16 @@
     const panel = byId('settingsSystemPanel');
     if (!panel) return;
     if (consoleAdmin()) {
-      byId('settingsSystemTab').hidden = true;
       if (panel.parentElement !== byId('adminSystemUpdateSlot')) byId('adminSystemUpdateSlot').append(panel);
+      panel.setAttribute('role','tabpanel');
       panel.setAttribute('aria-labelledby','adminSystemTab');
       adminView(location.hash === '#settings');
     } else {
-      if (panel.parentElement !== byId('settingsSurface')) {
-        byId('settingsSurface').append(panel);
-        panel.hidden = byId('settingsSystemTab').getAttribute('aria-selected') !== 'true';
-      }
-      panel.setAttribute('aria-labelledby','settingsSystemTab');
-      byId('settingsSystemTab').hidden = !allowed();
-      if (!allowed() && !panel.hidden) window.WealthSettings.selectSettingsTab('api');
+      const accountPanel = byId('settingsAccountIdentity');
+      if (panel.parentElement !== accountPanel) accountPanel.append(panel);
+      panel.setAttribute('role','region');
+      panel.setAttribute('aria-labelledby','settingsSystemHeading');
+      panel.hidden = !allowed();
     }
     if (!allowed()) {
       latest = null; preview = null; csrf = ''; operationToken = ''; snapshot = null; reconnect = false;
