@@ -4,7 +4,7 @@
     let amountTooltip = null;
     const amountTooltipBindings = new WeakMap();
     function hideAmountTooltip() { if (amountTooltip) amountTooltip.hidden = true; }
-    function installAmountTooltip(host, buckets, lines, {state = false, daily = false} = {}) {
+    function installAmountTooltip(host, buckets, lines, {state = false, daily = false, highlightSeries = null} = {}) {
       const viewport = host.querySelector('.wealth-unified-viewport') || host;
       const svg = host.querySelector('svg');
       if (!viewport || !svg) return;
@@ -28,8 +28,25 @@
           document.addEventListener('pointerdown', hideAmountTooltip, true);
           window.addEventListener('resize', hideAmountTooltip, {passive:true});
         }
-        amountTooltip.textContent = [bucket.last?.date || bucket.key,
-          ...lines(bucket).map(([label, value]) => `${label} ${won(value)}`)].join('\n');
+        const entries = lines(bucket);
+        if (highlightSeries) {
+          const target = document.elementFromPoint(x, y)?.closest('.wealth-unified-flow-bar');
+          const selected = target && svg.contains(target) && target.dataset.bucketIndex === String(index) ? target.dataset.seriesKey : null;
+          amountTooltip.replaceChildren(document.createTextNode(bucket.last?.date || bucket.key));
+          entries.forEach(([label, value], i) => {
+            const row = document.createElement('div');
+            row.textContent = `${label} ${won(value)}`;
+            row.style.cssText = 'padding:2px 6px;border-radius:4px';
+            if (highlightSeries[i] === selected) {
+              row.className = 'is-highlighted';
+              Object.assign(row.style, {background:'#344563', fontWeight:'700', boxShadow:'inset 3px 0 #a99aff'});
+            }
+            amountTooltip.appendChild(row);
+          });
+        } else {
+          amountTooltip.textContent = [bucket.last?.date || bucket.key,
+            ...entries.map(([label, value]) => `${label} ${won(value)}`)].join('\n');
+        }
         amountTooltip.hidden = false;
         const box = amountTooltip.getBoundingClientRect();
         amountTooltip.style.left = `${Math.max(8, Math.min(x + 12, innerWidth - box.width - 8))}px`;
