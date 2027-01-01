@@ -26,7 +26,7 @@
     const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','미지정']];
     const breakdown=document.createElement('fieldset');
     breakdown.className='wealth-history-breakdown';
-    breakdown.innerHTML='<legend>자산 구성</legend><div class="form-grid">'+componentFields.map(([key,label])=>'<label>'+label+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
+    breakdown.innerHTML='<legend>자산 구성</legend><div class="form-grid">'+componentFields.map(([key,label])=>'<label>'+window.WealthFormat.assetCategoryLabel(label)+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
     editForm.querySelector('.form-grid').after(breakdown);
     const roundMoney=value=>Math.round(value*100)/100;
     editForm.elements.assets.readOnly=true;
