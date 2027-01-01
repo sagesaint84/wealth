@@ -383,7 +383,7 @@
           const startX = cx - (barWidth * (stacked ? 1 : series.length)) / 2;
           const fill = value < 0 ? (item.negativeColor || '#438ee6') : (item.color || '#43d982');
           const stackData = stacked ? ` data-stack-start="${start}" data-stack-end="${end}" data-stack-zero="${emptyStack && seriesIndex === 0}"` : '';
-          return `<rect class="wealth-unified-flow-bar${clickable ? ' is-clickable' : ''}" data-series-key="${html(item.key)}"${stackData} data-bucket-key="${html(bucket.key)}" data-bucket-index="${index}" x="${startX + (stacked ? 0 : seriesIndex * barWidth)}" y="${rectY}" width="${paintedWidth}" height="${rectH}" rx="${stacked ? 0 : 1.5}" fill="${fill}" opacity=".95"><title>${html(bucket.label)} · ${html(item.label)} ${compactWon(value)}</title></rect>`;
+          return `<rect class="wealth-unified-flow-bar${clickable ? ' is-clickable' : ''}" data-series-key="${html(item.key)}"${stackData} data-bucket-key="${html(bucket.key)}" data-bucket-index="${index}" x="${startX + (stacked ? 0 : seriesIndex * barWidth)}" y="${rectY}" width="${paintedWidth}" height="${rectH}" rx="${stacked ? 0 : 1.5}" fill="${fill}" opacity=".95">${options.kind === 'networth' ? '' : `<title>${html(bucket.label)} · ${html(item.label)} ${compactWon(value)}</title>`}</rect>`;
         }).join('');
       }).join('');
 
@@ -398,8 +398,58 @@
       const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
       host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${allZero ? '<div class="wealth-zero-axis">0원</div>' : axisHtml([{ range, top, height: bottom - top, count: netWorthScale?.count || 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}">${zeroAxis ? '' : `<line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>`}${bars}${zeroAxis}${labels}</svg></div></div></div>${legend}`;
 
+      if (options.kind === 'networth') {
+        const shell = host.querySelector('.wealth-unified-chart-shell');
+        const layout = document.createElement('div');
+        layout.style.cssText = 'display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start';
+        shell.before(layout);
+        shell.style.cssText = 'flex:1 1 460px;min-width:0';
+        const amounts = document.createElement('aside');
+        amounts.className = 'wealth-networth-amount-list';
+        amounts.style.cssText = 'flex:1 1 180px;max-width:260px;min-width:0;padding:12px;border:1px solid #304363;border-radius:10px;background:var(--panel-bg,#172237)';
+        layout.append(shell, amounts);
+        const heading = document.createElement('div');
+        heading.style.cssText = 'font-size:12px;color:#9aafd2;margin-bottom:8px';
+        amounts.append(heading);
+        const rows = series.map(item => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px;border:1px solid transparent;border-radius:5px;font-size:12px';
+          const dot = document.createElement('span');
+          dot.style.cssText = 'width:9px;height:9px;border-radius:3px;flex:none;background:' + item.color;
+          const label = document.createElement('span'), value = document.createElement('strong');
+          label.textContent = item.label;
+          value.style.cssText = 'margin-left:auto;text-align:right;overflow-wrap:anywhere';
+          row.append(dot,label,value); amounts.append(row);
+          return {row,value};
+        });
+        let shown = -1;
+        const showBucket = index => {
+          if (!buckets[index] || shown === index) return;
+          shown = index;
+          heading.textContent = (buckets[index].last?.date || buckets[index].key) + ' · 자산 구성';
+          rows.forEach(({value}, i) => {value.textContent = Number(finite(buckets[index].values?.[series[i].key])).toLocaleString('ko-KR', {maximumFractionDigits:0}) + '원';});
+        };
+        const highlight = key => rows.forEach(({row}, i) => {
+          const selected = series[i].key === key;
+          row.classList.toggle('is-highlighted', selected);
+          row.style.background = selected ? '#344563' : '';
+          row.style.borderColor = selected ? '#aa98ff' : 'transparent';
+        });
+        const chartViewport = shell.querySelector('.wealth-unified-viewport');
+        const inspect = event => {
+          const bar = event.target.closest?.('.wealth-unified-flow-bar');
+          if (!bar || !shell.contains(bar)) {highlight(null); return;}
+          showBucket(Number(bar.dataset.bucketIndex));
+          highlight(bar.dataset.seriesKey);
+        };
+        chartViewport.addEventListener('pointermove', inspect);
+        chartViewport.addEventListener('pointerup', inspect);
+        chartViewport.addEventListener('pointerleave', () => highlight(null));
+        showBucket(buckets.length - 1);
+        host.querySelector('.wealth-unified-flow-legend')?.remove();
+      }
       if (options.showLatest) prependLatest(host, buckets, options);
-      bindShell(host.firstElementChild, aggregated);
+      bindShell(host.querySelector('.wealth-unified-chart-shell'), aggregated);
       const viewport = host.querySelector('.wealth-unified-viewport');
       if (clickable) {
         const svg = host.querySelector('svg');
@@ -477,8 +527,10 @@
         markSelection(options.kind);
       }
 
-      installAmountTooltip(host, buckets, bucket => series.map(item => [item.label, finite(bucket.values?.[item.key])]),
-        {daily:aggregated.mode === MODES.DAY});
+      if (options.kind !== 'networth') {
+        installAmountTooltip(host, buckets, bucket => series.map(item => [item.label, finite(bucket.values?.[item.key])]),
+          {daily:aggregated.mode === MODES.DAY});
+      }
       const content = host.querySelector('.wealth-unified-content');
       installPanZoom(viewport, content, {
         mode: aggregated.mode,
