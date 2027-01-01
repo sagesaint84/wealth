@@ -33,8 +33,8 @@
         const moneyLogTabs = { ledger: 'ledger', dividend: 'dividend', pnl: 'pnl', calendar: 'calendar', ipo: 'ipo', trades: 'trades' };
         const resolve = (hash = location.hash) => {
           const requested = hash.slice(1);
-          const homeTab = requested === 'home/history' ? 'history' : requested === 'home/markets' ? 'markets' : 'portfolio';
-          const key = requested.startsWith('settings/') ? 'settings' : Object.hasOwn(moneyLogTabs, requested) ? 'income'
+          const homeTab = requested === 'home/history' ? 'history' : 'portfolio';
+          const key = requested === 'home/markets' ? 'invest' : requested.startsWith('settings/') ? 'settings' : Object.hasOwn(moneyLogTabs, requested) ? 'income'
             : (Object.hasOwn(views, requested) ? requested : 'home');
           return { requested, key, homeTab, incomeTab: moneyLogTabs[requested] || 'calendar' };
         };
@@ -89,7 +89,7 @@
         sync();
       })();
     </script>
-    <script src="/static/wealth-invest-tab-state.js?v=technical2"></script>
+    <script src="/static/wealth-invest-tab-state.js?v=heatmap-market1"></script>
     <script src="/static/wealth-asset-category-state.js?v=2.0.2"></script>
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/static/wealth-ledger-ocr.css?v=display-detail5" />
@@ -255,38 +255,10 @@
         <div id="homeTabs" class="wealth-section-tabs wealth-home-tabs" role="tablist" aria-label="홈 항목 선택">
           <button type="button" id="homeTab-portfolio" data-home-tab="portfolio" role="tab" aria-controls="homeAssetPortfolioPanel" aria-selected="true" tabindex="0" class="active"><span class="wealth-ui-icon" data-icon="portfolio" aria-hidden="true"></span>자산 포트폴리오</button>
           <button type="button" id="homeTab-history" data-home-tab="history" role="tab" aria-controls="wealthHistorySlot" aria-selected="false" tabindex="-1"><span class="wealth-ui-icon" data-icon="calendar-grid" aria-hidden="true"></span>순자산 추이</button>
-          <button type="button" id="homeTab-markets" data-home-tab="markets" role="tab" aria-controls="wealthMarketSlot" aria-selected="false" tabindex="-1"><span class="wealth-ui-icon" data-icon="invest" aria-hidden="true"></span>주요지수</button>
         </div><script>WealthWorkspaceRoute.syncHome();</script>
         <article class="wealth-composition wealth-home-asset-portfolio" id="homeAssetPortfolioPanel" data-home-panel="portfolio" role="tabpanel" aria-labelledby="homeTab-portfolio" tabindex="0"><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><div class="wealth-section-heading wealth-ui-section-header" data-ui="section-header"><div><h3>자산 포트폴리오</h3></div></div><div class="wealth-asset-dashboard"><div id="wealthAssetKpis" class="wealth-asset-kpis" aria-label="자산 포트폴리오 요약"><article class="wealth-asset-kpi tone-net"><span class="wealth-asset-kpi-icon">◆</span><div><span>총자산</span><strong id="wealthAssetTotal">—</strong><span class="wealth-asset-secondary-row"><em>순자산</em><small id="wealthAssetNetWorth">—</small></span><span class="wealth-asset-secondary-row is-debt"><em>총부채</em><small id="wealthAssetDebtDetail" class="wealth-debt-tone">—</small></span></div></article><article class="wealth-asset-kpi tone-invest"><span class="wealth-asset-kpi-icon">◈</span><div><span>투자자산</span><strong id="wealthAssetInvest">—</strong><span class="wealth-asset-secondary-row"><em>주식</em><small id="wealthAssetStockDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산</em><small id="wealthAssetPropertyDetail">—</small></span></div></article><article class="wealth-asset-kpi tone-profit"><span class="wealth-asset-kpi-icon">↗</span><div><span>기대수익</span><strong id="wealthAssetExpected">—</strong><span class="wealth-asset-secondary-row"><em>주식 기대수익</em><small id="wealthAssetStockExpected">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 기대수익</em><small id="wealthAssetPropertyExpected">—</small></span></div></article><article class="wealth-asset-kpi tone-realized"><span class="wealth-asset-kpi-icon">▤</span><div><span>실현손익</span><strong id="wealthAssetRealized">—</strong><span class="wealth-asset-secondary-row"><em>배당/이자</em><small id="wealthAssetDividendDetail" class="wealth-dividend-tone">—</small></span><span class="wealth-asset-secondary-row"><em>주식 매매차익</em><small id="wealthAssetTradeDetail">—</small></span><span class="wealth-asset-secondary-row"><em>부동산 실현손익</em><small id="wealthAssetPropertyRealized">—</small></span></div></article><article class="wealth-asset-kpi tone-safe"><span class="wealth-asset-kpi-icon">◇</span><div><span>안전자산</span><strong id="wealthAssetSafe">—</strong><span class="wealth-asset-secondary-row"><em>보험</em><small id="wealthAssetInsuranceDetail">—</small></span><span class="wealth-asset-secondary-row"><em>임차보증금</em><small id="wealthAssetDepositDetail">—</small></span><span class="wealth-asset-secondary-row"><em>예수금 및 예금</em><small id="wealthAssetSafeDetail">—</small></span></div></article></div><div id="homePortfolioAllocation" class="wealth-portfolio-allocation"></div></div></article>
         <div id="wealthHistorySlot" data-home-panel="history" role="tabpanel" aria-labelledby="homeTab-history" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script></div>
-        <div id="wealthMarketSlot" data-home-panel="markets" role="tabpanel" aria-labelledby="homeTab-markets" tabindex="0" hidden><script>WealthWorkspaceRoute.selectHome(document.currentScript.parentElement);</script><section id="marketPanel" class="panel market-panel user-asset-section" style="margin-top:16px;">
-        <div class="panel-head market-head" style="flex-wrap:wrap;gap:0.75rem;align-items:center;">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <h2>주요지수</h2>
-            </div>
-            <div id="marketDateControls">
-            <div class="heatmap-period-tabs compact-market-tabs" id="marketPeriodTabs" style="margin-left:4px;">
-              <button type="button" class="heatmap-tab active" data-period="1D">일간</button>
-              <button type="button" class="heatmap-tab" data-period="1W">주간</button>
-              <button type="button" class="heatmap-tab" data-period="1M">월간</button>
-              <button type="button" class="heatmap-tab" data-period="1Y">연간</button>
-              <button type="button" class="heatmap-tab" data-period="ALL">전체</button>
-            </div>
-            </div>
-          </div>
-          <div class="toolbar" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
 
-
-          </div>
-        </div>
-        <div id="marketGrid" class="market-grid" aria-label="주요 시장 지수" style="margin-top:16px;"></div>
-        <section class="holding-signals" aria-labelledby="holdingSignalsTitle">
-          <h3 id="holdingSignalsTitle">보유종목 기술적 신호</h3>
-          <p id="holdingSignalsStatus" role="status" aria-live="polite"></p>
-          <div id="holdingSignalsRows"></div>
-        </section>
-      </section></div>
       </section>
       <section data-wealth-page="invest" aria-label="주식 투자" hidden=""><script>WealthWorkspaceRoute.select(document.currentScript.parentElement);</script>
 <section id="summaryPanel" class="panel summary-panel overview-panel">
@@ -470,7 +442,31 @@
 
           </div>
         </div>
+
+<section id="marketPanel" class="panel market-panel user-asset-section" style="margin-top:16px;">
+        <div class="panel-head market-head" style="flex-wrap:wrap;gap:0.75rem;align-items:center;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h2>주요지수</h2>
+            </div>
+            <div id="marketDateControls">
+            <div class="heatmap-period-tabs compact-market-tabs" id="marketPeriodTabs" style="margin-left:4px;">
+              <button type="button" class="heatmap-tab active" data-period="1D">일간</button>
+              <button type="button" class="heatmap-tab" data-period="1W">주간</button>
+              <button type="button" class="heatmap-tab" data-period="1M">월간</button>
+              <button type="button" class="heatmap-tab" data-period="1Y">연간</button>
+              <button type="button" class="heatmap-tab" data-period="ALL">전체</button>
+            </div>
+            </div>
+          </div>
+          <div class="toolbar" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+
+
+          </div>
+        </div>
+        <div id="marketGrid" class="market-grid" aria-label="주요 시장 지수" style="margin-top:16px;"></div>
       </section>
+</section>
 <section id="holdingsPanel" class="panel holdings-panel">
         <div class="panel-head holdings-head wealth-ui-section-header" data-ui="section-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -3624,7 +3620,7 @@
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=asset-label1"></script>
+    <script src="/static/wealth-layout.js?v=heatmap-market1"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=display-detail5"></script>
@@ -3644,7 +3640,7 @@
     <script src="/static/wealth-broker-import-preview-screen-controller.js?v=2.1.25-broker-row-select1"></script>
     <script src="/static/wealth-broker-ui.js?v=realized-auto1"></script>
     <script src="/static/wealth-holding-backtest.js?v=backtest1"></script>
-    <script src="/static/wealth-holding-signals.js?v=diagnostics3"></script>
+    <script src="/static/wealth-holding-signals.js?v=heatmap-market1"></script>
     <script src="/static/wealth-income-month-navigation.js?v=2.1.9-date-owner2"></script>
     <script src="/static/wealth-ledger-form-view.js?v=2.2.5-m336"></script>
     <script src="/static/wealth-bank-account-options.js?v=2.2.5-m324"></script>
@@ -3879,7 +3875,7 @@
     <script src="/static/wealth-exit-simulation-controller.js?v=display-detail5"></script>
     <script src="/static/wealth-rebalancing-view.js?v=account-deposit1"></script>
     <script src="/static/wealth-rebalancing-controller.js?v=account-deposit1"></script>
-    <script src="/static/wealth-planning.js?v=tax-first-frame2"></script>
+    <script src="/static/wealth-planning.js?v=heatmap-market1"></script>
   <script src="/static/wealth-display-settings.js?v=settings-tabs2"></script>
 </body>
 </html>

@@ -88,8 +88,7 @@ window.addEventListener('wealth:auth-session', ({detail}) => {
     holdingSignalState.requests.clear();
     Object.assign(holdingSignalState, {context:'', active:false, rows:[], pending:false, phase:'idle'});
     renderHoldingSignals();
-  } else if ((currentWealthView() === 'home' && window.WealthWorkspaceRoute?.resolve().homeTab === 'markets')
-          || detailsActive()) {
+  } else if (detailsActive()) {
     const cached = window.WealthHomePreview?.read('signals', getCurrentOwner());
     if (cached?.items) {
       display = cached.display || {};
@@ -99,17 +98,6 @@ window.addEventListener('wealth:auth-session', ({detail}) => {
   }
 });
 const detailsActive = () => currentWealthView() === 'invest' && window.WealthInvestTabState?.current() === 'signals';
-function openSignals(code) {
-  $('#technicalRows').dataset.selectedCode = code || '';
-  for (const id of ['technicalMarket','technicalDirection','technicalType']) {
-    const control = document.getElementById(id);
-    if (control) control.value = '';
-  }
-  if ($('#technicalPeriod')) $('#technicalPeriod').value = '1';
-  document.querySelector('[data-invest="signals"]')?.click();
-  window.location.hash = 'invest';
-  renderHoldingSignals();
-}
 function trendSummary(trends) {
   const position = {above:'위', below:'아래', equal:'같음'};
   const slope = {up:'상승', down:'하락', flat:'보합'};
@@ -231,9 +219,7 @@ function holdingSignalsContext() {
     (source?.holdings || []).map(h => [h.id,h.account_id,h.owner,h.code,h.name,h.currency,h.market,h.quantity])]);
 }
 function holdingSignalsActive() {
-  if (detailsActive()) return globalThis.WealthStartup?.canRead();
-  return globalThis.WealthStartup?.canRead() && window.WealthWorkspaceRoute?.resolve().key === 'home' && window.WealthWorkspaceRoute.resolve().homeTab === 'markets'
-    && currentWealthView() === 'home' && document.getElementById('homeTab-markets')?.getAttribute('aria-selected') === 'true';
+  return globalThis.WealthStartup?.canRead() && detailsActive();
 }
 function syncHoldingSignalsContext() {
   const context = holdingSignalsContext(), active = holdingSignalsActive();
@@ -251,37 +237,12 @@ function syncHoldingSignalsContext() {
   if (active) void loadHoldingSignals();
 }
 function renderHoldingSignals() {
-  const host = $('#holdingSignalsRows'), status = $('#holdingSignalsStatus');
-  if (!host) return;
   const {rows, phase} = holdingSignalState;
   if ($('#signalBacktestSymbol')) {
     backtest ||= window.WealthHoldingBacktest.create({$, api, html, number, labels:holdingSignalLabels, getOwner:getCurrentOwner});
     backtest.update(rows);
   }
   renderSignalDetails(rows, phase);
-  const matches = rows.filter(row => visibleEvents(row.signal_history?.[0]?.events || row.events || []).length);
-  const missing = rows.filter(row => !['ok','insufficient_data'].includes(row.status)).length;
-  if (status) status.textContent = phase === 'loading' ? (rows.length ? '이전 신호 · 최신 정보 확인 중' : '신호 조회 중…') : phase === 'error' ? (rows.length ? '이전 신호 · 최신 정보 조회 실패' : '자료 조회 불가') :
-    phase === 'ready' ? `최근 마감 신호 ${matches.length}종목${missing ? ' · 자료 미확인 ' + missing + '종목' : ''}` : '';
-  host.replaceChildren();
-  for (const row of matches.slice(0, 3)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'button secondary holding-signal-row';
-    const events = visibleEvents(row.signal_history?.[0]?.events || row.events || []);
-    const scores = row.signal_history?.[0]?.scores;
-    button.textContent = [row.name, row.as_of, ...['buy','sell'].filter(side => events.some(key => signalSide(key) === side))
-      .map(side => [sideLabel(side), scoreText(scores, side)].filter(Boolean).join(' ')),
-      ...events.map(key => holdingSignalLabels[key])].filter(Boolean).join(' · ');
-    button.addEventListener('click', () => openSignals(row.code));
-    host.append(button);
-  }
-  const all = document.createElement('button');
-  all.type = 'button';
-  all.className = 'button secondary compact';
-  all.textContent = '전체 보기';
-  all.addEventListener('click', () => openSignals(null));
-  host.append(all);
 }
 async function loadHoldingSignals() {
   if (!holdingSignalsActive() || holdingSignalState.pending || !(getRawDashboard() || getDashboard())) return;

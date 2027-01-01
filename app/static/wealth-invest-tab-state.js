@@ -6,6 +6,7 @@
   const valid = value => value === 'rebalancing' ? 'holdings' : tabs.includes(value) ? value : 'overview';
   let tab = 'overview';
   try { tab = valid(sessionStorage.getItem(key)); } catch (_) { /* Storage may be disabled. */ }
+  if (location.hash === '#home/markets') tab = 'heatmap';
   const apply = value => {
     tab = valid(value);
     document.documentElement.dataset.wealthInvestTab = tab;
