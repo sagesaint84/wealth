@@ -121,7 +121,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=networth-unassigned1';
+      script.src = '/static/wealth-timeseries-unified.js?v=asset-label1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });

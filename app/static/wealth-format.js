@@ -83,5 +83,9 @@
     return value ? escapeHtml(value) : '';
   }
 
-  window.WealthFormat = Object.freeze({ createTextMatcher, formatRecordCount, formatMoney, formatWon, compactWon, roundGroupedKoKr, formatDecimalKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
+  function assetCategoryLabel(name) {
+    return name === '현금·예수금' ? '현금' : name;
+  }
+
+  window.WealthFormat = Object.freeze({ assetCategoryLabel, createTextMatcher, formatRecordCount, formatMoney, formatWon, compactWon, roundGroupedKoKr, formatDecimalKoKr, fixedNumberKoKr, createCurrencyFormatter, escapeHtml, escapeHtmlWithPaddedApostrophe, escapeOptionalHtml });
 })();

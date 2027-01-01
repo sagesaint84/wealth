@@ -145,9 +145,9 @@
       color.type = 'button';
       Object.assign(color.dataset, { journalColor:'', inlineColor:'', colorGroup, colorKey:item.colorKey, colorLabel:item.name });
       color.style.setProperty('--chosen-color', item.color);
-      color.setAttribute('aria-label', item.name + ' 색상 변경');
+      color.setAttribute('aria-label', (item.displayName ?? item.name) + ' 색상 변경');
       color.setAttribute('aria-haspopup', 'dialog');
-      const name = element(onSelect ? 'button' : 'strong', 'wealth-portfolio-name', item.name);
+      const name = element(onSelect ? 'button' : 'strong', 'wealth-portfolio-name', item.displayName ?? item.name);
       if (onSelect) {
         name.type = 'button';
         name.addEventListener('click', () => onSelect(item));

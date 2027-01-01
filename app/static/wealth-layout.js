@@ -391,6 +391,9 @@
     isCurrent: ownsAssetSummary,
   });
   function renderAssetSummary(s) {
+    const totalAssets = Number.isFinite(s.netWorth) && Number.isFinite(s.debt)
+      ? s.netWorth + s.debt : null;
+    setText('wealthAssetTotal', totalAssets === null ? '—' : won(totalAssets));
     setText('wealthAssetNetWorth', won(s.netWorth));
     setText('wealthAssetInvest', won(s.invest));
     setText('wealthAssetExpected', won(s.expected));
@@ -426,7 +429,7 @@
         rate:s.propertyExpectedRate, profit:s.propertyExpected, cost:s.propertyPurchaseValue,
       }, s.insuranceReturn);
       const metricText = rate === null ? '' : pct(rate);
-      return {...item, key:'asset:' + label, value:Number(item.market_value_krw), amountText:won(item.market_value_krw),
+      return {...item, displayName:window.WealthFormat.assetCategoryLabel(label), key:'asset:' + label, value:Number(item.market_value_krw), amountText:won(item.market_value_krw),
         detail, metricText, metricClass:rate >= 0 ? 'is-positive' : 'is-negative',
         metricTitle:label === '보험' ? s.insuranceReturn?.description || '보험 수익률' : '수익률'};
     });

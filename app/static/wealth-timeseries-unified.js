@@ -349,6 +349,7 @@
       const color = window.WealthColorPreferences?.register('asset_category_colors', item.label, item.color) || item.color;
       item.color = color;
       item.negativeColor = color;
+      item.label = window.WealthFormat.assetCategoryLabel(item.label);
     });
     const componentKeys = new Set(series.filter(item=>item.key!=='debt').map(item => item.key));
     const buckets = aggregated.buckets.map(bucket => {
