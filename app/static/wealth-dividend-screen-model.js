@@ -40,8 +40,15 @@
     return {totalAnnual, totalAnnualUsd, yieldRate, monthlyAvg, payingCount, totalHoldings};
   }
 
+  // Pending disclosures remain visible in detail, and count as general until
+  // the existing qualification check confirms eligibility.
+  function cardBreakdown(breakdown) {
+    return {high: breakdown.high, general: breakdown.general + breakdown.pending};
+  }
+
   function actualSummary({records, filteredRecords, periodLabel, monthLabel, money, yearLabel}) {
     const breakdown = actualBreakdown(filteredRecords);
+    const cards = cardBreakdown(breakdown);
     const annualActual = records.reduce((sum, r) => sum + Number(r.amount_krw || 0), 0);
     return {
       divCardLabel1: `${yearLabel || periodLabel} 누적 배당금`,
@@ -50,8 +57,7 @@
       divTotalAnnual: money(annualActual), divTotalAnnualUsd: '연도 내 실제 입금 기준',
       divYield: money(breakdown.high + breakdown.general + breakdown.pending), divYieldSub: '선택 기간 입금액',
       divMonthlyAvg: money(breakdown.high), divMonthlyAvgSub: '분리과세 신청 가정',
-      divPayingCount: money(breakdown.general), divTotalHoldings: breakdown.pending > 0
-        ? `공시 확인 대기 ${money(breakdown.pending)} 제외` : '선택 기간 입금액',
+      divPayingCount: money(cards.general), divTotalHoldings: '선택 기간 입금액',
     };
   }
 
@@ -118,5 +124,5 @@
   }
 
   window.WealthDividendScreenModel = Object.freeze({disclosureStatus, scopeYear, scopeAction, estimatedSummary, actualSummary,
-    forecastBreakdown, actualBreakdown, estimatedDetail});
+    forecastBreakdown, actualBreakdown, cardBreakdown, estimatedDetail});
 })();

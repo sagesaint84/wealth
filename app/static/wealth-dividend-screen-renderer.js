@@ -30,6 +30,7 @@
       const schedule = forecastSchedule(data);
       const breakdown = window.WealthDividendScreenModel.forecastBreakdown(
         schedule, data.dividend_intelligence?.instruments || []);
+      const cards = window.WealthDividendScreenModel.cardBreakdown(breakdown);
       const totalAnnual = schedule.reduce((sum, row) => sum + row.total_krw, 0);
       const totalAnnualUsd = fxUsd > 0 ? totalAnnual / fxUsd : 0;
       const evaluation = Number(data.total_evaluation_krw || 0);
@@ -38,8 +39,7 @@
         divCardLabel1:'향후 12개월 예상 배당금', divCardLabel2:`${state.year === 'all' ? '전체 기간' : state.year + '년'} 실제 배당금`,
         divCardLabel3:'분리과세 대상 예상', divCardLabel4:'일반 예상 배당금',
         divMonthlyAvg:app.money(breakdown.high), divMonthlyAvgSub:'공시 기준 · 신청 가정',
-        divPayingCount:app.money(breakdown.general), divTotalHoldings:breakdown.pending > 0
-          ? `공시 확인 대기 ${app.money(breakdown.pending)} 제외` : '향후 12개월 · 원화 환산',
+        divPayingCount:app.money(cards.general), divTotalHoldings:'향후 12개월 · 원화 환산',
         divYieldSub:'선택 연도 실제 입금 기준',
       });
       app.$("#divTotalAnnual").textContent = app.money(totalAnnual);

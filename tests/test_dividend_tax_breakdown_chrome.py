@@ -48,8 +48,8 @@ def test_dividend_tax_breakdown(chrome_preview, width, mode):
         label = "분리과세 대상 예상"
     assert evaluate(f"document.getElementById('divCardLabel3').textContent === '{label}'")
     assert evaluate("document.getElementById('divMonthlyAvg').textContent.includes('900')")
-    assert evaluate("document.getElementById('divPayingCount').textContent.includes('200')")
-    assert evaluate("document.getElementById('divTotalHoldings').textContent.includes('50')")
+    assert evaluate("document.getElementById('divPayingCount').textContent.includes('250')")
+    assert evaluate("!document.getElementById('divTotalHoldings').textContent.includes('제외')")
     assert evaluate("""(() => {const h=document.querySelector('#dividendPanel .dividend-summary-cards');
       const r=h.getBoundingClientRect();return !h.hidden && r.width>0 && r.right<=innerWidth+1;})()""")
     if os.getenv("WEALTH_CAPTURE_DIVIDEND_BREAKDOWN"):

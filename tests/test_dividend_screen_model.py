@@ -37,8 +37,8 @@ const summary = m.actualSummary({records, filteredRecords:[records[0]], periodLa
 assert.equal(summary.divTotalAnnual, '100');
 assert.equal(summary.divYield, '90');
 assert.equal(summary.divMonthlyAvg, '0');
-assert.equal(summary.divPayingCount, '0');
-assert.equal(summary.divTotalHoldings, '공시 확인 대기 90 제외');
+assert.equal(summary.divPayingCount, '90');
+assert.equal(summary.divTotalHoldings, '선택 기간 입금액');
 const complete = m.actualSummary({records:[records[0]], filteredRecords:records, periodLabel:'2026년', monthLabel:'', money:String});
 assert.equal(complete.divYield, '100');
 const forecast = m.forecastBreakdown([{total_krw:1000,items:[
@@ -47,6 +47,9 @@ const forecast = m.forecastBreakdown([{total_krw:1000,items:[
   {code:'000001',currency:'KRW',payout_krw:200},
 ]}], [{code:'005930',high_dividend_qualification:{status:'official_qualified',correction_review:'latest_kind_listing'}}]);
 assert.deepEqual(forecast, {high:400,general:250,pending:350});
+assert.deepEqual(m.cardBreakdown(forecast), {high:400,general:600});
+assert.deepEqual(m.cardBreakdown({high:400,general:250,pending:0}), {high:400,general:250});
+assert.deepEqual(m.cardBreakdown({high:750,general:250,pending:0}), {high:750,general:250});
 const actual = m.actualBreakdown([
   {amount_krw:900,_high_dividend_auto:true,tax_estimate:{gross_amount_krw:1000,high_dividend_applied_amount_krw:600}},
   {amount_krw:100,high_dividend_status:'일반과세'},
