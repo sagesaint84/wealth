@@ -40,6 +40,11 @@ def create_data_transfer_router(runtime: ModuleType) -> APIRouter:
         from app.services.ledger import read_ledger
 
         username = runtime._require_authenticated_username(request)
+        from app.services import trade_journal_store as journal
+        from app.services.dividend_forecast_snapshots import _get_snapshot_file, _empty_storage
+        from app.services.financial_json import read_financial_json
+        from app.services.settings import load_stored_settings
+        uid = getattr(request.state, "user_id", None)
         bundle = runtime._sanitize_export_data({
             "version": "2.2",
             "exported_at": runtime.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -50,6 +55,10 @@ def create_data_transfer_router(runtime: ModuleType) -> APIRouter:
             "dividend_records": read_dividend_records(username=username),
             "realized_pnl_records": read_pnl_records(username=username),
             "ledger": read_ledger(username=username),
+            **({"trade_journal": journal.read(username, uid)} if uid else {}),
+            "personal_settings": load_stored_settings(username),
+            "dividend_forecast_snapshots": read_financial_json(
+                _get_snapshot_file(username), default=_empty_storage()),
         })
         content = json.dumps(bundle, ensure_ascii=False, indent=2)
         from starlette.responses import Response
@@ -60,6 +69,19 @@ def create_data_transfer_router(runtime: ModuleType) -> APIRouter:
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+
+    @router.post("/api/delete-personal-data")
+    async def delete_personal_data(request: Request) -> dict:
+        from app.services.backup_sections import delete_all_personal_data
+        username = runtime._require_authenticated_username(request)
+        body = await request.json()
+        if not isinstance(body, dict) or body.get("confirm") != "DELETE_ALL_PERSONAL_DATA":
+            raise runtime.HTTPException(400, "CONFIRMATION_REQUIRED")
+        try:
+            delete_all_personal_data(username, getattr(request.state, "user_id", None))
+        except ValueError as exc:
+            raise runtime.HTTPException(409, str(exc)) from exc
+        return {"message": "개인 데이터를 모두 지웠습니다."}
 
     @router.post("/api/import-backup")
     async def import_backup(request: Request, file: UploadFile = File(...)) -> dict:
@@ -96,7 +118,10 @@ def create_data_transfer_router(runtime: ModuleType) -> APIRouter:
             if value and (not isinstance(value, expected_type) or (expected_type is list and not all(isinstance(item, dict) for item in value))):
                 raise runtime.HTTPException(400, "유효한 백업 파일이 아닙니다.")
 
-        msgs = restore_general_data(username, bundle)
+        try:
+            msgs = restore_general_data(username, bundle, user_id=getattr(request.state, "user_id", None))
+        except ValueError as exc:
+            raise runtime.HTTPException(400, str(exc)) from exc
         # Current general_data_only exports never carry credentials. Preserve the
         # legacy config restore path only for older backups without that policy.
         if bundle.get("backup_policy") != "general_data_only" and "openapi_config" in bundle and isinstance(bundle["openapi_config"], dict):

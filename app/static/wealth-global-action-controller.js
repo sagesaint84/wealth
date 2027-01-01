@@ -503,9 +503,11 @@
   function bindClear(app) {
     const { $ } = app;
     $("#clearButton")?.addEventListener("click", () => {
-      if (confirm("저장된 보유내역을 모두 지울까요?")) {
-        app.action($("#clearButton"), () => app.api("/api/clear", { method: "POST" }));
-      }
+      if (!confirm("개인 금융 데이터와 개인 설정을 모두 지울까요? 먼저 백업해 주세요.")) return;
+      if (!confirm("정말 전체 삭제하시겠습니까? 계좌, 거래일지, IPO 청약, 가계부와 기록이 함께 삭제됩니다.")) return;
+      app.action($("#clearButton"), () => app.api("/api/delete-personal-data", {
+        method: "POST", body: JSON.stringify({confirm: "DELETE_ALL_PERSONAL_DATA"})
+      }));
     });
   }
 

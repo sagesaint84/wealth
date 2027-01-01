@@ -32,8 +32,8 @@ def test_functional_details_tabs_and_ledger_wrapper_are_retained():
         assert marker in html,marker
     assert '<details' in html and '<summary>① 납부 현황' in html
     layout=(STATIC/'wealth-layout.js').read_text(encoding='utf-8')
-    assert "disclosure.className = 'wealth-danger-zone'" in layout
-    assert "disclosure.append(danger)" in layout
+    assert "settingsCard.append(footer)" in layout
+    assert "disclosure.append(danger)" not in layout
 
 
 def probe(theme,seed):

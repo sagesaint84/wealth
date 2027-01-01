@@ -255,10 +255,9 @@ html[data-wealth-invest-tab]:not([data-wealth-invest-tab="buckets"]) #bucketPane
 .wealth-mix-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--mix-color); margin-right: 9px; }
 .wealth-mix-legend strong { font-weight:var(--wealth-body-weight,500); font-variant-numeric: tabular-nums; }
 .wealth-mix-legend small { color: var(--muted); text-align: right; }
+.wealth-account-data-actions { border-top: 1px solid var(--line); padding-top: 16px; }
+.wealth-account-data-status { margin-top: 10px; }
 .wealth-settings-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.wealth-danger-zone { border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 24px; font-size:calc(13px * var(--wealth-font-scale,1)); }
-.wealth-danger-zone summary { cursor: pointer; color: var(--muted); }
-.wealth-danger-zone p { color: var(--muted); }
 .wealth-skip { position: fixed; top: -100px; left: 20px; z-index: 10000; padding: 14px; background: var(--panel); color: var(--text); }
 .wealth-skip:focus { top: 12px; }
 .wealth-layout :is(a,button,summary):focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 4px; }

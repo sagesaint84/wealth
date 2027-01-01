@@ -194,7 +194,9 @@ def test_account_connection_surface_preview(chrome_preview, width):
     call, evaluate = start(chrome_preview, width)
     loaded(evaluate)
     assert evaluate("document.querySelectorAll('#settingsApiPanel #settingsAccountIdentity .wealth-settings-card').length") == 1
-    assert evaluate("document.querySelectorAll('#settingsApiPanel #settingsAccountSection #exportButton').length") == 1
+    assert evaluate("document.querySelectorAll('#settingsApiPanel #settingsAccountIdentity .wealth-settings-card #exportButton').length") == 1
+    evaluate("window.dispatchEvent(new CustomEvent('wealth:role',{detail:{isAdminUser:true}}))")
+    evaluate(FRAMES)
     no_overflow(evaluate, width)
     directory = Path(__file__).resolve().parents[1] / 'docs' / 'mockups' / 'account-connection'
     directory.mkdir(parents=True, exist_ok=True)
@@ -376,3 +378,26 @@ def test_toss_qr_fresh_status_cancel_and_probe_failure_never_start_login(chrome_
     assert evaluate("__settingsProbe.requests.filter(r=>r.path==='/api/settings/toss-wts/status').length") == 2
     assert evaluate("__settingsProbe.requests.filter(r=>r.path==='/api/settings/toss-wts/login/start').length") == 0
     assert_single_surface(evaluate)
+
+def test_account_clear_requires_two_confirmations(chrome_preview):
+    _, evaluate = start(chrome_preview, 1280)
+    loaded(evaluate)
+    assert evaluate("!!document.querySelector('#settingsAccountIdentity .wealth-settings-card #clearButton') && !!document.getElementById('clearButton').getClientRects().length")
+    evaluate("""(() => {
+      window.__clearProbe={answers:[],calls:0};
+      window.confirm=()=>__clearProbe.answers.shift()===true;
+      const original=window.fetch;
+      window.fetch=function(url,...args){
+        if(new URL(String(url),location.href).pathname==='/api/delete-personal-data'){
+          __clearProbe.calls++;
+          return Promise.resolve({ok:false,status:400,json:async()=>({detail:'synthetic'})});
+        }
+        return original.call(this,url,...args);
+      };
+    })()""")
+    evaluate("(__clearProbe.answers=[false],document.getElementById('clearButton').click())")
+    assert evaluate("__clearProbe.calls") == 0
+    evaluate("(__clearProbe.answers=[true,false],document.getElementById('clearButton').click())")
+    assert evaluate("__clearProbe.calls") == 0
+    evaluate("(__clearProbe.answers=[true,true],document.getElementById('clearButton').click())")
+    wait_for(evaluate, "__clearProbe.calls===1")

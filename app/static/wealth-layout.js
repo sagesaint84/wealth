@@ -236,24 +236,14 @@
   const settingsCard = page('settings').querySelector('.wealth-settings-card');
   const actions = settingsCard.querySelector('.wealth-settings-actions');
   const footer = document.getElementById('appCommonFooter');
-  const accountPanel = document.getElementById('settingsAccountSection');
-  if (footer && accountPanel) {
-    accountPanel.append(footer);
+  if (footer) {
+    settingsCard.append(footer);
+    footer.classList.add('wealth-account-data-actions');
     footer.hidden = false;
-  }
-  const danger = document.getElementById('clearButton');
-  if (danger) {
-    const disclosure = document.createElement('details');
-    disclosure.className = 'wealth-danger-zone';
-    disclosure.innerHTML = '<summary>데이터 삭제 · 주의가 필요한 작업</summary><p>백업을 먼저 확인하세요. 삭제 시 기존 확인 절차가 진행됩니다.</p>';
-    disclosure.append(danger);
-    accountPanel.append(disclosure);
   }
   window.addEventListener('wealth:role', ({ detail }) => {
     const headerActions = document.querySelector('.topbar-actions');
-    if (detail.isAdminUser) {
-      if (danger && footer) footer.append(danger);
-    } else {
+    if (!detail.isAdminUser) {
       move('changePwBtn', actions);
       const logout = headerActions?.querySelector('a[href="/logout"]');
       if (logout) actions.append(logout);

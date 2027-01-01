@@ -100,7 +100,7 @@
     <link rel="stylesheet" href="/static/wealth-savings-contributions.css?v=display-detail5" />
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=bank-alignment1" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=trade-period3" />
-    <link rel="stylesheet" href="/static/wealth-layout.css?v=legacy-chart-cleanup1" />
+    <link rel="stylesheet" href="/static/wealth-layout.css?v=account-data-actions1" />
     <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=typography-audit1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=income-palette1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=shared-controls2" />
@@ -2803,14 +2803,14 @@
   <!-- ======================================================================= -->
   <!-- ⚙️ 공통 최하단 푸터: 테마 설정 & 데이터 백업 관리                     -->
   <!-- ======================================================================= -->
-  <footer id="appCommonFooter" hidden style="margin-top:28px;padding-bottom:28px;">
-    <div class="bottom-actions" style="text-align:center; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-bottom:8px;">
+  <footer id="appCommonFooter" hidden style="margin-top:20px;">
+    <div class="bottom-actions" style="display:flex; flex-wrap:wrap; gap:8px;">
       <button id="exportButton" class="button secondary" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));">💾 데이터 저장하기</button>
       <button id="importBackupBtn" class="button secondary" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));"><span class="wealth-ui-icon" data-icon="import" aria-hidden="true"></span> 데이터 불러오기</button>
-      <button id="clearButton" class="button secondary danger" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 데이터 지우기</button>
+      <button id="clearButton" class="button secondary danger" type="button" style="font-size:calc(14px * var(--wealth-font-scale,1));"><span class="wealth-ui-icon" data-icon="delete" aria-hidden="true"></span> 데이터 삭제하기</button>
       <input id="importBackupFile" type="file" accept=".json" style="display:none;" />
     </div>
-    <div style="text-align:center;">
+    <div class="wealth-account-data-status">
       <p id="updatedAt" class="muted" style="margin:0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.75;">데이터를 불러오는 중입니다.</p>
       <p id="appVersionDisplay" class="muted" style="margin:4px 0 0;font-size:calc(12px * var(--wealth-font-scale,1));opacity:0.65;">앱 버전 v2.2.12</p>
     </div>
@@ -3624,7 +3624,7 @@
     <script src="/static/wealth-visible-render-queue.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-dashboard-data-state.js?v=2.2.2-dataflow2"></script>
     <script src="/static/wealth-real-estate-data-model.js?v=2.2.2-dataflow2"></script>
-    <script src="/static/wealth-layout.js?v=account-update1"></script>
+    <script src="/static/wealth-layout.js?v=account-data-actions2"></script>
     <script src="/static/wealth-account-reorder.js?v=1.3.0"></script>
     <script src="/static/wealth-ledger-cards-view.js?v=display-detail5"></script>
     <script src="/static/wealth-ledger-recurring-view.js?v=display-detail5"></script>
@@ -3801,7 +3801,7 @@
     <script src="/static/wealth-user-access-feature-controller.js?v=startup-parallel1"></script>
     <script src="/static/wealth-user-credentials-feature-controller.js?v=sync-settings1"></script>
     <script src="/static/wealth-app-shell-controller.js?v=month-label1"></script>
-    <script src="/static/wealth-global-action-controller.js?v=refresh-activity1"></script>
+    <script src="/static/wealth-global-action-controller.js?v=personal-data-all1"></script>
     <script src="/static/wealth-split-date-input-controller.js?v=2.1.12-input-actions1"></script>
     <script src="/static/wealth-api-client.js?v=refresh-activity2"></script>
     <script src="/static/wealth-startup-read-controller.js?v=income-stable1"></script>
