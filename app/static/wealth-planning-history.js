@@ -29,7 +29,7 @@
     historyManager.after(restoreButton);
     restoreButton.addEventListener('click',async()=>{
       const owner=session.capture(),state=data.state;
-      if(!owner||!state||historyBusy||!window.confirm('같은 날짜와 소유자의 주식기록으로 미기록 구성을 복원할까요? 나머지 자산은 구성 미기록으로 남습니다.'))return;
+      if(!owner||!state||historyBusy||!window.confirm('같은 날짜와 소유자의 주식기록으로 미지정 구성을 복원할까요? 나머지 자산은 미지정으로 남습니다.'))return;
       historyBusy=true;restoreButton.disabled=true;
       try{
         const next=await request('/snapshot-restore-stocks',{revision:state.revision,confirm:true},owner);
@@ -38,7 +38,7 @@
       finally{historyBusy=false;restoreButton.disabled=false;}
     });
 
-    const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','미기록']];
+    const componentFields=[['real_estate','부동산'],['tenant_deposit','임차보증금'],['domestic_stock','국내주식'],['overseas_stock','해외주식'],['cash','현금·예수금'],['savings','예·적금'],['insurance','보험'],['unknown','미지정']];
     const breakdown=document.createElement('fieldset');
     breakdown.className='wealth-history-breakdown';
     breakdown.innerHTML='<legend>자산 구성</legend><div class="form-grid">'+componentFields.map(([key,label])=>'<label>'+label+' (원)<input type="number" min="0" step="0.01" name="component_'+key+'"></label>').join('')+'</div><p class="wealth-help">항목별 금액을 입력하면 총자산이 자동 계산됩니다.</p>';
@@ -61,7 +61,7 @@
       editForm.elements.component_unknown.value=remaining ?? '';
       breakdown.querySelector('.wealth-help').textContent=remaining!=null && remaining<0
         ? '입력한 자산 합계가 총자산을 초과합니다. 항목별 금액을 확인하세요.'
-        : '총자산은 순자산과 부채의 합계입니다. 주식기록과 입력한 금액을 제외한 나머지는 미기록에 반영됩니다.';
+        : '총자산은 순자산과 부채의 합계입니다. 주식기록과 입력한 금액을 제외한 나머지는 미지정에 반영됩니다.';
     }
     breakdown.addEventListener('input',updateBreakdown);
 

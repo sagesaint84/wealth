@@ -342,7 +342,7 @@
       {key:'cash',label:'현금·예수금',color:'#60a5fa'},
       {key:'savings',label:'예·적금',color:'#fbbf24'},
       {key:'insurance',label:'보험',color:'#4ade80'},
-      {key:'unknown',label:'구성 미기록',color:'#94a3b8'},
+      {key:'unknown',label:'미지정',color:'#94a3b8'},
       {key:'debt',label:'부채',color:'#c084fc'},
     ];
     series.forEach(item => {
