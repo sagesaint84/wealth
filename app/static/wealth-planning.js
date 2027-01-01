@@ -102,6 +102,13 @@
     window.dispatchEvent(new CustomEvent('wealth:view',{detail:'invest'}));
   }
   nav.addEventListener('click', e => { const tab = e.target.closest('button[data-invest]'); if (tab) selectTab(tab.dataset.invest); });
+  function openLegacyMarkets() {
+    if (location.hash !== '#home/markets') return;
+    window.history.replaceState(null, '', '#invest');
+    selectTab('heatmap');
+  }
+  window.addEventListener('hashchange', openLegacyMarkets);
+  openLegacyMarkets();
   selectTab(window.WealthInvestTabState.current());
   buckets.mountTargetDialog();
 
