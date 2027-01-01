@@ -347,7 +347,9 @@
       });
       const allZero = values.every(value => value === 0);
       host.dataset.chartZero = String(allZero);
-      const range = niceRange(Math.min(0, ...values), Math.max(0, ...values), true);
+      const netWorthScale = options.kind === 'networth'
+        ? window.WealthTimeseriesVisibleRange?.netWorthRange(values) : null;
+      const range = netWorthScale?.range || niceRange(Math.min(0, ...values), Math.max(0, ...values), true);
       const width = 1000;
       const height = allZero ? 180 : 292;
       const dailyFlow = aggregated.mode === MODES.DAY && ['pnl', 'dividend'].includes(options.kind);
@@ -391,8 +393,10 @@
         return `<text x="${cx}" y="${allZero ? 150 : 262}" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${cx}" y="${allZero ? 168 : 280}" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
       }).join('');
 
+      const zeroAxis = options.kind === 'networth'
+        ? `<line class="wealth-networth-zero-axis" x1="0" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#a6b8dc" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>` : '';
       const legend = stacked || options.kind === 'ledger' ? `<div class="wealth-unified-flow-legend" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;font-size:calc(11px * var(--wealth-font-scale,1));margin-top:4px;">${series.map(item => `<span><span aria-hidden="true" style="color:${html(item.color)}">■</span> ${html(item.label)}</span>`).join('')}</div>` : '';
-      host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${allZero ? '<div class="wealth-zero-axis">0원</div>' : axisHtml([{ range, top, height: bottom - top, count: 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}"><line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>${bars}${labels}</svg></div></div></div>${legend}`;
+      host.innerHTML = `<div class="wealth-unified-chart-shell" data-flow-stacked="${stacked}" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${allZero ? '<div class="wealth-zero-axis">0원</div>' : axisHtml([{ range, top, height: bottom - top, count: netWorthScale?.count || 5 }])}</div><div class="wealth-unified-viewport"><div class="wealth-unified-content"><svg class="wealth-unified-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="${clickable ? 'group' : 'img'}" aria-label="${html(options.ariaLabel || '금액 막대 차트')}">${zeroAxis ? '' : `<line x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#334673" opacity=".9"/>`}${bars}${zeroAxis}${labels}</svg></div></div></div>${legend}`;
 
       if (options.showLatest) prependLatest(host, buckets, options);
       bindShell(host.firstElementChild, aggregated);

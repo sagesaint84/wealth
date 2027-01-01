@@ -34,15 +34,21 @@
         user-select: none;
       }
       .wealth-timeseries-html-xlabel {
-        top: 252px;
+        top: calc(100% * 252 / 292);
         color: #9aacd2;
         font-size:calc(10px * var(--wealth-font-scale,1));
       }
       .wealth-timeseries-html-year {
-        top: 271px;
+        top: calc(100% * 271 / 292);
         color: #6f82ad;
         font-size:calc(9px * var(--wealth-font-scale,1));
         font-weight: 700;
+      }
+      .wealth-unified-chart-shell[data-unified-kind="networth"] .wealth-unified-axis-label {
+        font-size: calc(11px * var(--wealth-font-scale,1));
+      }
+      .wealth-unified-chart-shell[data-unified-kind="networth"] .wealth-timeseries-html-year {
+        font-size: calc(10px * var(--wealth-font-scale,1));
       }
       .wealth-unified-chart-shell.wealth-visible-state {
         grid-template-columns: 82px minmax(0, 1fr) 82px !important;
@@ -110,14 +116,23 @@
     return overlay;
   }
 
-  function appendYearMarker(overlay, width, buckets, index) {
+  function visibleLabelCenter(center, width, viewport, halfWidth) {
+    const left = Math.max(0, viewport.scrollLeft);
+    const right = Math.min(width, left + viewport.clientWidth);
+    const inset = Math.min(halfWidth, (right - left) / 2);
+    return Math.max(left + inset, Math.min(right - inset, center));
+  }
+
+  function appendYearMarker(overlay, width, buckets, index, viewport) {
     const bucket = buckets[index];
     if (!bucket?.year) return;
     const year = document.createElement('span');
     year.className = 'wealth-timeseries-html-year';
     year.dataset.bucketIndex = index;
     year.dataset.bucketKey = bucket.key;
-    year.style.left = `${bucketCenterPx(width, index, buckets.length)}px`;
+    const center = bucketCenterPx(width, index, buckets.length);
+    // Keep the year readable at either edge of the scrollable chart.
+    year.style.left = `${visibleLabelCenter(center, width, viewport, 24)}px`;
     year.textContent = `${bucket.year}년`;
     overlay.appendChild(year);
   }
@@ -142,7 +157,7 @@
         label.className = 'wealth-timeseries-html-xlabel';
         label.dataset.bucketIndex = index;
         label.dataset.bucketKey = bucket.key;
-        label.style.left = `${center}px`;
+        label.style.left = `${visibleLabelCenter(center, width, viewport, 20)}px`;
         label.textContent = bucket.label || '';
         overlay.appendChild(label);
       });
@@ -152,7 +167,13 @@
         for (let index = bounds.start + 1; index <= bounds.end; index += 1) {
           if (buckets[index]?.yearMarker) yearIndices.add(index);
         }
-        yearIndices.forEach(index => appendYearMarker(overlay, width, buckets, index));
+        let lastYearCenter = -Infinity;
+        yearIndices.forEach(index => {
+          const center = visibleLabelCenter(bucketCenterPx(width, index, buckets.length), width, viewport, 24);
+          if (center - lastYearCenter < 52) return;
+          appendYearMarker(overlay, width, buckets, index, viewport);
+          lastYearCenter = center;
+        });
       }
     };
 

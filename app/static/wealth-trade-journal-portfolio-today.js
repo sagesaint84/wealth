@@ -37,7 +37,7 @@
       periods.forEach(({period,side,amount,count,label,row}) => {
         if (!amount) return;
         const summary = values?.[period + side];
-        if (period === 'Month' && label) label.textContent = month + '월';
+        if (period === 'Month' && label) label.textContent = window.WealthDateHelper.formatMonthLabel(month);
         if (period === 'Today') {
           const hide = summary?.hasTrades !== true;
           if (label) label.hidden = hide;

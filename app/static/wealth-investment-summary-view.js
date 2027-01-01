@@ -118,7 +118,7 @@
         $("#summaryRealizedPnlYear").className = yearRealizedKrw > 0 ? 'gain up' : (yearRealizedKrw < 0 ? 'loss down' : '');
         $("#summaryRealizedPnlYear").style.color = yearRealizedKrw >= 0 ? "#f43f5e" : "#38bdf8";
       }
-      if ($("#pnlMonthLabel")) $("#pnlMonthLabel").textContent = `${currMonthStr}월`;
+      if ($("#pnlMonthLabel")) $("#pnlMonthLabel").textContent = window.WealthDateHelper.formatMonthLabel(currMonthStr);
       if ($("#summaryRealizedPnlMonth")) {
         $("#summaryRealizedPnlMonth").textContent = `${monthRealizedKrw >= 0 ? '+' : ''}${money(monthRealizedKrw)}`;
         $("#summaryRealizedPnlMonth").className = monthRealizedKrw > 0 ? 'gain up' : (monthRealizedKrw < 0 ? 'loss down' : '');
@@ -148,7 +148,7 @@
       if ($("#summaryActualDivYear")) {
         $("#summaryActualDivYear").textContent = `${yearActualDivKrw >= 0 ? '+' : ''}${money(yearActualDivKrw)}`;
       }
-      if ($("#divMonthLabel")) $("#divMonthLabel").textContent = `${currMonthStr}월`;
+      if ($("#divMonthLabel")) $("#divMonthLabel").textContent = window.WealthDateHelper.formatMonthLabel(currMonthStr);
       if ($("#summaryActualDivMonth")) {
         $("#summaryActualDivMonth").textContent = `${monthActualDivKrw >= 0 ? '+' : ''}${money(monthActualDivKrw)}`;
       }

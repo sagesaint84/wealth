@@ -102,7 +102,7 @@ if (typeof document !== 'undefined') {
   }
   if (!document.querySelector('script[data-wealth-ledger-timeseries-history]')) {
     const script = document.createElement('script');
-    script.src = '/static/wealth-ledger-timeseries-history.js?v=2.2.17-display-detail5';
+    script.src = '/static/wealth-ledger-timeseries-history.js?v=networth-label5';
     script.async = false;
     script.dataset.wealthLedgerTimeseriesHistory = '1';
     document.head.append(script);
@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=networth-stack1';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=networth-zero4';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });
@@ -204,7 +204,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-label-layout.js?v=2.2.17-display-detail5';
+      script.src = '/static/wealth-timeseries-label-layout.js?v=networth-label4';
       script.async = false;
       script.dataset.wealthTimeseriesLabelLayout = '1';
       script.addEventListener('load', loadChartRenderer, { once: true });
@@ -216,7 +216,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=networth-scale-fix2';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=networth-zero4';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });

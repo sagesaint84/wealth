@@ -22,6 +22,11 @@
     }
   }
 
+  function formatMonthLabel(month) {
+    const n = Number(month);
+    return Number.isInteger(n) && n >= 1 && n <= 12 ? String(n).padStart(2, '0') + '월' : '—';
+  }
+
   function getKstYearMonth(now = new Date()) {
     const { year, month } = getKstDateParts(now);
     const key = `${year}-${String(month).padStart(2, '0')}`;
@@ -108,7 +113,7 @@
   }
 
   const api = { getKstDateParts, getKstYearMonth, getKstIsoDate, getKstDateRange, shiftYearMonth, parseYearMonth };
-  window.WealthDateHelper = { ...api, getDaysInMonth, getMonthDateRange, formatKstTimestamp };
+  window.WealthDateHelper = { ...api, formatMonthLabel, getDaysInMonth, getMonthDateRange, formatKstTimestamp };
   // Preserve legacy classic-script globals as references to the same owner.
   Object.assign(window, api);
 })();

@@ -20,7 +20,7 @@ function boot(user='test',owner='모두') {
     getElementById:id=>elements[id],createElement:element};
   const session={username:user};
   const window={WealthAuthSession:{capture:()=>session,isCurrent:s=>s===session},
-    WealthDateHelper:{getKstIsoDate:()=> '2026-12-31'},addEventListener:(name,fn)=>listeners[name]=fn};
+    WealthDateHelper:{getKstIsoDate:()=> '2026-12-31',formatMonthLabel:m=>String(m).padStart(2,'0')+'월'},addEventListener:(name,fn)=>listeners[name]=fn};
   const ctx={window,document,URLSearchParams,sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
     fetch:()=>new Promise((a,b)=>{resolve=a;reject=b;})};
   vm.runInNewContext(source,ctx);

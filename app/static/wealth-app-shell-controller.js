@@ -7,7 +7,7 @@
       const yearLabel = document.querySelector(`#${prefix}YearLabel`);
       const monthLabel = document.querySelector(`#${prefix}MonthLabel`);
       if (yearLabel) yearLabel.textContent = `${String(year).slice(2)}년`;
-      if (monthLabel) monthLabel.textContent = `${String(month).padStart(2, '0')}월`;
+      if (monthLabel) monthLabel.textContent = window.WealthDateHelper.formatMonthLabel(month);
     }
     for (const prefix of ['pnl', 'dividend']) {
       const text = document.querySelector(`#${prefix}CurrentMonthText`);

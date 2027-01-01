@@ -38,6 +38,19 @@
     return { min, max };
   }
 
+  // Use zero-aligned, readable won intervals for stacked net-worth values.
+  function netWorthRange(values) {
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+    if (min === max) return { range: paddedRange(values, true), count: 5 };
+    const rawStep = (max - min) / 7;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const step = ([1, 2, 2.5, 5, 10].find(n => n * magnitude >= rawStep) || 10) * magnitude;
+    const low = Math.floor(min / step) * step;
+    const high = Math.ceil(max / step) * step;
+    return { range: { min: low, max: high }, count: Math.round((high - low) / step) + 1 };
+  }
+
   function ticks(range, count = 5) {
     return Array.from({ length: count }, (_, index) => {
       const ratio = count <= 1 ? 0 : index / (count - 1);
@@ -45,9 +58,12 @@
     });
   }
 
-  function axisHtml(range, { top, height, count = 5, proportional = false } = {}) {
+  function axisHtml(range, { top, height, count = 5, proportional = false, exact = false } = {}) {
     const labels = ticks(range, count)
-      .map(value => `<span class="wealth-unified-axis-label">${compactWon(value)}</span>`)
+      .map((value, index) => {
+        const position = exact ? ` style="position:absolute;top:${index / Math.max(1, count - 1) * 100}%;right:7px;transform:translateY(-50%)"` : '';
+        return `<span class="wealth-unified-axis-label"${position}>${exact && Math.abs(value) < 1e-8 ? '0원' : compactWon(value)}</span>`;
+      })
       .join('');
     const position = proportional ? `top:${top / 292 * 100}%;height:${height / 292 * 100}%` : `top:${top}px;height:${height}px`;
     return `<div class="wealth-unified-axis-section" style="${position}">${labels}</div>`;
@@ -224,7 +240,10 @@
         if (stacked) visibleValues.push(values.reduce((sum, value) => sum + Math.max(0, value), 0), values.reduce((sum, value) => sum + Math.min(0, value), 0));
         else valueKeys.forEach(key => visibleValues.push(finite(bucket.values?.[key])));
       });
-      const range = paddedRange([0, ...visibleValues], true);
+      const scale = shell.dataset.unifiedKind === 'networth'
+        ? netWorthRange(visibleValues)
+        : { range: paddedRange([0, ...visibleValues], true), count: 5 };
+      const { range } = scale;
       const y = value => clampY(bottom - ((finite(value) - range.min) / (range.max - range.min)) * (bottom - top));
       const zeroY = y(0);
 
@@ -249,7 +268,8 @@
         zeroLine.setAttribute('y1', String(zeroY));
         zeroLine.setAttribute('y2', String(zeroY));
       }
-      axis.innerHTML = axisHtml(range, { top, height: bottom - top, count: 5 });
+      axis.innerHTML = axisHtml(range, { top, height: bottom - top, count: scale.count,
+        proportional: shell.dataset.unifiedKind === 'networth', exact: shell.dataset.unifiedKind === 'networth' });
       thinXAxisLabels(shell, viewport, buckets.length, aggregated.mode, bounds);
     };
 
@@ -262,5 +282,5 @@
     if (kind === 'stock' || kind === 'networth') return installState(shell, kind, aggregated);
     return installFlow(shell, aggregated);
   });
-  window.WealthTimeseriesVisibleRange = { scan };
+  window.WealthTimeseriesVisibleRange = { scan, netWorthRange };
 })();
