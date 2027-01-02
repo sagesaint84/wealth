@@ -260,7 +260,8 @@
         return;
       }
 
-      const closes = buckets.map(item => finite(item.close));
+      const observations = buckets.map((bucket,index) => ({bucket,index})).filter(({bucket}) => bucket.close != null);
+      const closes = observations.map(({bucket}) => finite(bucket.close));
       const changes = buckets.map(item => finite(item.change));
       const lineRange = niceRange(Math.min(...closes), Math.max(...closes));
       const changeAbs = Math.max(1, ...changes.map(value => Math.abs(value)));
@@ -279,20 +280,22 @@
       const barMaxH = (barBottom - barTop) / 2 - 3;
       const barWidth = Math.max(4, Math.min(24, ((right - left) / Math.max(1, buckets.length)) * 0.5));
 
-      const points = buckets.map((bucket, index) => `${x(index)},${lineY(bucket.close)}`).join(' ');
-      const area = `${left},${lineBottom} ${points} ${right},${lineBottom}`;
-      const bars = buckets.map((bucket, index) => {
+      const points = observations.map(({bucket,index}) => `${x(index)},${lineY(bucket.close)}`).join(' ');
+      const area = `${x(observations[0].index)},${lineBottom} ${points} ${x(observations.at(-1).index)},${lineBottom}`;
+      const bars = observations.map(({bucket,index}) => {
         const value = finite(bucket.change);
         const h = Math.max(value === 0 ? 1 : 2, (Math.abs(value) / changeAbs) * barMaxH);
         const y = value >= 0 ? zeroY - h : zeroY;
         const fill = value >= 0 ? '#f05268' : '#438ee6';
         return `<rect data-state-change="true" data-bucket-index="${index}" x="${x(index) - barWidth / 2}" y="${y}" width="${barWidth}" height="${h}" rx="1.5" fill="${fill}" opacity=".94"><title>${html(bucket.label)} · 변화 ${compactWon(value)}</title></rect>`;
       }).join('');
+      const labelStride = Math.max(1, Math.ceil(buckets.length / 500));
       const labels = buckets.map((bucket, index) => {
+        if (index % labelStride && !bucket.yearMarker && index !== buckets.length - 1) return '';
         const marker = yearText(bucket, index, aggregated.mode);
-        return `<text x="${x(index)}" y="262" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${x(index)}" y="280" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
+        return `<text data-label-index="${index}" x="${x(index)}" y="262" fill="#9aacd2" font-size="10" text-anchor="middle">${html(bucket.label)}</text>${marker ? `<text x="${x(index)}" y="280" fill="#6f82ad" font-size="9" font-weight="700" text-anchor="middle">${html(marker)}</text>` : ''}`;
       }).join('');
-      const dots = buckets.map((bucket, index) => `<circle data-bucket-index="${index}" cx="${x(index)}" cy="${lineY(bucket.close)}" r="4" fill="#9b8afb"><title>${html(bucket.label)} · ${compactWon(bucket.close)}</title></circle>`).join('');
+      const dots = observations.map(({bucket,index}) => `<circle data-bucket-index="${index}" cx="${x(index)}" cy="${lineY(bucket.close)}" r="4" fill="#9b8afb"><title>${html(bucket.label)} · ${compactWon(bucket.close)}</title></circle>`).join('');
 
       host.innerHTML = `<div class="wealth-unified-chart-shell" data-unified-kind="${html(options.kind || '')}"><div class="wealth-unified-axis">${axisHtml([
         { range: lineRange, top: lineTop, height: lineBottom - lineTop, count: 4 },
@@ -308,8 +311,8 @@
       installPanZoom(viewport, content, {
         mode: aggregated.mode,
         bucketCount: buckets.length,
-        scale: initialScale(buckets.length, aggregated.mode),
-        maxScale: maxScale(buckets.length, aggregated.mode),
+        scale: initialScale(aggregated.observedCount || buckets.length, aggregated.mode),
+        maxScale: maxScale(aggregated.observedCount || buckets.length, aggregated.mode),
       }, options.onNeedOlder || null);
     }
 
@@ -478,7 +481,7 @@
       }
 
       installAmountTooltip(host, buckets, bucket => series.map(item => [item.label, finite(bucket.values?.[item.key])]),
-        {daily:aggregated.mode === MODES.DAY, highlightSeries:options.kind === 'networth' ? series.map(item => item.key) : null});
+        {daily:aggregated.mode === MODES.DAY, highlightSeries:['networth','stock'].includes(options.kind) ? series.map(item => item.key) : null});
       const content = host.querySelector('.wealth-unified-content');
       installPanZoom(viewport, content, {
         mode: aggregated.mode,

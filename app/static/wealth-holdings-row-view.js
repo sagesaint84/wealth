@@ -64,7 +64,9 @@
           <small>${html(item.code)} · ${html(item.market || item.currency || (isTax ? 'KRW' : item.currency))}</small>
         </td>
         <td${alignment}>
-          <span class="sector-badge">${html(item.sector || '기타')}</span>
+          ${!isTax && item.items?.[0]?.id
+            ? `<button type="button" class="sector-badge sector-edit-button" data-sector-edit="${html(item.items[0].id)}" title="섹터 수정" aria-label="${html(item.name)} 섹터 수정">${html(item.sector || '기타')}</button>`
+            : `<span class="sector-badge">${html(item.sector || '기타')}</span>`}
         </td>
         <td class="holding-accounts"${alignment}>${accounts}</td>
         <td>${number(item.quantity, quantityDigits)}</td>

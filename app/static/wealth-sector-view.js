@@ -17,7 +17,19 @@ const SECTOR_COLORS = [
   }
 
   function create({ $, html, money, number, signClass, getDashboard, getRawDashboard,
-                    renderHoldings, document, window }) {
+                    getUserProfile, document, window }) {
+let expanded = false;
+function preferenceKey() {
+  const profile = getUserProfile?.();
+  const id = profile?.id || profile?.username;
+  return id ? `wealth.stock-sector-limit.v1:${encodeURIComponent(String(id))}` : null;
+}
+function displayLimit() {
+  try {
+    const value = localStorage.getItem(preferenceKey());
+    return ['5','10','15','all'].includes(value) ? value : '10';
+  } catch (_) { return '10'; }
+}
 // Stock page remains stock-focused; the former asset/stock UI toggle is not user-facing.
 
 
@@ -37,6 +49,39 @@ function renderAllocationDonut(items) {
   window.WealthDonutChart.renderPortfolio(root, {title:'주식 자산 구성',caption:'섹터별 평가금액 비중',
     totalText:window.WealthFormat.formatWon(total),centerLabel:'주식 자산',centerText:window.WealthFormat.compactWon(total),
     items:rows,colorGroup:'stock_category_colors',onSelect:item => filterHoldingsByClassification(item.name)});
+  if (!rows.length) return;
+  const limit = displayLimit();
+  const controls = document.createElement('div');
+  controls.className = 'stock-sector-display-controls';
+  const label = document.createElement('label');
+  label.append('목록 표시 ');
+  const select = document.createElement('select');
+  select.className = 'wealth-ui-select';
+  for (const value of ['5','10','15','all']) select.add(new Option(value === 'all' ? '전체' : value + '개', value));
+  select.value = limit;
+  select.disabled = !preferenceKey();
+  select.addEventListener('change', () => {
+    const key = preferenceKey();
+    if (!key) return;
+    try { localStorage.setItem(key, select.value); }
+    catch (_) { select.value = limit; return; }
+    expanded = false;
+    renderAllocationDonut(items);
+  });
+  label.append(select); controls.append(label);
+  root.querySelector('.wealth-portfolio-chart-head')?.after(controls);
+  const count = limit === 'all' ? rows.length : Number(limit);
+  const legend = root.querySelector('.wealth-portfolio-legend');
+  if (!legend || rows.length <= count) return;
+  const legendRows = [...legend.querySelectorAll('.wealth-portfolio-legend-row')];
+  legendRows.slice(count).forEach(row => { row.hidden = !expanded; });
+  const remainder = rows.slice(count).reduce((sum, row) => sum + row.value, 0);
+  const toggle = document.createElement('button');
+  toggle.type = 'button'; toggle.className = 'button secondary stock-sector-remainder';
+  toggle.textContent = expanded ? '나머지 접기' : `나머지 ${rows.length-count}개 · ${window.WealthFormat.formatWon(remainder)} (${(remainder/total*100).toFixed(1)}%) 펼치기`;
+  toggle.setAttribute('aria-expanded', String(expanded));
+  toggle.addEventListener('click', () => { expanded = !expanded; renderAllocationDonut(items); });
+  legend.append(toggle);
 }
 
 // ── 자산 분류 (섹터/자산군) 클릭 시 보유종목 자동 검색 & 스크롤 연동 ─────────────

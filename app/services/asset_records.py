@@ -91,6 +91,17 @@ def normalize_record(raw: dict[str, Any], preserve_id: bool = False) -> dict[str
     # Preserve session provenance if present (pass-through for backward compatibility)
     if raw.get("holdings_session") is not None:
         record["holdings_session"] = raw["holdings_session"]
+    sectors = raw.get("sector_values_krw")
+    if isinstance(sectors, dict) and sectors:
+        import math
+        try:
+            values = {str(key).strip(): float(value) for key, value in sectors.items()}
+        except (TypeError, ValueError, OverflowError):
+            values = {}
+        if (values and all(key and len(key) <= 120 and math.isfinite(value) and value >= 0
+                           for key, value in values.items())
+                and abs(sum(values.values()) - record["total_value_krw"]) <= max(0.02, len(values) * 0.005 + 0.01)):
+            record["sector_values_krw"] = values
     return record
 
 
@@ -121,6 +132,10 @@ def upsert_asset_record(raw: dict[str, Any], by_date: bool = False, username: st
     if existing_index is None:
         data["records"].append(record)
     else:
+        previous = data["records"][existing_index]
+        if ("sector_values_krw" not in raw and "sector_values_krw" in previous
+                and record["total_value_krw"] == previous.get("total_value_krw")):
+            record["sector_values_krw"] = previous["sector_values_krw"]
         data["records"][existing_index] = record
     write_asset_records(data, username)
     return record
@@ -215,6 +230,7 @@ def build_stock_record_from_holdings(
     usd_value_krw = 0.0
     day_profit_krw = 0.0
     holding_count = 0
+    sector_values: dict[str, float] = {}
     # Accumulate session provenance for each instrument encountered
     curr_session_map: dict[str, str] = {}
 
@@ -225,6 +241,8 @@ def build_stock_record_from_holdings(
         c_val = float(h.get("cost_value_krw") or (float(h.get("quantity", 0)) * float(h.get("avg_price", 0)) * fx))
 
         stock_value_krw += m_val
+        sector = str(h.get("sector") or "기타").strip() or "기타"
+        sector_values[sector] = sector_values.get(sector, 0.0) + m_val
         stock_cost_krw += c_val
         holding_count += 1
 
@@ -319,4 +337,6 @@ def build_stock_record_from_holdings(
     # Only attach holdings_session when we actually have provenance data
     if curr_session_map:
         result["holdings_session"] = curr_session_map
+    if sector_values:
+        result["sector_values_krw"] = {key: round(value, 2) for key, value in sector_values.items()}
     return result

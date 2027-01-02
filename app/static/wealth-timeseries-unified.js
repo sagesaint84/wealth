@@ -157,6 +157,11 @@
         flex-wrap: wrap;
       }
       .wealth-unified-periods .heatmap-tab { min-width: 42px; }
+      .wealth-chart-style-controls {
+        display:flex; align-items:center; justify-content:flex-end; gap:4px;
+        margin:8px 0; flex-wrap:wrap;
+      }
+      .wealth-chart-style-frame { min-width:0; }
       .wealth-unified-periods[data-kind="dividend"][hidden] { display: none !important; }
       .wealth-unified-chart-shell {
         display: grid;
@@ -280,6 +285,81 @@
 
   let previousStockChart = null;
   let previousForecastChart = null;
+  const chartStyles = Object.freeze({stock:'line', networth:'bar'});
+  const temporaryChartStyles = new Map();
+  window.addEventListener('wealth:auth-session', () => temporaryChartStyles.clear());
+  function chartStyleKey(kind) {
+    const profile = window.currentUserProfile;
+    const id = profile?.id || profile?.username;
+    return id ? `wealth.chart-style.v1:${encodeURIComponent(String(id))}:${kind}` : null;
+  }
+  function chartStyle(kind) {
+    const key = chartStyleKey(kind);
+    const temporary = temporaryChartStyles.get(key || kind);
+    if (temporary) return temporary;
+    try {
+      const saved = key && localStorage.getItem(key);
+      return ['line','bar'].includes(saved) ? saved : chartStyles[kind];
+    } catch (_) { return chartStyles[kind]; }
+  }
+  function ensureChartStyleControls(kind, host, style) {
+    if (!host) return;
+    let frame = host.parentElement;
+    if (!frame?.classList.contains('wealth-chart-style-frame')) {
+      frame = document.createElement('div');
+      frame.className = 'wealth-chart-style-frame';
+      host.before(frame);
+      frame.append(host);
+    }
+    let controls = frame.querySelector(`[data-chart-style-kind="${kind}"]`);
+    if (!controls) {
+      controls = document.createElement('div');
+      controls.className = 'wealth-chart-style-controls';
+      controls.dataset.chartStyleKind = kind;
+      controls.setAttribute('role','group');
+      controls.setAttribute('aria-label','그래프 모양');
+      for (const [value,label] of [['bar','막대'],['line','선']]) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'heatmap-tab';
+        button.dataset.chartStyle = value; button.textContent = label;
+        button.addEventListener('click', () => {
+          const key = chartStyleKey(kind);
+          temporaryChartStyles.set(key || kind,value);
+          if (key) { try { localStorage.setItem(key,value); } catch (_) {} }
+          if (kind === 'stock') renderStock(); else renderNetWorthChart();
+        });
+        controls.append(button);
+      }
+      frame.prepend(controls);
+    }
+    controls.querySelectorAll('button').forEach(button => {
+      const active = button.dataset.chartStyle === style;
+      button.setAttribute('aria-pressed',String(active));
+      button.classList.toggle('active',active);
+    });
+  }
+  function stockSectorBars(aggregated) {
+    const labels = new Set();
+    const valuesByBucket = aggregated.buckets.map(bucket => {
+      const raw = bucket.last?.sector_values_krw;
+      const valid = raw && typeof raw === 'object' && Object.keys(raw).length
+        && Object.values(raw).every(value => Number.isFinite(Number(value)) && Number(value) >= 0)
+        && Math.abs(Object.values(raw).reduce((sum,value)=>sum+Number(value),0)-bucket.close) <= Math.max(0.02,Object.keys(raw).length * 0.005 + 0.01);
+      const values = valid ? raw : {'분류 기록 없음':bucket.close};
+      Object.keys(values).forEach(key => labels.add(key));
+      return values;
+    });
+    const series = [...labels].map((label,index) => {
+      const fallback = window.WealthDonutChart.palette[index % window.WealthDonutChart.palette.length];
+      const colors = window.WealthColorPreferences;
+      const key = colors.keyFor('stock_category_colors',label);
+      const color = colors.register('stock_category_colors',label,fallback);
+      return {key,label,color,negativeColor:color};
+    });
+    const buckets = aggregated.buckets.map((bucket,index) => ({...bucket,
+      values:Object.fromEntries(series.map(item => [item.key,Number(valuesByBucket[index][item.label]) || 0]))}));
+    return {series, aggregated:{...aggregated,buckets}};
+  }
   function renderStock() {
     if (globalThis.WealthAuthSession && !globalThis.WealthAuthSession.capture()) return;
     if (document.getElementById('recordsPanel')?.classList.contains('is-tax-view')) return;
@@ -287,6 +367,8 @@
     const controls = document.getElementById('recordPeriodTabs');
     if (!host || !controls) return;
     adoptExistingControls('stock', controls);
+    const style = chartStyle('stock');
+    ensureChartStyleControls('stock',host,style);
     const live = sources.stockSource();
     const cached = live.length ? null : globalThis.WealthHomePreview?.read('stock-chart', currentOwnerValue());
     const source = (Array.isArray(cached) ? cached : live).filter(row => inChartRange(row,'stock') && row.total_value_krw != null && Number.isFinite(Number(row.total_value_krw)));
@@ -295,13 +377,18 @@
       changeField: 'day_profit_krw',
     });
     // Replacing an identical SVG resets its mobile scroll and zoom position.
-    const key = JSON.stringify([currentOwnerValue(), modes.stock, chartRanges.stock, aggregated]);
+    const key = JSON.stringify([currentOwnerValue(), modes.stock, style, chartRanges.stock, aggregated]);
     if (previousStockChart?.key === key && previousStockChart.node === host.firstElementChild) return;
-    renderStateChart(host, aggregated, {
-      kind: 'stock',
-      ariaLabel: '주식기록 자산 및 기간별 가격변동 손익',
-      changeLabel: `${MODE_LABEL[aggregated.mode]} 가격변동`,
-    });
+    if (style === 'bar' && aggregated.buckets.length) {
+      const bars = stockSectorBars(aggregated);
+      renderFlowChart(host,bars.aggregated,bars.series,{kind:'stock',stacked:true,showLatest:true,
+        ariaLabel:'주식자산 섹터별 누적 막대그래프'});
+    } else {
+      renderStateChart(host, window.WealthTimeseriesPeriodCore.expandStateTimeline(aggregated), {
+        kind: 'stock', ariaLabel: '주식기록 자산 및 기간별 가격변동 손익',
+        changeLabel: `${MODE_LABEL[aggregated.mode]} 가격변동`,
+      });
+    }
     previousStockChart = {key, node:host.firstElementChild};
   }
 
@@ -329,11 +416,20 @@
   function renderNetWorthChart() {
     const host = document.getElementById('wealthHistoryPlot');
     const source = sources.netWorthSource();
-    const key = JSON.stringify([currentOwnerValue(), modes.networth, chartRanges.networth, host?.clientWidth, source]);
+    const style = chartStyle('networth');
+    ensureChartStyleControls('networth',host,style);
+    const key = JSON.stringify([currentOwnerValue(), modes.networth, style, chartRanges.networth, host?.clientWidth, source]);
     if (previousNetWorthChart?.key === key && previousNetWorthChart.node === host?.firstElementChild) return;
     const aggregated = aggregateState(source.filter(row => inChartRange(row,'networth') && row.net_worth != null && Number.isFinite(Number(row.net_worth))), modes.networth, {
       valueField: 'net_worth',
     });
+    if (style === 'line') {
+      renderStateChart(host,window.WealthTimeseriesPeriodCore.expandStateTimeline(aggregated),{
+        kind:'networth',ariaLabel:'순자산 추이 선 그래프',changeLabel:'기록 대비 변화',
+      });
+      previousNetWorthChart = {key,node:host?.firstElementChild};
+      return;
+    }
     const series = [
       {key:'real_estate',label:'부동산',color:'#14b8a6'},
       {key:'tenant_deposit',label:'임차보증금',color:'#38bdf8'},
@@ -744,6 +840,8 @@
 
   window.addEventListener('wealth:colors', () => {
     previousNetWorthChart = null;
+    previousStockChart = null;
+    if (document.getElementById('assetChart')?.firstElementChild) renderStock();
     renderNetWorthChart();
     if (dividendMode() === 'actual') {
       committedDividend = null;

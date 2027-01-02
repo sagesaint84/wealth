@@ -165,6 +165,23 @@
     return { mode: grouped.mode, buckets };
   }
 
+  // Reserve elapsed calendar periods without inventing observations. Lines may
+  // connect the recorded points across these empty periods.
+  function expandStateTimeline(aggregated) {
+    const buckets = aggregated?.buckets || [];
+    if (buckets.length < 2) return aggregated;
+    const { mode } = aggregated;
+    const keys = continuousBucketKeys(buckets[0].key, buckets.at(-1).key, mode, 50000);
+    if (keys.at(-1) !== buckets.at(-1).key) return aggregated;
+    const byKey = new Map(buckets.map(bucket => [bucket.key, bucket]));
+    const expanded = keys.map((key, index) => ({
+      ...(byKey.get(key) || {key, label:bucketLabel(key, mode), year:bucketYear(key, mode),
+        items:[], close:null, change:null, last:null}),
+      yearMarker:index === 0 || bucketYear(key, mode) !== bucketYear(keys[index-1], mode),
+    }));
+    return {...aggregated, buckets:expanded, observedCount:buckets.length};
+  }
+
   // Compare the latest dated record to the previous distinct date, even in grouped views.
   function latestRecordChange(buckets, field) {
     const latest = buckets.at(-1)?.last;
@@ -227,7 +244,7 @@
     modeForAll,
     effectiveMode,
     groupRecords,
-    aggregateState, latestRecordChange,
+    aggregateState, expandStateTimeline, latestRecordChange,
     aggregateFlow,
   };
 
