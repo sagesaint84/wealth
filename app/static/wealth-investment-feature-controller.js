@@ -171,7 +171,7 @@
       app.$('#holdingAccount').value = '';
       app.$('#holdingMarket').value = '';
       search.value = query;
-      if (app.dashboard) renderHoldings(app.dashboard);
+      search.dispatchEvent(new Event('input', { bubbles:true }));
       heatmapView.renderTooltip(document.getElementById("heatmapTooltip"), null);
       search.focus();
     }
@@ -488,9 +488,27 @@
       bindHeatmapInteractions(app.$("#assetHeatmapContainer"));
 
       // 8. 검색창 및 종목 수정/삭제 리스너
-      app.$("#searchInput")?.addEventListener("input", () => {
+      const holdingsSearch = app.$('#searchInput');
+      const renderSearch = () => {
         if (app.dashboard) renderHoldings(app.dashboard);
         else if (holdingsPreview) renderHoldings(holdingsPreview, true);
+      };
+      const clearSearch = () => {
+        if (!holdingsSearch) return;
+        holdingsSearch.value = '';
+        holdingsSearch.dispatchEvent(new Event('input', { bubbles:true }));
+      };
+      holdingsSearch?.addEventListener('input', renderSearch);
+      holdingsSearch?.addEventListener('search', renderSearch);
+      holdingsSearch?.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && holdingsSearch.value) {
+          event.preventDefault();
+          clearSearch();
+        }
+      });
+      app.$('#clearHoldingsSearch')?.addEventListener('click', () => {
+        clearSearch();
+        holdingsSearch?.focus();
       });
       for (const id of ['#holdingAccount','#holdingMarket']) {
         app.$(id)?.addEventListener('change', () => {

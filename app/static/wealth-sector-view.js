@@ -56,7 +56,7 @@ function filterHoldingsByClassification(name) {
     searchInput.value = name;
   }
 
-  if (dashboard) renderHoldings(dashboard);
+  searchInput.dispatchEvent(new Event('input', { bubbles:true }));
 
   const holdingsPanel = document.getElementById('holdingsPanel');
 
