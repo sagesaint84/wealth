@@ -101,7 +101,7 @@
     <link rel="stylesheet" href="/static/wealth-account-reorder.css?v=bank-alignment1" />
     <link rel="stylesheet" href="/static/wealth-overrides.css?v=trade-period3" />
     <link rel="stylesheet" href="/static/wealth-layout.css?v=home-two-tabs1" />
-    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=typography-audit1" />
+    <link rel="stylesheet" href="/static/wealth-trade-journal.css?v=holdings-search-clear1" />
     <link rel="stylesheet" href="/static/wealth-color-preferences.css?v=income-palette1" />
   <link rel="stylesheet" href="/static/wealth-color-picker.css?v=shared-controls2" />
     <link rel="stylesheet" href="/static/wealth-financial-income-what-if.css?v=display-detail5" />
@@ -486,7 +486,7 @@
         <div class="trade-journal-filters holdings-scope-filters">
           <label>계좌<select id="holdingAccount" class="wealth-ui-select" data-ui="select"></select></label>
           <label>시장<select id="holdingMarket" class="wealth-ui-select" data-ui="select"></select></label>
-          <label>종목 검색<input id="searchInput" type="search" class="wealth-ui-input" data-ui="input" placeholder="종목명·코드·증권사 검색" /></label>
+          <div class="holdings-search-field"><label for="searchInput">종목 검색</label><div class="holdings-search-control"><input id="searchInput" type="search" class="wealth-ui-input" data-ui="input" placeholder="종목명·코드·증권사 검색" /><button type="button" id="clearHoldingsSearch" aria-label="종목 검색어 지우기" title="검색어 지우기">×</button></div></div>
         </div>
         <div class="wealth-holdings-mobile-sort">
           <label>정렬 <select id="holdingMobileSort" class="wealth-ui-select" aria-label="보유종목 정렬 기준">
@@ -3653,7 +3653,7 @@
     <script src="/static/wealth-asset-records-data-controller.js?v=saved-records3"></script>
     <script src="/static/wealth-asset-records-screen-controller.js?v=tax-first-frame2"></script>
     <script src="/static/wealth-holdings-row-view.js?v=stable-view2"></script>
-    <script src="/static/wealth-sector-view.js?v=sector-navigation2"></script>
+    <script src="/static/wealth-sector-view.js?v=holdings-search-clear1"></script>
     <script src="/static/wealth-dividend-summary-view.js?v=2.2.16-preview1"></script>
     <script src="/static/wealth-securities-accounts-view.js?v=display-detail5"></script>
     <script src="/static/wealth-tax-account-descriptions.js?v=1"></script>
@@ -3791,7 +3791,7 @@
     <script src="/static/wealth-income-feature-controller.js?v=controls1"></script>
     <script src="/static/wealth-tax-projection.js?v=annual1"></script>
     <script src="/static/wealth-tax-account-holdings-controller.js?v=projection1"></script>
-    <script src="/static/wealth-investment-feature-controller.js?v=sector-navigation2"></script>
+    <script src="/static/wealth-investment-feature-controller.js?v=holdings-search-clear1"></script>
     <script src="/static/wealth-automation-preferences.js?v=2.2.17-owner-revision"></script>
     <script src="/static/wealth-financial-refresh.js?v=integration-history1"></script>
     <script src="/static/wealth-user-access-feature-controller.js?v=startup-parallel1"></script>

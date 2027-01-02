@@ -304,3 +304,12 @@ html:has(#journalReview:modal) { overflow:hidden; }
     white-space:normal; overflow-wrap:anywhere;
   }
 }
+
+.holdings-search-field { display:grid; gap:var(--ui-gap-xs); min-width:0; }
+.holdings-search-control { position:relative; min-width:0; }
+.holdings-search-control input { padding-right:38px !important; }
+.holdings-search-control input::-webkit-search-cancel-button { -webkit-appearance:none; }
+.holdings-search-control button { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:30px; height:30px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--muted); font:inherit; font-size:20px; cursor:pointer; }
+.holdings-search-control button:hover, .holdings-search-control button:focus-visible { color:var(--text); background:var(--surface-2); }
+.holdings-search-control input:placeholder-shown + button { display:none; }
+@media (max-width:560px) { .holdings-scope-filters .holdings-search-field { grid-column:1 / -1; } }
