@@ -42,10 +42,30 @@ def test_tax_account_list_uses_available_height(chrome_preview, width, height):
         cardShrink:getComputedStyle(card).flexShrink, width:innerWidth};
     })()""")
     assert geometry['cardShrink'] == '0'
+    projection = evaluate("""(()=>{
+      const host=document.querySelector('#recordsPanel .wealth-tax-projection-host');
+      const panel=document.querySelector('#recordsPanel');
+      const grid=panel.querySelector('.records-grid');
+      const chart=host?.querySelector('svg');
+      return {inPanel:host?.parentElement===panel,afterGrid:grid?.nextElementSibling===host,
+        width:host?.getBoundingClientRect().width,panelWidth:panel?.clientWidth,
+        chartWidth:chart?.getBoundingClientRect().width,fields:host?.querySelectorAll('input[data-field]').length};
+    })()""")
+    assert projection['inPanel'] and projection['afterGrid'] and projection['fields'] >= 6
+    assert projection['width'] >= projection['panelWidth'] - 60
     if width > 1100:
         assert geometry['height'] >= 600
+        assert projection['chartWidth'] >= 700
     else:
         assert geometry['max'] == 'none'
+        assert projection['chartWidth'] <= width
+    if os.environ.get('WEALTH_TAX_PROJECTION_SCREENSHOT'):
+        document = Path('docs/mockups/tax-projection-full-width')
+        document.mkdir(parents=True, exist_ok=True)
+        evaluate("document.querySelector('.wealth-tax-projection-host').scrollIntoView({block:'start'})")
+        evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+        (document / f'projection-{width}.png').write_bytes(
+            base64.b64decode(call('Page.captureScreenshot', {'format':'png'})['data']))
     if width == 1280 and os.environ.get('WEALTH_TAX_SCREENSHOT'):
         Path(os.environ['WEALTH_TAX_SCREENSHOT']).write_bytes(
             base64.b64decode(call('Page.captureScreenshot', {'format':'png'})['data']))

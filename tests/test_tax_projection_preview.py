@@ -43,10 +43,33 @@ def test_projection_and_allocation_preview(chrome_preview, width):
     assert result['width'] <= result['inner']
     assert evaluate("""(() => {const s=document.querySelector('.wealth-projection select');s.value='isa';s.dispatchEvent(new Event('change'));return !!document.querySelector('[data-field=exemption]');})()""")
     assert evaluate("""(() => {const c=document.querySelector('[data-rb-changed]');c.checked=true;c.dispatchEvent(new Event('change'));return [...document.querySelectorAll('[data-delta]')].every(x=>!x.hidden);})()""")
-    evaluate("""(() => {const s=document.querySelector('.wealth-projection select');s.value='demo';s.dispatchEvent(new Event('change'));document.querySelector('[data-rb-changed]').click();})()""")
+    interaction = evaluate("""(() => {
+      const second=document.querySelector('[data-account-id="isa"]');
+      second.click();
+      const rows=document.querySelectorAll('.wealth-projection-account-results > div');
+      const selector=document.querySelector('[data-field="account"]');
+      selector.value='isa';selector.dispatchEvent(new Event('change'));
+      const start=document.querySelector('[data-field="withdrawalStartYear"]');
+      start.value='2';start.dispatchEvent(new Event('change'));
+      const amount=document.querySelector('[data-field="withdrawalAmount"]');
+      amount.value='1000000';amount.dispatchEvent(new Event('change'));
+      const before=WealthTaxProjection.project({balance:20000000,annual:0,rate:7,years:15,kind:'isa',
+        taxRate:9.9,exemption:2000000,ordinaryRate:15.4})[15].net;
+      const after=WealthTaxProjection.project({balance:20000000,annual:0,rate:7,years:15,kind:'isa',
+        taxRate:9.9,exemption:2000000,ordinaryRate:15.4,withdrawalStartYear:2,
+        withdrawalAmount:1000000,withdrawalMode:'annual'})[15];
+      const svg=document.querySelector('.wealth-projection svg');
+      const point=svg.createSVGPoint();point.x=335;point.y=100;
+      const client=point.matrixTransform(svg.getScreenCTM());
+      svg.dispatchEvent(new PointerEvent('pointermove',{clientX:client.x,clientY:client.y,bubbles:true}));
+      return {rows:rows.length,before,after:after.net,withdrawn:after.withdrawn,
+        year:Number(document.querySelector('.wealth-projection-year input').value)};
+    })()""")
+    assert interaction['rows'] == 2 and interaction['after'] < interaction['before'] and interaction['withdrawn'] > 0 and interaction['year'] == 8, interaction
     if os.environ.get('WEALTH_SAVE_PROJECTION_PREVIEWS') == '1':
-        folder=Path('docs/mockups/tax-projection')
+        folder=Path('docs/mockups/tax-projection-multi-withdrawal')
         folder.mkdir(parents=True,exist_ok=True)
         metrics=call('Page.getLayoutMetrics')['cssContentSize']
         shot=call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True,'clip':{'x':0,'y':0,'width':width,'height':min(metrics['height'],2400),'scale':1}})
         (folder/f'projection-{width}.png').write_bytes(base64.b64decode(shot['data']))
+    evaluate("""(() => {const s=document.querySelector('.wealth-projection select');s.value='demo';s.dispatchEvent(new Event('change'));document.querySelector('[data-rb-changed]').click();})()""")

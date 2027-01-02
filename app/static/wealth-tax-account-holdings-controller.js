@@ -189,7 +189,10 @@
       const chartWrap = taxAccountsView.prepareScreen(app.$, {
         o, empty: !taxHoldings.length && allCash === 0,
       });
-      if (!chartWrap) return;
+      if (!chartWrap) {
+        document.querySelector('#recordsPanel .wealth-tax-projection-host')?.replaceChildren();
+        return;
+      }
 
       let holdingRowsData;
       if (!(!sortedGroups.length && currentFilterCash <= 0)) {
@@ -235,15 +238,20 @@
         taxHoldingSortField, taxHoldingSortOrder, holdingRowsData,
       });
 
-      const projectionAccounts = taxAccounts.filter(a =>
-        currentTaxAccountFilter === 'all' || app.getTaxCategory(a) === currentTaxAccountFilter ||
-        currentTaxAccountFilter === 'acc_' + a.id
-      ).map(a => ({
+      const projectionAccounts = taxAccounts.map(a => ({
         id: a.id, name: [a.broker, a.name, a.owner].filter(Boolean).join(' · '),
         kind: app.getTaxCategory(a), deductible: app.isAccountTaxDeductible(a),
         balance: calcHoldingStats(taxHoldings.filter(h => h._matchedAccountId === a.id)).market + getAccountCash(a)
       }));
-      window.WealthTaxProjection.mount(chartWrap, projectionAccounts);
+      const recordsPanel = chartWrap.closest('#recordsPanel');
+      let projectionHost = recordsPanel.querySelector('.wealth-tax-projection-host');
+      if (!projectionHost) {
+        projectionHost = document.createElement('div');
+        projectionHost.className = 'wealth-tax-projection-host';
+        recordsPanel.querySelector('.records-grid').after(projectionHost);
+      }
+      projectionHost.replaceChildren();
+      window.WealthTaxProjection.mount(projectionHost, projectionAccounts);
 
       // 3. 좌측 사이드 패널: 절세계좌 카드 목록 렌더링
       taxAccountsView.renderCards(app.$, () => {
