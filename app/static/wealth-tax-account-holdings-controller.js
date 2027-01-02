@@ -238,8 +238,21 @@
         taxHoldingSortField, taxHoldingSortOrder, holdingRowsData,
       });
 
+      const taxBenefits = app.calculateOwnerYearPensionTaxBenefits(taxAccounts);
+      const projectedBenefits = taxBenefits.current.byAccount;
       const projectionAccounts = taxAccounts.map(a => ({
         id: a.id, name: [a.broker, a.name, a.owner].filter(Boolean).join(' · '),
+        owner: a.owner || '',
+        isaTransferAmount: Number(a.isa_transfer_amount) || 0,
+        isaTransferYear: Number(a.isa_transfer_year) || 0,
+        annualDeposit: Number(a.annual_deposit) || 0,
+        currentTaxSaved: projectedBenefits[String(a.id)]?.taxSaved || 0,
+        nonDeductedPrincipal: (() => {
+          const rows = Array.isArray(a.yearly_contributions) ? a.yearly_contributions : [];
+          const deposited = rows.reduce((sum, row) => sum + Math.max(0, Number(row.deposit) || 0), 0);
+          const eligible = taxBenefits.cumulative.byAccount[String(a.id)]?.eligibleContribution || 0;
+          return Math.max(0, deposited - eligible);
+        })(),
         kind: app.getTaxCategory(a), deductible: app.isAccountTaxDeductible(a),
         balance: calcHoldingStats(taxHoldings.filter(h => h._matchedAccountId === a.id)).market + getAccountCash(a)
       }));

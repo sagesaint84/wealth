@@ -22,6 +22,7 @@
 .wealth-projection svg { width:100%; max-height:330px; display:block; }
 .wealth-projection svg text { fill:currentColor; font-size:11px; }
 .wealth-projection-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; }
+.wealth-projection-view { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:14px 0 8px; color:var(--muted,#94a3b8); font-size:12px; }
 .wealth-projection-legend span:first-child { color:#38bdf8; }
 .wealth-projection-legend span:last-child { color:#35c99a; }
 .wealth-projection-note { line-height:1.6; }
