@@ -39,6 +39,7 @@
 .wealth-rb-allocation > small { display:block; color:var(--muted,#94a3b8); }
 @media(max-width:500px) {
   .wealth-projection { padding:12px; }
+  .wealth-projection svg text { font-size:16px; }
   .wealth-projection-fields,.wealth-projection-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .wealth-tax-projection-host .wealth-projection-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }

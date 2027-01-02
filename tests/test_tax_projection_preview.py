@@ -29,6 +29,21 @@ def test_projection_and_allocation_preview(chrome_preview, width):
     assert abs(timing['annual']['gross'] - 1100000) < 0.01
     assert abs(timing['annual']['ordinary'] - 1084600) < 0.01
     assert timing['monthly']['gross'] == 0
+    deposit_pause = evaluate("""(() => {
+      const points=WealthTaxProjection.project({balance:100,annual:100,contributionMode:'annual',
+        contributionEndYear:2,rate:0,years:5,kind:'isa',taxRate:0,exemption:0,
+        ordinaryRate:0,withdrawalStartYear:4,withdrawalAmount:50,withdrawalMode:'annual'});
+      return points.map(point => point.gross);
+    })()""")
+    assert deposit_pause == [100, 200, 300, 300, 250, 200]
+    monthly_pause = evaluate("""(() => {
+      const points=WealthTaxProjection.project({balance:0,monthly:10,contributionMode:'monthly',
+        contributionEndYear:1,rate:0,years:3,kind:'isa',taxRate:0,exemption:0,ordinaryRate:0});
+      return points.map(point => point.gross);
+    })()""")
+    assert monthly_pause == [0, 120, 120, 120]
+    axis = evaluate("""(() => [...document.querySelectorAll('.wealth-projection-axis text')].map(x => x.textContent))()""")
+    assert len(axis) >= 4 and axis[0] == '0원' and all(label.endswith(('원', '만', '억', '조')) for label in axis)
     assert evaluate("""(() => {
       const mode=document.querySelector('[data-contribution-mode]');
       const annual=!!document.querySelector('[data-field=annual]');
@@ -66,8 +81,23 @@ def test_projection_and_allocation_preview(chrome_preview, width):
         year:Number(document.querySelector('.wealth-projection-year input').value)};
     })()""")
     assert interaction['rows'] == 2 and interaction['after'] < interaction['before'] and interaction['withdrawn'] > 0 and interaction['year'] == 8, interaction
+    assert evaluate("""(() => {
+      const end=document.querySelector('[data-field="contributionEndYear"]');
+      end.value='5';end.dispatchEvent(new Event('change'));
+      const selector=document.querySelector('[data-field="account"]');
+      selector.value='demo';selector.dispatchEvent(new Event('change'));
+      selector.value='isa';selector.dispatchEvent(new Event('change'));
+      return document.querySelector('[data-field="contributionEndYear"]').value === '5';
+    })()""")
     if os.environ.get('WEALTH_SAVE_PROJECTION_PREVIEWS') == '1':
-        folder=Path('docs/mockups/tax-projection-multi-withdrawal')
+        evaluate("""(() => {
+          const set=(name,value) => {const input=document.querySelector('[data-field="'+name+'"]');input.value=value;input.dispatchEvent(new Event('change'));};
+          set('annual','1000000');set('withdrawalStartYear','10');
+          set('withdrawalAmount','1000000');
+        })()""")
+        assert evaluate("document.querySelector('[data-field=annual]').value") == '1000000'
+        evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        folder=Path('docs/mockups/tax-projection-deposit-period')
         folder.mkdir(parents=True,exist_ok=True)
         metrics=call('Page.getLayoutMetrics')['cssContentSize']
         shot=call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True,'clip':{'x':0,'y':0,'width':width,'height':min(metrics['height'],2400),'scale':1}})
