@@ -69,7 +69,7 @@
 
     const sectorView = window.WealthSectorView.create({
       $: app.$, html: app.html, money: app.money, number: app.number, signClass: app.signClass, document, window, renderHoldings,
-      getDashboard: () => app.dashboard, getRawDashboard: () => app.rawDashboard, openHoldingsSearch,
+      getDashboard: () => app.dashboard, getRawDashboard: () => app.rawDashboard,
     });
     function renderClassifications() { return sectorView.renderClassifications(); }
     function filterHoldingsByClassification(name) { return sectorView.filterHoldingsByClassification(name); }
@@ -162,29 +162,19 @@
       if (saved?.data) renderHeatmaps(saved.data, true);
     }
 
-    function openHoldingsSearch(value, { sector = '' } = {}) {
-      const query = String(value || '').trim();
+    function openHeatmapHolding(symbol) {
+      const query = String(symbol || '').trim();
       const tab = document.querySelector('.wealth-invest-tabs button[data-invest="holdings"]');
-      const search = app.$('#searchInput');
+      const search = app.$("#searchInput");
       if (!query || !tab || !search) return;
-      tab.click();
+      tab.click(); // Reuse the existing tab handler, state, aria and visibility updates.
       app.$('#holdingAccount').value = '';
       app.$('#holdingMarket').value = '';
       search.value = query;
-      if (sector) search.dataset.sectorFilter = sector;
-      else delete search.dataset.sectorFilter;
       if (app.dashboard) renderHoldings(app.dashboard);
-      else if (holdingsPreview) renderHoldings(holdingsPreview, true);
-      heatmapView.renderTooltip(document.getElementById('heatmapTooltip'), null);
-      const panel = document.getElementById('holdingsPanel');
-      if (panel) {
-        panel.tabIndex = -1;
-        panel.focus({ preventScroll:true });
-        panel.scrollIntoView({ behavior:'smooth', block:'start' });
-      }
+      heatmapView.renderTooltip(document.getElementById("heatmapTooltip"), null);
+      search.focus();
     }
-
-    function openHeatmapHolding(symbol) { openHoldingsSearch(symbol); }
 
     // ── 히트맵 툴팁 바인딩 ──
     function bindHeatmapInteractions(container) {
@@ -232,7 +222,6 @@
         (data.accounts || []).map(a => ({id:a.id, label:[a.broker,a.name,a.owner].filter(Boolean).join(' · ')})));
       const items = app.prepareHoldingRows(data.holdings || [], {
         search: app.$("#searchInput")?.value ?? "",
-        sector: app.$('#searchInput')?.dataset.sectorFilter || '',
         account: account.value, market: market.value,
         sortField: holdingSortField,
         sortOrder: holdingSortOrder,
@@ -500,7 +489,6 @@
 
       // 8. 검색창 및 종목 수정/삭제 리스너
       app.$("#searchInput")?.addEventListener("input", () => {
-        delete app.$('#searchInput').dataset.sectorFilter;
         if (app.dashboard) renderHoldings(app.dashboard);
         else if (holdingsPreview) renderHoldings(holdingsPreview, true);
       });

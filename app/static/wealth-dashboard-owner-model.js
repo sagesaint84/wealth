@@ -84,13 +84,12 @@
     return (!account || row.account_id === account) && (!market || stockMarket(row) === market);
   }
 
-  function prepareHoldingRows(holdings, { search, sortField, sortOrder, account = '', market = '', sector = '' }) {
+  function prepareHoldingRows(holdings, { search, sortField, sortOrder, account = '', market = '' }) {
     const matches = window.WealthFormat.createTextMatcher(search);
     const rows = holdings.filter((item) => {
       const assetClass = classifyHolding(item);
       return matchesStockScope(item,{account,market}) &&
-        (sector ? (item.sector || '기타') === sector :
-          matches([item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" ")));
+        matches([item.name, item.code, item.broker, item.account_name, item.sector, assetClass].join(" "));
     });
 
     const groups = new Map();

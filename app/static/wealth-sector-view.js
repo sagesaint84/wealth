@@ -17,7 +17,7 @@ const SECTOR_COLORS = [
   }
 
   function create({ $, html, money, number, signClass, getDashboard, getRawDashboard,
-                    openHoldingsSearch, document, window }) {
+                    renderHoldings, document, window }) {
 // Stock page remains stock-focused; the former asset/stock UI toggle is not user-facing.
 
 
@@ -39,9 +39,35 @@ function renderAllocationDonut(items) {
     items:rows,colorGroup:'stock_category_colors',onSelect:item => filterHoldingsByClassification(item.name)});
 }
 
-// Portfolio sectors and heatmap symbols share the holdings navigation path.
+// ── 자산 분류 (섹터/자산군) 클릭 시 보유종목 자동 검색 & 스크롤 연동 ─────────────
 function filterHoldingsByClassification(name) {
-  if (name) openHoldingsSearch(name, { sector:name });
+  const dashboard = getDashboard();
+  if (!name) return;
+  const searchInput = $("#searchInput");
+  if (!searchInput) return;
+
+  // Select the existing holdings tab before using its normal search.
+  document.querySelector('.wealth-invest-tabs button[data-invest="holdings"]')?.click();
+  const currentVal = searchInput.value.trim();
+  // 동일 항목 재클릭 시 검색어 해제(토글)
+  if (currentVal.toLowerCase() === name.toLowerCase()) {
+    searchInput.value = '';
+  } else {
+    searchInput.value = name;
+  }
+
+  if (dashboard) renderHoldings(dashboard);
+
+  const holdingsPanel = document.getElementById('holdingsPanel');
+
+  // 보유종목 섹션으로 부드럽게 스크롤 & 검색창 하이라이트
+  if (holdingsPanel) {
+    holdingsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  searchInput.focus();
+  searchInput.classList.remove('search-pulse');
+  void searchInput.offsetWidth; // re-flow
+  searchInput.classList.add('search-pulse');
 }
 
 function renderClassifications(previewItems = null) {
