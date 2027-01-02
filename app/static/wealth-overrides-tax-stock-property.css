@@ -40,6 +40,10 @@
   order: 2;
   min-width: 0;
 }
+.records-panel.is-tax-view .wealth-chart-style-frame {
+  order: 2;
+  min-width: 0;
+}
 
 .records-panel.is-tax-view .record-side-summary,
 .records-panel.is-tax-view #recordPeriodTabs,
