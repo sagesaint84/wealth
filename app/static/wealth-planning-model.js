@@ -121,7 +121,7 @@ if (typeof document !== 'undefined') {
       }
       if (document.querySelector('script[data-wealth-timeseries-unified]')) return;
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-unified.js?v=asset-label1';
+      script.src = '/static/wealth-timeseries-unified.js?v=calendar-chart-styles1';
       script.async = false;
       script.dataset.wealthTimeseriesUnified = '1';
       script.addEventListener('error', () => window.WealthLedgerChartModule?.settle('failed'), { once: true });
@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       const script = document.createElement('script');
-      script.src = '/static/wealth-timeseries-chart-renderer.js?v=networth-hover2';
+      script.src = '/static/wealth-timeseries-chart-renderer.js?v=calendar-chart-styles1';
       script.async = false;
       script.dataset.wealthTimeseriesChartRenderer = '1';
       script.addEventListener('load', loadSources, { once: true });
@@ -216,7 +216,7 @@ if (typeof document !== 'undefined') {
       let visibleRange = document.querySelector('script[data-wealth-timeseries-visible-range]');
       if (!visibleRange) {
         visibleRange = document.createElement('script');
-        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=networth-zero4';
+        visibleRange.src = '/static/wealth-timeseries-visible-range.js?v=calendar-chart-styles1';
         visibleRange.async = false;
         visibleRange.dataset.wealthTimeseriesVisibleRange = '1';
         visibleRange.addEventListener('load', loadLabelLayout, { once: true });
@@ -250,7 +250,7 @@ if (typeof document !== 'undefined') {
   let periodCore = document.querySelector('script[data-wealth-timeseries-period-core]');
   if (!periodCore) {
     periodCore = document.createElement('script');
-    periodCore.src = '/static/wealth-timeseries-period-core.js?v=2.2.2-historycompact1';
+    periodCore.src = '/static/wealth-timeseries-period-core.js?v=calendar-chart-styles1';
     periodCore.async = false;
     periodCore.dataset.wealthTimeseriesPeriodCore = '1';
     periodCore.addEventListener('load', loadUnifiedTimeseries, { once: true });

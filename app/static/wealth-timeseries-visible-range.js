@@ -117,11 +117,24 @@
     const slotPx = contentWidth * (PLOT_RIGHT - PLOT_LEFT) / VIEWBOX_WIDTH / Math.max(1, count);
     const minimum = mode === '1W' ? 54 : mode === '1M' ? 42 : mode === '1Y' ? 46 : 44;
     const step = Math.max(1, Math.ceil(minimum / Math.max(slotPx, 1)));
-    const labels = shell.querySelectorAll('svg text[y="262"]');
+    const labels = [...shell.querySelectorAll('svg text[y="262"]')];
+    const sampled = labels.some(label => label.hasAttribute('data-label-index'));
+    const selectedLabels = new Set();
+    if (sampled) {
+      let previousPixel = Infinity;
+      for (const label of [...labels].reverse()) {
+        const index = Number(label.dataset.labelIndex);
+        const pixel = contentWidth * Number(label.getAttribute('x')) / VIEWBOX_WIDTH;
+        if (index >= bounds.start && index <= bounds.end && previousPixel - pixel >= minimum) {
+          selectedLabels.add(label);
+          previousPixel = pixel;
+        }
+      }
+    }
     labels.forEach((label, index) => {
-      const inView = index >= bounds.start && index <= bounds.end;
-      const selected = ((index - bounds.start) % step === 0) || index === bounds.end;
-      label.style.visibility = inView && selected ? 'visible' : 'hidden';
+      const slotIndex = Number(label.dataset.labelIndex ?? index);
+      const selected = sampled ? selectedLabels.has(label) : ((slotIndex - bounds.start) % step === 0) || slotIndex === bounds.end;
+      label.style.visibility = slotIndex >= bounds.start && slotIndex <= bounds.end && selected ? 'visible' : 'hidden';
     });
     shell.querySelectorAll('svg text[y="280"]').forEach(label => {
       const x = Number(label.getAttribute('x')) || 0;
@@ -170,21 +183,24 @@
 
     const update = () => {
       const bounds = visibleBounds(viewport, buckets.length);
-      const visible = buckets.slice(bounds.start, bounds.end + 1);
-      const lineRange = paddedRange(visible.map(bucket => bucket.close), false);
+      const visible = buckets.slice(bounds.start, bounds.end + 1).filter(bucket => bucket.close != null);
+      const scaleRows = visible.length ? visible : buckets.filter(bucket => bucket.close != null);
+      const lineRange = paddedRange(scaleRows.map(bucket => bucket.close), false);
       const changeAbs = Math.max(1, ...visible.map(bucket => Math.abs(finite(bucket.change)))) * 1.08;
       const changeRange = { min: -changeAbs, max: changeAbs };
       const lineY = value => clampY(lineBottom - ((finite(value) - lineRange.min) / (lineRange.max - lineRange.min)) * (lineBottom - lineTop));
       const x = index => PLOT_LEFT + ((PLOT_RIGHT - PLOT_LEFT) * (index + 0.5)) / Math.max(1, buckets.length);
 
-      const points = buckets.map((bucket, index) => `${x(index)},${lineY(bucket.close)}`).join(' ');
+      const observations = buckets.map((bucket,index) => ({bucket,index})).filter(({bucket}) => bucket.close != null);
+      const points = observations.map(({bucket,index}) => `${x(index)},${lineY(bucket.close)}`).join(' ');
       if (polyline) polyline.setAttribute('points', points);
-      if (polygon) polygon.setAttribute('points', `${PLOT_LEFT},${lineBottom} ${points} ${PLOT_RIGHT},${lineBottom}`);
-      circles.forEach((circle, index) => {
-        if (buckets[index]) circle.setAttribute('cy', String(lineY(buckets[index].close)));
+      if (polygon && observations.length) polygon.setAttribute('points', `${x(observations[0].index)},${lineBottom} ${points} ${x(observations.at(-1).index)},${lineBottom}`);
+      circles.forEach(circle => {
+        const bucket = buckets[Number(circle.dataset.bucketIndex)];
+        if (bucket) circle.setAttribute('cy', String(lineY(bucket.close)));
       });
-      bars.forEach((bar, index) => {
-        const bucket = buckets[index];
+      bars.forEach(bar => {
+        const bucket = buckets[Number(bar.dataset.bucketIndex)];
         if (!bucket) return;
         const value = finite(bucket.change);
         const h = Math.max(value === 0 ? 1 : 2, Math.min(barMaxH * 6, (Math.abs(value) / changeAbs) * barMaxH));

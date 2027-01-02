@@ -70,6 +70,7 @@
     const sectorView = window.WealthSectorView.create({
       $: app.$, html: app.html, money: app.money, number: app.number, signClass: app.signClass, document, window, renderHoldings,
       getDashboard: () => app.dashboard, getRawDashboard: () => app.rawDashboard,
+      getUserProfile: () => app.currentUserProfile,
     });
     function renderClassifications() { return sectorView.renderClassifications(); }
     function filterHoldingsByClassification(name) { return sectorView.filterHoldingsByClassification(name); }
@@ -520,6 +521,15 @@
 
     function bindHoldingsList() {
       app.$("#holdingsBody")?.addEventListener("click", (e) => {
+        const sector = e.target.closest('[data-sector-edit]');
+        if (sector) {
+          const item = app.dashboard?.holdings.find(row => row.id === sector.dataset.sectorEdit);
+          if (item) {
+            openHoldingDialog(item);
+            app.$('#holdingForm')?.elements.namedItem('sector')?.focus();
+          }
+          return;
+        }
         const edit = e.target.closest(".edit-button");
         const del = e.target.closest(".delete-button");
         if (edit) {
